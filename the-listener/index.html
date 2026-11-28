@@ -1,0 +1,50 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VØID_LOOM · THE LISTENER · CONSOLA</title><link rel="icon" href="data:,"><link rel="stylesheet" href="fonts/fonts.css">
+<style>
+html,body{margin:0;background:#000;height:100%;overflow:hidden;font:400 11px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#8d929c}
+#carga{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;letter-spacing:.32em;background:#000;z-index:9}
+#consola{display:none;height:100%;grid-template-columns:1fr 360px}#consola.on{display:grid}
+#vista{position:relative;display:flex;align-items:center;justify-content:center;padding:18px}
+#marco{position:relative;width:100%;aspect-ratio:16/9;max-height:100%;border:1px solid #16181d}
+#c,#t{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vista .pie{position:absolute;left:20px;bottom:6px;font-size:9px;color:#4a4e57}
+#panel{border-left:1px solid #16181d;padding:22px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+h1{margin:0;font-size:12px;letter-spacing:.34em;color:#d6d9e0;font-weight:400} h2{margin:0 0 6px;font-size:9px;letter-spacing:.3em;color:#4f535c;font-weight:400}
+.f{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #111317;padding:4px 0}.f b{font-weight:400;color:#c9cdd6;text-align:right}
+.vivo{color:#e9eef7!important}.mem{color:#6d717b!important}
+button{background:none;border:1px solid #2a2e36;color:#c9cdd6;padding:10px 12px;font:inherit;letter-spacing:.24em;cursor:pointer;width:100%}
+button:hover:not(:disabled){border-color:#e9eef7;color:#fff}button:disabled{color:#e9eef7;border-color:#333;cursor:default}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0} input[type=range]{width:150px;accent-color:#e9eef7} input[type=checkbox]{accent-color:#e9eef7}
+.nota{font-size:9.5px;line-height:1.7;color:#5a5e67;letter-spacing:.08em}
+</style></head><body>
+<div id="carga"><b data-en="VØID_LOOM · THE LISTENER" style="font-weight:400">VØID_LOOM · THE LISTENER</b><span data-en="POINTING THE ANTENNA">ORIENTANDO LA ANTENA</span></div>
+<div id="consola">
+  <div id="vista"><div id="marco"><canvas id="c"></canvas><canvas id="t"></canvas></div><div class="pie" data-en="PREVIEW · F FULL SCREEN">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
+  <div id="panel">
+    <h1 data-en="VØID_LOOM · THE LISTENER">VØID_LOOM · THE LISTENER</h1>
+    <div><button id="arrancar" data-en="START">ARRANCAR</button></div>
+    <div><button id="salida" data-en="OPEN OUTPUT (PROJECTOR)">ABRIR SALIDA (PROYECTOR)</button></div>
+    <div><h2 data-en="THE SIGNAL">LA SEÑAL</h2>
+      <div class="f">FEED <b id="e-flujo">—</b></div>
+      <div class="f" data-en="ANTENNA ">ANTENA <b id="e-ant">—</b></div>
+      <div class="f" data-en="SPACECRAFT ">NAVE <b id="e-nave">—</b></div>
+      <div class="f" data-en="DISTANCE ">DISTANCIA <b id="e-dist">—</b></div>
+      <div class="f" data-en="LEFT ">SALIÓ HACE <b id="e-luz">—</b></div>
+      <div class="f" data-en="DATA ">DATOS <b id="e-datos">—</b></div>
+      <div class="f" data-en="POINTING ">APUNTA <b id="e-apunta">—</b></div>
+      <div class="f" data-en="LINKS ">ENLACES <b id="e-enl">—</b></div></div>
+    <div><h2 data-en="THE PIECE">LA PIEZA</h2>
+      <div class="f" data-en="SHOT ">PLANO <b id="e-acto">—</b></div>
+      <div class="f" data-en="SOUND ">SONIDO <b id="e-sonido">—</b></div>
+      <div class="f" data-en="OUTPUT ">SALIDA <b id="e-salida">SIN ABRIR</b></div></div>
+    <div><h2 data-en="ROOM">SALA</h2>
+      <label data-en="ROTATE ANTENNAS AND CRAFT ">ROTAR ANTENAS Y NAVES <input type="checkbox" id="rotar"></label>
+      <label data-en="DATA LAYER ">CAPA DE DATOS <input type="checkbox" id="testigo"></label>
+      <label data-en="VOLUME ">VOLUMEN <input type="range" id="vol" min="0" max="1.2" step="0.01" value="0.9"></label>
+      <label>IDIOMA · LANGUAGE <select id="lang"><option value="es">ES</option><option value="en">EN</option></select></label></div>
+    <div class="nota" data-en="The data is real: NASA Deep Space Network, live. The antenna points where the real one points, every feed reading (every 5 s) arrives as a packet that reveals it, and the data layer shows the clock, the last reading and the craft’s signal in flight. If the feed stops responding, the piece keeps playing in MEMORY and the layer says so.">El dato es real: NASA Deep Space Network, en directo. La antena apunta donde apunta la de verdad, cada lectura del feed (cada 5 s) llega como un paquete que la revela, y la capa de datos enseña el reloj, la última lectura y la señal de la nave en vuelo. Si el feed no responde, la pieza sigue en MEMORIA y la capa lo dice.</div>
+  </div>
+</div>
+<script src="idioma.js"></script><script src="testigo.js"></script><script src="datos.js"></script><script src="capa.js"></script><script src="montaje.js"></script><script src="sonido.js"></script>
+<script type="module" src="main.js"></script>
+</body></html>

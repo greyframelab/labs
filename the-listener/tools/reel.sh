@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Reel de Instagram de MENSAJERO (9:16, 30 fps): un tramo de la vuelta con la capa de datos + la firma de VØID_LOOM en blanco espectral.
+# Reel de Instagram de THE LISTENER (9:16, 30 fps): un tramo de la vuelta con la capa de datos + la firma de VØID_LOOM en blanco espectral.
 # Uso: PW=/ruta/playwright-core tools/reel.sh <carpeta>   (T0 por defecto 12,5 s; la vuelta acaba en 34 s)
 # Los tramos se renderizan en paralelo, cortados en los cambios de plano (la larga exposición se reinicia en cada corte).
 set -e
-OUT=${1:-/tmp/mensajero-reel}; T0=${T0:-12.5}; T1=34; FPS=30; ACENTO=${ACENTO:-#E9EEF7}
+OUT=${1:-/tmp/the-listener-reel}; T0=${T0:-12.5}; T1=34; FPS=30; ACENTO=${ACENTO:-#E9EEF7}
 D=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$OUT/pieza" "$OUT/firma"
 CORTES=($T0 16 20.6 25.3 28 $T1)
 for ((i=0;i<${#CORTES[@]}-1;i++)); do a=${CORTES[$i]}; b=${CORTES[$((i+1))]}; au=$([ "$b" = "$T1" ] && echo 1 || echo 0)
@@ -22,5 +22,5 @@ S0=$(python3 -c "print(round($T0*$FPS))")
 ffmpeg -loglevel error -y -framerate $FPS -start_number $S0 -i "$OUT/pieza/f%05d.jpg" -framerate $FPS -i "$OUT/firma/f%05d.jpg" \
   -ss $T0 -t $(python3 -c "print($T1-$T0)") -i "$OUT/pieza/audio.wav" -i "$OUT/firma.wav" \
   -filter_complex "[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v];[2:a]afade=t=out:st=$(python3 -c "print($T1-$T0-.6)"):d=0.6[p];[p][3:a]concat=n=2:v=0:a=1,loudnorm=I=-14:TP=-1:LRA=11[a]" \
-  -map "[v]" -map "[a]" -c:v libx264 -crf 17 -preset veryfast -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$OUT/MENSAJERO_reel.mp4"
-echo "reel: $OUT/MENSAJERO_reel.mp4"
+  -map "[v]" -map "[a]" -c:v libx264 -crf 17 -preset veryfast -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$OUT/THE_LISTENER_reel.mp4"
+echo "reel: $OUT/THE_LISTENER_reel.mp4"

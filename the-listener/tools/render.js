@@ -1,4 +1,4 @@
-// render offline de MENSAJERO: frames JPG (+ WAV) de un tramo de la vuelta.
+// render offline de THE LISTENER: frames JPG (+ WAV) de un tramo de la vuelta.
 // Uso: node tools/render.js <carpeta> <ancho> <alto> <fps> <t0> <t1> <audio 0|1>   (EXTRA="&testigo")
 const { chromium } = require(process.env.PW || 'playwright-core'); const fs=require('fs'), path=require('path');
 (async()=>{ const [dir,w,h,fps,t0,t1,au]=process.argv.slice(2); fs.mkdirSync(dir,{recursive:true});

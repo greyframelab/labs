@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO — capa.js · LA RED (la capa de datos, en directo)
+// VØID_LOOM · THE LISTENER — capa.js · LA RED (la capa de datos, en directo)
 // Lo que llega de la NASA Deep Space Network, sin adornos: blanco sobre negro, preciso.
 //   · arriba: reloj UTC al milisegundo, antigüedad de la última lectura y una frase de la máquina (MATRIZ)
 //   · centro: el EJE DE DISTANCIAS, de la Tierra a la nave más lejana (escala logarítmica). Cada nave

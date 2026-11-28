@@ -1,10 +1,11 @@
-# MENSAJERO · estado y memoria del proyecto
-> Se actualiza en cada PR que toque `mensajero/` o `mensajero-app/`. Última actualización: 28 nov 2026.
+# THE LISTENER · estado y memoria del proyecto
+> Se actualiza en cada PR que toque `the-listener/` o `the-listener-app/`. Última actualización: 28 nov 2026.
+> **Nombre:** la pieza se llama **THE LISTENER** (antes MENSAJERO; renombrada el 28 nov 2026). Las carpetas pasan a `the-listener/` y `the-listener-app/`; `mensajero/` solo redirige a la nueva ruta para no romper enlaces antiguos. Por dentro se mantienen algunos identificadores (`mensajero://`, `MensajeroSonido`…) para no tocar lógica.
 
 ## Decisiones (de Toni)
 | Fecha | Decisión |
 |---|---|
-| 27 nov | Siguiente sala tras MURMULLO: entre MENSAJERO y CÉNIT, elige **MENSAJERO** (antena de espacio profundo, NASA DSN). |
+| 27 nov | Siguiente sala tras MURMULLO: entre THE LISTENER y CÉNIT, elige **THE LISTENER** (antena de espacio profundo, NASA DSN). |
 | 27 nov | Modelado a mano descartado (parecía una maqueta). Base: **modelo real de NASA de la antena de 70 m**. |
 | 27 nov | Primera versión en laca: "no se acaba de ver la representación en real time de data real; plásticamente le falta; sonido más Tineidae/NADIR". |
 | 27 nov | Propone el **efecto eco visual** (revelado tipo LIDAR de Lab 28 Eco): sí. La antena en puntos la revela cada paquete real. |
@@ -23,11 +24,11 @@
 - Render: `EXTRA="&enlace=DSS65&desde=DSS63"` simula un cambio de escucha con la lectura guardada.
 
 ## Hecho
-- `mensajero/` (escena, datos, montaje, sonido, consola, salida y render), `mensajero-app/` y su workflow `mensajero-app.yml` (release `mensajero-app-latest`).
+- `the-listener/` (escena, datos, montaje, sonido, consola, salida y render), `the-listener-app/` y su workflow `the-listener-app.yml` (release `the-listener-app-latest`).
 
 ## Pendiente
 - [ ] Probar con el feed real en la app (en el navegador puede que la NASA no permita CORS: entonces la web irá en MEMORIA).
 - [ ] Rendimiento en el PC de sala (590.000 puntos): bajar `calidad` si hace falta.
-- [x] Reel de MENSAJERO (27 nov): 9:16, 27 s, desde los 12,5 s de la vuelta (cuenco → LA RED → negro → nombre → golpe → ECO) + firma en blanco espectral con sonido propio (`tools/firma_audio.py`, BRAAM grave y arco metálico, nada de tonos que suben). Se regenera con `PW=… tools/reel.sh <carpeta>`.
+- [x] Reel de THE LISTENER (27 nov): 9:16, 27 s, desde los 12,5 s de la vuelta (cuenco → LA RED → negro → nombre → golpe → ECO) + firma en blanco espectral con sonido propio (`tools/firma_audio.py`, BRAAM grave y arco metálico, nada de tonos que suben). Se regenera con `PW=… tools/reel.sh <carpeta>`.
 - [x] Cambio de nave como evento: entra en el registro; la pieza rota en la vuelta siguiente.
 - [x] Antenas de 34 m (28 nov): modelo real de NASA 3D Resources «Deep Space Network 34-meter» (Kumanchik y Lopez, GLB de GitHub nasa/NASA-3D-Resources) → `modelo/dsn34.bin`. DSS14/43/63 = 70 m; el resto = 34 m. En el GIRO (cámara fija) se ve el cambio de tamaño; en los demás planos la cámara se acerca a su escala. La frase dice `· 34 M` / `· 70 M`. La NASA no dice si el modelo es de guía de ondas o de alta eficiencia: se usa para todas las de 34 m.
