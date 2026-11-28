@@ -1,0 +1,33 @@
+# OVERHEAD · notas de trabajo (28 nov 2026)
+
+## Decisiones
+- **Nombre:** OVERHEAD (antes CÉNIT). Desde ahora, las piezas van con nombre en inglés.
+- **Concepto:** el cielo convertido en techo. Se va de una máquina a todas, y de todas a un solo dueño.
+- **Estructura:** cinco movimientos.
+  - I EL OBJETO: un Starlink real a 10 m.
+  - II LA CUENTA: la cuenta real de máquinas.
+  - III LA ÓRBITA: larga exposición mirando al sol en el limbo.
+  - IV EL DUEÑO: color por dueño; se apaga todo lo que no es de SpaceX.
+  - V ECO.
+- **Dato en directo:**
+  - Cada vuelta elige el Starlink iluminado más cercano al cénit de la sala.
+  - Órbitas de CelesTrak, con su espejo y MEMORIA como respaldo; dueños del SATCAT.
+  - Se relee cada 6 h.
+- **Color por dueño** (decidido por Toni): SpaceX hielo, OneWeb ámbar, Amazon verde, China rojo, Rusia violeta, militar de EE. UU. magenta, Europa cian y el resto gris.
+- **Efectos elegidos por Toni:** sol en el limbo, luces de las ciudades, estelas y bokeh, y trenes de lanzamiento (los recién lanzados brillan más y llevan la estela más larga).
+- **Audio:** dark ambient tipo Tineidae, lento y muy detallado. No es groove IDM. Silencio real de 68 a 70 s y un único golpe a los 70 s.
+
+## Descartado
+- **Tondo cenital con rayas de luz:** parecía un gráfico.
+- **Cielo desde el suelo con rayas:** "metal rayado".
+- **Cortes negros que borran el cielo:** no llegó a probarse.
+- **RAYO:** espectáculo sin reflexión digital.
+- **Vuelo con groove IDM:** el concepto no se entendía y faltaba el objeto satélite.
+
+## Pendiente
+- [ ] Toni: validar el clip v4 y probar la app en la sala con internet.
+  - En la consola tiene que salir ÓRBITAS = CELESTRAK, no ESPEJO ni MEMORIA.
+- [ ] Rendimiento en el PC de sala: la propagación de unos 12.000 satélites va a 4 Hz con extrapolación, y el plano del objeto lleva sombras.
+- [ ] Icono propio de la app (ahora lleva el de THE LISTENER).
+- [ ] Reel 9:16.
+- [ ] Siguiente pieza: WITHDRAWN (rutas de internet en directo, RIPE RIS Live).
