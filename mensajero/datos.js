@@ -46,17 +46,17 @@ function elige(xml){
   cands.sort((a,b)=>a.prio-b.prio||b.dataRate-a.dataRate); cands.forEach(c=>c.ts=ts); return cands[0]?{foco:cands[0],red,enlaces:cands}:null;
 }
 // formato para el TESTIGO
-const miles=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-function distancia(km){ if(km<1e6) return miles(km)+' KM'; if(km<1e9) return (km/1e6).toFixed(1).replace('.',',')+' MILLONES DE KM'; return miles(km/1e6)+' MILLONES DE KM'; }
-function hace(s){ if(s<60) return s.toFixed(1).replace('.',',').replace(',0','')+' SEGUNDOS'; if(s<3600) return Math.floor(s/60)+' MIN '+Math.round(s%60)+' S'; return Math.floor(s/3600)+' H '+Math.round((s%3600)/60)+' MIN'; }
-function velocidad(b){ if(b>=1e6) return (b/1e6).toFixed(1).replace('.',',')+' MBIT/S'; if(b>=1e3) return Math.round(b/1e3)+' KBIT/S'; return Math.round(b)+' BIT/S'; }
+const IDI=()=>window.MensajeroIdioma; const miles=n=>IDI().miles(n);
+function distancia(km){ if(km<1e6) return miles(km)+' KM'; if(km<1e9) return IDI().dec(km/1e6,1)+IDI().t('MILLONES'); return miles(km/1e6)+IDI().t('MILLONES'); }
+function hace(s){ if(s<60) return IDI().dec(s,1).replace(/[.,]0$/,'')+IDI().t('SEGUNDOS'); if(s<3600) return Math.floor(s/60)+' MIN '+Math.round(s%60)+' S'; return Math.floor(s/3600)+' H '+Math.round((s%3600)/60)+' MIN'; }
+function velocidad(b){ if(b>=1e6) return IDI().dec(b/1e6,1)+' MBIT/S'; if(b>=1e3) return Math.round(b/1e3)+' KBIT/S'; return Math.round(b)+' BIT/S'; }
 // EVENTOS REALES: lo que ha cambiado en la red entre dos lecturas (cada 5 s)
 const LUG={mdscc:'MADRID',gdscc:'GOLDSTONE',cdscc:'CANBERRA'};
 function cambios(a,b){ const ev=[], A={}; for(const d of a) A[d.dish]=d;
   for(const d of b){ const p=A[d.dish], q=d.dish+' '+(LUG[d.estacion]||'');
-    if(d.activo&&(!p||!p.activo)) ev.push({t:'ADQUIERE',txt:q+' ADQUIERE SEÑAL DE '+d.nombre.toUpperCase(),dish:d.dish});
-    else if(!d.activo&&p&&p.activo) ev.push({t:'PIERDE',txt:q+' DEJA DE ESCUCHAR A '+p.nombre.toUpperCase(),dish:d.dish});
-    else if(d.activo&&p&&p.activo&&p.nave!==d.nave) ev.push({t:'CAMBIA',txt:q+' PASA DE '+p.nombre.toUpperCase()+' A '+d.nombre.toUpperCase(),dish:d.dish});
+    if(d.activo&&(!p||!p.activo)) ev.push({t:'ADQUIERE',txt:IDI().t('ADQUIERE',q,d.nombre.toUpperCase()),dish:d.dish});
+    else if(!d.activo&&p&&p.activo) ev.push({t:'PIERDE',txt:IDI().t('PIERDE',q,p.nombre.toUpperCase()),dish:d.dish});
+    else if(d.activo&&p&&p.activo&&p.nave!==d.nave) ev.push({t:'CAMBIA',txt:IDI().t('CAMBIA',q,p.nombre.toUpperCase(),d.nombre.toUpperCase()),dish:d.dish});
     else if(d.activo&&p&&p.activo&&p.dataRate>0&&Math.abs(d.dataRate/p.dataRate-1)>.1) ev.push({t:'DATOS',txt:d.nombre.toUpperCase()+' · '+velocidad(p.dataRate)+' → '+velocidad(d.dataRate),dish:d.dish}); }
   return ev; }
 // ROTACIÓN DE ESCUCHA: cada vuelta la pieza escucha otro enlace real (antena → nave).

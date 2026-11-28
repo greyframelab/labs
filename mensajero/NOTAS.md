@@ -11,6 +11,7 @@
 | 27 nov | Le gusta. Pide **ver más clara la data real**, mejorar plástica y conceptualmente, y subir y mergear la PR. Se añaden: el nombre de la nave escrito en el cielo con sus fotones, el TESTIGO en dos tiempos y el feed en directo con consola, salida y app. |
 | 28 nov | Antenas de 34 m: comprobar si NASA publica el modelo (sí) y usarlo, con el tamaño en la frase. |
 | 28 nov | Ir **cambiando de antena receptora (prioridad DSS63) y de nave**; el visitante tiene que ver que algo ocurre en real time. Planos y audio no pueden ser siempre los mismos: que cambien con el dato y que el concepto sea más evidente. |
+| 28 nov | Nombre en inglés: **THE LISTENER** (también en la presentación española). Pide la app y el vídeo también en inglés: modo de idioma ES/EN (`idioma.js`, `?lang=en`, selector en la consola). |
 
 ## Rotación de escucha y el dato manda (28 nov)
 - **Rotación:** cada vuelta, otro enlace real activo (antena → nave). DSS63 sale una vuelta sí y otra no si recibe; el resto por turno (el que hace más que no se escucha, mejor de otra estación). Interruptor ROTAR en la consola.

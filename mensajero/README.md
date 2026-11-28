@@ -35,5 +35,8 @@ Una antena de espacio profundo de 70 m, de noche, apuntando exactamente donde ap
 ## Sonido (NADIR)
 Dark ambient tipo Tineidae con los metales de Blade Runner 2049 (`sonido.js`; el mismo motor en vivo y en render). Sin tics ni batería: el pulso es un latido. Sin delay, catedral larga y oscura. ≈ −14 LUFS, pico −3 dBFS.
 
+## Idioma · Language
+ES por defecto. **EN** con `?lang=en` en la URL (consola, salida y render) o desde la consola (IDIOMA · LANGUAGE): se guarda y la salida lo sigue en directo. Traduce la capa de datos, las frases MATRIZ, los eventos de la red, la leyenda y la consola (`idioma.js`). En inglés la pieza se presenta como **THE LISTENER**.
+
 ## Render
 `node tools/render.js <carpeta> 1280 720 24 0 34 1` usa la lectura real guardada (MEMORIA). `EXTRA="&testigo"` fuerza el TESTIGO para validar.

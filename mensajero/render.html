@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><title>VØID_LOOM · MENSAJERO · render</title>
 <style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
 <canvas id="c"></canvas><canvas id="t" style="display:none"></canvas>
-<link rel="stylesheet" href="fonts/fonts.css"><script src="testigo.js"></script><script src="datos.js"></script><script src="capa.js"></script><script src="montaje.js"></script><script src="sonido.js"></script>
+<link rel="stylesheet" href="fonts/fonts.css"><script src="idioma.js"></script><script src="testigo.js"></script><script src="datos.js"></script><script src="capa.js"></script><script src="montaje.js"></script><script src="sonido.js"></script>
 <script type="module">
 // render offline de validación y del Reel: mismo motor, montaje y sonido que en vivo, con la lectura real guardada (MEMORIA)
 import {crear} from './escena.js';
@@ -15,9 +15,9 @@ const desde=Q.get('desde')&&porDish(Q.get('desde'));
 const E=await crear({canvas:c,w:W,h:H,render:true,az:desde?desde.az:datos.az,el:desde?desde.el:datos.el});
 const o=MensajeroSonido.opciones(datos,MensajeroMontaje.VUELTA);
 const L=MensajeroDatos.LUG, ts0=datos.ts;
-const eventos=[{ts:ts0-41000,txt:'DSS26 GOLDSTONE DEJA DE ESCUCHAR A PERSEVERANCE'},{ts:ts0-17000,txt:'MARS ODYSSEY · 7 KBIT/S → 14 KBIT/S'}];
-if(desde) eventos.push({ts:ts0,txt:'LA PIEZA PASA A ESCUCHAR '+datos.dish+' '+L[datos.estacion]+' → '+datos.nombre.toUpperCase(),pieza:true});
-eventos.push({ts:ts0+9000,txt:'DSS24 GOLDSTONE PASA DE WIND A ACE'});
+const I=MensajeroIdioma; const eventos=[{ts:ts0-41000,txt:I.t('PIERDE','DSS26 GOLDSTONE','PERSEVERANCE')},{ts:ts0-17000,txt:'MARS ODYSSEY · 7 KBIT/S → 14 KBIT/S'}];
+if(desde) eventos.push({ts:ts0,txt:I.t('PIEZA_PASA',datos.dish+' '+L[datos.estacion],datos.nombre.toUpperCase()),pieza:true});
+eventos.push({ts:ts0+9000,txt:I.t('CAMBIA','DSS24 GOLDSTONE','WIND','ACE')});
 const P=MensajeroSonido.Partitura(o);
 // lecturas simuladas cada 5 s (como el feed): cada una llega como un paquete 1,2 s después
 const LECT=[]; for(let l=.4;l<MensajeroMontaje.VUELTA;l+=5) LECT.push(l);
