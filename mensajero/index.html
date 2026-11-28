@@ -17,33 +17,34 @@ button:hover:not(:disabled){border-color:#e9eef7;color:#fff}button:disabled{colo
 label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0} input[type=range]{width:150px;accent-color:#e9eef7} input[type=checkbox]{accent-color:#e9eef7}
 .nota{font-size:9.5px;line-height:1.7;color:#5a5e67;letter-spacing:.08em}
 </style></head><body>
-<div id="carga">VØID_LOOM · MENSAJERO<span>ORIENTANDO LA ANTENA</span></div>
+<div id="carga"><b data-en="VØID_LOOM · THE LISTENER" style="font-weight:400">VØID_LOOM · MENSAJERO</b><span data-en="POINTING THE ANTENNA">ORIENTANDO LA ANTENA</span></div>
 <div id="consola">
-  <div id="vista"><div id="marco"><canvas id="c"></canvas><canvas id="t"></canvas></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
+  <div id="vista"><div id="marco"><canvas id="c"></canvas><canvas id="t"></canvas></div><div class="pie" data-en="PREVIEW · F FULL SCREEN">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
   <div id="panel">
-    <h1>VØID_LOOM · MENSAJERO</h1>
-    <div><button id="arrancar">ARRANCAR</button></div>
-    <div><button id="salida">ABRIR SALIDA (PROYECTOR)</button></div>
-    <div><h2>LA SEÑAL</h2>
+    <h1 data-en="VØID_LOOM · THE LISTENER">VØID_LOOM · MENSAJERO</h1>
+    <div><button id="arrancar" data-en="START">ARRANCAR</button></div>
+    <div><button id="salida" data-en="OPEN OUTPUT (PROJECTOR)">ABRIR SALIDA (PROYECTOR)</button></div>
+    <div><h2 data-en="THE SIGNAL">LA SEÑAL</h2>
       <div class="f">FEED <b id="e-flujo">—</b></div>
-      <div class="f">ANTENA <b id="e-ant">—</b></div>
-      <div class="f">NAVE <b id="e-nave">—</b></div>
-      <div class="f">DISTANCIA <b id="e-dist">—</b></div>
-      <div class="f">SALIÓ HACE <b id="e-luz">—</b></div>
-      <div class="f">DATOS <b id="e-datos">—</b></div>
-      <div class="f">APUNTA <b id="e-apunta">—</b></div>
-      <div class="f">ENLACES <b id="e-enl">—</b></div></div>
-    <div><h2>LA PIEZA</h2>
-      <div class="f">PLANO <b id="e-acto">—</b></div>
-      <div class="f">SONIDO <b id="e-sonido">—</b></div>
-      <div class="f">SALIDA <b id="e-salida">SIN ABRIR</b></div></div>
-    <div><h2>SALA</h2>
-      <label>ROTAR ANTENAS Y NAVES <input type="checkbox" id="rotar"></label>
-      <label>CAPA DE DATOS <input type="checkbox" id="testigo"></label>
-      <label>VOLUMEN <input type="range" id="vol" min="0" max="1.2" step="0.01" value="0.9"></label></div>
-    <div class="nota">El dato es real: NASA Deep Space Network, en directo. La antena apunta donde apunta la de verdad, cada lectura del feed (cada 5 s) llega como un paquete que la revela, y la capa de datos enseña el reloj, la última lectura y la señal de la nave en vuelo. Si el feed no responde, la pieza sigue en MEMORIA y la capa lo dice.</div>
+      <div class="f" data-en="ANTENNA ">ANTENA <b id="e-ant">—</b></div>
+      <div class="f" data-en="SPACECRAFT ">NAVE <b id="e-nave">—</b></div>
+      <div class="f" data-en="DISTANCE ">DISTANCIA <b id="e-dist">—</b></div>
+      <div class="f" data-en="LEFT ">SALIÓ HACE <b id="e-luz">—</b></div>
+      <div class="f" data-en="DATA ">DATOS <b id="e-datos">—</b></div>
+      <div class="f" data-en="POINTING ">APUNTA <b id="e-apunta">—</b></div>
+      <div class="f" data-en="LINKS ">ENLACES <b id="e-enl">—</b></div></div>
+    <div><h2 data-en="THE PIECE">LA PIEZA</h2>
+      <div class="f" data-en="SHOT ">PLANO <b id="e-acto">—</b></div>
+      <div class="f" data-en="SOUND ">SONIDO <b id="e-sonido">—</b></div>
+      <div class="f" data-en="OUTPUT ">SALIDA <b id="e-salida">SIN ABRIR</b></div></div>
+    <div><h2 data-en="ROOM">SALA</h2>
+      <label data-en="ROTATE ANTENNAS AND CRAFT ">ROTAR ANTENAS Y NAVES <input type="checkbox" id="rotar"></label>
+      <label data-en="DATA LAYER ">CAPA DE DATOS <input type="checkbox" id="testigo"></label>
+      <label data-en="VOLUME ">VOLUMEN <input type="range" id="vol" min="0" max="1.2" step="0.01" value="0.9"></label>
+      <label>IDIOMA · LANGUAGE <select id="lang"><option value="es">ES</option><option value="en">EN</option></select></label></div>
+    <div class="nota" data-en="The data is real: NASA Deep Space Network, live. The antenna points where the real one points, every feed reading (every 5 s) arrives as a packet that reveals it, and the data layer shows the clock, the last reading and the craft’s signal in flight. If the feed stops responding, the piece keeps playing in MEMORY and the layer says so.">El dato es real: NASA Deep Space Network, en directo. La antena apunta donde apunta la de verdad, cada lectura del feed (cada 5 s) llega como un paquete que la revela, y la capa de datos enseña el reloj, la última lectura y la señal de la nave en vuelo. Si el feed no responde, la pieza sigue en MEMORIA y la capa lo dice.</div>
   </div>
 </div>
-<script src="testigo.js"></script><script src="datos.js"></script><script src="capa.js"></script><script src="montaje.js"></script><script src="sonido.js"></script>
+<script src="idioma.js"></script><script src="testigo.js"></script><script src="datos.js"></script><script src="capa.js"></script><script src="montaje.js"></script><script src="sonido.js"></script>
 <script type="module" src="main.js"></script>
 </body></html>

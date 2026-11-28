@@ -13,12 +13,12 @@
 const C=299792.458;                       // km/s
 const BL='233,238,247';
 const ESTS=[['gdscc','GOLDSTONE'],['mdscc','MADRID'],['cdscc','CANBERRA']];
-const REF=[[384400,'LUNA'],[1.496e8,'SOL'],[2.25e8,'MARTE'],[7.78e8,'JÚPITER'],[5.9e9,'PLUTÓN']];
+const IDI=()=>window.MensajeroIdioma; const REF_KM=[384400,1.496e8,2.25e8,7.78e8,5.9e9]; const refs=()=>REF_KM.map((k,i)=>[k,IDI().t('REF')[i]]);
 const LOG0=4.5, LOG1=10.6;                // de ~30.000 km a ~40.000 millones de km
-const miles=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-function dist(km){ if(km<1e6) return miles(km)+' km'; if(km<1e9) return miles(km/1e6)+' M km'; return (km/1e9).toFixed(2).replace('.',',')+' mil M km'; }
-function luz(s){ if(s<1) return s.toFixed(3).replace('.',',')+' s'; if(s<60) return s.toFixed(2).replace('.',',')+' s'; if(s<3600) return Math.floor(s/60)+' min '+String(Math.floor(s%60)).padStart(2,'0')+' s'; return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; }
-function bps(b){ if(b>=1e6) return (b/1e6).toFixed(2).replace('.',',')+' Mb/s'; if(b>=1e3) return (b/1e3).toFixed(1).replace('.',',')+' kb/s'; return b.toFixed(1).replace('.',',')+' b/s'; }
+const miles=n=>window.MensajeroIdioma.miles(n);
+function dist(km){ if(km<1e6) return miles(km)+' km'; if(km<1e9) return miles(km/1e6)+' M km'; return IDI().dec(km/1e9,2)+IDI().t('MILM'); }
+function luz(s){ if(s<1) return IDI().dec(s,3)+' s'; if(s<60) return IDI().dec(s,2)+' s'; if(s<3600) return Math.floor(s/60)+' min '+String(Math.floor(s%60)).padStart(2,'0')+' s'; return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; }
+function bps(b){ if(b>=1e6) return IDI().dec(b/1e6,2)+' Mb/s'; if(b>=1e3) return IDI().dec(b/1e3,1)+' kb/s'; return IDI().dec(b,1)+' b/s'; }
 function utc(ms){ const d=new Date(ms); const p=(n,l=2)=>String(n).padStart(l,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+'  '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+'.'+p(d.getUTCMilliseconds(),3)+' UTC'; }
 function h32(s){ let h=2166136261; for(const c of s){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h; }
 
@@ -45,10 +45,10 @@ function dibujaCapa(x,W,H,red,o){
   const m=70*s, xL=m, xR=W-m;
   // ---- cabecera
   x.font=F(15); x.fillStyle='rgba('+BL+',.55)'; x.textAlign='left';
-  x.fillText('NASA DEEP SPACE NETWORK'+(o.vivo?'  ·  EN DIRECTO':'  ·  MEMORIA (SIN CONEXIÓN)'),xL,m);
+  x.fillText('NASA DEEP SPACE NETWORK'+'  ·  '+(o.vivo?IDI().t('EN_DIRECTO'):IDI().t('MEMORIA_SIN')),xL,m);
   x.textAlign='right'; x.font=F(26); x.fillStyle='rgba('+BL+',.92)'; x.fillText(utc(ahora),xR,m+4*s);
   const edad=(ahora-o.lectura)/1000; x.font=F(14); x.fillStyle='rgba('+BL+',.45)';
-  x.fillText('ÚLTIMA LECTURA HACE '+edad.toFixed(1).replace('.',',')+' S  ·  SE LEE CADA 5 S',xR,m+30*s);
+  x.fillText(IDI().t('ULTIMA',IDI().dec(edad,1)),xR,m+30*s);
   // pulso de lectura nueva: una línea fina barre la capa de arriba abajo (nunca un destello de pantalla completa)
   if(edad<.9){ const yb=m+40*s+(H-2*m)*edad/.9; x.fillStyle='rgba('+BL+','+(.35*(1-edad/.9))+')'; x.fillRect(0,yb,W,1.2*s); }
   // ---- EL REGISTRO: los eventos reales de la red, con su hora UTC (lo más nuevo, arriba y más brillante)
@@ -68,9 +68,9 @@ function dibujaCapa(x,W,H,red,o){
   const yA=H*.56, X=km=>xL+(xR-xL)*Math.max(0,Math.min(1,(Math.log10(Math.max(km,1))-LOG0)/(LOG1-LOG0)));
   x.fillStyle='rgba('+BL+',.55)'; x.fillRect(xL,yA,xR-xL,1*s);
   x.font=F(10); x.textAlign='center';
-  for(let e=5;e<=10;e++){ const xx=X(10**e); x.fillStyle='rgba('+BL+',.4)'; x.fillRect(xx,yA-4*s,1*s,8*s); x.fillText(e<6?'100.000 km':e<9?miles(10**e/1e6)+' M km':miles(10**e/1e9)+'.000 M km',xx,yA+22*s); }
-  for(const [km,n] of REF){ const xx=X(km); x.fillStyle='rgba('+BL+',.22)'; for(let yy=yA-60*s;yy<yA;yy+=6*s) x.fillRect(xx,yy,1*s,2*s); x.fillText(n,xx,yA-66*s); }
-  x.textAlign='left'; x.fillStyle='rgba('+BL+',.85)'; x.font=F(12,400); x.fillText('TIERRA',xL,yA-12*s);
+  for(let e=5;e<=10;e++){ const xx=X(10**e); x.fillStyle='rgba('+BL+',.4)'; x.fillRect(xx,yA-4*s,1*s,8*s); x.fillText(e<6?miles(1e5)+' km':e<9?miles(10**e/1e6)+' M km':(IDI().lang==='en'?miles(10**e/1e9)+' B km':miles(10**e/1e9)+'.000 M km'),xx,yA+22*s); }
+  for(const [km,n] of refs()){ const xx=X(km); x.fillStyle='rgba('+BL+',.22)'; for(let yy=yA-60*s;yy<yA;yy+=6*s) x.fillRect(xx,yy,1*s,2*s); x.fillText(n,xx,yA-66*s); }
+  x.textAlign='left'; x.fillStyle='rgba('+BL+',.85)'; x.font=F(12,400); x.fillText(IDI().t('TIERRA'),xL,yA-12*s);
   // naves escuchadas y SUS SEÑALES EN VUELO (posición real: d = c·(tiempo que les falta))
   const activas=red.filter(d=>d.activo&&d.rango>0);
   const porNave={}; for(const d of activas){ (porNave[d.nave]=porNave[d.nave]||[]).push(d); }
@@ -86,7 +86,7 @@ function dibujaCapa(x,W,H,red,o){
     x.font=F(foco?14:11,foco?600:400); x.textAlign=xx>W*.75?'right':'left'; const tx=xx+(xx>W*.75?-8:8)*s;
     x.fillText(d.nombre.toUpperCase(),tx,hy+10*s);
     x.font=F(10); x.fillStyle='rgba('+BL+','+(foco?.75:.4)+')';
-    x.fillText(dist(d.rango)+'  ·  LUZ '+luz(T),tx,hy+24*s);
+    x.fillText(dist(d.rango)+'  ·  '+IDI().t('LUZ')+' '+luz(T),tx,hy+24*s);
   }
   // ---- LAS ESTACIONES Y SUS ANTENAS
   const yB=H-150*s, colW=(xR-xL)/3;
@@ -118,17 +118,17 @@ function marco(x,W,H,o,s,F,xL,xR){
   x.fillStyle=g; x.fillRect(0,yA-150*s,W,H-yA+150*s);
   x.fillStyle='rgba('+BL+',.4)'; x.fillRect(xL,yA,xR-xL,1*s);
   x.font=F(10); x.textAlign='center';
-  x.font=F(12); for(const [km,n] of REF){ const xx=X(km); x.fillStyle='rgba('+BL+',.3)'; x.fillRect(xx,yA-5*s,1*s,10*s); x.fillText(n,xx,yA+22*s); }
-  x.textAlign='left'; x.fillStyle='rgba('+BL+',.75)'; x.font=F(13); x.fillText('TIERRA',xL,yA-12*s);
+  x.font=F(12); for(const [km,n] of refs()){ const xx=X(km); x.fillStyle='rgba('+BL+',.3)'; x.fillRect(xx,yA-5*s,1*s,10*s); x.fillText(n,xx,yA+22*s); }
+  x.textAlign='left'; x.fillStyle='rgba('+BL+',.75)'; x.font=F(13); x.fillText(IDI().t('TIERRA'),xL,yA-12*s);
   const T=d.rango/C, xx=X(d.rango); const iv=Math.max(T/40,.04), fase=(o.ahora/1000)%iv;
   for(let k=0;k*iv<T;k++){ const falta=T-(k*iv+fase); if(falta<0) continue; const px=X(falta*C); x.fillStyle='rgba('+BL+',.9)'; const r=2*s; x.fillRect(px-r,yA-r,r*2,r*2); }
   x.fillStyle='rgba('+BL+',.95)'; x.fillRect(xx,yA-46*s,1*s,46*s);
   const der=xx>W*.7; x.textAlign=der?'right':'left'; const tx=xx+(der?-10:10)*s;
   x.font=F(19,600); x.fillText(d.nombre.toUpperCase(),tx,yA-36*s);
-  x.font=F(14); x.fillStyle='rgba('+BL+',.75)'; x.fillText(dist(d.rango)+'  ·  SU LUZ TARDA '+luz(T),tx,yA-16*s);
+  x.font=F(14); x.fillStyle='rgba('+BL+',.75)'; x.fillText(dist(d.rango)+'  ·  '+IDI().t('SU_LUZ')+' '+luz(T),tx,yA-16*s);
   x.textAlign='left'; x.font=F(13); x.fillStyle='rgba('+BL+',.6)';
   const lugar={mdscc:'MADRID',gdscc:'GOLDSTONE',cdscc:'CANBERRA'}[d.estacion]||'';
-  x.fillText(d.dish+'  ·  '+lugar+'  ·  AZ '+(+d.az).toFixed(1).replace('.',',')+'°  ·  EL '+(+d.el).toFixed(1).replace('.',',')+'°  ·  '+bps(d.dataRate)+(d.potencia?'  ·  '+d.potencia+' dBm':''),xL,H-48*s);
+  x.fillText(d.dish+'  ·  '+lugar+'  ·  AZ '+IDI().dec(+d.az,1)+'°  ·  EL '+IDI().dec(+d.el,1)+'°  ·  '+bps(d.dataRate)+(d.potencia?'  ·  '+d.potencia+' dBm':''),xL,H-48*s);
 }
 window.MensajeroCapa={dibujaCapa,dist,luz,bps,utc};
 })();
