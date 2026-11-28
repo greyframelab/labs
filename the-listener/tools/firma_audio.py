@@ -1,4 +1,4 @@
-# Sonido de la firma de VØID_LOOM para MENSAJERO: sigue en el mundo de la pieza (dark ambient, NADIR / 2049).
+# Sonido de la firma de VØID_LOOM para THE LISTENER: sigue en el mundo de la pieza (dark ambient, NADIR / 2049).
 # Ni campanas ni tonos que suben: la señal llega desde lejos, el vacío se abre con un BRAAM grave,
 # el hilo es el mismo "arco" metálico que revela la antena, el descifrado son paquetes de datos sordos
 # y todo se apaga en el dron en Re. Uso: python3 firma_audio.py salida.wav

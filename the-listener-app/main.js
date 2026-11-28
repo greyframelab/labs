@@ -1,5 +1,5 @@
-// VØID_LOOM · MENSAJERO · app de escritorio
-// Envuelve mensajero/ en una app para Windows y Mac:
+// VØID_LOOM · THE LISTENER · app de escritorio
+// Envuelve the-listener/ en una app para Windows y Mac:
 // · todo el código y el modelo de la antena van dentro; el dato llega en directo de la NASA DSN (sin red, la pieza sigue en MEMORIA)
 // · mensajero://dsn/… es un puente al feed de eyes.nasa.gov/dsn (sin problemas de CORS)
 // · consola en la pantalla principal; SALIDA sola, a pantalla completa, en el proyector
@@ -58,7 +58,7 @@ function moveNext() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 640, show: false,
-    backgroundColor: '#000000', title: 'VØID_LOOM · MENSAJERO', autoHideMenuBar: true,
+    backgroundColor: '#000000', title: 'VØID_LOOM · THE LISTENER', autoHideMenuBar: true,
     webPreferences: { backgroundThrottling: false },
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
@@ -66,7 +66,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/salida\.html/.test(url)) {
       const d = external() || displayOf(win);
-      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · MENSAJERO · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } };
+      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · THE LISTENER · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } };
     }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -86,7 +86,7 @@ function createWindow() {
   win.on('close', (e) => {
     if (quitting) return;
     e.preventDefault();
-    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · MENSAJERO?', detail: 'Se apagan la obra y el sonido.' })
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · THE LISTENER?', detail: 'Se apagan la obra y el sonido.' })
       .then((r) => { if (r.response === 0) { quitting = true; app.quit(); } });
   });
   win.on('closed', () => { win = null; });
@@ -100,8 +100,8 @@ async function restartAsk(msg) {
 function buildMenu() {
   const mac = process.platform === 'darwin';
   const t = [
-    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · MENSAJERO' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
-    { label: 'Mensajero', submenu: [
+    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · THE LISTENER' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
+    { label: 'The Listener', submenu: [
       { label: 'Modo instalación (arranca sola y abre la salida en el proyector)', type: 'checkbox', checked: cfg.instalacion, click: (m) => { cfg.instalacion = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo instalación activado' : 'Modo instalación desactivado'); } },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
       ...(mac ? [] : [{ type: 'separator' }, { label: 'Salir', accelerator: 'Ctrl+Q', click: () => (win ? win.close() : app.quit()) }]),
@@ -113,7 +113,7 @@ function buildMenu() {
     ] },
     { label: 'Ver', submenu: [
       { label: 'Recargar', accelerator: 'CmdOrCtrl+Shift+R', click: async () => {
-        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar MENSAJERO?', detail: 'La obra y el sonido se cortan un momento.' });
+        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar THE LISTENER?', detail: 'La obra y el sonido se cortan un momento.' });
         if (a.response === 0 && win) win.loadURL(pageURL());
       } },
       { type: 'separator' },

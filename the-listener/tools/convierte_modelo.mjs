@@ -1,5 +1,5 @@
 // Convierte los modelos oficiales de NASA de las antenas DSN de 70 m y de 34 m (glTF con Draco) a un binario propio y ligero
-// para MENSAJERO: piezas con posiciones, normales e índices, agrupadas por eje (fijo / azimut / elevación).
+// para THE LISTENER: piezas con posiciones, normales e índices, agrupadas por eje (fijo / azimut / elevación).
 // Uso: node convierte_modelo.mjs "<Deep Space Network 70-meter.glb>" ../modelo/dsn70.bin
 //      node convierte_modelo.mjs "<Deep Space Network 34-meter.glb>" ../modelo/dsn34.bin 34
 // (necesita @gltf-transform/core, @gltf-transform/extensions y draco3dgltf)

@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO — montaje.js
+// VØID_LOOM · THE LISTENER — montaje.js
 // Una vuelta de 34 s, la misma partitura para imagen y sonido:
 //   SEÑAL (0–6)      silueta de la antena; la máquina escribe a quién escucha
 //   TENSIÓN (6–20,6) llegan los paquetes reales: bajo, cuenco y LA RED (todas las antenas del mundo, en directo)

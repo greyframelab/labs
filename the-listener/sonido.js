@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO — sonido.js  (NADIR: dark ambient tipo Tineidae + metales de Blade Runner 2049)
+// VØID_LOOM · THE LISTENER — sonido.js  (NADIR: dark ambient tipo Tineidae + metales de Blade Runner 2049)
 // Mismo motor en vivo (AudioContext) y en render (OfflineAudioContext). Sin tics ni batería: el pulso es un latido.
 //   la portadora           → un coro sin palabras (sierras por formantes) que respira con la potencia de la señal
 //   cada paquete al foco   → metal arqueado grave + latido de sub (el ritmo lo pone la velocidad de datos)

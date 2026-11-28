@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO — datos.js
+// VØID_LOOM · THE LISTENER — datos.js
 // El dato real: NASA Deep Space Network Now (eyes.nasa.gov/dsn), actualizado cada pocos segundos.
 // Elige a quién escucha la pieza: la antena de 70 m de Madrid (DSS63, Robledo de Chavela) si está
 // recibiendo; si no, otra de Madrid; si no, las de 70 m de Goldstone (DSS14) y Canberra (DSS43); si no, cualquiera.

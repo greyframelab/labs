@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO / THE LISTENER — idioma.js
+// VØID_LOOM · THE LISTENER — idioma.js
 // IDIOMA de todo lo que se lee: capa de datos, frases de la máquina (MATRIZ), eventos de la red y consola.
 // ES por defecto. EN con ?lang=en, o desde la consola (se guarda y la salida lo sigue en directo).
 // ======================================================================

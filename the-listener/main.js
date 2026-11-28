@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO — main.js
+// VØID_LOOM · THE LISTENER — main.js
 // CONSOLA (index.html): lee el feed real de la DSN, suena, enseña la vista previa y el estado; cada vuelta (34 s)
 // fija los datos del momento y los manda a la SALIDA (salida.html, el proyector) por BroadcastChannel.
 // ======================================================================

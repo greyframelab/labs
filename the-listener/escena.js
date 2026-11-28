@@ -1,5 +1,5 @@
 // ======================================================================
-// VØID_LOOM · MENSAJERO — escena.js (motor de imagen, el mismo en consola, salida y render)
+// VØID_LOOM · THE LISTENER — escena.js (motor de imagen, el mismo en consola, salida y render)
 // La antena DSN de 70 m (modelo real de NASA 3D Resources) apunta donde apunta la de verdad.
 // A oscuras es una silueta negra que tapa las estrellas. En el cielo, la nave es un punto de luz.
 // Cada paquete de su señal baja por el eje como una onda plana que REVELA la antena en puntos de luz.

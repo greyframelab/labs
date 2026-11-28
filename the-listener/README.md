@@ -1,9 +1,9 @@
-# VØID_LOOM · MENSAJERO
+# VØID_LOOM · THE LISTENER
 Sala del acto I (EL MUNDO) de la exposición [VØID_LOOM · PARTITURA](../museo/EXPOSICION.md).
 
 Una antena de espacio profundo de 70 m, de noche, apuntando exactamente donde apunta ahora mismo la de verdad. A oscuras es solo una silueta negra que tapa las estrellas. **Cada paquete real que recibe la revela en puntos de luz.** La señal dibuja a quien la escucha.
 
-**Abrir:** `mensajero/index.html` (consola) → ARRANCAR → ABRIR SALIDA → llevar la ventana al proyector y hacer doble clic. O la app de escritorio ([`mensajero-app/`](../mensajero-app/README.md)).
+**Abrir:** `the-listener/index.html` (consola) → ARRANCAR → ABRIR SALIDA → llevar la ventana al proyector y hacer doble clic. O la app de escritorio ([`the-listener-app/`](../the-listener-app/README.md)).
 
 ## El dato (real y en directo)
 - **NASA Deep Space Network Now** (`eyes.nasa.gov/dsn/data/dsn.xml`), leído cada 5 s, con los nombres de las naves de `config.xml`.
