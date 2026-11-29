@@ -8,7 +8,7 @@ import { crearDirector } from './director.js';
 const Q=new URLSearchParams(location.search), W=+(Q.get('w')||1920), H=+(Q.get('h')||1080);
 const T0=Q.get('t')?Date.parse(Q.get('t')):Date.now();
 const D=await crearDirector({canvas:document.getElementById('c'), lienzo:document.getElementById('o'), w:W, h:H, lat:+(Q.get('lat')||41.39), lon:+(Q.get('lon')||2.17),
-  tle:await (await fetch('memoria/cielo.tle')).text(), duenos:await (await fetch('memoria/duenos.json')).json(), estrellas:await (await fetch('memoria/estrellas.json')).json(), vivo:false});
+  tle:await (await fetch('memoria/cielo.tle')).text(), duenos:await (await fetch('memoria/duenos.json')).json(), estrellas:await (await fetch('memoria/estrellas.json')).json(), vivo:false, forzar:Q.get('plano')||null});
 window.eventos=D.eventos;
 window.frame=(s)=>{ const r=D.frame(T0+s*1000); window.info=r; return document.getElementById('o').toDataURL('image/jpeg',.93); };
 window.plan=(a,b,paso)=>{ const out=[]; for(let s=a;s<b;s+=paso){ const m=D.momento(T0+s*1000); out.push([s,m.tipo]); } return out; };
