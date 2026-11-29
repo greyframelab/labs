@@ -1,10 +1,10 @@
-// VØID_LOOM · WITHDRAWN — los DATOS en vivo.
+// VØID_LOOM · UNREACHABLE — los DATOS en vivo.
 //   RIS Live (RIPE NCC): cada anuncio y cada retirada de rutas de internet, en el momento en que los colectores los ven.
 //   IODA (Georgia Tech): apagones de internet por país, detectados con varias señales (BGP, sondas activas, telescopio).
 // Si no hay conexión, la pieza no inventa nada: el lienzo se queda quieto y las heridas se cierran despacio.
 import { rects } from './hilbert.js';
 
-const RIS = 'wss://ris-live.ripe.net/v1/ws/?client=void-loom-withdrawn';
+const RIS = 'wss://ris-live.ripe.net/v1/ws/?client=void-loom-unreachable';
 const IODA = 'https://api.ioda.inetintel.cc.gatech.edu/v2';
 
 export function crearDatos({ alEvento, alEstado, colectores = ['rrc00', 'rrc01', 'rrc03', 'rrc21'] } = {}) {

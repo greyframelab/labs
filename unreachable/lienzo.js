@@ -1,4 +1,4 @@
-// VØID_LOOM · WITHDRAWN — el LIENZO: todo internet (IPv4) como una superficie de laca negra.
+// VØID_LOOM · UNREACHABLE — el LIENZO: todo internet (IPv4) como una superficie de laca negra.
 // Cada red anunciada es una losa; lo más específico se levanta más. Una retirada raspa la losa: queda un hueco
 // con el borde aún incandescente que se enfría. Un anuncio deposita un polvo frío que se apaga. Un país que cae
 // se enciende rojo desde dentro, por las juntas. La luz es rasante: solo las aristas y los reflejos dicen que hay materia.

@@ -1,4 +1,4 @@
-// VØID_LOOM · WITHDRAWN — lo que la máquina escribe. Cada frase sale de un dato de ese instante; si el dato falta, no se elige.
+// VØID_LOOM · UNREACHABLE — lo que la máquina escribe. Cada frase sale de un dato de ese instante; si el dato falta, no se elige.
 const h32 = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const mil = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const elige = (v, s) => { v = v.filter(Boolean); return v.length ? v[Math.floor(h32(s) * v.length)] : null; };

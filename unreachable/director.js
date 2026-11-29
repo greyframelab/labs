@@ -1,4 +1,4 @@
-// VØID_LOOM · WITHDRAWN — el DIRECTOR. La consola decide el PLAN con el dato en vivo; consola y salida lo dibujan igual.
+// VØID_LOOM · UNREACHABLE — el DIRECTOR. La consola decide el PLAN con el dato en vivo; consola y salida lo dibujan igual.
 //   RESPIRACIÓN  siempre: la cámara se desliza a ras del lienzo por donde acaba de pasar algo (tramos de 30 s).
 //   DESGARRO     cuando las retiradas se disparan (más del triple de lo normal): la cámara baja a la herida más grande.
 //   SILENCIO     si IODA detecta un país caído: su región se enciende roja desde dentro (cada 10 min, 30 s).
@@ -15,7 +15,7 @@ export const nombrePais = (() => { let dn = null; try { dn = new Intl.DisplayNam
 
 // ---------- el PLAN (solo en la consola)
 export function crearPlanificador({ paises, redes, datos }) {
-  const ixPais = new Map(paises.map((p, i) => [p[0], i + 1]));
+  const ixPais = new Map(paises.map((p, i) => [p[0], i + 1])), grandes = paises.filter(p => p[4] > 3000);
   let plan = null, heridas = [], base = 3;               // heridas recientes: [{x,y,tam,t,red}]
   function nota(ev) { if (ev.tipo !== 'R') return; const r = ev.rects[0]; heridas.push({ x: (r[0] + r[2] / 2) / 2048, y: (r[1] + r[3] / 2) / 2048, tam: r[2] * r[3] * ev.rects.length, t: ev.t, red: ev.red }); if (heridas.length > 400) heridas.splice(0, 100); }
   function decide(t) {
@@ -35,7 +35,7 @@ export function crearPlanificador({ paises, redes, datos }) {
     // respiración: un tramo nuevo cada 30 s, sobre la última herida (o donde diga la semilla)
     if (plan && plan.tipo === 'RESPIRACION' && plan.k === k) return plan;
     const ult = heridas.filter(h => t - h.t < 30000); const h = ult.length ? ult[Math.floor(h32(k) * ult.length)] : null;
-    return plan = { tipo: 'RESPIRACION', t0: k * SLOT, t1: (k + 1) * SLOT, k, x: h ? h.x : h32(k * 7) * .9 + .05, y: h ? h.y : h32(k * 13) * .9 + .05,
+    return plan = { tipo: 'RESPIRACION', t0: k * SLOT, t1: (k + 1) * SLOT, k, x: h ? h.x : grandes[Math.floor(h32(k * 7) * grandes.length)][2], y: h ? h.y : grandes[Math.floor(h32(k * 7) * grandes.length)][3],   // sin heridas: sobre el espacio de un país con mucha red
       lineas: glosaRespira({ ritmo: rit.R, anuncios: rit.A, redes: Object.keys(redes).length, vivo: datos.vivo }, k) };
   }
   return { nota, decide, get plan() { return plan; } };

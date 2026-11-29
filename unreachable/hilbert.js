@@ -1,4 +1,4 @@
-// VØID_LOOM · WITHDRAWN — la curva de Hilbert: cada dirección de internet tiene su sitio fijo en el lienzo,
+// VØID_LOOM · UNREACHABLE — la curva de Hilbert: cada dirección de internet tiene su sitio fijo en el lienzo,
 // y las direcciones vecinas quedan juntas. Orden 11: 2048×2048 píxeles, un píxel = un bloque /22 (1.024 direcciones).
 export const ORDEN = 11, LADO = 1 << ORDEN;
 

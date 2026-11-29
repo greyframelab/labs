@@ -1,4 +1,4 @@
-# VØID_LOOM · WITHDRAWN — prepara la MEMORIA: el espacio de direcciones IPv4 anunciado, pintado en una curva de Hilbert.
+# VØID_LOOM · UNREACHABLE — prepara la MEMORIA: el espacio de direcciones IPv4 anunciado, pintado en una curva de Hilbert.
 # Fuente: ipverse/as-ip-blocks (prefijos anunciados por cada red, con su país; se actualiza a diario desde BGP).
 # Uso: python3 tools/prepara.py <carpeta de as-ip-blocks> <salida memoria/>
 #   mapa.png    2048×2048 RGBA, un píxel = un /22 (4 bloques /24)

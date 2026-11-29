@@ -1,4 +1,4 @@
-// VØID_LOOM · WITHDRAWN — la PARTITURA común: imagen y sonido leen la misma rejilla, anclada al reloj absoluto (segundos de época).
+// VØID_LOOM · UNREACHABLE — la PARTITURA común: imagen y sonido leen la misma rejilla, anclada al reloj absoluto (segundos de época).
 export const BPM = 92, PASO = 60 / BPM / 4, COMPAS = PASO * 16, CICLO = COMPAS * 4, CASILLA = PASO / 2;   // casilla = 1/32
 export const euclid = (k, n, r = 0) => Array.from({ length: n }, (_, i) => ((i + r) * k) % n < k);
 export const rotacion = (paso) => Math.floor(Math.floor(paso / 16) / 4) % 16;
