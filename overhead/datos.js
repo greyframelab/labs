@@ -25,7 +25,6 @@
   async function orbitas() {
     try { const t = await texto(CT + '/NORAD/elements/gp.php?GROUP=active&FORMAT=tle'); if (valido(t)) return { tle: t, fuente: 'CELESTRAK' }; } catch (e) {}
     try { const ts = await Promise.all(GRUPOS_ESPEJO.map(g => texto(ESPEJO + '/tle/' + g + '.tle').catch(() => ''))); const t = ts.join('\n');
-<<<<<<< HEAD
       if (valido(t)) {
         // el espejo a veces trae solo algunos grupos (casi todo Starlink): lo que falte se completa con la MEMORIA,
         // para que la proporción de dueños que se escribe en sala sea verdad
@@ -35,9 +34,6 @@
         const m = (await texto('memoria/cielo.tle')).split(/\r?\n/), extra = [];
         for (let i = 0; i + 2 < m.length; i += 3) if (m[i + 1] && m[i + 1].startsWith('1 ') && !ids.has(+m[i + 1].slice(2, 7))) extra.push(m[i], m[i + 1], m[i + 2]);
         return { tle: t + '\n' + extra.join('\n'), fuente: 'ESPEJO + MEMORIA' }; } } catch (e) {}
-=======
-      if (valido(t)) return { tle: t, fuente: 'CELESTRAK (ESPEJO)' }; } catch (e) {}
->>>>>>> origin/main
     return { tle: await texto('memoria/cielo.tle'), fuente: 'MEMORIA' };
   }
   function leeSatcat(csv, ids) {
