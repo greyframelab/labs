@@ -21,10 +21,25 @@ async function consola() {
   const Q = new URLSearchParams(location.search), INSTALACION = Q.has('instalacion');
   try { const g = JSON.parse(localStorage.getItem('overhead-sala') || 'null'); if (g) { $('lat').value = g.lat; $('lon').value = g.lon; } } catch (e) {}
   const lat = () => +$('lat').value || 41.39, lon = () => +$('lon').value || 2.17;
-  let D = await OverheadDatos.lee(); $('carga-t').textContent = 'PREPARANDO LA PIEZA';
+  // CARGA: cuatro pasos visibles (de dónde salen las órbitas y los dueños, la escena, la sala) y el tiempo que lleva
+  const t0c = performance.now(), crono = setInterval(() => { $('carga-s').textContent = Math.round((performance.now() - t0c) / 1000) + ' S'; }, 250);
+  const li = (i) => $('carga-l').children[i], PESO = [.08, .38, .62, .92];
+  const paso = (i, nombre, det, estado = 'act') => { for (let j = 0; j < 4; j++) { const e = li(j); if (j < i && !e.classList.contains('err')) { e.classList.remove('act'); e.classList.add('ok'); } }
+    const e = li(i); e.className = estado; if (det) e.querySelector('.d').textContent = det; $('carga-b').style.width = (PESO[i] * 100) + '%'; $('carga-t').textContent = nombre; };
+  let D; for (let intento = 0; ; intento++) {
+    try { D = await OverheadDatos.lee((i, n, det) => paso(i, i ? 'LEYENDO LOS DUEÑOS' : 'LEYENDO LAS ÓRBITAS', det + ' …')); break; }
+    catch (e) { paso(0, 'SIN DATOS · REINTENTANDO', 'ERROR', 'err'); await new Promise(r => setTimeout(r, Math.min(30000, 3000 * 2 ** intento))); } }
+  li(0).querySelector('.d').textContent = miles(D.tle.split('\n').filter(l => l.startsWith('1 ')).length) + ' · ' + D.fuente;
+  li(1).querySelector('.d').textContent = D.fuenteDuenos;
+  paso(2, 'PREPARANDO LA ESCENA', 'ESCENA · LUZ · TELAR …');
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));           // deja pintar el paso antes del trabajo pesado
   let [W, H] = tamano($('marco'));
   let DIR = await montar(D, lat(), lon(), W, H), ctx = null, motor = null, part = null, salidaAbierta = false, ultimoEv = 0, rehacer = false;
-  $('carga').style.display = 'none';
+  li(2).querySelector('.d').textContent = miles(DIR.total) + ' MÁQUINAS';
+  paso(3, 'LA SALA', lat().toFixed(2) + ' · ' + lon().toFixed(2));
+  DIR.frame(Date.now());                                                              // primer frame: compila los shaders antes de enseñar nada
+  li(3).className = 'ok'; $('carga-b').style.width = '100%'; $('carga-t').textContent = 'LISTO'; clearInterval(crono);
+  await new Promise(r => setTimeout(r, 500)); $('carga').classList.add('fuera'); setTimeout(() => $('carga').style.display = 'none', 1000);
   const pinta = () => {
     $('e-fuente').textContent = D.fuente; $('e-fuente').className = D.fuente === 'MEMORIA' ? 'mem' : 'vivo';
     $('e-fdue').textContent = D.fuenteDuenos; $('e-total').textContent = miles(DIR.total); $('e-uno').textContent = miles(DIR.deUno) + ' · SPACEX'; };
