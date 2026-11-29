@@ -126,7 +126,7 @@ export async function crearDirector(opts) {
       const u = s / dur;
       if (plano === 'CERCA') {               // a pocos metros, girando despacio alrededor de la máquina que pasa sobre la sala
         // la cámara gira despacio alrededor del reflejo del sol: el brillo barre las células durante el plano
-        const dM = mix(18, 46, rr(4)) * mix(1, 1.25, u) * Math.max(1, H / W * .85), sg = rr(5) < .5 ? 1 : -1, g0 = mix(-.95, -.55, rr(2)) * sg;   // nunca justo en el espejo: quemaría el panel entero
+        const dM = (W < H ? mix(12, 22, rr(4)) : mix(18, 46, rr(4))) * mix(1, 1.25, u), sg = rr(5) < .5 ? 1 : -1, g0 = mix(-.95, -.55, rr(2)) * sg;   // nunca justo en el espejo: quemaría el panel entero
         camRel = refl.clone().applyAxisAngle(sl, g0 + sg * mix(0, .4, ease(u))).applyAxisAngle(up, mix(-.45, .45, rr(3))).addScaledVector(lado, .22).normalize().multiplyScalar(dM);
         fov = mix(32, 48, rr(6)); verCerca = true; desenfoque = .85; estela = 40; expo = 1.15;
       } else if (plano === 'ESCOLTA') {      // a unos kilómetros: la máquina es un punto sobre la curva de la Tierra
