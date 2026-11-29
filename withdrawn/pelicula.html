@@ -20,8 +20,8 @@ const ritmoR=(t)=>(t>=9&&t<13)?45:4+3*Math.sin(t*.6), ritmoA=(t)=>110+50*Math.si
 const ctx=new OfflineAudioContext(2,Math.ceil(DUR*SR),SR), M=new Motor(ctx,1978); M.arranca(0,0);
 const ev=[]; let hR=0; const RAF=Math.floor(muestra.length*.42);   // la ráfaga: una franja de direcciones vecinas (como una red que lo retira todo)
 for(let t=0;t<DUR;t+=.25){ M.programa(t+.5,{A:ritmoA(t),R:ritmoR(t)});
-  const nR=Math.round(ritmoR(t)*.25+rnd()*.5), rafaga=t>=9&&t<13; for(let i=0;i<nR;i++){ const p=rafaga&&rnd()<.85 ? muestra[RAF+Math.floor(rnd()*900)] : muestra[Math.floor(rnd()*muestra.length)]; const r=rects(p[0]); if(!r) continue; const tq=M.retirada(t+rnd()*.25); ev.push({t:tq,tipo:'R',r,red:p[1]}); hR++; }
-  const nA=Math.round(ritmoA(t)*.25); for(let i=0;i<nA;i++){ const r=rects(muestra[Math.floor(rnd()*muestra.length)][0]); if(r) ev.push({t:t+rnd()*.25,tipo:'A',r}); } }
+  const nR=Math.round(ritmoR(t)*.25+rnd()*.5), rafaga=t>=9&&t<13; for(let i=0;i<nR;i++){ const p=rafaga&&rnd()<.85 ? muestra[RAF+Math.floor(rnd()*900)] : muestra[Math.floor(rnd()*muestra.length)]; const r=rects(p[0]); if(!r) continue; const tq=M.retirada(t+rnd()*.25,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048); ev.push({t:tq,tipo:'R',r,red:p[1]}); hR++; }
+  const nA=Math.round(ritmoA(t)*.25); for(let i=0;i<nA;i++){ const pa=muestra[Math.floor(rnd()*muestra.length)][0], r=rects(pa); if(r){ ev.push({t:t+rnd()*.25,tipo:'A',r}); if(i<3) M.anuncio(pa); } } }
 M.silencio(16);
 ev.sort((a,b)=>a.t-b.t);
 const rf=ev.filter(e=>e.tipo==='R'&&e.t>=9&&e.t<13).map(e=>e.r[0]); const CX=rf.reduce((a,r)=>a+(r[0]+r[2]/2),0)/rf.length/2048, CY=rf.reduce((a,r)=>a+(r[1]+r[3]/2),0)/rf.length/2048;
