@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UNREACHABLE · película de validación</title><style>html,body{margin:0;background:#000}canvas{display:block}#g{display:none}</style></head><body>
+<canvas id="g"></canvas><canvas id="o"></canvas>
+<script src="testigo.js"></script>
+<script type="module">
+// VALIDACIÓN audiovisual con un flujo SIMULADO (prefijos reales, ritmos típicos, una ráfaga y un país que cae). En sala, el flujo es RIS Live.
+// Imagen y sonido salen de la misma lista de eventos y de la misma rejilla (reloj.js): cada herida se abre cuando suena su hueco.
+import { crearLienzo } from './lienzo.js';
+import { rects } from './hilbert.js';
+import { crearDirector } from './director.js';
+import { Motor } from './motor.js';
+import { glosaRespira, glosaDesgarro, glosaSilencio, glosaBalance } from './glosas.js';
+const Q=new URLSearchParams(location.search), W=+(Q.get('w')||1920), H=+(Q.get('h')||1080), DUR=+(Q.get('dur')||30), SR=48000;
+const L=await crearLienzo({canvas:document.getElementById('g'), w:W, h:H});
+const D=crearDirector({L, lienzo:document.getElementById('o'), w:W, h:H});
+const muestra=await (await fetch('memoria/.muestra_prueba.json')).json(); const ipn=(p)=>p.split('/')[0].split('.').reduce((a,b)=>a*256+ +b,0); muestra.sort((a,b)=>ipn(a[0])-ipn(b[0])); const paises=await (await fetch('memoria/paises.json')).json();
+const ES=paises.findIndex(p=>p[0]==='ES')+1, pES=paises[ES-1];
+let s0=11; const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
+const ritmoR=(t)=>(t>=9&&t<13)?45:4+3*Math.sin(t*.6), ritmoA=(t)=>110+50*Math.sin(t*.27);
+// 1 · el flujo (simulado) y 2 · el sonido: el motor decide en qué casilla cae cada retirada
+const ctx=new OfflineAudioContext(2,Math.ceil(DUR*SR),SR), M=new Motor(ctx,1978); M.arranca(0,0);
+const ev=[]; let hR=0; const RAF=Math.floor(muestra.length*.42);   // la ráfaga: una franja de direcciones vecinas (como una red que lo retira todo)
+for(let t=0;t<DUR;t+=.25){ M.programa(t+.5,{A:ritmoA(t),R:ritmoR(t)});
+  const nR=Math.round(ritmoR(t)*.25+rnd()*.5), rafaga=t>=9&&t<13; for(let i=0;i<nR;i++){ const p=rafaga&&rnd()<.85 ? muestra[RAF+Math.floor(rnd()*900)] : muestra[Math.floor(rnd()*muestra.length)]; const r=rects(p[0]); if(!r) continue; const tq=M.retirada(t+rnd()*.25,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048); ev.push({t:tq,tipo:'R',r,red:p[1]}); hR++; }
+  const nA=Math.round(ritmoA(t)*.25); for(let i=0;i<nA;i++){ const pa=muestra[Math.floor(rnd()*muestra.length)][0], r=rects(pa); if(r){ ev.push({t:t+rnd()*.25,tipo:'A',r}); if(i<3) M.anuncio(pa); } } }
+M.silencio(16);
+ev.sort((a,b)=>a.t-b.t);
+const rf=ev.filter(e=>e.tipo==='R'&&e.t>=9&&e.t<13).map(e=>e.r[0]); const CX=rf.reduce((a,r)=>a+(r[0]+r[2]/2),0)/rf.length/2048, CY=rf.reduce((a,r)=>a+(r[1]+r[3]/2),0)/rf.length/2048;
+// el plan (lo que en sala decide la consola con el dato en vivo)
+const plan=(t)=> t<9 ? {tipo:'RESPIRACION',t0:0,t1:9000,k:3,x:.31,y:.40,lineas:glosaRespira({ritmo:5,anuncios:120,redes:79946,vivo:true},4)}
+  : t<16 ? {tipo:'DESGARRO',t0:9000,t1:16000,k:5,x:CX,y:CY,lineas:glosaDesgarro({red:'Telefonica de Espana',n:212,ritmo:45},2)}
+  : t<24 ? {tipo:'SILENCIO',t0:16000,t1:24000,k:6,x:pES[2],y:pES[3],pais:ES,lineas:glosaSilencio({nombre:'ESPAÑA'},1)}
+  : {tipo:'BALANCE',t0:24000,t1:30000,k:8,x:.5,y:.5,lineas:glosaBalance({R:84213,A:641002},5)};
+let iev=0, tPrev=0;
+window.prepara=async(hasta)=>{ for(let t=0;t<hasta;t+=.25){ while(iev<ev.length&&ev[iev].t<=t){ L.evento(ev[iev].tipo,ev[iev].r); iev++; } L.avanza(.25); } tPrev=hasta; };   // rodaje previo
+window.frame=(s)=>{ while(iev<ev.length&&ev[iev].t<=s){ L.evento(ev[iev].tipo,ev[iev].r); iev++; } L.avanza(Math.max(1/60,s-tPrev)); tPrev=s;
+  D.frame(s*1000,plan(s)); return document.getElementById('o').toDataURL('image/jpeg',.93); };
+window.audio=async()=>{ const b=await ctx.startRendering(), A=b.getChannelData(0), B=b.getChannelData(1), n=A.length, buf=new ArrayBuffer(44+n*4), v=new DataView(buf);
+  const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*4,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,2,true); v.setUint32(24,SR,true); v.setUint32(28,SR*4,true); v.setUint16(32,4,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*4,true);
+  for(let i=0;i<n;i++){ v.setInt16(44+i*4,Math.max(-1,Math.min(1,A[i]))*32767,true); v.setInt16(46+i*4,Math.max(-1,Math.min(1,B[i]))*32767,true); }
+  const by=new Uint8Array(buf); let s=''; for(let i=0;i<by.length;i+=32768) s+=String.fromCharCode.apply(null,by.subarray(i,i+32768)); return btoa(s); };
+document.title='LISTO';
+</script></body></html>

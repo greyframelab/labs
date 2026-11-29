@@ -1,0 +1,66 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VØID_LOOM · UNREACHABLE · CONSOLA</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;background:#000;height:100%;overflow:hidden;font:400 11px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#8d929c}
+#carga{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:9;transition:opacity .9s}
+#carga.fuera{opacity:0;pointer-events:none}
+#carga .caja{width:min(440px,80vw);display:flex;flex-direction:column;gap:22px}
+#carga .tit{letter-spacing:.34em;color:#d6d9e0;font-size:12px}
+#carga .barra{height:1px;background:#16181d;position:relative;overflow:hidden}
+#carga .barra i{position:absolute;left:0;top:0;bottom:0;width:0;background:#e9eef7;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+#carga ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+#carga li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;color:#3a3e46;letter-spacing:.24em;font-size:10.5px;transition:color .4s}
+#carga li .d{text-align:right;letter-spacing:.14em}
+#carga li.act{color:#c9cdd6} #carga li.act .n::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;background:#e9eef7;animation:lat 1s steps(2) infinite}
+#carga li.ok{color:#6d717b} #carga li.ok .d{color:#9ea3ad} #carga li.err .d{color:#e9eef7}
+#carga .pie{display:flex;justify-content:space-between;font-size:9px;color:#3a3e46;letter-spacing:.22em}
+@keyframes lat{50%{opacity:0}}
+#consola{display:grid;height:100%;grid-template-columns:1fr 360px}
+#vista{position:relative;display:flex;align-items:center;justify-content:center;padding:18px}
+#marco{position:relative;width:100%;aspect-ratio:16/9;max-height:100%;border:1px solid #16181d}
+#o{position:absolute;inset:0;width:100%;height:100%;display:block} #g{display:none}
+#vista .pie{position:absolute;left:20px;bottom:6px;font-size:9px;color:#4a4e57}
+#panel{border-left:1px solid #16181d;padding:22px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+h1{margin:0;font-size:12px;letter-spacing:.34em;color:#d6d9e0;font-weight:400} h2{margin:0 0 6px;font-size:9px;letter-spacing:.3em;color:#4f535c;font-weight:400}
+.f{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #111317;padding:4px 0}.f b{font-weight:400;color:#c9cdd6;text-align:right}
+.vivo{color:#e9eef7!important}.mem{color:#6d717b!important}.rojo{color:#ff3b30!important}
+button{background:none;border:1px solid #2a2e36;color:#c9cdd6;padding:10px 12px;font:inherit;letter-spacing:.24em;cursor:pointer;width:100%}
+button:hover:not(:disabled){border-color:#e9eef7;color:#fff}button:disabled{color:#e9eef7;border-color:#333;cursor:default}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0} input[type=range]{width:150px;accent-color:#e9eef7}
+.nota{font-size:9.5px;line-height:1.7;color:#5a5e67;letter-spacing:.08em}
+</style></head><body>
+<div id="carga"><div class="caja">
+  <div class="tit">VØID_LOOM · UNREACHABLE</div>
+  <div class="barra"><i id="carga-b"></i></div>
+  <ol id="carga-l">
+    <li><span class="n">01</span><span>EL CUADRO</span><span class="d">—</span></li>
+    <li><span class="n">02</span><span>EL RUMOR</span><span class="d">—</span></li>
+    <li><span class="n">03</span><span>LOS APAGONES</span><span class="d">—</span></li>
+    <li><span class="n">04</span><span>LA SALA</span><span class="d">—</span></li>
+  </ol>
+  <div class="pie"><span id="carga-t">LEYENDO EL CUADRO</span><span id="carga-s">0 S</span></div>
+</div></div>
+<div id="consola">
+  <div id="vista"><div id="marco"><canvas id="g"></canvas><canvas id="o"></canvas></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
+  <div id="panel">
+    <h1>VØID_LOOM · UNREACHABLE</h1>
+    <div><h2>EL RUMOR</h2>
+      <div class="f">FLUJO <b id="e-flujo">—</b></div>
+      <div class="f">ANUNCIOS / S <b id="e-a">—</b></div>
+      <div class="f">RETIRADAS / S <b id="e-r">—</b></div>
+      <div class="f">ÚLTIMA HORA <b id="e-h">—</b></div>
+      <div class="f">PAÍSES CAÍDOS (IODA) <b id="e-p">—</b></div></div>
+    <div><h2>LA PIEZA</h2>
+      <div class="f">MOMENTO <b id="e-m">—</b></div>
+      <div class="f">PRÓXIMO CAMBIO <b id="e-c">—</b></div>
+      <div class="f">SONIDO <b id="e-son">PARADO</b></div>
+      <div class="f">SALIDA <b id="e-sal">CERRADA</b></div></div>
+    <button id="arrancar">ARRANCAR EL SONIDO</button>
+    <button id="salida">ABRIR LA SALIDA</button>
+    <label>VOLUMEN <input id="vol" type="range" min="0" max="1" step=".01" value=".8"></label>
+    <p class="nota">El cuadro es todo internet (IPv4) en una curva de Hilbert: cada losa, una red que anuncia sus direcciones. Los anuncios y las retiradas llegan en vivo de RIS Live (RIPE NCC); los apagones por país, de IODA (Georgia Tech). Cada retirada hunde su losa y deja una herida que se vuelve ceniza: al final del día, el cuadro es lo que internet ha perdido. Sin conexión no se inventa nada: el cuadro se queda quieto y las heridas se cierran despacio.<br><br>RESPIRACIÓN siempre · DESGARRO cuando las retiradas se disparan · SILENCIO si un país cae · BALANCE en punto. Añade ?instalacion a la dirección para arrancar sola.</p>
+  </div>
+</div>
+<script src="testigo.js"></script>
+<script type="module">import { consola } from './main.js'; consola();</script>
+</body></html>
