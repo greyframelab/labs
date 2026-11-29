@@ -174,7 +174,7 @@ export async function crearDirector(opts) {
     if (camRel) {
       sat.position.copy(camRel).negate(); tierraLuz.position.copy(sat.position).addScaledVector(up, -40); tierraLuz.target.position.copy(sat.position); sol.position.copy(sat.position).addScaledVector(solD, 40); sol.target.position.copy(sat.position);
       pos = P.clone().addScaledVector(camRel, .001).multiplyScalar(K);
-      const obj = camRel.clone().negate().addScaledVector(lado, camRel.length() < 100 ? 2.2 : 0);
+      const obj = camRel.clone().negate().addScaledVector(lado, camRel.length() < 100 ? 2.2 * Math.min(1, W / H) : 0);
       mira = pos.clone().addScaledVector(obj.normalize(), 1);
     }
     // operador: deriva de cámara en mano (más viva cerca)
@@ -211,9 +211,10 @@ export async function crearDirector(opts) {
       if (M.tipo === 'CUENTA') linea(glosaCuenta({ total, nuevos }, Math.floor(M.t0 / 60000)), H * .80 + cel * 27, cel * .85, seg(s, 12, 15), .5 * a); }
     if (M.tipo === 'DUENO' && s >= 24) { const a = Math.min(1, (dur - .5 - s) / 2.5), sv = sobreSala(M.t0);
       const [l1, l2, nota] = glosaDueno({ deUno, total, salaUno: sv.uno, salaTotal: sv.vis }, Math.floor(M.t0 / 3600000));
-      linea(l1, H * .78, cel * 1.15, seg(s, 24, 27.5), .94 * a);
-      linea(l2, H * .78 + cel * 12, cel * 1.15, seg(s, 26, 29.5), .7 * a);
-      if (nota) linea(nota, H * .78 + cel * 25, cel * .7, seg(s, 28.5, 31), .4 * a); }
+      const cD = Math.min(cel * 1.15, W * .88 / (Math.max(l1.length, l2.length) * 6.2));   // las dos líneas, al mismo cuerpo
+      matriz(l1, W * .06, H * .78, cD, seg(s, 24, 27.5), .94 * a);
+      matriz(l2, W * .06, H * .78 + cD * 11, cD, seg(s, 26, 29.5), .7 * a);
+      if (nota) linea(nota, H * .78 + cD * 11 + cel * 13, cel * .7, seg(s, 28.5, 31), .4 * a); }
 
     return { momento: M.tipo, plano, s, dur, sat: S0.nombre, dueno, alt, cuenta: cuentaPrev, iluminadas: e.L ? null : null, proximoCorte: M.t1 };
   }

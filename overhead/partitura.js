@@ -21,10 +21,12 @@ export class Partitura {
       const m = D.momento(tAbs + dt), clave = m.tipo + m.t0;
       if (!this.hechos.has('rev' + clave) && m.t0 > tAbs) { this.hechos.add('rev' + clave); M.reverso(this.aCtx(m.t0), Math.min(2.4, (m.t0 - tAbs) / 1000)); }
       if (this.hechos.has(clave)) continue; this.hechos.add(clave);
-      if (m.tipo === 'OBJETO') M.destello(this.aCtx(m.o.tz));
-      if (m.tipo === 'CUENTA') M.cuenta(this.aCtx(m.t0), 18);
-      if (m.tipo === 'DUENO') M.dueno(this.aCtx(m.t0 + 10000), this.aCtx(m.t0 + 20000), this.aCtx(m.t0 + 22000));
-      if (m.tipo !== 'VIGILIA') M.placa(this.aCtx(m.t0), 36.708 * 4 * 16 / 15, 6, .1, (Math.random() - .5));
+      // si la sala arranca a mitad de un momento, lo que ya pasó no se programa (Web Audio no acepta tiempos pasados)
+      const ya = M.ctx.currentTime + .03, fut = (x) => Math.max(ya, x);
+      if (m.tipo === 'OBJETO' && this.aCtx(m.o.tz) > ya) M.destello(this.aCtx(m.o.tz));
+      if (m.tipo === 'CUENTA' && this.aCtx(m.t1) > ya + 1) M.cuenta(fut(this.aCtx(m.t0)), Math.max(1, this.aCtx(m.t1) - fut(this.aCtx(m.t0))));
+      if (m.tipo === 'DUENO' && this.aCtx(m.t0 + 22000) > ya + .5) { const a = fut(this.aCtx(m.t0 + 10000)), b = Math.max(a + .1, this.aCtx(m.t0 + 20000)); M.dueno(a, b, Math.max(b + .05, this.aCtx(m.t0 + 22000))); }
+      if (m.tipo !== 'VIGILIA' && this.aCtx(m.t0) > ya) M.placa(this.aCtx(m.t0), 36.708 * 4 * 16 / 15, 6, .1, (Math.random() - .5));
     }
     if (this.hechos.size > 400) this.hechos = new Set([...this.hechos].slice(-200));
     // 3 · cada máquina iluminada que entra en el cielo de la sala (sube de 10°) es un paso

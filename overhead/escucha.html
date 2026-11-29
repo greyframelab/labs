@@ -10,6 +10,7 @@ import { Partitura } from './partitura.js';
 const Q=new URLSearchParams(location.search), T0=Date.parse(Q.get('t')||'2026-11-28T17:59:00Z'), DUR=+(Q.get('dur')||120), SR=48000;
 const D=await crearDirector({canvas:document.getElementById('c'), lienzo:document.getElementById('o'), w:320, h:180, lat:+(Q.get('lat')||41.39), lon:+(Q.get('lon')||2.17),
   tle:await (await fetch('memoria/cielo.tle')).text(), duenos:await (await fetch('memoria/duenos.json')).json(), estrellas:await (await fetch('memoria/estrellas.json')).json(), vivo:false});
+window.D=D;
 window.wav=async(evCuenta)=>{
   const ctx=new OfflineAudioContext(2,Math.ceil(DUR*SR),SR), M=new Motor(ctx,1978); M.arranca(.05);
   const aCtx=(tAbs)=>(tAbs-T0)/1000, P=new Partitura(D,M,aCtx);
