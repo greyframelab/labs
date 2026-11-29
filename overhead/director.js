@@ -19,7 +19,7 @@ if (typeof MATRIZ === 'object' && !MATRIZ['%']) MATRIZ['%'] = ['##..#', '##.#.',
 
 export const NOMBRE_DUENO = { SPACEX: 'SPACEX', ONEWEB: 'ONEWEB', AMAZON: 'AMAZON', CHINA: 'CHINA', RUSIA: 'RUSIA', MILITAR: 'EJÉRCITO DE EE. UU.', EUROPA: 'EUROPA', RESTO: 'OTROS' };
 const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-const SLOT = 40000, SLOT_OBJ = 300000;
+const SLOT = 30000, SLOT_OBJ = 300000;
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, cl = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => cl((t - a) / (b - a));
 const h32 = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
@@ -94,7 +94,7 @@ export async function crearDirector(opts) {
   // los cortes que vienen (para el sonido): el próximo cambio de momento o de tramo
   function proximoCorte(t) { const m = momento(t); return m.t1; }
 
-  const PLANOS = ['CERCA', 'ESCOLTA', 'CENIT', 'HORIZONTE', 'CERCA', 'ESCOLTA', 'GLOBAL', 'GLOBAL'];
+  const PLANOS = ['CERCA', 'ESCOLTA', 'CENIT', 'HORIZONTE', 'CERCA', 'TELESCOPIO', 'GLOBAL', 'TELAR', 'TELAR', 'TELESCOPIO'];
   let sPrevAbs = 0, cuentaPrev = 0, ultimoMomento = '';
   const eventos = [];       // para el sonido: {tipo, t(ms), ...}
 
@@ -114,14 +114,15 @@ export async function crearDirector(opts) {
     const refl = sl.clone().multiplyScalar(2 * sl.dot(solD)).sub(solD).normalize();
     const envK = Math.floor(tAbs / 600000); if (envK !== envSlot) { envSlot = envK; SC.environment = entorno(E.R, solD, up.clone().negate()); }
 
-    let pos, mira, camUp = up, fov = 50, foco = 1e6, ap = 0, exposicion = 0, colorDueno = 0, soloDueno = 0, verCerca = false, estela = 70, expo = 1.25, desenfoque = 0, camRel = null;
+    let pos, mira, camUp = up, fov = 50, foco = 1e6, ap = 0, exposicion = 0, colorDueno = 0, soloDueno = 0, hilos = 0, span = 2.2, tierraNegra = 0, verCerca = false, estela = 70, expo = 1.25, desenfoque = 0, camRel = null;
     const semilla = (M.k ?? Math.floor(M.t0 / 1000)) * 7 + iSeg;
     const rr = (n) => h32(semilla * 31 + n);
     let plano = M.tipo;
 
     if (M.tipo === 'VIGILIA') {
-      plano = PLANOS[Math.floor(rr(1) * PLANOS.length)];
+      plano = opts.forzar || PLANOS[Math.floor(rr(1) * PLANOS.length)];
       if ((plano === 'CERCA' || plano === 'ESCOLTA') && !alSol(M.k, iSeg)) plano = rr(19) < .5 ? 'CENIT' : 'HORIZONTE';
+      if (plano === 'TELESCOPIO' && (P.clone().multiplyScalar(K).sub(sala).normalize().dot(salaUp) < .3 || !alSol(M.k, iSeg))) plano = 'TELAR';   // solo si se ve de verdad desde la sala
       const u = s / dur;
       if (plano === 'CERCA') {               // a pocos metros, girando despacio alrededor de la máquina que pasa sobre la sala
         // la cámara gira despacio alrededor del reflejo del sol: el brillo barre las células durante el plano
@@ -131,23 +132,38 @@ export async function crearDirector(opts) {
       } else if (plano === 'ESCOLTA') {      // a unos kilómetros: la máquina es un punto sobre la curva de la Tierra
         const dM = mix(900, 5000, rr(7)) * mix(1, 1.6, u), a = rr(8) * 6.283;
         camRel = fw.clone().multiplyScalar(Math.cos(a) * .8).addScaledVector(lado, Math.sin(a) * .8).addScaledVector(up, .35 + rr(9) * .3).normalize().multiplyScalar(dM);
-        fov = mix(40, 60, rr(10)); verCerca = dM < 4000; estela = 90;
+        fov = mix(40, 60, rr(10)); verCerca = dM < 4000; estela = 10;
       } else if (plano === 'CENIT') {        // sobre la vertical de la sala, mirándola: la sala es un punto que late y las máquinas pasan
         const h = mix(700, 1500, rr(11)) * mix(1, 1.15, u), off = new THREE.Vector3(0, 0, 1).cross(salaUp).normalize();
         pos = salaUp.clone().multiplyScalar(E.RT + h / 10).addScaledVector(off, mix(-30, 30, rr(12)) + u * 6);
-        mira = sala.clone(); camUp = norte; fov = mix(48, 66, rr(13)); exposicion = Math.pow(.35, dt); estela = 60;
+        mira = sala.clone(); camUp = norte; fov = mix(48, 66, rr(13)); exposicion = Math.pow(.35, dt); estela = 25;
+      } else if (plano === 'TELESCOPIO') {   // desde la sala, con teleobjetivo y exposición larga: la máquina cruza el campo de estrellas y deja su raya
+        const tMid = (M.t0 + M.t1) / 2, Pm = P.clone().addScaledVector(Vv, (tMid - tAbs) / 1000);
+        pos = sala.clone().multiplyScalar(1.00003); mira = Pm.multiplyScalar(K);
+        const dirV = mira.clone().sub(pos).normalize(); camUp = salaUp.clone().addScaledVector(dirV, -salaUp.dot(dirV)).normalize();
+        fov = mix(9, 15, rr(40)); estela = 0; exposicion = Math.pow(.92, dt * 30) ; expo = 1.5;
+      } else if (plano === 'TELAR') {        // el telar: sin la Tierra (un disco negro), solo los hilos de las órbitas reales tejiéndose
+        const dist = Math.exp(mix(Math.log(17000), Math.log(60000), rr(30))), el = mix(-.9, .9, rr(31)), az0 = rr(32) * 6.283 + u * mix(.05, .16, rr(33)) * (rr(34) < .5 ? 1 : -1);
+        const e1 = salaUp.clone().cross(norte).normalize(), e2 = salaUp.clone().cross(e1).normalize();
+        const dd = salaUp.clone().multiplyScalar(Math.cos(el) * Math.cos(az0)).addScaledVector(e1, Math.cos(el) * Math.sin(az0)).addScaledVector(e2, Math.sin(el)).normalize();
+        pos = dd.multiplyScalar(dist * K * mix(1, .9, ease(u)));
+        // composición: la Tierra negra a un tercio, no en el centro
+        const der = new THREE.Vector3().crossVectors(pos.clone().negate().normalize(), norte).normalize();
+        mira = der.multiplyScalar(E.RT * mix(.9, 1.6, rr(35)) * (rr(36) < .5 ? 1 : -1));
+        camUp = norte; fov = mix(28, 44, rr(37)); estela = 0; hilos = 1; span = mix(1.6, 3.4, rr(38)); tierraNegra = 1; expo = 1.25;
+        colorDueno = rr(39) < .35 ? ease(seg(s, 6, 14)) : 0;
       } else if (plano === 'GLOBAL') {       // la jaula desde lejos, cada máquina con el color de su dueño (sin apagar a nadie: eso es de la hora en punto)
         const dist = Math.exp(mix(Math.log(11000), Math.log(52000), rr(20))), el = mix(-.6, .9, rr(21)), az0 = rr(22) * 6.283 + u * mix(.08, .22, rr(23)) * (rr(24) < .5 ? 1 : -1);
         const ref = rr(25) < .5 ? solD.clone() : salaUp.clone(), e1 = ref.clone().cross(norte).normalize(), e2 = ref.clone().cross(e1).normalize();
         const dd = ref.clone().multiplyScalar(Math.cos(el) * Math.cos(az0)).addScaledVector(e1, Math.cos(el) * Math.sin(az0)).addScaledVector(e2, Math.sin(el)).normalize();
         pos = dd.multiplyScalar(dist * K * mix(1, .92, u)); mira = new THREE.Vector3(0, 0, 0).addScaledVector(e1, mix(-300, 300, rr(26))); camUp = norte;
-        fov = mix(30, 52, rr(27)); estela = 120; colorDueno = ease(seg(s, .8, 5)); expo = 1.2;
+        fov = mix(30, 52, rr(27)); estela = 0; hilos = .8; span = 1.3; colorDueno = ease(seg(s, .8, 5)); expo = 1.2;
       } else {                                 // HORIZONTE: a ras de la capa, mirando al borde de la Tierra
         const h = mix(320, 520, rr(14)), az = (rr(15) < .5 ? Math.atan2(solD.dot(norte), solD.dot(new THREE.Vector3(0, 0, 1).cross(salaUp).normalize())) : rr(16) * 6.283) + u * .12;
         const este = new THREE.Vector3(0, 0, 1).cross(salaUp).normalize(), nor = salaUp.clone().cross(este);
         const hz = este.clone().multiplyScalar(Math.cos(az)).addScaledVector(nor, Math.sin(az));
         pos = salaUp.clone().multiplyScalar(E.RT + h / 10); mira = pos.clone().addScaledVector(hz.addScaledVector(salaUp, -mix(.18, .32, rr(17))).normalize(), 1);
-        camUp = salaUp; fov = mix(56, 70, rr(18)); estela = 110; exposicion = Math.pow(.3, dt);
+        camUp = salaUp; fov = mix(56, 70, rr(18)); estela = 16; exposicion = Math.pow(.3, dt);
       }
     } else if (M.tipo === 'OBJETO') {        // el destello real en el cénit (tz = 6 s dentro del momento)
       const giro = mix(-.55, .5, ease(seg(s, 0, 14))), dM = mix(9, 12, s / dur);
@@ -159,9 +175,9 @@ export async function crearDirector(opts) {
       fov = mix(40, 56, seg(s, 0, 16)); verCerca = dM < 4000; foco = Math.max(.01, dM / 1000); ap = mix(0, .9, seg(s, .5, 4)) * (1 - seg(s, 12, 15));
       desenfoque = .9 * (1 - seg(s, 0, 4)); estela = mix(12, 70, seg(s, 6, 15));
     } else {                                   // EL DUEÑO: la jaula
-      const k = ease(seg(s, 0, 9)), dist = Math.exp(mix(Math.log(9000), Math.log(76000), k));
+      const k = ease(seg(s, 0, 9)), dist = Math.exp(mix(Math.log(7500), Math.log(21000), k));
       const dd = salaUp.clone().multiplyScalar(.5).add(solD.clone().multiplyScalar(-.25)).addScaledVector(norte, .55).normalize();
-      pos = dd.multiplyScalar(dist * K); mira = new THREE.Vector3(0, 0, 0).addScaledVector(lado, mix(0, -500, k)); camUp = norte; fov = mix(36, 56, k); estela = 120;
+      pos = dd.multiplyScalar(dist * K); mira = new THREE.Vector3(0, 0, 0).addScaledVector(lado, mix(0, -500, k)); camUp = norte; fov = mix(36, 56, k); estela = 0; hilos = mix(.5, 1, k); span = mix(.8, 2.6, k);
       colorDueno = ease(seg(s, 5, 10)); soloDueno = s < 22 ? 0 : ease(seg(s, 22, 23.2)); expo = 1.2;
     }
     const luzAqui = Math.max(0, e.L[iSeg]); sol.intensity = 7 * luzAqui;
@@ -178,13 +194,13 @@ export async function crearDirector(opts) {
       mira = pos.clone().addScaledVector(obj.normalize(), 1);
     }
     // operador: deriva de cámara en mano (más viva cerca)
-    const amp = verCerca ? .012 : M.tipo === 'DUENO' ? .002 : .005, dir_ = mira.clone().sub(pos).normalize(), der = dir_.clone().cross(camUp).normalize(), arr = der.clone().cross(dir_);
+    const amp = plano === 'TELESCOPIO' ? 0 : verCerca ? .012 : M.tipo === 'DUENO' ? .002 : .005, dir_ = mira.clone().sub(pos).normalize(), der = dir_.clone().cross(camUp).normalize(), arr = der.clone().cross(dir_);
     const ta = tAbs / 1000, n1 = Math.sin(ta * .71 + 1.3) * .6 + Math.sin(ta * 1.37 + .4) * .3 + Math.sin(ta * 2.9) * .1, n2 = Math.sin(ta * .53 + 2.1) * .6 + Math.sin(ta * 1.13 + .9) * .3 + Math.sin(ta * 3.3 + 1) * .1;
     const dm = mira.distanceTo(pos); mira = mira.clone().addScaledVector(der, n1 * amp * dm).addScaledVector(arr, n2 * amp * dm);
     // entrada de cada plano desde negro (corte limpio)
     expo *= Math.min(1, s / .5) * (M.tipo === 'DUENO' && s > dur - 2 ? Math.max(0, (dur - s) / 2) : 1);
-    e.estela = estela; E.mueve(e);
-    E.dibuja({ t: tAbs, pos, mira, up: camUp, fov, foco, ap, cerca: SC, verCerca, exposicion: s < .1 ? 0 : exposicion, colorDueno, soloDueno, expo, desenfoque });
+    e.estela = estela; e.hilos = hilos; e.span = span; E.mueve(e);
+    E.dibuja({ t: tAbs, pos, mira, up: camUp, fov, foco, ap, cerca: SC, verCerca, exposicion: s < .1 ? 0 : exposicion, colorDueno, soloDueno, expo, desenfoque, tierraNegra });
 
     // ---------- la máquina escribe (lo mínimo, solo lo que es dato)
     ox.clearRect(0, 0, W, H); ox.drawImage(cv, 0, 0); const cel = H / 200, alt = Math.round(P.length() - 6378.137);

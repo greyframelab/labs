@@ -38,9 +38,9 @@ function texturaMLI() {        // manta térmica arrugada (relieve)
 export function crearSatelite() {
   const g = new THREE.Group();
   const celdas = texturaCeldas();
-  const mCeldas = new THREE.MeshPhysicalMaterial({ map: celdas, color: 0xffffff, metalness: .15, roughness: .12, clearcoat: .9, clearcoatRoughness: .025, reflectivity: .5, iridescence: .25, iridescenceIOR: 1.6 });
+  const mCeldas = new THREE.MeshPhysicalMaterial({ map: celdas, color: 0xffffff, metalness: .15, roughness: .16, clearcoat: .85, clearcoatRoughness: .06, reflectivity: .5, iridescence: .25, iridescenceIOR: 1.6 });
   const mDorso = new THREE.MeshStandardMaterial({ color: 0x1a1b1e, metalness: .2, roughness: .7 });
-  const mMarco = new THREE.MeshStandardMaterial({ color: 0x8b9099, metalness: .9, roughness: .3 });
+  const mMarco = new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: .85, roughness: .55 });   // aluminio anodizado oscuro: el borde no se enciende
   const mCuerpo = new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: .55, roughness: .42 });
   const mAntena = new THREE.MeshStandardMaterial({ map: texturaAntena(), metalness: .4, roughness: .5 });
   const mli = texturaMLI(); const mMLI = new THREE.MeshStandardMaterial({ color: 0x3a3b40, metalness: .9, roughness: .38, bumpMap: mli, bumpScale: 2.5, roughnessMap: mli });   // manta térmica oscura
