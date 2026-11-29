@@ -29,6 +29,18 @@
   - Lente: destello anamórfico, fantasmas, más aberración cromática y bokeh enfocando al elegido en LA CUENTA.
   - Planos: la jaula más cerca, con el anillo geoestacionario cruzando el encuadre.
 
+<<<<<<< HEAD
+## 29 nov · VIGILIA (feedback: "parece un loop infinito del mismo vídeo")
+- La pieza de sala deja de ser una película de 94 s en bucle. Es una vigilia continua (`director.js`) más momentos disparados por el dato:
+  - EL OBJETO: el mejor paso por encima de 70° de cada 5 min.
+  - LA CUENTA: a los :20 y :40 de cada hora.
+  - EL DUEÑO: en punto.
+- Los planos de vigilia (CERCA, ESCOLTA, CÉNIT y HORIZONTE) cambian cada 40 s y se generan de la máquina y la hora.
+- El sonido es continuo y sintetizado en directo (`motor.js` + `partitura.js`). Ya no hay `sonido/fondo.m4a`.
+- Se valida con `escucha.html`: mismo motor, sin tiempo real.
+
+=======
+>>>>>>> origin/main
 ## Descartado
 - **Tondo cenital con rayas de luz:** parecía un gráfico.
 - **Cielo desde el suelo con rayas:** "metal rayado".
@@ -43,3 +55,11 @@
 - [ ] Icono propio de la app (ahora lleva el de THE LISTENER).
 - [ ] Reel 9:16.
 - [ ] Siguiente pieza: WITHDRAWN (rutas de internet en directo, RIPE RIS Live).
+<<<<<<< HEAD
+
+## 29 nov · GLOSAS y planos oscuros
+- glosas.js: cada texto suma una frase crítica/poética que sale de un dato real (edad, vueltas, velocidad, hermanos, sombra, noche en la sala). Seis cierres distintos para DUEÑO, uno por hora.
+- CERCA gira alrededor del reflejo del sol (el brillo barre las células); si la máquina entra en sombra en el tramo, el director elige CENIT u HORIZONTE. Luz de Tierra en los planos cercanos.
+- datos.js: si el espejo trae casi solo Starlink, se completa con la MEMORIA para que la proporción de dueños sea verdad.
+=======
+>>>>>>> origin/main

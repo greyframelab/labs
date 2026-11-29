@@ -83,7 +83,13 @@ export async function crear(opts) {
     fragmentShader: `uniform sampler2D luces; uniform vec3 sol, sala; uniform float T; varying vec3 vL, vW;
       void main(){ float lon=atan(vL.y,vL.x), lat=asin(clamp(vL.z,-1.,1.)); vec2 uv=vec2(lon/6.2832+.5, lat/3.1416+.5);
         float noche=smoothstep(.08,-.12,dot(vW,sol)); vec3 L=texture2D(luces,uv).rgb; float l=dot(L,vec3(.33));
+<<<<<<< HEAD
+        float gr=fract(sin(dot(floor(uv*vec2(8192.,4096.)),vec2(12.9898,78.233)))*43758.5453);   // grano de calle: rompe la mancha en puntos
+        float l2=pow(l,2.2)*(.25+1.5*smoothstep(.55,.98,gr));
+        vec3 c=vec3(1.,.58,.26)*l2*1.05*noche;                       // la ciudad: ámbar
+=======
         vec3 c=vec3(1.,.58,.26)*pow(l,2.4)*1.1*noche;                       // la ciudad: ámbar
+>>>>>>> origin/main
         c+=vec3(.012,.014,.02)*smoothstep(-.1,.4,dot(vW,sol));               // el día: casi negro
         float ds=distance(vW,sala); c+=vec3(1.)*exp(-ds*ds*4e5)*(1.2+.8*sin(T*3.));   // la sala: un punto que late
         gl_FragColor=vec4(c,1.); }` }));
@@ -184,7 +190,11 @@ export async function crear(opts) {
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       vec3 ana(vec2 uv){ vec3 a=vec3(0.); for(int i=-14;i<=14;i++){ float k=float(i)/14.; vec3 s=texture2D(b1,uv+vec2(k*.22,0.)).rgb; a+=max(s-1.1,0.)*exp(-abs(k)*3.5); } return a*vec3(.55,.72,1.)*.05; }
+<<<<<<< HEAD
+      vec3 fantasmas(vec2 uv){ vec3 a=vec3(0.); for(int i=1;i<=4;i++){ vec2 g=(vec2(.5)-uv)*(float(i)*.42)+vec2(.5); vec3 s=texture2D(b2,g).rgb; a+=max(s-.6,0.)*vec3(.5,.7,1.)*(.035/float(i)); } return a; }
+=======
       vec3 fantasmas(vec2 uv){ vec3 a=vec3(0.); for(int i=1;i<=4;i++){ vec2 g=(vec2(.5)-uv)*(float(i)*.42)+vec2(.5); vec3 s=texture2D(b2,g).rgb; a+=max(s-.35,0.)*vec3(.5,.7,1.)*(.06/float(i)); } return a; }
+>>>>>>> origin/main
       void main(){ vec2 q=vUv-.5; vec2 ca=q*.0022;
         vec3 c=vec3(texture2D(t,vUv+ca).r,texture2D(t,vUv).g,texture2D(t,vUv-ca).b);
         c+=texture2D(b1,vUv).rgb*.35+texture2D(b2,vUv).rgb*.45+ana(vUv)+fantasmas(vUv); c=aces(c*expo*1.3);
