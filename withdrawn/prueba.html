@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>WITHDRAWN · prueba</title><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+// SOLO PARA VALIDAR EL LIENZO: eventos SIMULADOS a partir de prefijos reales (no es el flujo en vivo). ?w&h&cx&cy&pais
+import { crearLienzo } from './lienzo.js';
+import { rects } from './hilbert.js';
+const Q=new URLSearchParams(location.search), W=+(Q.get('w')||1280), H=+(Q.get('h')||720);
+const L=await crearLienzo({canvas:document.getElementById('c'), w:W, h:H});
+const muestra=await (await fetch('memoria/.muestra_prueba.json')).json();
+let s0=1; const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
+const cx=+(Q.get('cx')||.33), cy=+(Q.get('cy')||.77), pais=+(Q.get('pais')||0);
+let tPrev=0;
+window.frame=(s,cam)=>{ const dt=s-tPrev; tPrev=s;
+  const nR=Math.round(dt*(18+60*Math.max(0,Math.sin(s*.7))**8)), nA=Math.round(dt*70);
+  for(let i=0;i<nR;i++){ const r=rects(muestra[Math.floor(rnd()*muestra.length)][0]); if(r) L.evento('R',r); }
+  for(let i=0;i<nA;i++){ const r=rects(muestra[Math.floor(rnd()*muestra.length)][0]); if(r) L.evento('A',r); }
+  L.avanza(Math.max(dt,1/60));
+  const c=cam||{pos:[cx,cy+.10,.035],mira:[cx,cy-.04,0],fov:38};
+  L.dibuja({...c, t:s*1000, foco:.6, prof:.5, expo:1.2, barrido:Math.sin(s*.05)*.3, paises:pais?[{i:pais,k:Math.min(1,s/4)}]:[]});
+  return document.getElementById('c').toDataURL('image/jpeg',.93); };
+document.title='LISTO';
+</script></body></html>

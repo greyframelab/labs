@@ -24,7 +24,10 @@ const iso = (ms) => new Date(ms).toISOString();
       const dir = out + '/t' + k; fs.mkdirSync(dir, { recursive: true });
       const guarda = (u, i) => fs.writeFileSync(dir + '/f' + String(i).padStart(5, '0') + '.jpg', Buffer.from(u.split(',')[1], 'base64'));
       if (modo === 'fotos') for (const x of [T.dur * .3, T.dur * .8]) { let u; for (let s = x - .4; s <= x + 1e-6; s += 1 / FPS) u = await p.evaluate(s => window.frame(s), PRE + s); guarda(u, Math.round(x * FPS)); }
-      else for (let i = 0; i < Math.round((PRE + T.dur) * FPS); i++) { const s = i / FPS, u = await p.evaluate(s => window.frame(s), s); if (i >= PRE * FPS) guarda(u, i - PRE * FPS); }
+      else {   // DESDE/HASTA (frames del tramo): para retomar o repartir un tramo largo; cada trozo arranca con 1 s de rodaje
+        const d0 = +(process.env.DESDE || 0), d1 = +(process.env.HASTA || 1e9), n = Math.round((PRE + T.dur) * FPS);
+        for (let i = Math.max(0, d0); i < Math.min(n, d1 + PRE * FPS); i++) { const s = i / FPS, u = await p.evaluate(s => window.frame(s), s); const j = i - PRE * FPS;
+          if (j >= d0 && j < d1 && !fs.existsSync(dir + '/f' + String(j).padStart(5, '0') + '.jpg')) guarda(u, j); } }
       console.log('imagen', k, T.que); await p.close(); }
     if (modo === 'audio') {
       const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
