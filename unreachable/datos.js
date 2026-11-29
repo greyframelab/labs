@@ -5,7 +5,7 @@
 import { rects } from './hilbert.js';
 
 const RIS = 'wss://ris-live.ripe.net/v1/ws/?client=void-loom-unreachable';
-const IODA = 'https://api.ioda.inetintel.cc.gatech.edu/v2';
+const IODA = (typeof location !== 'undefined' && location.protocol === 'unreachable:' ? 'unreachable://ioda' : 'https://api.ioda.inetintel.cc.gatech.edu') + '/v2';   // en la app, por el puente (sin CORS)
 
 export function crearDatos({ alEvento, alEstado, colectores = ['rrc00', 'rrc01', 'rrc03', 'rrc21'] } = {}) {
   let ws = null, vivo = false, ultimo = 0, reintento = 1000;
