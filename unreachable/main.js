@@ -20,6 +20,7 @@ export async function consola() {
   const t0c = performance.now(), crono = setInterval(() => { $('carga-s').textContent = Math.round((performance.now() - t0c) / 1000) + ' S'; }, 250);
   const li = (i) => $('carga-l').children[i], PESO = [.2, .45, .7, .95];
   const paso = (i, txt, det, est = 'act') => { for (let j = 0; j < i; j++) if (!li(j).classList.contains('err')) li(j).className = 'ok'; li(i).className = est; if (det) li(i).querySelector('.d').textContent = det; $('carga-b').style.width = PESO[i] * 100 + '%'; $('carga-t').textContent = txt; };
+  try { if (!document.createElement('canvas').getContext('webgl2')) throw 0; } catch (e) { console.error('[MENSAJERO_GPU_FALLO]'); }   // la app prueba otro modo gráfico
   // 01 · el cuadro (memoria del espacio de direcciones)
   paso(0, 'LEYENDO EL CUADRO', 'MEMORIA …');
   const [paises, redes] = await Promise.all([fetch('memoria/paises.json').then(r => r.json()), fetch('memoria/redes.json').then(r => r.json())]);
