@@ -23,14 +23,13 @@ OVERHEAD enseña ese techo en directo, desde la sala. Cada vuelta (94 s) empieza
 - **Frecuencia:** se relee cada 6 horas. Las órbitas no cambian más deprisa; las posiciones se calculan en cada frame.
 
 ## Sonido
-Dark ambient en la línea de Tineidae (`sonido.js`; versión de render en `tools/audio_pelicula.py`):
-- **Base:** dron grave en Re frigio y nubes de granos de tonos cuya densidad es la partitura.
-- **El destello:** una crecida de vidrio.
-- **La cuenta:** latido de sub y granos reales, uno por máquina.
-- **La órbita:** coro sin voz (formantes) y metal frotado.
-- **El dueño:** tensión de segunda menor, silencio real y un único golpe enorme a los 70 s.
+Dark ambient de drones, construido por capas en `tools/audio_pelicula.py`:
+- **Base:** sub que respira, cinta de sierras con paso bajo resonante y chorus lento, y espectro de 24 parciales que caminan solos.
+- **Textura:** granos congelados transpuestos hacia abajo y placas metálicas lejanas.
+- **Efectos de tránsito:** escalera de Shepard mientras la cámara se aleja y reversos que llevan a cada corte.
+- **Momentos clave:** el destello de vidrio, la tensión en anillo con un latido que se acelera, el silencio real y la ruptura con su cola congelada.
 
-Todo es síntesis limpia y los agudos están domados.
+En sala, la base va en `sonido/fondo.m4a`. Encima suena en directo, con Web Audio (`sonido.js`), cada máquina que entra en la cuenta: un paso doppler que cruza el estéreo. Es la única capa que depende del dato.
 
 ## Sala
 - `index.html` es la **consola**: estado del dato, satélite de la vuelta, cuenta, sonido, ubicación de la sala y volumen.

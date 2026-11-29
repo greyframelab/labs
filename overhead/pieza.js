@@ -67,7 +67,8 @@ function frame(s){
     pos=P.clone().addScaledVector(camRel,.001).multiplyScalar(K);
     const obj=camRel.clone().negate().addScaledVector(lado,s<16?2.2:2.2*Math.max(0,1-(dM-12)/40));
     mira=pos.clone().addScaledVector(obj.normalize(),1); fov=s<16?40:mix(40,56,seg(s,16,31)); verCerca=dM<4000;
-    estela=s<16?30:mix(30,90,seg(s,16,31)); expo=(s<16?1.05:1.3)*(s<1.2?s/1.2:1);
+    foco=Math.max(.01,dM/1000); ap=s<16?0:mix(.0,.9,seg(s,16.5,20))*(1-seg(s,28,31));
+    estela=s<16?30:mix(12,70,seg(s,22,31)); expo=(s<16?1.05:1.3)*(s<1.2?s/1.2:1);
   }
   // ---------- III · LA ÓRBITA: a 1.500 km sobre el elegido, mirando al sol que roza el limbo; larga exposición
   else if(s<54){
@@ -79,13 +80,19 @@ function frame(s){
   }
   // ---------- IV · EL DUEÑO y V · ECO: la jaula
   else {
-    const k=ease(seg(s,54,66)), dist=Math.exp(mix(Math.log(9000),Math.log(98000),k));
+    const k=ease(seg(s,54,66)), dist=Math.exp(mix(Math.log(9000),Math.log(76000),k));
     const d=up.clone().multiplyScalar(.5).add(solD.clone().multiplyScalar(-.25)).addScaledVector(new THREE.Vector3(0,0,1),.55).normalize();
-    pos=d.multiplyScalar(dist*K); mira=new THREE.Vector3(0,0,0).addScaledVector(lado,mix(0,-500,k)); camUp=new THREE.Vector3(0,0,1); fov=mix(36,50,k); verCerca=false; estela=120;
+    pos=d.multiplyScalar(dist*K); mira=new THREE.Vector3(0,0,0).addScaledVector(lado,mix(0,-500,k)); camUp=new THREE.Vector3(0,0,1); fov=mix(36,56,k); verCerca=false; estela=120;
     colorDueno=ease(seg(s,58,64)); soloDueno=s<70?0:ease(seg(s,70,71.2)); expo=1.2*(s>DUR-3?Math.max(0,(DUR-s)/3):1);
   }
+  // operador: una deriva de cámara en mano, distinta en cada movimiento (respira; nunca es un raíl)
+  const amp=s<16?.014:s<32?.009:s<54?.004:.0025, der=mira.clone().sub(pos).normalize().cross(camUp).normalize(), arr=der.clone().cross(mira.clone().sub(pos).normalize());
+  const n1=Math.sin(s*.71+1.3)*.6+Math.sin(s*1.37+.4)*.3+Math.sin(s*2.9)*.1, n2=Math.sin(s*.53+2.1)*.6+Math.sin(s*1.13+.9)*.3+Math.sin(s*3.3+1.)*.1;
+  const dist=mira.distanceTo(pos); mira=mira.clone().addScaledVector(der,n1*amp*dist).addScaledVector(arr,n2*amp*dist);
+  // el foco: el fondo se difumina detrás del objeto y se aclara al alejarse
+  const desenfoque=s<16?.9:s<32?.9*(1-seg(s,16,20)):0;
   e.estela=estela; E.mueve(e);
-  E.dibuja({t,pos,mira,up:camUp,fov,foco,ap,cerca:SC,verCerca,exposicion,colorDueno,soloDueno,expo});
+  E.dibuja({t,pos,mira,up:camUp,fov,foco,ap,cerca:SC,verCerca,exposicion,colorDueno,soloDueno,expo,desenfoque});
 
   // ---------- la máquina escribe
   ox.clearRect(0,0,W,H); ox.drawImage(cv,0,0); const cel=H/200;

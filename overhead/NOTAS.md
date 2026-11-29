@@ -17,6 +17,18 @@
 - **Efectos elegidos por Toni:** sol en el limbo, luces de las ciudades, estelas y bokeh, y trenes de lanzamiento (los recién lanzados brillan más y llevan la estela más larga).
 - **Audio:** dark ambient tipo Tineidae, lento y muy detallado. No es groove IDM. Silencio real de 68 a 70 s y un único golpe a los 70 s.
 
+## 29 nov · v5 (feedback: audio límite, más dark y drones, más FX, más nivel visual)
+- **Audio v2:**
+  - Doce capas: sub con ducking, cinta resonante con chorus, espectro que camina, granos congelados, placas.
+  - Efectos: escalera de Shepard, reversos antes de cada corte y dopplers de la cuenta.
+  - Momentos: tensión en anillo, ruptura con cola congelada y eco con lloro de cinta.
+  - La sala usa la misma base (`sonido/fondo.m4a`) más los dopplers en directo.
+- **Imagen:**
+  - Cielo: Vía Láctea real en su plano galáctico, con polvo, y 160.000 estrellas débiles.
+  - Atmósfera: capa de airglow nocturno.
+  - Lente: destello anamórfico, fantasmas, más aberración cromática y bokeh enfocando al elegido en LA CUENTA.
+  - Planos: la jaula más cerca, con el anillo geoestacionario cruzando el encuadre.
+
 ## Descartado
 - **Tondo cenital con rayas de luz:** parecía un gráfico.
 - **Cielo desde el suelo con rayas:** "metal rayado".

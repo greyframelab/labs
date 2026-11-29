@@ -38,7 +38,7 @@ function texturaMLI() {        // manta térmica arrugada (relieve)
 export function crearSatelite() {
   const g = new THREE.Group();
   const celdas = texturaCeldas();
-  const mCeldas = new THREE.MeshPhysicalMaterial({ map: celdas, color: 0xffffff, metalness: .15, roughness: .34, clearcoat: .6, clearcoatRoughness: .18, reflectivity: .45, iridescence: .25, iridescenceIOR: 1.6 });
+  const mCeldas = new THREE.MeshPhysicalMaterial({ map: celdas, color: 0xffffff, metalness: .15, roughness: .12, clearcoat: .9, clearcoatRoughness: .025, reflectivity: .5, iridescence: .25, iridescenceIOR: 1.6 });
   const mDorso = new THREE.MeshStandardMaterial({ color: 0x1a1b1e, metalness: .2, roughness: .7 });
   const mMarco = new THREE.MeshStandardMaterial({ color: 0x8b9099, metalness: .9, roughness: .3 });
   const mCuerpo = new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: .55, roughness: .42 });

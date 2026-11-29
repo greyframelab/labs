@@ -1,143 +1,197 @@
-# VØID_LOOM · OVERHEAD — banda sonora (94 s). Dark ambient en la línea de Tineidae: lenta, profunda y muy detallada.
-# Todo síntesis limpia (senos, sierras filtradas, resonadores, granos de tonos): sin capas de ruido, agudos domados.
-# La misma partitura que la imagen:
-#   I   EL OBJETO (0–16)  dron que nace; el destello real (≈8,2 s) es una crecida de vidrio que se abre y se suelta
-#   II  LA CUENTA (16–32) cada máquina que entra en la cuenta es un grano; aparece un latido de sub
-#   III LA ÓRBITA (32–54) coro sin voz (formantes), metal frotado lejano, espacio enorme
-#   IV  EL DUEÑO (54–80)  el clúster se tensa con los colores; silencio (68–70); a los 70 s, un único golpe enorme
-#   V   ECO (80–94)       el Re grave que respira y se apaga
-# Uso: python3 audio_pelicula.py eventos.json salida.wav
+# VØID_LOOM · OVERHEAD — banda sonora (94 s), v2. Dark ambient de drones, construido por capas (línea Tineidae):
+#   A SUB          Re1 que respira; se aparta (ducking) cuando entra un golpe
+#   B CINTA        seis sierras desafinadas por un paso bajo resonante que sigue la tensión, con chorus lento
+#   C ESPECTRO     24 parciales de Re2 con amplitudes que caminan solas (un timbre que nunca se repite)
+#   D CONGELADO    granos tomados de B+C, transpuestos hacia abajo (−12, −7, −5): la textura
+#   E METAL        resonadores modales lejanos (placas), excitados en los cortes y al azar
+#   F ESCALERA     tono de Shepard que sube sin fin mientras la cámara se aleja (II · LA CUENTA)
+#   G REVERSOS     crecidas invertidas que llevan a cada corte (16, 32, 54, 70 s)
+#   H DOPPLER      cada máquina que entra en la cuenta pasa de un lado a otro y cae de tono (el número es real)
+#   I DESTELLO     (≈8,2 s) vidrio que crece, florece el espectro y cae el sub
+#   J TENSIÓN      clúster en anillo (modulación en anillo) y latido que se acelera; silencio real 68–70 s
+#   K RUPTURA      (70 s) BRAAM + sub que cae + placa enorme, y su cola congelada que evoluciona hasta el ECO
+#   L ECO          Re y La graves con lloro de cinta; se apaga
+# Todo síntesis limpia (sin ruido): senos, sierras filtradas y resonadores. Agudos domados. Uso: python3 audio_pelicula.py eventos.json salida.wav
 import numpy as np, json, sys, wave
 from scipy.signal import butter, sosfilt, fftconvolve
 SR = 48000; D = 94.0; n = int(SR * D); t = np.arange(n) / SR
 rng = np.random.default_rng(1978)
-ev = json.load(open(sys.argv[1]))
+ev = json.load(open(sys.argv[1])) if len(sys.argv) > 1 and sys.argv[1] != '-' else []
 L = np.zeros(n); R = np.zeros(n)
 def add(x, i0=0, pan=0.0, g=1.0):
     i0 = int(i0)
     if i0 < 0: x = x[-i0:]; i0 = 0
     m = min(len(x), n - i0)
     if m <= 0: return
-    L[i0:i0 + m] += x[:m] * g * np.sqrt((1 - pan) / 2); R[i0:i0 + m] += x[:m] * g * np.sqrt((1 + pan) / 2)
-def bp(x, lo, hi, o=2): return sosfilt(butter(o, [lo, hi], 'band', fs=SR, output='sos'), x)
+    if np.ndim(pan) == 0: pl, pr = np.sqrt((1 - pan) / 2), np.sqrt((1 + pan) / 2)
+    else: pan = pan[:m]; pl, pr = np.sqrt((1 - pan) / 2), np.sqrt((1 + pan) / 2)
+    L[i0:i0 + m] += x[:m] * g * pl; R[i0:i0 + m] += x[:m] * g * pr
 def lp(x, fc, o=2): return sosfilt(butter(o, fc, 'low', fs=SR, output='sos'), x)
-def lpv(x, fc, B=512):
-    y = np.empty_like(x); zi = None
+def hp(x, fc, o=2): return sosfilt(butter(o, fc, 'high', fs=SR, output='sos'), x)
+def bp(x, lo, hi, o=2): return sosfilt(butter(o, [lo, hi], 'band', fs=SR, output='sos'), x)
+def reson_lp(x, fc, q=2.2, B=256):
+    """paso bajo resonante (biquad RBJ) con frecuencia que se mueve; estado continuo entre bloques"""
+    y = np.empty_like(x); z1 = z2 = 0.0
     for i in range(0, len(x), B):
-        sos = butter(2, float(np.clip(fc[min(i, len(fc) - 1)], 25, 12000)), 'low', fs=SR, output='sos')
-        if zi is None: zi = np.zeros((sos.shape[0], 2))
-        y[i:i + B], zi = sosfilt(sos, x[i:i + B], zi=zi)
+        f = float(np.clip(fc[min(i, len(fc) - 1)], 25, 9000)); w = 2 * np.pi * f / SR; a = np.sin(w) / (2 * q); c = np.cos(w)
+        b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; a0 = 1 + a; a1 = -2 * c; a2 = 1 - a
+        b0, b1, b2, a1, a2 = b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0
+        seg_ = x[i:i + B]; out = np.empty_like(seg_)
+        for k in range(len(seg_)):        # forma transpuesta II
+            v = seg_[k]; o = b0 * v + z1; z1 = b1 * v - a1 * o + z2; z2 = b2 * v - a2 * o; out[k] = o
+        y[i:i + B] = out
     return y
-def saw(f, ph=0.0, N=n): p = np.cumsum(np.broadcast_to(f, (N,))) / SR + ph; return 2 * (p % 1) - 1
+def saw(f, ph=0.0, N=None):
+    N = N or n; p = np.cumsum(np.broadcast_to(f, (N,))) / SR + ph; x = 2 * (p % 1) - 1
+    return x
+def caminata(N, paso, suav):          # amplitud que camina sola (suave), 0..1
+    k = max(2, int(N / (SR * suav))); v = np.cumsum(rng.normal(0, paso, k)); v = (v - v.min()) / (np.ptp(v) + 1e-9)
+    return np.interp(np.arange(N), np.linspace(0, N - 1, k), v)
 seg = lambda a, b: np.clip((t - a) / (b - a), 0, 1)
 sm = lambda x: x * x * (3 - 2 * x)
-RE = 36.708                          # Re1
-NOTAS = [1, 16/15, 6/5, 4/3, 3/2, 8/5, 9/5]   # Re frigio: Re, Mib, Fa, Sol, La, Sib, Do
+RE = 36.708
+NOTAS = [1, 16/15, 6/5, 4/3, 3/2, 8/5, 9/5]
+vida = sm(seg(0, 5)) * (1 - sm(seg(89, 94)))
+CORTES = [16.0, 32.0, 54.0, 70.0]
 
-# ---------------- 1 · DRON BASE: sub + tres capas que respiran a distinto ritmo
-vida = sm(seg(0, 6)) * (1 - sm(seg(90, 94)))
-silencio = (t >= 68.0) & (t < 70.0)
-sub = np.sin(2 * np.pi * RE * t) * (.55 + .25 * np.sin(2 * np.pi * t / 11))
-cuerpo = sum(np.sin(2 * np.pi * RE * 2 * (1 + d) * t + rng.random() * 6) for d in (-.0021, .0013, .0034)) / 3
-quinta = sum(np.sin(2 * np.pi * RE * 3 * (1 + d) * t + rng.random() * 6) for d in (-.0017, .0026)) / 2
-add((sub * .5 + cuerpo * .32 + quinta * .14 * sm(seg(10, 30))) * vida)
-# sierras filtradas (calor) cuyo filtro sigue la tensión de la pieza
-tension = .15 + .35 * sm(seg(16, 32)) + .2 * sm(seg(32, 54)) + .45 * sm(seg(56, 68)) - .5 * sm(seg(72, 90))
-cl = sum(saw(RE * 2 * r * (1 + d), rng.random()) for r, d in ((1, -.004), (1, .005), (NOTAS[4], .002), (NOTAS[1] * 2, -.003))) / 4
-cl = lpv(cl, 90 + 900 * np.clip(tension, 0, 1) ** 1.6)
-add(cl * .28 * vida, pan=-.25); add(lpv(np.roll(cl, int(SR * .013)), 90 + 900 * np.clip(tension, 0, 1) ** 1.6) * .28 * vida, pan=.25)
+# ---------------- A · SUB (con ducking en los golpes)
+duck = np.ones(n)
+def golpe_duck(ts, prof=.7, rel=.6):
+    i = int(ts * SR); m = min(n - i, int(SR * rel * 5)); x = np.arange(m) / SR
+    duck[i:i + m] = np.minimum(duck[i:i + m], 1 - prof * np.exp(-x / rel))
+deriva = 1 + .0025 * np.sin(2 * np.pi * t / 37)
+sub = np.sin(2 * np.pi * np.cumsum(RE * deriva) / SR) + .18 * np.sin(2 * np.pi * np.cumsum(2 * RE * deriva) / SR)
+resp = .7 + .3 * np.sin(2 * np.pi * t / 9.5)
 
-# ---------------- 2 · GRANOS: nube de tonos en Re frigio; la densidad es la partitura
-def grano(f, dur, fase=0.0):
-    N = int(dur * SR); x = np.arange(N) / SR; w = np.sin(np.pi * x / dur) ** 2
-    return (np.sin(2 * np.pi * f * x + fase) + .18 * np.sin(2 * np.pi * f * 2.003 * x)) * w
-def nube(a, b, dens, oct=(2, 3, 4), dur=(.08, .45), g=.05, pan=1.0):
+# ---------------- B · CINTA: sierras desafinadas → paso bajo resonante que sigue la tensión, chorus lento
+tension = np.clip(.12 + .3 * sm(seg(14, 32)) + .15 * sm(seg(32, 52)) + .5 * sm(seg(55, 68)) - .55 * sm(seg(71, 88)), 0, 1)
+fuente = np.zeros(n)
+for r, d in ((2, -.006), (2, .004), (2 * NOTAS[4], -.002), (2 * NOTAS[4], .005), (4, -.003), (4 * NOTAS[1], .002)):
+    fuente += saw(RE * r * (1 + d), rng.random())
+fuente /= 6
+cinta = reson_lp(fuente, 70 + 1100 * tension ** 1.7 * (1 + .25 * np.sin(2 * np.pi * t / 7.3)), q=2.6)
+def chorus(x, prof_ms=7, vel=.11, fase=0.0):
+    d = (12 + prof_ms * np.sin(2 * np.pi * vel * t + fase)) * SR / 1000; idx = np.arange(n) - d
+    return np.interp(idx, np.arange(n), x, left=0)
+cintaL = cinta * .6 + chorus(cinta, 7, .11, 0) * .5; cintaR = cinta * .6 + chorus(cinta, 7, .13, 2.1) * .5
+
+# ---------------- C · ESPECTRO: 24 parciales de Re2 con amplitudes que caminan (ligeramente estirados: metal oscuro)
+esp = np.zeros(n)
+for k in range(1, 25):
+    f = 2 * RE * k * (1 + .0007 * k * k)
+    if f > 2400: break
+    a = caminata(n, 1.0, 2.5) ** 2 * (1.0 / k ** .9) * (1.4 if k % 2 else .7)
+    esp += np.sin(2 * np.pi * f * t + rng.random() * 6) * a
+esp = lp(esp, 1800) * .5
+flor = np.exp(-((t - 8.6) / 1.6) ** 2) + .8 * np.exp(-((t - 47) / 6) ** 2)          # el espectro florece en el destello y en la órbita
+espG = (.25 + .5 * sm(seg(30, 40)) * (1 - sm(seg(52, 58))) + .3 * sm(seg(74, 80)) * (1 - sm(seg(88, 93))) + .9 * flor)
+
+# ---------------- D · CONGELADO: granos de B+C transpuestos hacia abajo
+madre = (cinta + esp) * .5
+def congelado(a, b, dens, g=.08, trans=(-12, -7, -5), dur=(.12, .6)):
     tt = a
-    while tt < b:
-        d = np.interp(tt, t, dens) if not np.isscalar(dens) else dens
-        tt += rng.exponential(1 / max(d, .05))
+    while True:
+        dd = float(np.interp(tt, t, dens)); tt += rng.exponential(1 / max(dd, .05))
         if tt >= b: break
-        f = RE * 2 ** rng.choice(oct) * rng.choice(NOTAS) * (1 + rng.normal(0, .002))
-        add(grano(f, rng.uniform(*dur), rng.random() * 6), int(tt * SR), pan=float(rng.uniform(-pan, pan)), g=g * rng.uniform(.4, 1))
-dens = 2 + 6 * sm(seg(2, 14)) + 10 * sm(seg(32, 50)) + 16 * sm(seg(58, 66)) - 30 * sm(seg(70, 76))
-dens = np.maximum(dens, .3)
-nube(1, 94, dens, oct=(2, 3, 4), dur=(.15, .7), g=.03)
-nube(30, 66, 4 + 0 * t, oct=(4, 5), dur=(.04, .15), g=.012)            # brillo fino, muy bajo
+        du = rng.uniform(*dur); N = int(du * SR); src = int(rng.uniform(0, n - N * 3))
+        ratio = 2 ** (rng.choice(trans) / 12)
+        idx = src + np.arange(N) * ratio; gr = np.interp(idx, np.arange(n), madre) * np.sin(np.pi * np.arange(N) / N) ** 2
+        add(gr, int(tt * SR), pan=float(rng.uniform(-.95, .95)), g=g * rng.uniform(.5, 1))
+densC = np.maximum(.4, 3 + 5 * sm(seg(2, 12)) + 10 * sm(seg(30, 46)) + 14 * sm(seg(58, 67)) - 25 * sm(seg(70, 74)) + 8 * sm(seg(74, 84)) - 10 * sm(seg(86, 92)))
+congelado(1, 93, densC)
 
-# ---------------- 3 · EL DESTELLO (≈8,2 s): crecida de vidrio (FM suave) que se abre y se suelta
-td = 8.2; N = int(SR * 9); x = np.arange(N) / SR
-envd = np.where(x < 4.2, (x / 4.2) ** 3, np.exp(-(x - 4.2) / 1.6))
-vid = sum(np.sin(2 * np.pi * RE * 8 * r * x + 1.2 * np.sin(2 * np.pi * RE * 8 * r * 1.5 * x) * envd) for r in (1, NOTAS[4], 2)) / 3
-add(lp(vid, 1600) * envd * .16, int((td - 4.2) * SR), pan=-.3); add(lp(vid, 1400) * envd * .16, int((td - 4.15) * SR), pan=.3)
-add(np.sin(2 * np.pi * RE * x) * np.exp(-np.clip(x - 4.2, 0, None) / 2) * (x > 4.2) * .45, int((td - 4.2) * SR))
+# ---------------- E · METAL lejano (resonadores modales)
+def placa(f0, dur, g, modos=((1, 1), (1.59, .6), (2.14, .45), (2.65, .3), (3.91, .18), (5.1, .1))):
+    N = int(dur * SR); x = np.arange(N) / SR; s = np.zeros(N)
+    for r, a in modos: s += a * np.sin(2 * np.pi * f0 * r * x + rng.random() * 6) * np.exp(-x / (dur * .35 / r ** .5))
+    return lp(s * (1 - np.exp(-x * 400)), 1700) * g
+for tc in CORTES[:3]: add(placa(RE * 4 * NOTAS[1], 7, .16), int(tc * SR), pan=float(rng.uniform(-.5, .5)))
+for _ in range(9):
+    tc = rng.uniform(4, 88)
+    if 66 < tc < 72: continue
+    add(placa(RE * 2 ** rng.integers(2, 4) * rng.choice(NOTAS), rng.uniform(4, 8), .05), int(tc * SR), pan=float(rng.uniform(-.9, .9)))
 
-# ---------------- 4 · LA CUENTA: cada máquina que entra es un grano (el número es real)
+# ---------------- F · ESCALERA de Shepard mientras la cámara se aleja (16–32 s)
+she = np.zeros(n); fase0 = seg(16, 32) * 1.6        # sube 1,6 octavas sin llegar nunca
+for k in range(7):
+    oc = (k + fase0) % 7; f = 40 * 2 ** oc
+    w = np.exp(-((oc - 3.2) / 1.4) ** 2)
+    she += np.sin(2 * np.pi * np.cumsum(f) / SR) * w
+add(lp(she, 1200) * .09 * sm(seg(16, 19)) * (1 - sm(seg(30.5, 32))))
+
+# ---------------- G · REVERSOS que llevan a cada corte
+ir_n = int(SR * 3.5); irv = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 1.6); irv = lp(irv, 1800); irv /= np.abs(irv).sum() / 2
+for tc in CORTES:
+    N = int(SR * 1.2); x = np.arange(N) / SR
+    acorde = sum(np.sin(2 * np.pi * RE * 4 * r * x) for r in (1, NOTAS[2], NOTAS[4])) * np.exp(-x * 3)
+    cola = fftconvolve(acorde, irv)[:int(SR * 3.4)]; rev = cola[::-1] * np.linspace(0, 1, len(cola)) ** 2
+    add(rev * .5, int((tc - len(rev) / SR) * SR), pan=-.2); add(rev * .5, int((tc - len(rev) / SR + .011) * SR), pan=.2)
+
+# ---------------- H · DOPPLER: cada máquina que entra en la cuenta pasa y cae de tono
 cuenta = [e for e in ev if e.get('tipo') == 'cuenta']
 for e in cuenta:
-    k = min(int(e['dn']), 40); base = e['t']
+    k = min(int(e['dn']), 30); base = e['t']
     for j in range(k):
-        f = RE * 2 ** (3 + (j % 2)) * NOTAS[(int(e['n']) + j) % 7]
-        add(grano(f, .09 + .1 * rng.random()), int((base + j * .025 + rng.random() * .02) * SR), pan=float(rng.uniform(-.9, .9)), g=.05 / (1 + j * .08))
-# latido de sub (≈50 lpm) que aparece en la cuenta y se queda en la órbita
-lat = 60 / 50; tk = 18.0
-while tk < 54:
-    a = sm(np.clip((tk - 18) / 10, 0, 1)) * (1 - sm(np.clip((tk - 46) / 8, 0, 1)))
-    N = int(SR * 1.2); x = np.arange(N) / SR
-    add(np.sin(2 * np.pi * np.cumsum(42 + 30 * np.exp(-x * 20)) / SR) * np.exp(-x * 4) * .55 * a, int(tk * SR))
-    add(np.sin(2 * np.pi * np.cumsum(42 + 30 * np.exp(-x * 20)) / SR) * np.exp(-x * 5) * .3 * a, int((tk + lat * .32) * SR))
-    tk += lat
+        N = int(SR * rng.uniform(.35, .8)); x = np.arange(N) / SR; f0 = RE * 2 ** (3 + (j % 2)) * NOTAS[(int(e['n']) + j) % 7]
+        f = f0 * (1.06 - .12 * x / x[-1]); s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * x / x[-1]) ** 2
+        p0 = rng.uniform(-1, 1); pan = np.clip(p0 + np.linspace(0, -np.sign(p0) * 1.4, N), -1, 1)
+        add(lp(s, 1400), int((base + j * .04 + rng.random() * .03) * SR), pan=pan, g=.045 / (1 + j * .06))
 
-# ---------------- 5 · LA ÓRBITA: coro sin voz (formantes que se mueven) y metal frotado lejano
-coro_src = sum(saw(RE * 4 * r * (1 + d), rng.random()) for r, d in ((1, -.003), (1, .004), (NOTAS[2], .001), (NOTAS[4], -.002), (2, .003))) / 5
-mor = .5 + .5 * np.sin(2 * np.pi * t / 13)
-coro = bp(coro_src, 380, 520) * (1 - mor) + bp(coro_src, 600, 900) * mor * .8 + bp(coro_src, 2200, 2600) * .08
-ac = sm(seg(30, 40)) * (1 - sm(seg(52, 58))) + .6 * sm(seg(76, 82)) * (1 - sm(seg(88, 93)))
-add(coro * .55 * ac, pan=-.4); add(np.roll(coro, int(SR * .021)) * .55 * ac, pan=.4)
-def metal_frotado(f0, a, b, g, pan):
-    N = int((b - a) * SR); x = np.arange(N) / SR; s = np.zeros(N)
-    for r, amp in ((1, 1), (2.32, .5), (3.86, .3), (5.11, .16)):
-        s += amp * np.sin(2 * np.pi * f0 * r * x + rng.random() * 6) * (1 + .3 * np.sin(2 * np.pi * x * (.13 + .05 * r)))
-    env = np.sin(np.pi * x / (b - a)) ** 2
-    add(lp(s, 1500) * env * g, int(a * SR), pan=pan)
-metal_frotado(RE * 4 * NOTAS[1], 34, 50, .05, -.6); metal_frotado(RE * 3 * NOTAS[5], 40, 56, .04, .6)
+# ---------------- I · EL DESTELLO (≈8,2 s)
+td = 8.2; N = int(SR * 9); x = np.arange(N) / SR
+envd = np.where(x < 4.2, (x / 4.2) ** 3, np.exp(-(x - 4.2) / 1.8))
+vid = sum(np.sin(2 * np.pi * RE * 8 * r * x + 1.1 * np.sin(2 * np.pi * RE * 8 * r * 1.5 * x) * envd) for r in (1, NOTAS[4], 2)) / 3
+add(lp(vid, 1500) * envd * .14, int((td - 4.2) * SR), pan=-.35); add(lp(vid, 1300) * envd * .14, int((td - 4.17) * SR), pan=.35)
+xs = np.arange(int(SR * 6)) / SR; add(np.sin(2 * np.pi * np.cumsum(48 * np.exp(-xs * .8) + 30) / SR) * np.exp(-xs / 1.6) * .5, int(td * SR)); golpe_duck(td, .5, .8)
 
-# ---------------- 6 · EL DUEÑO: el clúster se tensa (segunda menor) mientras aparecen los colores
-ten = sm(seg(56, 67.9))
-tens = (np.sin(2 * np.pi * RE * 4 * t) + np.sin(2 * np.pi * RE * 4 * 16 / 15 * t) + .6 * np.sin(2 * np.pi * RE * 8 * 16 / 15 * (1 + .002) * t)) / 2.6
-add(lp(tens, 900) * ten * .3 * (1 + .4 * np.sin(2 * np.pi * t * (2 + 4 * ten))), pan=0)
+# ---------------- J · TENSIÓN: clúster en anillo y latido que se acelera; silencio real 68–70
+ten = sm(seg(55, 67.95))
+clu = (np.sin(2 * np.pi * RE * 4 * t) + np.sin(2 * np.pi * RE * 4 * 16 / 15 * t) + .6 * np.sin(2 * np.pi * RE * 8 * 6 / 5 * t)) / 2.6
+anillo = clu * np.sin(2 * np.pi * (23 + 30 * ten) * t)
+add(lp(anillo, 1100) * ten * .22, pan=.15); add(lp(clu, 700) * ten * .18, pan=-.15)
+tk = 56.0
+while tk < 67.6:
+    per = 1.25 - .65 * sm(np.array((tk - 56) / 11.6)); N = int(SR * .9); x = np.arange(N) / SR
+    add(np.sin(2 * np.pi * np.cumsum(38 + 40 * np.exp(-x * 22)) / SR) * np.exp(-x * 5) * .5 * float(sm(np.array((tk - 55) / 6))), int(tk * SR)); tk += float(per)
 
-# ---------------- 7 · RUPTURA (70 s): un único golpe enorme
-r0 = int(70 * SR); N = int(SR * 16); x = np.arange(N) / SR
+# ---------------- K · RUPTURA (70 s) y su cola congelada
+r0 = 70.0; N = int(SR * 16); x = np.arange(N) / SR
 br = (saw(RE, 0, N) + saw(RE * 1.004, .3, N) + .8 * saw(RE * 2 * .997, .6, N) + .45 * saw(RE * 3, .2, N)) / 3.2
-brf = np.empty(N); zi = None
-for i in range(0, N, 512):
-    sos = butter(4, 60 + 1300 * np.exp(-x[i] * .9), 'low', fs=SR, output='sos')
-    if zi is None: zi = np.zeros((sos.shape[0], 2))
-    brf[i:i + 512], zi = sosfilt(sos, br[i:i + 512], zi=zi)
-eb = np.where(x < .02, x / .02, np.exp(-(x - .02) / 4.5))
-add(brf * eb * 1.1, r0, pan=-.1); add(np.roll(brf, 300) * eb * 1.1, r0, pan=.1)
-add(np.sin(2 * np.pi * np.cumsum(55 * np.exp(-x * 1.1) + 27) / SR) * np.exp(-x / 2.4) * 1.1, r0)
-for f0, p in ((RE * 2, -.5), (RE * 2 * NOTAS[1], .5)):
-    s = sum(a * np.sin(2 * np.pi * f0 * r * x + rng.random() * 6) * np.exp(-x / (3.5 / r ** .6)) for r, a in ((1, 1), (2.76, .5), (5.4, .25), (8.93, .1)))
-    add(lp(s, 1600) * (1 - np.exp(-x * 600)) * .25, r0, pan=p)
+brf = reson_lp(br, 55 + 1400 * np.exp(-x * .85), q=1.6)
+eb = np.where(x < .02, x / .02, np.exp(-(x - .02) / 4.8))
+add(brf * eb * 1.05, int(r0 * SR), pan=-.12); add(np.roll(brf, 240) * eb * 1.05, int(r0 * SR), pan=.12)
+add(np.sin(2 * np.pi * np.cumsum(58 * np.exp(-x * 1.1) + 25) / SR) * np.exp(-x / 2.6) * 1.2, int(r0 * SR))
+add(placa(RE * 2, 14, .5), int(r0 * SR), pan=-.4); add(placa(RE * 2 * NOTAS[1], 13, .4), int(r0 * SR), pan=.4)
+golpe_duck(r0, .9, 1.5)
+# cola congelada: granos largos del propio golpe que siguen sonando, cada vez más oscuros
+golpe = brf * eb
+for k in range(140):
+    tt = r0 + 1.5 + (k / 140) ** 1.3 * 18; du = rng.uniform(.5, 1.4); M = int(du * SR); src = int(rng.uniform(.5, 4) * SR)
+    gr = golpe[src:src + M] * np.sin(np.pi * np.arange(M) / M) ** 2
+    add(lp(gr, 900 - 30 * k / 5 if k < 140 else 300), int(tt * SR), pan=float(rng.uniform(-.8, .8)), g=.25 * (1 - k / 160))
 
-# ---------------- 8 · la máquina escribe (granos secos y graves, 3–10 s y 72–79 s)
-for a, b in ((3, 10), (72, 79)):
-    for k in range(70):
-        tk = a + (b - a) * (k / 70) ** .85 + rng.random() * .03
-        N = int(SR * .03); x = np.arange(N) / SR
-        add(np.sin(2 * np.pi * (300 + 60 * (k % 4)) * x) * np.exp(-x * 160) * .07, int(tk * SR), pan=-.7 + 1.4 * k / 70)
+# ---------------- mezcla de capas con su vida
+mezcla_sub = sub * resp * duck * vida * .42
+L += mezcla_sub; R += mezcla_sub
+cg = vida * (1 - .4 * sm(seg(70, 72)) + .4 * sm(seg(76, 84)))
+L += cintaL * .24 * cg; R += cintaR * .24 * cg
+add(esp * espG * vida, pan=0, g=.9)
+# L · ECO: Re y La graves con lloro de cinta
+lloro = 1 + .004 * np.sin(2 * np.pi * .23 * t) + .002 * np.sin(2 * np.pi * 1.1 * t)
+eco = (np.sin(2 * np.pi * np.cumsum(RE * 2 * lloro) / SR) + .55 * np.sin(2 * np.pi * np.cumsum(RE * 3 * lloro) / SR)) * sm(seg(76, 82)) * (1 - sm(seg(89, 94)))
+add(lp(eco, 600) * .22)
 
-# ---------------- máster: sala grande y oscura (convolución, sin delay), silencio real, agudos domados
-for ch in (L, R): ch[silencio] = 0
-ir_n = int(SR * 5.5); ir = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 1.25)
-ir = lp(ir, 2200, 4); ir[:int(SR * .03)] *= np.linspace(0, 1, int(SR * .03)); ir /= np.abs(ir).sum() / 3.5
-Lw = L + .38 * fftconvolve(L, ir)[:n]; Rw = R + .38 * fftconvolve(R, np.roll(ir, 97))[:n]
-for ch in (Lw, Rw): ch[(t >= 68.15) & (t < 70.0)] = 0
+# ---------------- máster: sala oscura (convolución), silencio real, agudos domados
+sil = (t >= 68.0) & (t < 70.0)
+for ch in (L, R): ch[sil] = 0
+ir_n = int(SR * 6.5); ir = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 1.05)
+ir = lp(ir, 1900, 4); ir[:int(SR * .04)] *= np.linspace(0, 1, int(SR * .04)); ir /= np.abs(ir).sum() / 3.2
+Lw = L + .42 * fftconvolve(L, ir)[:n]; Rw = R + .42 * fftconvolve(R, np.roll(ir, 131))[:n]
+for ch in (Lw, Rw): ch[(t >= 68.12) & (t < 70.0)] = 0
 st = np.stack([Lw, Rw], 1)
-hi = sosfilt(butter(2, 2400, 'high', fs=SR, output='sos'), st, axis=0); st = st - .55 * hi
-st = sosfilt(butter(2, 28, 'high', fs=SR, output='sos'), st, axis=0)
-st = np.tanh(st * 1.05) / np.tanh(1.05); st /= np.abs(st).max() / .9
+st = st - .55 * sosfilt(butter(2, 2500, 'high', fs=SR, output='sos'), st, axis=0)
+st = sosfilt(butter(2, 26, 'high', fs=SR, output='sos'), st, axis=0)
+st = np.tanh(st * 1.15) / np.tanh(1.15); st /= np.abs(st).max() / .9
 with wave.open(sys.argv[2], 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype('<i2').tobytes())
 print('audio ok', len(cuenta), 'eventos de cuenta')

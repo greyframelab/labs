@@ -27,6 +27,41 @@ export async function crear(opts) {
       fragmentShader: `varying float vA; varying vec3 vC; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); gl_FragColor=vec4(vC*(exp(-r*9.)+.06*exp(-r*2.))*vA,1.); }` }));
     st.frustumCulled = false; st.renderOrder = -10; S.add(st);
   }
+  // ---------- Vía Láctea: su plano real (polo norte galáctico y centro en Sagitario), nubes y polvo; y 160.000 estrellas débiles
+  {
+    const eq = (ra, de) => { const a = ra * RAD, d = de * RAD; return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)); };
+    const GX = eq(266.405, -28.936), GZ = eq(192.8595, 27.1283), GY = GZ.clone().cross(GX);
+    const via = new THREE.Mesh(new THREE.SphereGeometry(160000, 96, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+      uniforms: { gx: { value: GX }, gy: { value: GY }, gz: { value: GZ } },
+      vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform vec3 gx, gy, gz; varying vec3 vD;
+        float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+        float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+          return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<7;i++){ s+=a*n3(p); p*=2.07; a*=.5; } return s; }
+        void main(){ vec3 d=normalize(vD); float b=asin(clamp(dot(d,gz),-1.,1.)), l=atan(dot(d,gy),dot(d,gx));
+          float banda=exp(-pow(b/.17,2.)), nucleo=exp(-pow(l/.75,2.)-pow(b/.11,2.));
+          vec3 g=vec3(dot(d,gx),dot(d,gy),dot(d,gz)); float nube=fbm(g*6.+2.), fino=fbm(g*22.+9.);
+          float polvo=smoothstep(.42,.72,fbm(g*9.+5.))*exp(-pow(b/.06,2.));
+          float mw=(banda*(.3+1.1*nube*nube)+nucleo*1.6)*(1.-.85*polvo)*(.75+.5*fino);
+          vec3 c=mix(vec3(.030,.032,.039),vec3(.044,.038,.032),nucleo)*mw;
+          gl_FragColor=vec4(c,1.); }` }));
+    via.renderOrder = -12; via.frustumCulled = false; S.add(via);
+    let se = 777; const rnd = () => (se = (se * 16807) % 2147483647) / 2147483647;
+    const P = [], M = [];
+    for (let i = 0; P.length / 3 < 160000 && i < 3e6; i++) {
+      const z = rnd() * 2 - 1, f = rnd() * 6.2832, r = Math.sqrt(1 - z * z), v = new THREE.Vector3(r * Math.cos(f), r * Math.sin(f), z);
+      const b = Math.asin(v.dot(GZ)), l = Math.atan2(v.dot(GY), v.dot(GX));
+      const p = .14 + .86 * Math.exp(-Math.pow(b / .2, 2)) + .9 * Math.exp(-Math.pow(l / .5, 2) - Math.pow(b / .14, 2)); if (rnd() > p / 1.9) continue;
+      P.push(v.x * 150000, v.y * 150000, v.z * 150000); M.push(6.2 + 4.3 * Math.pow(rnd(), .5), .2 + rnd() * 1.2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('m', new THREE.Float32BufferAttribute(M, 2));
+    const deb = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px: Upx, fov: Ufov },
+      vertexShader: `attribute vec2 m; uniform float px, fov; varying float vA; varying vec3 vC; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        float zoom=clamp(60./fov,1.,6.); float b=pow(10.,-.4*(m.x-1.)); vA=min(1.,b*7.*(1.+.6*log2(zoom)));
+        vC=mix(vec3(.72,.80,1.),vec3(1.,.85,.68),clamp((m.y+.1)/1.6,0.,1.)); gl_PointSize=px*1.5; if(vA<.01) gl_Position=vec4(9.,9.,9.,1.); }`,
+      fragmentShader: `varying float vA; varying vec3 vC; void main(){ vec2 q=gl_PointCoord*2.-1.; gl_FragColor=vec4(vC*exp(-dot(q,q)*5.)*vA,1.); }` }));
+    deb.frustumCulled = false; deb.renderOrder = -11; S.add(deb);
+  }
 
   // ---------- la atmósfera vista desde dentro (solo cerca del suelo): resplandor del horizonte y domo ámbar de la ciudad
   const Ualt = { value: 0 }, Uarriba = { value: new THREE.Vector3(0, 0, 1) };
@@ -60,6 +95,14 @@ export async function crear(opts) {
       float limbo=pow(clamp(1.-abs(dot(vN,V)),0.,1.),14.); float dia=smoothstep(-.2,.35,dot(vN,sol)); float haciaSol=pow(max(0.,dot(-V,sol)),12.)*smoothstep(-.35,.05,dot(vN,sol));
       float fuera=smoothstep(RT*1.02,RT*1.08,length(cameraPosition)); gl_FragColor=vec4((vec3(.55,.66,.95)*dia*1.1+vec3(1.,.70,.42)*haciaSol*7.)*limbo*fuera,1.); }` }));
   atm.renderOrder = 1; S.add(atm);
+  const brillo = new THREE.Mesh(new THREE.SphereGeometry(RT * 1.0149, 192, 96), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, uniforms: { sol: Usol },
+    vertexShader: `varying vec3 vN, vW; void main(){ vN=normalize(position); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform vec3 sol; varying vec3 vN, vW; const float RT=${RT.toFixed(3)}; void main(){ vec3 V=normalize(cameraPosition-vW);
+      float c=clamp(1.-abs(dot(vN,V)),0.,1.); float capa=pow(c,40.)*1.4+pow(c,10.)*.08;
+      float noche=smoothstep(.15,-.25,dot(vN,sol)); float fuera=smoothstep(RT*1.03,RT*1.1,length(cameraPosition));
+      gl_FragColor=vec4(vec3(.16,.42,.30)*capa*noche*fuera,1.); }` }));
+  brillo.renderOrder = 1; S.add(brillo);
 
   // ---------- el sol: un disco blanco y su halo (la Tierra lo tapa)
   const solG = new THREE.BufferGeometry(); solG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
@@ -98,23 +141,32 @@ export async function crear(opts) {
       float k=mix(nit,disco,vB); gl_FragColor=vec4(vR*k*vA,1.); }` }));
   maquinas.frustumCulled = false; maquinas.renderOrder = 2; S.add(maquinas);
   // ESTELAS: cada máquina deja detrás el camino de sus últimos segundos (velocidad real)
-  const eP = new Float32Array(N * 6), eA = new Float32Array(N * 4);
+  const NSEG = 6, eP = new Float32Array(N * NSEG * 6), eA = new Float32Array(N * NSEG * 4);
   const gEs = new THREE.BufferGeometry(); gEs.setAttribute('position', new THREE.BufferAttribute(eP, 3)); gEs.setAttribute('a', new THREE.BufferAttribute(eA, 2));
   const estelas = new THREE.LineSegments(gEs, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { pal: { value: PALETA }, colorD: Ucolor, solo: Usolo },
     vertexShader: `attribute vec2 a; uniform vec3 pal[8]; uniform float colorD, solo; varying vec3 vC; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv;
       float dist=-mv.z*10.; float nuevo=step(9.5,abs(a.x)); int gi=int(mod(abs(a.x),10.)+.5); float cola=a.y;
-      vC=mix(mix(vec3(.82,.88,1.),pal[gi],colorD),vec3(1.),nuevo*.5)*(.35+.9*exp(-dist/1200.))*(1.+nuevo*1.5)*(1.-cola)*(a.x<0.?.05:1.)*.55*(gi==0?mix(1.,.35,colorD*(1.-solo)):(1.-solo)*(1.+colorD*3.)); }`,
+      vC=mix(mix(vec3(.82,.88,1.),pal[gi],colorD),vec3(1.),nuevo*.5)*(.35+.9*exp(-dist/1200.))*(1.+nuevo*1.5)*pow(1.-cola,2.2)*(a.x<0.?.05:1.)*.62*(gi==0?mix(1.,.35,colorD*(1.-solo)):(1.-solo)*(1.+colorD*3.)); }`,
     fragmentShader: `varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }` }));
   estelas.frustumCulled = false; estelas.renderOrder = 2; S.add(estelas);
   function mueve(est) {
     P.set(est.P); for (let i = 0; i < N; i++) P[i * 3] *= K, P[i * 3 + 1] *= K, P[i * 3 + 2] *= K, A[i * 4] = est.L[i];
     gS.attributes.position.needsUpdate = true; gS.attributes.a.needsUpdate = true;
     Usol.value.set(est.sol.u.x, est.sol.u.y, est.sol.u.z);
-    const tau = est.estela ?? opts.estela ?? 110;   // segundos de estela (corta desde el suelo, larga en el espacio)
-    for (let i = 0; i < N; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], g = A[i * 4 + 2], l = est.L[i];
-      const tt = tau * (g >= 9.5 ? 3 : 1) * K;
-      eP.set([x, y, z, x - est.V[i * 3] * tt, y - est.V[i * 3 + 1] * tt, z - est.V[i * 3 + 2] * tt], i * 6);
-      const s = l < .05 ? -1 : 1; eA.set([s * Math.max(g, .01), 0, s * Math.max(g, .01), 1], i * 4); }
+    const tau = est.estela ?? opts.estela ?? 110;   // segundos de estela (corta cerca, larga en el espacio)
+    for (let i = 0; i < N; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], g = A[i * 4 + 2], l = est.L[i], vx = est.V[i * 3] * K, vy = est.V[i * 3 + 1] * K, vz = est.V[i * 3 + 2] * K;
+      // eje de la órbita (h = r × v) y velocidad angular: la estela es un arco, no una recta
+      let hx = y * vz - z * vy, hy = z * vx - x * vz, hz = x * vy - y * vx; const hn = Math.hypot(hx, hy, hz) || 1; hx /= hn; hy /= hn; hz /= hn;
+      const r = Math.hypot(x, y, z) || 1, w = Math.hypot(vx, vy, vz) / r;
+      const largo = tau * (g >= 9.5 ? 2.5 : (.35 + .65 * ((i * 2654435761 >>> 0) % 1000) / 1000));
+      const sg = l < .05 ? -1 : 1, gg = sg * Math.max(g, .01);
+      let px = x, py = y, pz = z;
+      for (let k = 1; k <= NSEG; k++) {
+        const th = -w * largo * k / NSEG, c = Math.cos(th), sn = Math.sin(th), d = hx * x + hy * y + hz * z;
+        const qx = x * c + (hy * z - hz * y) * sn + hx * d * (1 - c), qy = y * c + (hz * x - hx * z) * sn + hy * d * (1 - c), qz = z * c + (hx * y - hy * x) * sn + hz * d * (1 - c);
+        const o = (i * NSEG + k - 1); eP.set([px, py, pz, qx, qy, qz], o * 6); eA.set([gg, (k - 1) / NSEG, gg, k / NSEG], o * 4); px = qx; py = qy; pz = qz; }
+    }
     gEs.attributes.position.needsUpdate = true; gEs.attributes.a.needsUpdate = true;
     solG.attributes.position.array.set([est.sol.u.x * 120000, est.sol.u.y * 120000, est.sol.u.z * 120000]); solG.attributes.position.needsUpdate = true;
     tierra.rotation.z = est.g;                     // la Tierra gira (tiempo sidéreo): ECEF → ECI
@@ -122,7 +174,7 @@ export async function crear(opts) {
   }
 
   // ---------- post: HDR, bloom amplio, ACES, viñeta y grano sutil
-  let rt, b1, b2, b3, b4, acA, acB;
+  let rt, rt2, b1, b2, b3, b4, acA, acB;
   const VQ = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
   const Mbl = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: VQ,
     fragmentShader: `uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c=texture2D(t,vUv).rgb*.227;
@@ -131,19 +183,23 @@ export async function crear(opts) {
     fragmentShader: `uniform sampler2D t, b1, b2; uniform float tt, expo; uniform vec2 res; varying vec2 vUv;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-      void main(){ vec2 q=vUv-.5; vec2 ca=q*.0016;
+      vec3 ana(vec2 uv){ vec3 a=vec3(0.); for(int i=-14;i<=14;i++){ float k=float(i)/14.; vec3 s=texture2D(b1,uv+vec2(k*.22,0.)).rgb; a+=max(s-1.1,0.)*exp(-abs(k)*3.5); } return a*vec3(.55,.72,1.)*.05; }
+      vec3 fantasmas(vec2 uv){ vec3 a=vec3(0.); for(int i=1;i<=4;i++){ vec2 g=(vec2(.5)-uv)*(float(i)*.42)+vec2(.5); vec3 s=texture2D(b2,g).rgb; a+=max(s-.35,0.)*vec3(.5,.7,1.)*(.06/float(i)); } return a; }
+      void main(){ vec2 q=vUv-.5; vec2 ca=q*.0022;
         vec3 c=vec3(texture2D(t,vUv+ca).r,texture2D(t,vUv).g,texture2D(t,vUv-ca).b);
-        c+=texture2D(b1,vUv).rgb*.35+texture2D(b2,vUv).rgb*.45; c=aces(c*expo*1.3);
+        c+=texture2D(b1,vUv).rgb*.35+texture2D(b2,vUv).rgb*.45+ana(vUv)+fantasmas(vUv); c=aces(c*expo*1.3);
         c*=1.-dot(q,q)*.6; float g=hh(vUv*res+fract(tt*7.1)*91.)-.5; c+=g*.016*(1.-smoothstep(.1,.5,dot(c,vec3(.33))));
         gl_FragColor=vec4(c,1.); }` });
   const Macc = new THREE.ShaderMaterial({ uniforms: { cur: { value: null }, prev: { value: null }, decay: { value: 0 } }, vertexShader: VQ,
     fragmentShader: `uniform sampler2D cur, prev; uniform float decay; varying vec2 vUv; void main(){ vec3 c=texture2D(cur,vUv).rgb, p=texture2D(prev,vUv).rgb*decay; gl_FragColor=vec4(max(c,p),1.); }` });
+  const Mdes = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, k: { value: 0 } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D t, b; uniform float k; varying vec2 vUv; void main(){ gl_FragColor=vec4(mix(texture2D(t,vUv).rgb,texture2D(b,vUv).rgb*1.15,k),1.); }` });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad);
   const pase = (m, tgt) => { quad.material = m; R.setRenderTarget(tgt); R.render(qs, oc); };
   const blur = (src, a, b) => { Mbl.uniforms.t.value = src.texture; Mbl.uniforms.d.value.set(1 / a.width, 0); pase(Mbl, b); Mbl.uniforms.t.value = b.texture; Mbl.uniforms.d.value.set(0, 1 / a.height); pase(Mbl, a); };
   function resize(W, H) {
-    [rt, b1, b2, b3, b4, acA, acB].forEach(x => x && x.dispose());
-    rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+    [rt, rt2, b1, b2, b3, b4, acA, acB].forEach(x => x && x.dispose());
+    rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }); rt2 = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
     b1 = new THREE.WebGLRenderTarget(W >> 2, H >> 2, { type: THREE.HalfFloatType }); b2 = b1.clone();
     b3 = new THREE.WebGLRenderTarget(W >> 4, H >> 4, { type: THREE.HalfFloatType }); b4 = b3.clone();
     acA = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }); acB = acA.clone();
@@ -159,11 +215,14 @@ export async function crear(opts) {
     aire.position.copy(st.pos); Uarriba.value.copy(st.pos).normalize(); Ualt.value = (st.pos.length() - RT) * 10;
     R.setRenderTarget(rt); R.setClearColor(0, 1); R.clear(); R.render(S, cam);
     // ESCENA CERCANA (en metros, ejes ECI, cámara en el origen): el satélite real a escala
-    if (st.cerca && st.verCerca !== false) { R.clearDepth(); camC.fov = cam.fov; camC.aspect = cam.aspect; camC.updateProjectionMatrix(); camC.quaternion.copy(cam.quaternion); camC.position.set(0, 0, 0); R.render(st.cerca, camC); }
+    let base = rt;
+    if (st.cerca && st.verCerca !== false) {
+      if (st.desenfoque) { blur(rt, b1, b2); Mbl.uniforms.t.value = b1.texture; blur(b1, b1, b2); Mdes.uniforms.t.value = rt.texture; Mdes.uniforms.b.value = b1.texture; Mdes.uniforms.k.value = st.desenfoque; pase(Mdes, rt2); base = rt2; R.setRenderTarget(rt2); }
+      R.clearDepth(); camC.fov = cam.fov; camC.aspect = cam.aspect; camC.updateProjectionMatrix(); camC.quaternion.copy(cam.quaternion); camC.position.set(0, 0, 0); R.render(st.cerca, camC); }
     // larga exposición: max(actual, anterior·decay); decay 0 = sin estela
-    let src = rt;
-    if (st.exposicion) { Macc.uniforms.cur.value = rt.texture; Macc.uniforms.prev.value = acA.texture; Macc.uniforms.decay.value = st.exposicion; pase(Macc, acB); [acA, acB] = [acB, acA]; src = acA; }
-    else { Macc.uniforms.cur.value = rt.texture; Macc.uniforms.prev.value = acA.texture; Macc.uniforms.decay.value = 0; pase(Macc, acB); [acA, acB] = [acB, acA]; }
+    let src = base;
+    if (st.exposicion) { Macc.uniforms.cur.value = base.texture; Macc.uniforms.prev.value = acA.texture; Macc.uniforms.decay.value = st.exposicion; pase(Macc, acB); [acA, acB] = [acB, acA]; src = acA; }
+    else { Macc.uniforms.cur.value = base.texture; Macc.uniforms.prev.value = acA.texture; Macc.uniforms.decay.value = 0; pase(Macc, acB); [acA, acB] = [acB, acA]; }
     blur(src, b1, b2); Mbl.uniforms.t.value = b1.texture; blur(b1, b3, b4);
     Mfin.uniforms.t.value = src.texture; Mfin.uniforms.b1.value = b1.texture; Mfin.uniforms.b2.value = b3.texture; Mfin.uniforms.tt.value = st.t / 1000; Mfin.uniforms.expo.value = st.expo ?? 1;
     pase(Mfin, null);
