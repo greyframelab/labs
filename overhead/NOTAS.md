@@ -29,6 +29,15 @@
   - Lente: destello anamórfico, fantasmas, más aberración cromática y bokeh enfocando al elegido en LA CUENTA.
   - Planos: la jaula más cerca, con el anillo geoestacionario cruzando el encuadre.
 
+## 29 nov · VIGILIA (feedback: "parece un loop infinito del mismo vídeo")
+- La pieza de sala deja de ser una película de 94 s en bucle. Es una vigilia continua (`director.js`) más momentos disparados por el dato:
+  - EL OBJETO: el mejor paso por encima de 70° de cada 5 min.
+  - LA CUENTA: a los :20 y :40 de cada hora.
+  - EL DUEÑO: en punto.
+- Los planos de vigilia (CERCA, ESCOLTA, CÉNIT y HORIZONTE) cambian cada 40 s y se generan de la máquina y la hora.
+- El sonido es continuo y sintetizado en directo (`motor.js` + `partitura.js`). Ya no hay `sonido/fondo.m4a`.
+- Se valida con `escucha.html`: mismo motor, sin tiempo real.
+
 ## Descartado
 - **Tondo cenital con rayas de luz:** parecía un gráfico.
 - **Cielo desde el suelo con rayas:** "metal rayado".

@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>OVERHEAD · ESCUCHA</title></head><body>
+<canvas id="c" style="display:none"></canvas><canvas id="o" style="display:none"></canvas>
+<script src="vendor/satellite.min.js"></script><script src="cielo.js"></script><script src="testigo.js"></script>
+<script type="module">
+// Escucha de validación: el mismo motor y la misma partitura que la sala, renderizados sin tiempo real (OfflineAudioContext)
+// desde ?t=ISO durante &dur segundos. Devuelve un WAV (window.wav()).
+import { crearDirector } from './director.js';
+import { Motor } from './motor.js';
+import { Partitura } from './partitura.js';
+const Q=new URLSearchParams(location.search), T0=Date.parse(Q.get('t')||'2026-11-28T17:59:00Z'), DUR=+(Q.get('dur')||120), SR=48000;
+const D=await crearDirector({canvas:document.getElementById('c'), lienzo:document.getElementById('o'), w:320, h:180, lat:+(Q.get('lat')||41.39), lon:+(Q.get('lon')||2.17),
+  tle:await (await fetch('memoria/cielo.tle')).text(), duenos:await (await fetch('memoria/duenos.json')).json(), estrellas:await (await fetch('memoria/estrellas.json')).json(), vivo:false});
+window.wav=async(evCuenta)=>{
+  const ctx=new OfflineAudioContext(2,Math.ceil(DUR*SR),SR), M=new Motor(ctx,1978); M.arranca(.05);
+  const aCtx=(tAbs)=>(tAbs-T0)/1000, P=new Partitura(D,M,aCtx);
+  for(let t=T0;t<T0+DUR*1000;t+=250) P.paso(t);
+  for(const e of (evCuenta||[])) P.cuenta(e);
+  const b=await ctx.startRendering(); const L=b.getChannelData(0), R=b.getChannelData(1), n=L.length;
+  const buf=new ArrayBuffer(44+n*4), v=new DataView(buf); const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*4,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,2,true); v.setUint32(24,SR,true); v.setUint32(28,SR*4,true); v.setUint16(32,4,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*4,true);
+  let pico=0; for(let i=0;i<n;i++){ pico=Math.max(pico,Math.abs(L[i]),Math.abs(R[i])); v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true); v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true); }
+  const bytes=new Uint8Array(buf); let s=''; for(let i=0;i<bytes.length;i+=32768) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+  return {b64:btoa(s), pico};
+};
+document.title='LISTO';
+</script></body></html>
