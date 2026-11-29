@@ -3,10 +3,10 @@
 // Uso: PW=… node tools/reel.js <carpeta> [fotos|audio|video|monta]
 const { chromium } = require(process.env.PW || 'playwright-core');
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const FPS = 30, W = 1080, H = 1920, PRE = 1, PRE_AUDIO = 8, URL0 = 'http://localhost:' + (process.env.PUERTO || 8765) + '/';
+const FPS = +(process.env.FPS || 30), W = +(process.env.W || 1080), H = +(process.env.H || 1920), PRE = 1, PRE_AUDIO = 8, URL0 = 'http://localhost:' + (process.env.PUERTO || 8765) + '/';
 const TRAMOS = [   // plano: el encuadre de la VIGILIA que se elige para ese tramo (el dato es el real de ese instante)
-  { t: '2026-11-28T16:59:30.250Z', dur: 5.5, que: 'OBJETO' },                         // el destello real de STARLINK-2750 en el cénit
-  { t: '2026-11-28T16:45:33.000Z', dur: 5, que: 'TELESCOPIO', plano: 'TELESCOPIO' },  // desde la sala: la máquina cruza las estrellas
+  { t: '2026-11-28T16:59:27.850Z', dur: 5.6, que: 'OBJETO' },                           // el destello real de STARLINK-2750 en el cénit
+  { t: '2026-11-28T16:45:41.000Z', dur: 6, que: 'TELESCOPIO', plano: 'TELESCOPIO' },  // desde la sala: la máquina cruza las estrellas
   { t: '2026-11-28T17:01:24.000Z', dur: 5, que: 'CERCA', plano: 'CERCA' },            // de cerca, sobre las luces de las ciudades
   { t: '2026-11-28T17:13:02.000Z', dur: 7, que: 'TELAR', plano: 'TELAR' },            // el telar: las órbitas reales como hilos
   { t: '2026-11-28T17:20:06.000Z', dur: 8, que: 'CUENTA' },                           // la cámara se aleja y cuenta
