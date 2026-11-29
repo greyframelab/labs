@@ -15,7 +15,7 @@ export function glosaVigilia(c, semilla) {
     dias > 30 && c.periodo && `HA DADO ${mil(dias * 1440 / c.periodo)} VUELTAS AL MUNDO SIN TOCARLO`,
     c.vel && `EN LO QUE TARDAS EN LEER ESTO, RECORRE ${mil(c.vel * 6)} KM`,
     c.periodo && `VE ${Math.round(1440 / c.periodo)} AMANECERES CADA DÍA. TÚ, UNO`,
-    c.hermanos > 40 && `TIENE ${mil(c.hermanos)} HERMANOS IDÉNTICOS AHÍ ARRIBA`,
+    ['SPACEX', 'ONEWEB', 'AMAZON'].includes(c.grupo) && c.hermanos > 40 && `TIENE ${mil(c.hermanos)} HERMANOS IDÉNTICOS AHÍ ARRIBA`,
     c.grupo !== 'RESTO' && `ESTRELLA ${c.id}. PROPIEDAD DE ${c.dueno}`,
     c.nocheSala && c.luz > .5 && 'AQUÍ ES DE NOCHE. ALLÍ ARRIBA TODAVÍA ES DE DÍA',
     c.luz < .3 && 'VIAJA A OSCURAS, DENTRO DE LA SOMBRA DE LA TIERRA',

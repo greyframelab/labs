@@ -94,7 +94,7 @@ export async function crearDirector(opts) {
   // los cortes que vienen (para el sonido): el próximo cambio de momento o de tramo
   function proximoCorte(t) { const m = momento(t); return m.t1; }
 
-  const PLANOS = ['CERCA', 'ESCOLTA', 'CENIT', 'HORIZONTE', 'CERCA', 'ESCOLTA'];
+  const PLANOS = ['CERCA', 'ESCOLTA', 'CENIT', 'HORIZONTE', 'CERCA', 'ESCOLTA', 'GLOBAL', 'GLOBAL'];
   let sPrevAbs = 0, cuentaPrev = 0, ultimoMomento = '';
   const eventos = [];       // para el sonido: {tipo, t(ms), ...}
 
@@ -136,6 +136,12 @@ export async function crearDirector(opts) {
         const h = mix(700, 1500, rr(11)) * mix(1, 1.15, u), off = new THREE.Vector3(0, 0, 1).cross(salaUp).normalize();
         pos = salaUp.clone().multiplyScalar(E.RT + h / 10).addScaledVector(off, mix(-30, 30, rr(12)) + u * 6);
         mira = sala.clone(); camUp = norte; fov = mix(48, 66, rr(13)); exposicion = Math.pow(.35, dt); estela = 60;
+      } else if (plano === 'GLOBAL') {       // la jaula desde lejos, cada máquina con el color de su dueño (sin apagar a nadie: eso es de la hora en punto)
+        const dist = Math.exp(mix(Math.log(11000), Math.log(52000), rr(20))), el = mix(-.6, .9, rr(21)), az0 = rr(22) * 6.283 + u * mix(.08, .22, rr(23)) * (rr(24) < .5 ? 1 : -1);
+        const ref = rr(25) < .5 ? solD.clone() : salaUp.clone(), e1 = ref.clone().cross(norte).normalize(), e2 = ref.clone().cross(e1).normalize();
+        const dd = ref.clone().multiplyScalar(Math.cos(el) * Math.cos(az0)).addScaledVector(e1, Math.cos(el) * Math.sin(az0)).addScaledVector(e2, Math.sin(el)).normalize();
+        pos = dd.multiplyScalar(dist * K * mix(1, .92, u)); mira = new THREE.Vector3(0, 0, 0).addScaledVector(e1, mix(-300, 300, rr(26))); camUp = norte;
+        fov = mix(30, 52, rr(27)); estela = 120; colorDueno = ease(seg(s, .8, 5)); expo = 1.2;
       } else {                                 // HORIZONTE: a ras de la capa, mirando al borde de la Tierra
         const h = mix(320, 520, rr(14)), az = (rr(15) < .5 ? Math.atan2(solD.dot(norte), solD.dot(new THREE.Vector3(0, 0, 1).cross(salaUp).normalize())) : rr(16) * 6.283) + u * .12;
         const este = new THREE.Vector3(0, 0, 1).cross(salaUp).normalize(), nor = salaUp.clone().cross(este);
@@ -187,7 +193,7 @@ export async function crearDirector(opts) {
     // una línea que cabe siempre: si no cabe al tamaño pedido, encoge
     const linea = (t, y, c0, k, al) => { const c = Math.min(c0, W * .88 / Math.max(1, t.length * 6.2)); matriz(t, W * .06, y, c, k, al); };
     if (M.tipo === 'VIGILIA' && s < 10.5) { const a = Math.min(1, (10.5 - s) / 1.4), sv = sobreSala(M.t0), f = fechaDe(S0);
-      linea(nombre + ' · ' + dueno + ' · ' + alt + ' KM', H * .84, cel * .85, seg(s, .6, 3), .72 * a);
+      linea(nombre + ' · ' + dueno + ' · ' + miles(alt) + ' KM', H * .84, cel * .85, seg(s, .6, 3), .72 * a);
       const g = glosaVigilia({ nombre: S0.nombre, id: S0.id, grupo: S0.grupo || 'RESTO', dueno, alt, vel: Vv.length(), periodo: S0.r && S0.r.no ? 2 * Math.PI / S0.r.no : 0,
         lanzado: f, ahora: d, hermanos: (porGrupo[S0.grupo || 'RESTO'] || 1) - 1, luz: luzAqui, nocheSala, visibles: sv.vis }, M.k * 13 + iSeg);
       linea(g, H * .84 + cel * 10, cel * .85, seg(s, 3, 7), .5 * a); }
