@@ -66,5 +66,5 @@ Lo que hace la exposición distinta: **las piezas se escuchan entre ellas**. Es 
 2. **THE LISTENER** (hecho).
 3. LÍTICA: el contrapunto de MURMULLO (casi nada frente a todo el rato).
 4. Bus PULSO entre MURMULLO, LÍTICA y las que ya existen (OJO, SEMILLA, CÓRTEX).
-5. CORONA, CÉNIT, ENJAMBRE, TRÁNSITO, LATIDO.
+5. CORONA, ENJAMBRE, TRÁNSITO, LATIDO.
 6. Lanzador `museo/` y dossier de la exposición para centros (no solo festivales: CCCB, Arts Santa Mònica, Matadero, LABoral).

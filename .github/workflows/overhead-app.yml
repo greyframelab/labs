@@ -1,0 +1,74 @@
+# VØID_LOOM · OVERHEAD · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar overhead/ o overhead-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro todo el código, el satélite y una instantánea del cielo. Necesita internet para el dato real de CelesTrak; sin red sigue en MEMORIA.
+# Deja los ejecutables en la release "overhead-app-latest" del repo.
+name: VØID_LOOM · OVERHEAD · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['overhead/**', 'overhead-app/**', '.github/workflows/overhead-app.yml']
+  pull_request:
+    paths: ['overhead/**', 'overhead-app/**', '.github/workflows/overhead-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overhead-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: overhead-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: overhead-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-overhead-${{ matrix.target }}
+          path: |
+            overhead-app/dist/*.exe
+            overhead-app/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release overhead-app-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release delete overhead-app-latest --cleanup-tag -y || true
+          gh release create overhead-app-latest out/* --prerelease --target "$GITHUB_SHA" \
+            --title "VØID_LOOM · OVERHEAD · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · OVERHEAD para Windows y Mac: los satélites reales que pasan ahora mismo sobre la sala y de quién son (necesita internet para CelesTrak; sin red sigue en MEMORIA). Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en overhead-app/README.md."

@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><title>OVERHEAD · película · render</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}#o{display:none}</style></head><body>
+<canvas id="c"></canvas><canvas id="o"></canvas>
+<script src="vendor/satellite.min.js"></script><script src="cielo.js"></script><script src="testigo.js"></script>
+<script type="module">
+// Render determinista de una vuelta de OVERHEAD (la misma pieza que la sala, con la MEMORIA y un instante fijo): ?t=ISO &w &h &lat &lon
+import { crearPieza, DUR } from './pieza.js';
+const Q=new URLSearchParams(location.search), W=+(Q.get('w')||1920), H=+(Q.get('h')||1080);
+const T0=Q.get('t')?Date.parse(Q.get('t')):Date.now();
+const P=await crearPieza({canvas:document.getElementById('c'), lienzo:document.getElementById('o'), w:W, h:H, lat:+(Q.get('lat')||41.39), lon:+(Q.get('lon')||2.17),
+  tle:await (await fetch('memoria/cielo.tle')).text(), duenos:await (await fetch('memoria/duenos.json')).json(), estrellas:await (await fetch('memoria/estrellas.json')).json(), vivo:false});
+P.vuelta(T0);
+window.frame=(s)=>{ P.frame(s); return document.getElementById('o').toDataURL('image/jpeg',.93); };
+window.DUR=DUR; document.title='LISTO';
+</script></body></html>
