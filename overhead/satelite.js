@@ -3,21 +3,28 @@
 // terminales láser, buscadores de estrellas y propulsor. Materiales PBR: el sol resbala por las celdas.
 import * as THREE from './vendor/three.js';
 
-// textura de celdas solares (color, rugosidad y relieve) dibujada por código
+// textura de celdas solares dibujada por código: color, relieve (normal) y rugosidad.
+// Cada celda está laminada con una inclinación mínima distinta: en el reflejo del sol, el panel no es un espejo liso
+// sino un mosaico que centellea celda a celda (como en las fotos reales de paneles a contraluz).
 function texturaCeldas(cols = 12, filas = 10) {
-  const W = 1024, H = Math.round(W * filas / cols), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), cw = W / cols, ch = H / filas;
-  x.fillStyle = '#05070d'; x.fillRect(0, 0, W, H);
+  const W = 2048, H = Math.round(W * filas / cols), mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+  const [cC, x] = mk(), [cN, n] = mk(), [cR, r] = mk(), cw = W / cols, ch = H / filas, g = 4;
+  x.fillStyle = '#0b0d12'; x.fillRect(0, 0, W, H); n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, W, H); r.fillStyle = 'rgb(0,200,0)'; r.fillRect(0, 0, W, H);
   for (let i = 0; i < cols; i++) for (let j = 0; j < filas; j++) {
-    const v = 10 + Math.random() * 6, px = i * cw, py = j * ch;
-    x.fillStyle = `rgb(${v * .55},${v * .7},${v * 1.5})`; x.fillRect(px + 2, py + 2, cw - 4, ch - 4);
-    // pistas de plata (busbars) y dedos finos
-    x.fillStyle = 'rgba(150,160,175,.55)'; for (let k = 1; k < 3; k++) x.fillRect(px + 2, py + ch * k / 3 - 1, cw - 4, 2);
-    x.fillStyle = 'rgba(120,130,150,.22)'; for (let k = 1; k < 14; k++) x.fillRect(px + cw * k / 14, py + 2, 1, ch - 4);
-    // esquinas recortadas (celdas monocristalinas)
-    x.fillStyle = '#0a0c12'; const r = 6; for (const [a, b] of [[px + 2, py + 2], [px + cw - 2 - r, py + 2], [px + 2, py + ch - 2 - r], [px + cw - 2 - r, py + ch - 2 - r]]) x.fillRect(a, b, r, r);
+    const v = 9 + Math.random() * 7, px = i * cw, py = j * ch, tx = 128 + (Math.random() - .5) * 26, ty = 128 + (Math.random() - .5) * 26;
+    x.fillStyle = `rgb(${v * .55},${v * .72},${v * 1.55})`; x.fillRect(px + g, py + g, cw - 2 * g, ch - 2 * g);
+    n.fillStyle = `rgb(${tx | 0},${ty | 0},250)`; n.fillRect(px + g, py + g, cw - 2 * g, ch - 2 * g);
+    r.fillStyle = `rgb(0,${18 + Math.random() * 22 | 0},0)`; r.fillRect(px + g, py + g, cw - 2 * g, ch - 2 * g);
+    // pistas de plata (busbars, en relieve y más rugosas) y dedos finos
+    for (let k = 1; k < 4; k++) { const yy = py + ch * k / 4 - 2; x.fillStyle = 'rgba(165,172,185,.6)'; x.fillRect(px + g, yy, cw - 2 * g, 4);
+      n.fillStyle = 'rgb(128,150,240)'; n.fillRect(px + g, yy, cw - 2 * g, 2); n.fillStyle = 'rgb(128,106,240)'; n.fillRect(px + g, yy + 2, cw - 2 * g, 2);
+      r.fillStyle = 'rgb(0,120,0)'; r.fillRect(px + g, yy, cw - 2 * g, 4); }
+    x.fillStyle = 'rgba(120,130,150,.18)'; for (let k = 1; k < 28; k++) x.fillRect(px + cw * k / 28, py + g, 1, ch - 2 * g);
+    // esquinas recortadas (monocristalino): se ve el sustrato
+    const q = 12; x.fillStyle = '#16181d'; for (const [a, b2] of [[px + g, py + g], [px + cw - g - q, py + g], [px + g, py + ch - g - q], [px + cw - g - q, py + ch - g - q]]) { x.fillRect(a, b2, q, q); r.fillStyle = 'rgb(0,200,0)'; r.fillRect(a, b2, q, q); }
   }
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const map = tex(cC, true); map.normal = tex(cN); map.rough = tex(cR); return map;
 }
 function texturaAntena() {
   const W = 1024, H = 680, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -38,7 +45,7 @@ function texturaMLI() {        // manta térmica arrugada (relieve)
 export function crearSatelite() {
   const g = new THREE.Group();
   const celdas = texturaCeldas();
-  const mCeldas = new THREE.MeshPhysicalMaterial({ map: celdas, color: 0xffffff, metalness: .15, roughness: .16, clearcoat: .85, clearcoatRoughness: .06, reflectivity: .5, iridescence: .25, iridescenceIOR: 1.6 });
+  const mCeldas = new THREE.MeshPhysicalMaterial({ map: celdas, normalMap: celdas.normal, normalScale: new THREE.Vector2(.32, .32), roughnessMap: celdas.rough, color: 0xffffff, metalness: .15, roughness: 1, clearcoat: .85, clearcoatRoughness: .06, reflectivity: .5, iridescence: .25, iridescenceIOR: 1.6 });
   const mDorso = new THREE.MeshStandardMaterial({ color: 0x1a1b1e, metalness: .2, roughness: .7 });
   const mMarco = new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: .85, roughness: .55 });   // aluminio anodizado oscuro: el borde no se enciende
   const mCuerpo = new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: .55, roughness: .42 });

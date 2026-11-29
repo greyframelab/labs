@@ -126,8 +126,8 @@ export async function crearDirector(opts) {
       const u = s / dur;
       if (plano === 'CERCA') {               // a pocos metros, girando despacio alrededor de la máquina que pasa sobre la sala
         // la cámara gira despacio alrededor del reflejo del sol: el brillo barre las células durante el plano
-        const dM = mix(18, 46, rr(4)) * mix(1, 1.25, u), sg = rr(5) < .5 ? 1 : -1, g0 = mix(-.85, -.25, rr(2)) * sg;
-        camRel = refl.clone().applyAxisAngle(sl, g0 + sg * mix(0, .75, ease(u))).applyAxisAngle(up, mix(-.45, .45, rr(3))).addScaledVector(lado, .22).normalize().multiplyScalar(dM);
+        const dM = mix(18, 46, rr(4)) * mix(1, 1.25, u) * Math.max(1, H / W * .85), sg = rr(5) < .5 ? 1 : -1, g0 = mix(-.95, -.55, rr(2)) * sg;   // nunca justo en el espejo: quemaría el panel entero
+        camRel = refl.clone().applyAxisAngle(sl, g0 + sg * mix(0, .4, ease(u))).applyAxisAngle(up, mix(-.45, .45, rr(3))).addScaledVector(lado, .22).normalize().multiplyScalar(dM);
         fov = mix(32, 48, rr(6)); verCerca = true; desenfoque = .85; estela = 40; expo = 1.15;
       } else if (plano === 'ESCOLTA') {      // a unos kilómetros: la máquina es un punto sobre la curva de la Tierra
         const dM = mix(900, 5000, rr(7)) * mix(1, 1.6, u), a = rr(8) * 6.283;
@@ -146,10 +146,10 @@ export async function crearDirector(opts) {
         const dist = Math.exp(mix(Math.log(17000), Math.log(60000), rr(30))), el = mix(-.9, .9, rr(31)), az0 = rr(32) * 6.283 + u * mix(.05, .16, rr(33)) * (rr(34) < .5 ? 1 : -1);
         const e1 = salaUp.clone().cross(norte).normalize(), e2 = salaUp.clone().cross(e1).normalize();
         const dd = salaUp.clone().multiplyScalar(Math.cos(el) * Math.cos(az0)).addScaledVector(e1, Math.cos(el) * Math.sin(az0)).addScaledVector(e2, Math.sin(el)).normalize();
-        pos = dd.multiplyScalar(dist * K * mix(1, .9, ease(u)));
+        pos = dd.multiplyScalar(dist * K * mix(1, .9, ease(u)) * Math.max(1, H / W * .9));
         // composición: la Tierra negra a un tercio, no en el centro
         const der = new THREE.Vector3().crossVectors(pos.clone().negate().normalize(), norte).normalize();
-        mira = der.multiplyScalar(E.RT * mix(.9, 1.6, rr(35)) * (rr(36) < .5 ? 1 : -1));
+        mira = der.multiplyScalar(E.RT * mix(.9, 1.6, rr(35)) * (rr(36) < .5 ? 1 : -1) * Math.min(1, W / H) ** 2);
         camUp = norte; fov = mix(28, 44, rr(37)); estela = 0; hilos = 1; span = mix(1.6, 3.4, rr(38)); tierraNegra = 1; expo = 1.25;
         colorDueno = rr(39) < .35 ? ease(seg(s, 6, 14)) : 0;
       } else if (plano === 'GLOBAL') {       // la jaula desde lejos, cada máquina con el color de su dueño (sin apagar a nadie: eso es de la hora en punto)
@@ -166,8 +166,8 @@ export async function crearDirector(opts) {
         camUp = salaUp; fov = mix(56, 70, rr(18)); estela = 16; exposicion = Math.pow(.3, dt);
       }
     } else if (M.tipo === 'OBJETO') {        // el destello real en el cénit (tz = 6 s dentro del momento)
-      const giro = mix(-.55, .5, ease(seg(s, 0, 14))), dM = mix(9, 12, s / dur);
-      camRel = refl.clone().applyAxisAngle(sl, giro).addScaledVector(lado, .28).normalize().multiplyScalar(dM);
+      const giro = mix(-.55, .5, ease(seg(s, 0, 14))), dM = mix(9, 12, s / dur) * Math.max(1, H / W * 1.5);
+      camRel = refl.clone().applyAxisAngle(sl, giro).addScaledVector(lado, .28 * Math.min(1, W / H)).normalize().multiplyScalar(dM);
       fov = 40; verCerca = true; desenfoque = .9; estela = 30; expo = 1.05 * Math.min(1, s / .8);
     } else if (M.tipo === 'CUENTA') {        // se aleja de 12 m a 900 km mirando a la máquina
       const dM = 12 * Math.pow(900000 / 12, ease(seg(s, .5, 16)));

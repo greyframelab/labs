@@ -4,12 +4,13 @@
 const { chromium } = require(process.env.PW || 'playwright-core');
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const FPS = 30, W = 1080, H = 1920, PRE = 1, PRE_AUDIO = 8, URL0 = 'http://localhost:' + (process.env.PUERTO || 8765) + '/';
-const TRAMOS = [
-  { t: '2026-11-28T16:59:29.750Z', dur: 6.5, que: 'OBJETO' },     // el destello real de STARLINK-2750 en el cénit
-  { t: '2026-11-28T16:59:21.500Z', dur: 5.5, que: 'ESCOLTA' },    // a unos kilómetros de la máquina, sobre las luces de las ciudades
-  { t: '2026-11-28T17:01:21.500Z', dur: 6, que: 'GLOBAL' },       // la jaula en colores
-  { t: '2026-11-28T17:20:06.000Z', dur: 10, que: 'CUENTA' },      // la cámara se aleja y cuenta
-  { t: '2026-11-28T23:00:19.000Z', dur: 13, que: 'DUEÑO' },       // silencio, solo un dueño, "LAS ESTRELLAS NO TENÍAN DUEÑO."
+const TRAMOS = [   // plano: el encuadre de la VIGILIA que se elige para ese tramo (el dato es el real de ese instante)
+  { t: '2026-11-28T16:59:30.250Z', dur: 5.5, que: 'OBJETO' },                         // el destello real de STARLINK-2750 en el cénit
+  { t: '2026-11-28T16:45:33.000Z', dur: 5, que: 'TELESCOPIO', plano: 'TELESCOPIO' },  // desde la sala: la máquina cruza las estrellas
+  { t: '2026-11-28T17:01:24.000Z', dur: 5, que: 'CERCA', plano: 'CERCA' },            // de cerca, sobre las luces de las ciudades
+  { t: '2026-11-28T17:13:02.000Z', dur: 7, que: 'TELAR', plano: 'TELAR' },            // el telar: las órbitas reales como hilos
+  { t: '2026-11-28T17:20:06.000Z', dur: 8, que: 'CUENTA' },                           // la cámara se aleja y cuenta
+  { t: '2026-11-28T23:00:19.000Z', dur: 13, que: 'DUEÑO' },                           // silencio, solo un dueño, "LAS ESTRELLAS NO TENÍAN DUEÑO."
 ];
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
 const iso = (ms) => new Date(ms).toISOString();
@@ -19,7 +20,7 @@ const iso = (ms) => new Date(ms).toISOString();
   for (let k = 0; k < TRAMOS.length; k++) { if (solo !== undefined && +solo !== k) continue; const T = TRAMOS[k], t0 = Date.parse(T.t);
     if (modo === 'fotos' || modo === 'video') {
       const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log('ERR', e.message));
-      await p.goto(URL0 + 'vigilia.html?w=' + W + '&h=' + H + '&t=' + iso(t0 - PRE * 1000)); await p.waitForFunction(() => document.title === 'LISTO', null, { timeout: 0 });
+      await p.goto(URL0 + 'vigilia.html?w=' + W + '&h=' + H + '&t=' + iso(t0 - PRE * 1000) + (T.plano ? '&plano=' + T.plano : '')); await p.waitForFunction(() => document.title === 'LISTO', null, { timeout: 0 });
       const dir = out + '/t' + k; fs.mkdirSync(dir, { recursive: true });
       const guarda = (u, i) => fs.writeFileSync(dir + '/f' + String(i).padStart(5, '0') + '.jpg', Buffer.from(u.split(',')[1], 'base64'));
       if (modo === 'fotos') for (const x of [T.dur * .3, T.dur * .8]) { let u; for (let s = x - .4; s <= x + 1e-6; s += 1 / FPS) u = await p.evaluate(s => window.frame(s), PRE + s); guarda(u, Math.round(x * FPS)); }
