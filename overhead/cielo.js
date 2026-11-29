@@ -8,9 +8,11 @@
   // lee un texto TLE (3 líneas por objeto)
   function leeTLE(txt) {
     const L = txt.split(/\r?\n/), out = [];
-    for (let i = 0; i + 2 < L.length; i += 3) {
+    // se busca cada trío nombre/1/2 sin suponer que están alineados (los grupos del espejo llegan con líneas en blanco entre medias)
+    for (let i = 0; i + 2 < L.length; i++) {
       const n = L[i].trim(), a = L[i + 1], b = L[i + 2];
-      if (!a || !b || a[0] !== '1' || b[0] !== '2') continue;
+      if (!n || !a || !b || a[0] !== '1' || b[0] !== '2' || n[0] === '1' && n[1] === ' ') continue;
+      i += 2;
       let r; try { r = S().twoline2satrec(a, b); } catch (e) { continue; }
       if (!r || r.error) continue;
       // designador internacional: año y número de lanzamiento

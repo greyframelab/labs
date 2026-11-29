@@ -32,7 +32,7 @@
         for (let i = 1; i < L.length; i++) if (L[i].startsWith('1 ')) { ids.add(+L[i].slice(2, 7)); if (!/STARLINK/.test(L[i - 1])) otros++; }
         if (otros > 1000) return { tle: t, fuente: 'CELESTRAK (ESPEJO)' };
         const m = (await texto('memoria/cielo.tle')).split(/\r?\n/), extra = [];
-        for (let i = 0; i + 2 < m.length; i += 3) if (m[i + 1] && m[i + 1].startsWith('1 ') && !ids.has(+m[i + 1].slice(2, 7))) extra.push(m[i], m[i + 1], m[i + 2]);
+        for (let i = 0; i + 2 < m.length; i++) if (m[i + 1] && m[i + 1].startsWith('1 ') && m[i + 2] && m[i + 2].startsWith('2 ')) { if (!ids.has(+m[i + 1].slice(2, 7))) extra.push(m[i], m[i + 1], m[i + 2]); i += 2; }
         return { tle: t + '\n' + extra.join('\n'), fuente: 'ESPEJO + MEMORIA' }; } } catch (e) {}
     return { tle: await texto('memoria/cielo.tle'), fuente: 'MEMORIA' };
   }
