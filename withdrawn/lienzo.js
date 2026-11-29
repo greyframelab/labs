@@ -14,7 +14,7 @@ export async function crearLienzo(opts) {
 
   // ---------- ESTADO (ping-pong, LADO²): R calor de retirada, G destello de anuncio, B herida (0/1), A tiempo desde la herida
   const rtOpts = { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false };
-  let eA = new THREE.WebGLRenderTarget(LADO, LADO, rtOpts), eB = eA.clone(); const imp = new THREE.WebGLRenderTarget(LADO, LADO, rtOpts);
+  let eA = new THREE.WebGLRenderTarget(LADO, LADO, rtOpts), eB = eA.clone(); const imp = new THREE.WebGLRenderTarget(LADO, LADO, rtOpts); let mA = eA.clone(), mB = eA.clone();   // CENIZA: lo que se retiró hoy
   const VQ = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad);
   const pase = (m, tgt) => { quad.material = m; R.setRenderTarget(tgt); R.render(qs, oc); };
@@ -23,6 +23,9 @@ export async function crearLienzo(opts) {
       float r=max(p.r*exp(-dt/2.6), i.r), g=max(p.g*exp(-dt/.9), i.g);
       float b=i.r>0.?1.:(i.g>0.?max(0.,p.b-.35):max(0.,p.b-dt*sana)); float a=i.r>0.?0.:p.a+dt;   // la herida se cierra si vuelve a anunciarse, o muy despacio
       gl_FragColor=vec4(r,g,b,a); }` });
+  const Mmem = new THREE.ShaderMaterial({ uniforms: { prev: { value: null }, est: { value: null }, dt: { value: 0 } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D prev, est; uniform float dt; varying vec2 vUv; void main(){ vec4 e=texture2D(est,vUv); float p=texture2D(prev,vUv).r*exp(-dt/86400.);
+      float c=max(p, e.b*smoothstep(12.,70.,e.a)*.9); gl_FragColor=vec4(c,0.,0.,1.); }` });   // la herida enfriada se vuelve ceniza y dura el día
   // impulsos: cada evento es un rectángulo en coordenadas del lienzo (instanciado)
   const MAXI = 8192, iR = new Float32Array(MAXI * 4), iT = new Float32Array(MAXI * 2);
   const gI = new THREE.InstancedBufferGeometry(); gI.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
@@ -37,13 +40,13 @@ export async function crearLienzo(opts) {
   // ---------- la SUPERFICIE: un plano con el lienzo; relieve, laca y heridas en el shader
   const Upais = { value: new Float32Array(4) }, Uroj = { value: new Float32Array(4) }, Uluz = { value: new THREE.Vector3(-.9, -.32, .24).normalize() }, UT = { value: 0 }, Ubarr = { value: 0 };
   const sup = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    uniforms: { mapa: { value: mapa }, est: { value: eA.texture }, pais: Upais, roj: Uroj, L: Uluz, T: UT, barr: Ubarr },
+    uniforms: { mapa: { value: mapa }, est: { value: eA.texture }, mem: { value: null }, scan: { value: -1 }, pulso: { value: 0 }, pais: Upais, roj: Uroj, L: Uluz, T: UT, barr: Ubarr },
     vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv=vec2(uv.x,1.-uv.y); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform sampler2D mapa, est; uniform float pais[4], roj[4], T, barr; uniform vec3 L; varying vec2 vUv; varying vec3 vW;
+    fragmentShader: `uniform sampler2D mapa, est, mem; uniform float pais[4], roj[4], T, barr, scan, pulso; uniform vec3 L; varying vec2 vUv; varying vec3 vW;
       const float N=${LADO}.;
       float h3(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       float alto(vec2 uv){ vec4 m=texture2D(mapa,uv); vec4 e=texture2D(est,uv); float viv=m.a;
-        return viv*(.10+.42*m.r+.05*m.g)-e.b*(.38+.10*h3(floor(uv*N)))+(1.-viv)*-.02; }
+        return viv*(.10+.42*m.r+.05*m.g)-e.b*smoothstep(0.,.45,e.a)*(.38+.10*h3(floor(uv*N)))+(1.-viv)*-.02; }   // la losa cae en medio segundo
       void main(){ vec2 uv=vUv; vec2 uvc=(floor(uv*N)+.5)/N; vec4 m=texture2D(mapa,uvc), e=texture2D(est,uvc); float viv=m.a;
         // relieve: diferencias a un texel, con el tamaño de pantalla (las aristas no se pierden de lejos ni hacen ruido de cerca)
         vec2 px=max(fwidth(uv)*1.5,vec2(1.5/N)); float h=alto(uv), hx=alto(uv+vec2(px.x,0.))-alto(uv-vec2(px.x,0.)), hy=alto(uv+vec2(0.,px.y))-alto(uv-vec2(0.,px.y));
@@ -64,7 +67,19 @@ export async function crearLienzo(opts) {
         c+=(vec3(1.,.95,.9)*smoothstep(.5,1.,cal)*1.4+vec3(.85,.88,.95)*(.12+.6*frio))*borde*2.;
         c+=vec3(1.,.95,.9)*cal*.18*e.b;   // blanco que se enfría a gris azulado (el rojo es solo para los países)
         // anuncio: polvo frío que se posa y se apaga
-        c+=vec3(.78,.86,1.)*e.g*e.g*(.3+.7*h3(floor(uv*N*2.)+floor(T*8.)))*.22*viv;
+        float gr=h3(floor(uv*N*3.)+floor(T*3.)); c+=vec3(.82,.88,1.)*e.g*pow(gr,14.)*3.5*viv;               // polvo de plata: granos sueltos, no losas
+        // ceniza: lo que se retiró hoy y ya se enfrió (gris mate con grano, sin brillo)
+        float ce=texture2D(mem,uvc).r*viv; float gc=h3(floor(uv*N*4.));
+        c=mix(c,vec3(.085,.086,.09)*(.6+.8*gc)*(.4+.6*dif+.3),ce*.85*(1.-e.b*(1.-smoothstep(12.,70.,e.a))));
+        // escáner: una línea de luz rasante cruza el cuadro cada cuatro compases y enciende las aristas a su paso
+        float pr=dot(uv,normalize(vec2(1.,.35)))/1.05, ds=(pr-scan)/.0045, bnd=exp(-ds*ds), cola=exp(-max(0.,-ds)*.06)*step(ds,0.)*step(0.,scan);
+        float arista=clamp(1.-n.z,0.,1.)*30.;
+        c+=vec3(.92,.95,1.)*(bnd*(.06+arista*.8)+cola*arista*.06)*viv;
+        c+=vec3(1.)*pow(spec,70.)*pulso*.6*viv;                                       // el bombo enciende un instante las aristas
+        // de lejos el relieve cae por debajo del píxel: el cuadro se lee como pintura (tono de cada red, ceniza y heridas)
+        float tx=max(fwidth(uv.x),fwidth(uv.y))*N, lejos=smoothstep(.7,2.6,tx);
+        vec3 pint=viv*vec3(.040,.042,.047)*(.45+1.1*m.g)*(.7+.8*m.r)+vec3(.16,.165,.17)*ce+vec3(.9,.92,.95)*e.b*(.25+.75*exp(-e.a/40.))*.5;
+        c=mix(c,pint+c*.4,lejos*.85);
         // país que ha caído: la materia brilla roja desde dentro, por las juntas
         float idx=floor(m.b*255.+.5), rj=0.; for(int i=0;i<4;i++) rj=max(rj,roj[i]*step(abs(idx-pais[i]),.5)*step(.5,pais[i]));
         float junta=clamp(length(vec2(dFdx(h),dFdy(h)))*N*.35,0.,1.);
@@ -95,18 +110,19 @@ export async function crearLienzo(opts) {
     R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); Mfin.uniforms.res.value.set(W, H); }
   resize(W, H);
   // limpia el estado
-  R.setRenderTarget(eA); R.setClearColor(0, 0); R.clear(); R.setRenderTarget(eB); R.clear();
+  R.setRenderTarget(eA); R.setClearColor(0, 0); R.clear(); R.setRenderTarget(eB); R.clear(); R.setRenderTarget(mA); R.clear(); R.setRenderTarget(mB); R.clear();
 
   // avanza el estado dt segundos con los eventos acumulados desde el último paso
   function avanza(dt) {
     R.setRenderTarget(imp); R.setClearColor(0, 0); R.clear();
     if (nI) { gI.instanceCount = nI; aR.needsUpdate = true; aT.needsUpdate = true; R.render(sI, oc); nI = 0; }
     Mest.uniforms.prev.value = eA.texture; Mest.uniforms.imp.value = imp.texture; Mest.uniforms.dt.value = dt; pase(Mest, eB); [eA, eB] = [eB, eA];
-    sup.material.uniforms.est.value = eA.texture;
+    Mmem.uniforms.prev.value = mA.texture; Mmem.uniforms.est.value = eA.texture; Mmem.uniforms.dt.value = dt; pase(Mmem, mB); [mA, mB] = [mB, mA];
+    sup.material.uniforms.est.value = eA.texture; sup.material.uniforms.mem.value = mA.texture;
   }
   // st: {pos:[x,y,z] (lienzo en [0,1]², z altura), mira:[x,y,z], fov, foco (0–1 en pantalla), prof, expo, t, paises:[{i, k}], barrido}
   function dibuja(st) {
-    UT.value = st.t / 1000; Ubarr.value = st.barrido ?? 0;
+    UT.value = st.t / 1000; Ubarr.value = st.barrido ?? 0; sup.material.uniforms.scan.value = st.scan ?? -1; sup.material.uniforms.pulso.value = st.pulso ?? 0;
     const p = st.paises || []; for (let i = 0; i < 4; i++) { Upais.value[i] = p[i] ? p[i].i : 0; Uroj.value[i] = p[i] ? p[i].k : 0; }
     cam.fov = st.fov; cam.updateProjectionMatrix(); cam.position.set(st.pos[0] - .5, .5 - st.pos[1], st.pos[2]); cam.up.set(0, 0, 1);
     cam.lookAt(st.mira[0] - .5, .5 - st.mira[1], st.mira[2] || 0);

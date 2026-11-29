@@ -5,6 +5,7 @@
 //   BALANCE      en punto: la cámara se eleva y ve el cuadro entero; la máquina escribe la hora.
 // Lo que se escribe sale del dato de ese instante (glosas.js). Nada se inventa: sin flujo, no hay heridas nuevas.
 import { glosaRespira, glosaDesgarro, glosaSilencio, glosaBalance } from './glosas.js';
+import { escaner, pulso } from './reloj.js';
 
 const SLOT = 30000;
 const h32 = (n) => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -61,7 +62,7 @@ export function crearDirector({ L, lienzo, w, h }) {
       pos = [x - dx * (L0 * .6 - avance), y - dy * (L0 * .6 - avance), z]; mira = [x + dx * (avance + L0 * .5), y + dy * (avance + L0 * .5), 0];
       fov = mix(34, 46, rr(4)); foco = mix(.5, .66, rr(5));
     } else if (plan.tipo === 'DESGARRO') {      // baja a la herida y la mira de cerca
-      const z = mix(.02, .007, ease(seg(s, 0, 12))), r = mix(.05, .02, ease(seg(s, 0, 12)));
+      const z = mix(.07, .03, ease(seg(s, 0, 7))), r = mix(.16, .07, ease(seg(s, 0, 7)));
       pos = [x - dx * r, y - dy * r, z]; mira = [x, y, 0]; fov = mix(40, 32, u); foco = .55; prof = .25;
     } else if (plan.tipo === 'SILENCIO') {      // el país: su región se enciende roja desde dentro
       const z = mix(.12, .06, ease(u)), r = mix(.16, .1, u);
@@ -70,7 +71,7 @@ export function crearDirector({ L, lienzo, w, h }) {
       const z = mix(.5, .95, ease(u)); pos = [.5 + Math.cos(u * .6 + rr(6) * 6) * .05, 1.15 + u * .1, z]; mira = [.5, .5, 0]; fov = 34; prof = .6; foco = .5;
     }
     // la luz rasante gira muy despacio; un barrido de brillo recorre la laca
-    L.dibuja({ pos, mira, fov, foco, prof, expo: expo * Math.min(1, s / .6), t: tAbs, paises, barrido: Math.sin(tAbs / 20000) * .6 });
+    L.dibuja({ pos, mira, fov, foco, prof, expo: expo * Math.min(1, s / .6), t: tAbs, paises, barrido: Math.sin(tAbs / 20000) * .6, scan: escaner(tAbs / 1000), pulso: pulso(tAbs / 1000) });
     // texto: solo el dato y su glosa, los primeros segundos del tramo
     ox.clearRect(0, 0, W, H); ox.drawImage(L.R.domElement, 0, 0, W, H);
     const cel = H / 200, a = Math.min(1, s / 1) * cl((Math.min(dur, 12) - s) / 1.5);

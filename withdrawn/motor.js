@@ -1,81 +1,81 @@
-// VØID_LOOM · WITHDRAWN — el SONIDO, sintetizado en vivo (Web Audio; vale igual para AudioContext y OfflineAudioContext).
-// Referencia: AUTECHRE. Seco y frío, ritmo que muta en plantillas, FM sin campanas, casi sin reverb.
-//   PULSO      un bombo diseñado sobre una plantilla euclidiana que rota cada 4 compases (92 BPM): el ritmo manda.
-//   ANUNCIOS   ticks FM graves y cortos; su densidad es la de los anuncios reales (cada paso, una probabilidad).
-//   RETIRADAS  no suenan: QUITAN. Cada retirada abre un hueco de 1/32 en todo el bus y deja un golpe sordo que cae.
-//              Una ráfaga de retiradas es una ráfaga de huecos: se oye cómo internet pierde trozos.
-//   DRON       parciales sobre Re (73,4 Hz) con un formante que barre; el sub, mono.
-//   SILENCIO   un país cae: todo se va menos el sub; seis segundos después, un golpe grave resonante.
-const BPM = 92, PASO = 60 / BPM / 4, RE = 73.42;
-const euclid = (k, n, r = 0) => Array.from({ length: n }, (_, i) => ((i + r) * k) % n < k);
+// VØID_LOOM · WITHDRAWN — el SONIDO, sintetizado en vivo (Web Audio; igual en AudioContext y OfflineAudioContext).
+// Dark ambient minimalista: la masa grave y lenta de Tineidae y la precisión de tonos puros y clics de Ryoji Ikeda.
+//   MASA       un dron grave en Re que respira muy despacio: sub, quinta, clúster desafinado y una resonancia metálica lejana.
+//   DATOS      cada anuncio es un clic de un milisegundo en la rejilla de 1/32 (no se oye uno: se oye el flujo, como grano).
+//   RETIRADA   un tono puro que se corta en seco, y un hueco: la masa se calla 1/32. Lo que se retira, se oye irse.
+//   ESCÁNER    cuando la línea de luz cruza el cuadro, un seno grave sube despacio bajo la masa (de 55 a 110 Hz).
+//   LATIDO     un golpe de sub, casi inaudible, al principio de cada compás: la rejilla se siente, no se marca.
+//   SILENCIO   un país cae: se va todo menos un seno puro; seis segundos después, un impacto grave que tarda en morir.
+import { PASO, CASILLA, COMPAS, CICLO } from './reloj.js';
+const RE = 73.42;
 
 export class Motor {
   constructor(ctx, semilla = 1) {
     this.ctx = ctx; let s = (semilla >>> 0) || 1; this.rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
     const c = ctx;
-    // máster: estante de agudos, compresor suave, limitador y la PUERTA de las retiradas (todo pasa por ella)
-    this.vol = c.createGain(); this.vol.gain.value = .55;
-    const hs = c.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 2200; hs.gain.value = -6;
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 24;
-    const comp = c.createDynamicsCompressor(); Object.assign(comp, {}); comp.threshold.value = -10; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .2;
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08;
-    this.puerta = c.createGain(); this.puerta.gain.value = 1;
-    this.bus = c.createGain(); this.bus.connect(this.puerta); this.puerta.connect(hs); hs.connect(hp); hp.connect(comp); comp.connect(lim); lim.connect(this.vol); this.vol.connect(c.destination);
-    this.subBus = c.createGain(); this.subBus.connect(hp);                 // el sub no pasa por la puerta: queda cuando todo se va
-    this.ritmoBus = c.createGain(); this.ritmoBus.connect(this.bus);
-    this.paso = 0; this.tPaso = 0; this.dens = .3; this.huecosHechos = new Set();
+    this.vol = c.createGain(); this.vol.gain.value = .7;
+    const hs = c.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 3000; hs.gain.value = -8;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 22;
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .25;
+    this.puerta = c.createGain();                                     // los huecos de las retiradas
+    this.masa = c.createGain(); this.masa.connect(this.puerta);
+    this.datos = c.createGain(); this.datos.connect(this.puerta);
+    this.puerta.connect(hs); hs.connect(hp); hp.connect(lim); lim.connect(this.vol); this.vol.connect(c.destination);
+    this.libre = c.createGain(); this.libre.connect(hp);             // lo que no pasa por la puerta (tonos que se cortan, latido, impacto)
+    this.paso = 0; this.tPaso = 0; this.off = 0; this.dens = .3; this.hechas = new Set();
   }
   volumen(v) { this.vol.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
-  arranca(t0) {
-    const c = this.ctx; this.tPaso = t0;
-    // sub mono en Re
-    const sub = c.createOscillator(); sub.frequency.value = RE / 2; const gs = c.createGain(); gs.gain.value = .07; sub.connect(gs); gs.connect(this.subBus); sub.start(t0);
-    // dron de parciales con formante que barre (lento, no periódico)
-    this.form = c.createBiquadFilter(); this.form.type = 'bandpass'; this.form.Q.value = 1.6; this.form.frequency.value = 420;
-    const gd = c.createGain(); gd.gain.value = .9; this.form.connect(gd); gd.connect(this.bus); this.dronG = gd;
-    for (const [k, a, d] of [[1, .6, 0], [2, .5, 4], [3, .35, -6], [4, .3, 3], [5, .22, -9], [6, .18, 7], [7, .3, -3], [9, .26, 5], [11, .22, -7], [13, .16, 4], [15, .12, -5], [17, .08, 6]]) {
-      const o = c.createOscillator(); o.type = k < 3 ? 'sine' : 'triangle'; o.frequency.value = RE * k; o.detune.value = d; const g = c.createGain(); g.gain.value = a * .5; o.connect(g); g.connect(this.form); o.start(t0); }
-    const lfo = c.createOscillator(); lfo.frequency.value = .031; const lg = c.createGain(); lg.gain.value = 260; lfo.connect(lg); lg.connect(this.form.frequency); lfo.start(t0);
-    const lfo2 = c.createOscillator(); lfo2.frequency.value = .0137; const lg2 = c.createGain(); lg2.gain.value = 120; lfo2.connect(lg2); lg2.connect(this.form.frequency); lfo2.start(t0);
+  // epoca0: segundos de época que corresponden al tiempo de contexto t0 (la rejilla es la misma que la de la imagen)
+  arranca(t0, epoca0 = 0) {
+    const c = this.ctx; this.off = epoca0 - t0; this.paso = Math.ceil((t0 + this.off) / PASO); this.tPaso = this.paso * PASO - this.off;
+    const osc = (f, tipo, g, dest, det = 0) => { const o = c.createOscillator(); o.type = tipo; o.frequency.value = f; o.detune.value = det; const a = c.createGain(); a.gain.value = g; o.connect(a); a.connect(dest); o.start(t0); return o; };
+    // MASA: sub + fundamental + quinta + clúster desafinado (batido lento), con un paso bajo que respira
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 560; this.lp.Q.value = .7; this.lp.connect(this.masa);
+    osc(RE / 2, 'sine', .2, this.masa); osc(RE, 'sine', .16, this.masa);
+    for (const [f, d, g] of [[RE, -7, .10], [RE, 6, .10], [RE * 1.5, -4, .07], [RE * 1.5, 5, .06], [RE * 2, -11, .05], [RE * 3, 3, .035], [RE * 16 / 15, 0, .018]]) osc(f, 'sawtooth', g, this.lp, d);
+    const l1 = c.createOscillator(); l1.frequency.value = .021; const g1 = c.createGain(); g1.gain.value = 140; l1.connect(g1); g1.connect(this.lp.frequency); l1.start(t0);
+    // resonancia metálica lejana (un parcial alto y quieto, muy bajo de nivel)
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = RE * 9; bp.Q.value = 18; bp.connect(this.masa);
+    osc(RE * 9.03, 'sawtooth', .11, bp); osc(RE * 8.97, 'sawtooth', .11, bp); osc(RE * 6.02, 'sawtooth', .05, bp);
+    // respiración de la masa entera (dos LFO lentos, no periódica)
+    const la = c.createOscillator(); la.frequency.value = .043; const ga = c.createGain(); ga.gain.value = .12; la.connect(ga); ga.connect(this.masa.gain);
+    const lb = c.createOscillator(); lb.frequency.value = .0171; const gb = c.createGain(); gb.gain.value = .08; lb.connect(gb); gb.connect(this.masa.gain); la.start(t0); lb.start(t0);
   }
   // ---- voces
-  bombo(t, v = 1) { const c = this.ctx, o = c.createOscillator(), g = c.createGain();
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(43, t + .09);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.95 * v, t + .002); g.gain.exponentialRampToValueAtTime(.001, t + .38);
-    const sh = c.createWaveShaper(); sh.curve = Motor.curva || (Motor.curva = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(2.2 * (i / 511.5 - 1)) / Math.tanh(2.2)));
-    o.connect(sh); sh.connect(g); g.connect(this.ritmoBus); o.start(t); o.stop(t + .4);
-    // click: FM corto y grave (sin ruido)
-    const m = c.createOscillator(), gm = c.createGain(), k = c.createOscillator(), gk = c.createGain(); m.frequency.value = 1180; gm.gain.value = 900; k.frequency.value = 620;
-    m.connect(gm); gm.connect(k.frequency); gk.gain.setValueAtTime(.18 * v, t); gk.gain.exponentialRampToValueAtTime(.001, t + .012); k.connect(gk); gk.connect(this.ritmoBus); m.start(t); k.start(t); m.stop(t + .02); k.stop(t + .02); }
-  tick(t, v, alto) {   // FM inarmónico grave, cortísimo: un anuncio
-    const c = this.ctx, car = c.createOscillator(), mod = c.createOscillator(), gm = c.createGain(), g = c.createGain(), p = c.createStereoPanner();
-    const f = alto ? 880 + this.rnd() * 300 : 330 + this.rnd() * 180; car.frequency.value = f; mod.frequency.value = f * 1.414; gm.gain.setValueAtTime(f * 2.2, t); gm.gain.exponentialRampToValueAtTime(f * .1, t + .03);
-    mod.connect(gm); gm.connect(car.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2 * v, t + .0015); g.gain.exponentialRampToValueAtTime(.0005, t + .045);
-    p.pan.value = (this.rnd() - .5) * 1.4; car.connect(g); g.connect(p); p.connect(this.ritmoBus); car.start(t); mod.start(t); car.stop(t + .06); mod.stop(t + .06); }
-  hueco(t, largo = PASO / 2) {   // una retirada: el bus entero se calla 1/32 (con rampas de 2 ms: sin clics) y cae un golpe sordo
-    const g = this.puerta.gain; g.setValueAtTime(1, t); g.linearRampToValueAtTime(.04, t + .002); g.setValueAtTime(.04, t + largo - .002); g.linearRampToValueAtTime(1, t + largo);
-    const c = this.ctx, o = c.createOscillator(), ga = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(46, t + .22);
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(180, t + .2);
-    ga.gain.setValueAtTime(0, t); ga.gain.linearRampToValueAtTime(.16, t + .004); ga.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(lp); lp.connect(ga); ga.connect(this.subBus); o.start(t); o.stop(t + .28); }
-  silencio(t) {   // un país cae: todo menos el sub se va; a los 6 s, golpe grave resonante y vuelve
-    const g = this.bus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .8); g.setValueAtTime(0, t + 6); g.linearRampToValueAtTime(1, t + 9);
-    const c = this.ctx; for (const [f, a] of [[RE / 2, .2], [RE, .2], [RE * 1.5, .12], [RE * 3, .08], [RE * 4.5, .05]]) { const o = c.createOscillator(), ga = c.createGain(); o.frequency.value = f;
-      ga.gain.setValueAtTime(0, t + 6); ga.gain.linearRampToValueAtTime(a, t + 6.01); ga.gain.exponentialRampToValueAtTime(.001, t + 10); o.connect(ga); ga.connect(this.subBus); o.start(t + 6); o.stop(t + 10.1); } }
-  // ---- programación: hasta `hasta` segundos de contexto. est = {A (anuncios/s), R (retiradas/s)}, huecos = tiempos de contexto de las retiradas
+  clic(t, v, alto) {   // un milisegundo de seno: grave o medio, nunca agudo
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.frequency.value = alto ? 1046.5 : 523.25;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 * v, t + .0004); g.gain.linearRampToValueAtTime(0, t + .0016);
+    p.pan.value = (this.rnd() - .5) * 1.6; o.connect(g); g.connect(p); p.connect(this.datos); o.start(t); o.stop(t + .003); }
+  latido(t) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(52, t); o.frequency.exponentialRampToValueAtTime(38, t + .3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + .7); o.connect(g); g.connect(this.libre); o.start(t); o.stop(t + .75); }
+  barrido(t) {   // la línea de luz cruza el cuadro (tres compases): un seno grave sube despacio
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), d = COMPAS * 3; o.frequency.setValueAtTime(55, t); o.frequency.exponentialRampToValueAtTime(110, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + d * .5); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(this.libre); o.start(t); o.stop(t + d + .01); }
+  corte(t) {   // la retirada: un tono puro que se corta en seco (y la masa se calla 1/32)
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f = [293.66, 329.63, 440, 587.33][Math.floor(this.rnd() * 4)], t0 = Math.max(c.currentTime, t - .1);
+    o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.07, t0 + .02); g.gain.setValueAtTime(.07, t); g.gain.linearRampToValueAtTime(0, t + .0015);
+    o.connect(g); g.connect(this.libre); o.start(t0); o.stop(t + .01);
+    const pg = this.puerta.gain; pg.setValueAtTime(1, t); pg.linearRampToValueAtTime(.18, t + .0015); pg.setValueAtTime(.18, t + CASILLA - .0015); pg.linearRampToValueAtTime(1, t + CASILLA); }
+  silencio(t) {
+    const c = this.ctx; for (const g of [this.masa.gain, this.datos.gain]) { g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + 1.2); g.setValueAtTime(0, t + 6); g.linearRampToValueAtTime(1, t + 12); }
+    const o = c.createOscillator(), a = c.createGain(); o.frequency.value = RE * 2; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.09, t + 1); a.gain.setValueAtTime(.09, t + 5.98); a.gain.linearRampToValueAtTime(0, t + 6);
+    o.connect(a); a.connect(this.libre); o.start(t); o.stop(t + 6.05);
+    for (const [f, g, d] of [[RE / 2, .5, 9], [RE, .22, 6], [RE * 1.5, .1, 4], [RE * 2.01, .06, 7]]) { const p = c.createOscillator(), b = c.createGain(); p.frequency.setValueAtTime(f * 1.06, t + 6); p.frequency.exponentialRampToValueAtTime(f, t + 6.4);
+      b.gain.setValueAtTime(0, t + 6); b.gain.linearRampToValueAtTime(g, t + 6.008); b.gain.exponentialRampToValueAtTime(.001, t + 6 + d); p.connect(b); b.connect(this.libre); p.start(t + 6); p.stop(t + 6 + d + .1); } }
+  // ---- programación hasta `hasta` (tiempo de contexto). est = {A (anuncios/s), R (retiradas/s)}
   programa(hasta, est) {
-    this.dens += ((Math.min(1, (est.A || 0) / 160)) - this.dens) * .2;
+    this.dens += (Math.min(1, (est.A || 0) / 180) - this.dens) * .2;
     while (this.tPaso < hasta) {
-      const t = this.tPaso, i = this.paso, compas = Math.floor(i / 16), st = i % 16, rot = Math.floor(compas / 4) % 16;
-      const K = euclid(5, 16, rot), Tk = euclid(7, 16, (rot * 3) % 16), sw = (st % 2) * PASO * .12;
-      if (st === 0 || K[st]) this.bombo(t, st === 0 ? 1 : .78);
-      if (Tk[st] && this.rnd() < .35 + this.dens * .65) this.tick(t + sw, .6 + this.rnd() * .4, false);
-      if (this.rnd() < this.dens * .5) this.tick(t + sw + PASO / 2, .35 + this.rnd() * .3, this.rnd() < .25);   // contratiempos que trae el flujo
-      if (st === 15 && compas % 4 === 3) for (let r = 0; r < 4; r++) this.tick(t + r * PASO / 4, .5 + r * .1, true);   // ratchet de fin de frase (escrito, no al azar)
+      const t = this.tPaso, i = this.paso, st = ((i % 16) + 16) % 16, enCiclo = ((i % 64) + 64) % 64;
+      if (st === 0) this.latido(t);
+      if (enCiclo === 0) this.barrido(t);                                                     // el escáner empieza con el ciclo de cuatro compases
+      for (const h of [0, .5]) if (this.rnd() < this.dens * (h ? .35 : .6)) this.clic(t + h * PASO, .5 + this.rnd() * .5, this.rnd() < .2);
       this.paso++; this.tPaso += PASO;
     }
-    // el formante sigue a la tensión: más retiradas, más cerrado y más grave
-    this.form.frequency.setTargetAtTime(Math.max(160, 520 - (est.R || 0) * 6), Math.max(this.ctx.currentTime, hasta - 1), 2);
+    this.lp.frequency.setTargetAtTime(Math.max(220, 600 - (est.R || 0) * 6), Math.max(this.ctx.currentTime, hasta - 1), 3);   // más retiradas: la masa se cierra
   }
-  retirada(t) { const q = Math.ceil(Math.max(this.ctx.currentTime + .01, t) / (PASO / 2)); if (this.huecosHechos.has(q)) return;   // uno por casilla de 1/32
-    this.huecosHechos.add(q); if (this.huecosHechos.size > 4000) this.huecosHechos = new Set([...this.huecosHechos].slice(-1000)); this.hueco(q * PASO / 2); }   // los huecos caen en la rejilla de 1/32
+  // una retirada cae en la casilla de 1/32 siguiente; devuelve el segundo de época en que suena (la imagen abre la herida entonces)
+  retirada(t) { const q = Math.ceil((Math.max(this.ctx.currentTime + .12, t) + this.off) / CASILLA), tq = q * CASILLA - this.off;
+    if (!this.hechas.has(q)) { this.hechas.add(q); if (this.rnd() < .3) this.corte(tq); }   // no todas suenan: el oído no las cuenta, las siente
+    if (this.hechas.size > 4000) this.hechas = new Set([...this.hechas].slice(-1000)); return tq + this.off; }
 }
