@@ -57,3 +57,4 @@
 - glosas.js: cada texto suma una frase crítica/poética que sale de un dato real (edad, vueltas, velocidad, hermanos, sombra, noche en la sala). Seis cierres distintos para DUEÑO, uno por hora.
 - CERCA gira alrededor del reflejo del sol (el brillo barre las células); si la máquina entra en sombra en el tramo, el director elige CENIT u HORIZONTE. Luz de Tierra en los planos cercanos.
 - datos.js: si el espejo trae casi solo Starlink, se completa con la MEMORIA para que la proporción de dueños sea verdad.
+- VIGILIA suma el plano GLOBAL (2 de cada 8 tramos): la jaula entera desde 11.000–52.000 km con cada máquina en el color de su dueño, sin apagar a nadie (eso queda para la hora en punto).
