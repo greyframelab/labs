@@ -52,3 +52,8 @@
 - [ ] Icono propio de la app (ahora lleva el de THE LISTENER).
 - [ ] Reel 9:16.
 - [ ] Siguiente pieza: WITHDRAWN (rutas de internet en directo, RIPE RIS Live).
+
+## 29 nov · GLOSAS y planos oscuros
+- glosas.js: cada texto suma una frase crítica/poética que sale de un dato real (edad, vueltas, velocidad, hermanos, sombra, noche en la sala). Seis cierres distintos para DUEÑO, uno por hora.
+- CERCA gira alrededor del reflejo del sol (el brillo barre las células); si la máquina entra en sombra en el tramo, el director elige CENIT u HORIZONTE. Luz de Tierra en los planos cercanos.
+- datos.js: si el espejo trae casi solo Starlink, se completa con la MEMORIA para que la proporción de dueños sea verdad.

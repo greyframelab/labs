@@ -13,6 +13,9 @@
 import * as THREE from './vendor/three.js';
 import { crear } from './ascension.js';
 import { crearSatelite, entorno } from './satelite.js';
+import { glosaVigilia, glosaObjeto, glosaCuenta, glosaDueno } from './glosas.js';
+// signo que la MATRIZ no traía
+if (typeof MATRIZ === 'object' && !MATRIZ['%']) MATRIZ['%'] = ['##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##'].reduce((n, row, r) => [...row].reduce((m, ch, c) => ch === '#' ? m + 2 ** (34 - (r * 5 + c)) : m, n), 0);
 
 export const NOMBRE_DUENO = { SPACEX: 'SPACEX', ONEWEB: 'ONEWEB', AMAZON: 'AMAZON', CHINA: 'CHINA', RUSIA: 'RUSIA', MILITAR: 'EJÉRCITO DE EE. UU.', EUROPA: 'EUROPA', RESTO: 'OTROS' };
 const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
@@ -32,7 +35,19 @@ export async function crearDirector(opts) {
   const SC = new THREE.Scene(), sat = crearSatelite(); SC.add(sat);
   const sol = new THREE.DirectionalLight(0xfff4e8, 7); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
   Object.assign(sol.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: .1, far: 80 }); SC.add(sol, sol.target);
-  SC.add(new THREE.HemisphereLight(0x05060a, 0x1a2438, 1.2));
+  const hemi = new THREE.HemisphereLight(0x05060a, 0x1a2438, 1.2); SC.add(hemi);
+  // luz de Tierra: el planeta de debajo devuelve luz azulada (mucha si está de día, casi nada si es de noche)
+  const tierraLuz = new THREE.DirectionalLight(0x7d9cd6, 1); SC.add(tierraLuz, tierraLuz.target);
+  const porGrupo = {}; for (const s_ of cielo.sats) porGrupo[s_.grupo || 'RESTO'] = (porGrupo[s_.grupo || 'RESTO'] || 0) + 1;
+  const nuevos = cielo.sats.filter(s_ => s_.nuevo).length;
+  // ¿la máquina de este tramo está al sol de principio a fin? (si no, nada de planos cercanos: se verían negros)
+  const cacheLuz = new Map();
+  function alSol(k, i) { const c = k + ':' + i; if (cacheLuz.has(c)) return cacheLuz.get(c); let ok = true;
+    for (const t of [k * SLOT, k * SLOT + SLOT / 2, (k + 1) * SLOT]) { const d = new Date(t), m = cielo.mira(cielo.sats[i], d, satellite.gstime(d), cielo.sol(d), null); if (!m || m.luz < .6) ok = false; }
+    cacheLuz.set(c, ok); if (cacheLuz.size > 50) cacheLuz.delete(cacheLuz.keys().next().value); return ok; }
+  const cacheVis = new Map();
+  function sobreSala(t) { const c = Math.floor(t / 10000); if (cacheVis.has(c)) return cacheVis.get(c); cielo.tCull = -1e15; const e = cielo.ahora(new Date(c * 10000));
+    const r = { vis: e.vis.length, uno: e.vis.filter(v => v.s.grupo === 'SPACEX').length }; cacheVis.set(c, r); if (cacheVis.size > 20) cacheVis.delete(cacheVis.keys().next().value); return r; }
   let envSlot = -1;
 
   // ---------- MATRIZ
@@ -106,11 +121,12 @@ export async function crearDirector(opts) {
 
     if (M.tipo === 'VIGILIA') {
       plano = PLANOS[Math.floor(rr(1) * PLANOS.length)];
+      if ((plano === 'CERCA' || plano === 'ESCOLTA') && !alSol(M.k, iSeg)) plano = rr(19) < .5 ? 'CENIT' : 'HORIZONTE';
       const u = s / dur;
       if (plano === 'CERCA') {               // a pocos metros, girando despacio alrededor de la máquina que pasa sobre la sala
-        const a0 = rr(2) * 6.283, b0 = mix(-.5, .5, rr(3)), dM = mix(18, 46, rr(4)) * mix(1, 1.25, u);
-        const a = a0 + mix(-.35, .35, u) * (rr(5) < .5 ? 1 : -1);
-        camRel = fw.clone().multiplyScalar(Math.cos(a) * Math.cos(b0)).addScaledVector(lado, Math.sin(a) * Math.cos(b0)).addScaledVector(up, Math.sin(b0)).multiplyScalar(dM);
+        // la cámara gira despacio alrededor del reflejo del sol: el brillo barre las células durante el plano
+        const dM = mix(18, 46, rr(4)) * mix(1, 1.25, u), sg = rr(5) < .5 ? 1 : -1, g0 = mix(-.85, -.25, rr(2)) * sg;
+        camRel = refl.clone().applyAxisAngle(sl, g0 + sg * mix(0, .75, ease(u))).applyAxisAngle(up, mix(-.45, .45, rr(3))).addScaledVector(lado, .22).normalize().multiplyScalar(dM);
         fov = mix(32, 48, rr(6)); verCerca = true; desenfoque = .85; estela = 40; expo = 1.15;
       } else if (plano === 'ESCOLTA') {      // a unos kilómetros: la máquina es un punto sobre la curva de la Tierra
         const dM = mix(900, 5000, rr(7)) * mix(1, 1.6, u), a = rr(8) * 6.283;
@@ -142,8 +158,15 @@ export async function crearDirector(opts) {
       pos = dd.multiplyScalar(dist * K); mira = new THREE.Vector3(0, 0, 0).addScaledVector(lado, mix(0, -500, k)); camUp = norte; fov = mix(36, 56, k); estela = 120;
       colorDueno = ease(seg(s, 5, 10)); soloDueno = s < 22 ? 0 : ease(seg(s, 22, 23.2)); expo = 1.2;
     }
+    const luzAqui = Math.max(0, e.L[iSeg]); sol.intensity = 7 * luzAqui;
+    tierraLuz.intensity = mix(.35, 1.9, cl(up.dot(solD) + .35)) * (verCerca ? 1 : 0);
+    if (M.tipo === 'VIGILIA' && plano === 'CERCA' && camRel) {
+      // fuera del reflejo, las células son vidrio oscuro: se levanta la luz de Tierra y la exposición, como haría un operador
+      const spec = cl((camRel.clone().normalize().dot(refl) - .55) / .4);
+      tierraLuz.intensity = Math.max(tierraLuz.intensity, 1.4); hemi.intensity = mix(3.2, 1.4, spec); expo *= mix(1.75, 1, spec);
+    } else hemi.intensity = 1.2;
     if (camRel) {
-      sat.position.copy(camRel).negate(); sol.position.copy(sat.position).addScaledVector(solD, 40); sol.target.position.copy(sat.position);
+      sat.position.copy(camRel).negate(); tierraLuz.position.copy(sat.position).addScaledVector(up, -40); tierraLuz.target.position.copy(sat.position); sol.position.copy(sat.position).addScaledVector(solD, 40); sol.target.position.copy(sat.position);
       pos = P.clone().addScaledVector(camRel, .001).multiplyScalar(K);
       const obj = camRel.clone().negate().addScaledVector(lado, camRel.length() < 100 ? 2.2 : 0);
       mira = pos.clone().addScaledVector(obj.normalize(), 1);
@@ -159,21 +182,32 @@ export async function crearDirector(opts) {
 
     // ---------- la máquina escribe (lo mínimo, solo lo que es dato)
     ox.clearRect(0, 0, W, H); ox.drawImage(cv, 0, 0); const cel = H / 200, alt = Math.round(P.length() - 6378.137);
-    const dueno = NOMBRE_DUENO[S0.grupo || 'RESTO'];
-    if (M.tipo === 'VIGILIA' && s < 6) { const a = Math.min(1, (6 - s) / 1.2); matriz(S0.nombre + ' · ' + dueno + ' · ' + alt + ' KM', W * .06, H * .86, cel * .85, seg(s, .6, 3), .7 * a); }
+    const dueno = NOMBRE_DUENO[S0.grupo || 'RESTO'], nombre = S0.nombre.replace(/[\[\]]/g, '').replace(/\s+/g, ' ');
+    const nocheSala = solD.dot(salaUp) < -.1;
+    // una línea que cabe siempre: si no cabe al tamaño pedido, encoge
+    const linea = (t, y, c0, k, al) => { const c = Math.min(c0, W * .88 / Math.max(1, t.length * 6.2)); matriz(t, W * .06, y, c, k, al); };
+    if (M.tipo === 'VIGILIA' && s < 10.5) { const a = Math.min(1, (10.5 - s) / 1.4), sv = sobreSala(M.t0), f = fechaDe(S0);
+      linea(nombre + ' · ' + dueno + ' · ' + alt + ' KM', H * .84, cel * .85, seg(s, .6, 3), .72 * a);
+      const g = glosaVigilia({ nombre: S0.nombre, id: S0.id, grupo: S0.grupo || 'RESTO', dueno, alt, vel: Vv.length(), periodo: S0.r && S0.r.no ? 2 * Math.PI / S0.r.no : 0,
+        lanzado: f, ahora: d, hermanos: (porGrupo[S0.grupo || 'RESTO'] || 1) - 1, luz: luzAqui, nocheSala, visibles: sv.vis }, M.k * 13 + iSeg);
+      linea(g, H * .84 + cel * 10, cel * .85, seg(s, 3, 7), .5 * a); }
     if (M.tipo === 'OBJETO') { const a = Math.min(1, (dur - s) / 1.5), f = fechaDe(S0);
-      matriz(S0.nombre + ' · ' + alt + ' KM · ' + dueno, W * .06, H * .83, cel, seg(s, 3, 8), .9 * a);
-      matriz((f ? 'LANZADO EL ' + f.getUTCDate() + ' ' + MES[f.getUTCMonth()] + ' ' + f.getUTCFullYear() + ' · ' : '') + 'AHORA, SOBRE ESTA SALA', W * .06, H * .83 + cel * 11, cel, seg(s, 5, 10), .55 * a); }
+      linea(nombre + ' · ' + alt + ' KM · ' + dueno, H * .80, cel, seg(s, 3, 8), .9 * a);
+      linea((f ? 'LANZADO EL ' + f.getUTCDate() + ' ' + MES[f.getUTCMonth()] + ' ' + f.getUTCFullYear() + ' · ' : '') + 'AHORA, SOBRE ESTA SALA', H * .80 + cel * 11, cel, seg(s, 5, 10), .55 * a);
+      linea(glosaObjeto({ nocheSala }, Math.floor(M.t0 / 1000)), H * .80 + cel * 22, cel * .85, seg(s, 8, 12.5), .45 * a); }
     let cuenta = 0;
     if (M.tipo === 'CUENTA' || (M.tipo === 'DUENO' && s < 20)) {
       const rKm = Math.max(.02, pos.distanceTo(P.clone().multiplyScalar(K)) * 10 * 1.1);
       for (let j = 0; j < total; j++) { if (e.L[j] < 0) continue; const dx = e.P[j * 3] - P.x, dy = e.P[j * 3 + 1] - P.y, dz = e.P[j * 3 + 2] - P.z; if (dx * dx + dy * dy + dz * dz < rKm * rKm) cuenta++; }
       if (cuenta > cuentaPrev) eventos.push({ tipo: 'cuenta', t: tAbs, n: cuenta, dn: cuenta - cuentaPrev }); cuentaPrev = Math.max(cuentaPrev, cuenta);
       const a = M.tipo === 'CUENTA' ? Math.min(1, s / 1) * Math.min(1, (dur - s) / 1.5) : Math.min(1, s / 1) * Math.min(1, (20.6 - s) / .6);
-      matriz(miles(cuentaPrev), W * .06, H * .80, cel * 1.9, 1, .95 * a); matriz(cuentaPrev === 1 ? 'MÁQUINA' : 'MÁQUINAS', W * .06, H * .80 + cel * 16, cel, 1, .5 * a); }
-    if (M.tipo === 'DUENO' && s >= 24) { const a = Math.min(1, (dur - .5 - s) / 2.5);
-      matriz(miles(deUno) + ' DE LAS ' + miles(total) + ' MÁQUINAS', W * .06, H * .80, cel, seg(s, 24, 28), .92 * a);
-      matriz('SON DE UN SOLO DUEÑO', W * .06, H * .80 + cel * 11, cel, seg(s, 26, 30), .6 * a); }
+      matriz(miles(cuentaPrev), W * .06, H * .80, cel * 1.9, 1, .95 * a); matriz(cuentaPrev === 1 ? 'MÁQUINA' : 'MÁQUINAS', W * .06, H * .80 + cel * 16, cel, 1, .5 * a);
+      if (M.tipo === 'CUENTA') linea(glosaCuenta({ total, nuevos }, Math.floor(M.t0 / 60000)), H * .80 + cel * 27, cel * .85, seg(s, 12, 15), .5 * a); }
+    if (M.tipo === 'DUENO' && s >= 24) { const a = Math.min(1, (dur - .5 - s) / 2.5), sv = sobreSala(M.t0);
+      const [l1, l2, nota] = glosaDueno({ deUno, total, salaUno: sv.uno, salaTotal: sv.vis }, Math.floor(M.t0 / 3600000));
+      linea(l1, H * .78, cel * 1.15, seg(s, 24, 27.5), .94 * a);
+      linea(l2, H * .78 + cel * 12, cel * 1.15, seg(s, 26, 29.5), .7 * a);
+      if (nota) linea(nota, H * .78 + cel * 25, cel * .7, seg(s, 28.5, 31), .4 * a); }
 
     return { momento: M.tipo, plano, s, dur, sat: S0.nombre, dueno, alt, cuenta: cuentaPrev, iluminadas: e.L ? null : null, proximoCorte: M.t1 };
   }
