@@ -42,6 +42,12 @@ SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte c
 - Imagen: hoja de luz del escáner (abanico translúcido hecho de rayos, intenso junto al cabezal); suelo de laca que refleja el edificio, cada vez más tenue con la altura (ALTA y MEDIA); foco que se desplaza en SALA; TRÍPODE con más luz; IMPOSTOR menos negro; aberración cromática mínima.
 - Sonido más oscuro (Tineidae, Access to Arasaka, Ryoji Ikeda): drone el doble de presente, nueva capa SOMBRA (clúster grave con segunda menor y tritono que respira en periodos de 30–50 s), coro más presente en todos los planos, nube granular más presente, bajo en pedal (raíz, medio tono arriba y vuelta) muy filtrado, metal fantasma y datos más contenidos. −14 LUFS aprox.
 
+## v5 (4 dic 2026, noche) · sonido hacia Access to Arasaka ("Decryption" como referencia de Toni: atmósfera, percusión rota, motivo y sensación general)
+- PAD: acordes menores anchos y lentos (i–VI–iv–v sobre la raíz), sierras desafinadas muy filtradas.
+- MOTIVO: línea melódica escasa que sale de la huella del certificado (cada carácter hex, un grado de la escala).
+- ROTO: cuerpo seco en el tres, fantasmas y redobles al final de cada cuatro compases; todo por debajo de 1,5 kHz.
+- Más oscuro: sala de 6,5 s, datos y tono del escáner una octava abajo, pulso más grave y largo, granos a 1/4 y 1/2 de velocidad, trituración más frecuente, coro y sombra más presentes. −13,3 LUFS, pico −1,9 dB.
+
 ## Pendiente
 - Probar en vivo con la app (CertStream y el puente CT nunca se han probado desde aquí: el entorno de trabajo no llega a esos servidores).
 - Probar ALTA en el PC de sala (fps con 7,5 M de puntos).
