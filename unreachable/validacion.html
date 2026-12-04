@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UNREACHABLE · validación v2</title><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+// SOLO PARA VALIDAR LA IMAGEN v2 (LUZ): flujo SIMULADO con prefijos reales. ?w&h&escena=RASANTE|CENIT|ROJO|CORTE
+import { crearLuz } from './luz.js';
+import { rects } from './hilbert.js';
+const Q=new URLSearchParams(location.search), W=+(Q.get('w')||1920), H=+(Q.get('h')||1080), ESC=Q.get('escena')||'RASANTE';
+const L=await crearLuz({canvas:document.getElementById('c'), w:W, h:H});
+const muestra=await (await fetch('memoria/.muestra_prueba.json')).json(); const paises=await (await fetch('memoria/paises.json')).json();
+const ipn=(p)=>p.split('/')[0].split('.').reduce((a,b)=>a*256+ +b,0); muestra.sort((a,b)=>ipn(a[0])-ipn(b[0]));
+let s0=7; const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
+// la ráfaga: una franja de direcciones vecinas (una red que lo retira todo) entre t=52 y t=58
+const RAF=Math.floor(muestra.length*(ESC==='CORTE'?.63:.42)); let cx=0,cy=0,nc=0;
+const ES=paises.findIndex(p=>p[0]==='ES')+1, pES=paises[ES-1];
+const T=60;
+for(let t=0;t<T;t+=.1){
+  const raf=t>54, nR=raf?Math.round(3+rnd()*6):(rnd()<.6?1:0), nA=8;
+  for(let i=0;i<nR;i++){ const p=raf?muestra[RAF+Math.floor(rnd()*500)]:muestra[Math.floor(rnd()*muestra.length)]; const r=rects(p[0]); if(!r) continue;
+    if(raf){cx+=(r[0][0]+r[0][2]/2)/2048;cy+=(r[0][1]+r[0][3]/2)/2048;nc++;} L.evento('R',r,t+rnd()*.1); }
+  for(let i=0;i<nA;i++){ const r=rects(muestra[Math.floor(rnd()*muestra.length)][0]); if(r) L.evento('A',r,t); }
+  L.avanza(.1);
+}
+cx/=nc; cy/=nc;
+const CAM={
+  RASANTE:{pos:[cx-.09,cy+.12,.045],mira:[cx+.01,cy-.01,0],fov:42,expo:1.3},
+  CENIT:{pos:[.5,.5001,1.55],mira:[.5,.5,0],fov:38,expo:1.5,hilo:.4},
+  ROJO:{pos:[pES[2]-.12,pES[3]+.2,.11],mira:[pES[2],pES[3],0],fov:40,expo:1.3,pais:ES,roj:1},
+  CORTE:{pos:[cx-.035,cy+.03,.012],mira:[cx,cy,.018],fov:36,expo:1.2},
+}[ESC];
+window.frame=(s)=>{ L.dibuja({...CAM,t:60000+s*1000,trazo:+(Q.get('trazo')||1),hilo:+(Q.get('hilo')||CAM.hilo||.035)}); return document.getElementById('c').toDataURL('image/jpeg',.94); };
+window.info={cx,cy,nc};
+document.title='LISTO';
+</script></body></html>

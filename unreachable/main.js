@@ -1,7 +1,7 @@
 // VØID_LOOM · UNREACHABLE — consola y salida.
 // CONSOLA: escucha el rumor (RIS Live + IODA), decide el plan, toca el sonido y dibuja la vista previa.
 // SALIDA: recibe de la consola los eventos (con el instante exacto en que suenan) y el plan, y dibuja lo mismo a pantalla completa.
-import { crearLienzo } from './lienzo.js';
+import { crearLuz as crearLienzo, corteDe } from './luz.js';
 import { crearDirector, crearPlanificador } from './director.js';
 import { crearDatos } from './datos.js';
 import { Motor } from './motor.js';
@@ -9,11 +9,11 @@ import { CASILLA } from './reloj.js';
 const ch = new BroadcastChannel('voidloom-unreachable'), $ = (id) => document.getElementById(id);
 const mil = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const tamano = (el) => { const r = el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); return [Math.round(r.width * d), Math.round(r.height * d)]; };
-const NOMBRE = { RESPIRACION: 'RESPIRACIÓN', DESGARRO: 'DESGARRO', SILENCIO: 'SILENCIO', BALANCE: 'BALANCE' };
+const NOMBRE = { APERTURA: 'APERTURA', RESPIRACION: 'RESPIRACIÓN', DESGARRO: 'DESGARRO', SILENCIO: 'SILENCIO', BALANCE: 'BALANCE' };
 
 // una cola de eventos con su instante (segundos de época): la herida se abre cuando suena su hueco
 function crearCola(L) { const q = [];
-  return { pon: (e) => q.push(e), aplica(t) { q.sort((a, b) => a.t - b.t); let n = 0; while (q.length && q[0].t <= t && n < 4000) { const e = q.shift(); L.evento(e.tipo, e.rects); n++; } if (q.length > 20000) q.splice(0, q.length - 20000); } }; }
+  return { pon: (e) => q.push(e), aplica(t) { q.sort((a, b) => a.t - b.t); let n = 0; while (q.length && q[0].t <= t && n < 4000) { const e = q.shift(); L.evento(e.tipo, e.rects, undefined, e.x || {}); n++; } if (q.length > 20000) q.splice(0, q.length - 20000); } }; }
 
 export async function consola() {
   const INST = new URLSearchParams(location.search).has('instalacion');
@@ -32,9 +32,10 @@ export async function consola() {
   const cola = crearCola(L); let P = null;
   const D = crearDatos({ alEvento: (e) => {
       P && P.nota(e); const x = (e.rects[0][0] + e.rects[0][2] / 2) / 2048, y = (e.rects[0][1] + e.rects[0][3] / 2) / 2048, ahora = Date.now() / 1000;
-      let t = ahora; if (e.tipo === 'R') t = motor ? motor.retirada(aCtx(ahora), x, y) : Math.ceil((ahora + .15) / CASILLA) * CASILLA;
+      let t = ahora, xx = null; if (e.tipo === 'R') { const c = corteDe(e.prefijo, e.rects); xx = { alto: c.alto, grande: c.grande, prefijo: e.prefijo, nombre: e.red ? (redes[e.red] || 'AS' + e.red) : null };
+        t = motor ? motor.retirada(aCtx(ahora), x, y, c.grande) : Math.ceil((ahora + .15) / CASILLA) * CASILLA; }
       else if (motor) motor.anuncio(e.prefijo);
-      const ev = { t, tipo: e.tipo, rects: e.rects }; cola.pon(ev); if (lote.length < 3000) lote.push(ev); },
+      const ev = { t, tipo: e.tipo, rects: e.rects, x: xx }; cola.pon(ev); if (lote.length < 3000) lote.push(ev); },
     alEstado: (s) => { $('e-flujo').textContent = s.vivo ? 'EN VIVO' : 'SIN SEÑAL'; $('e-flujo').className = s.vivo ? 'vivo' : 'mem'; } });
   P = crearPlanificador({ paises, redes, datos: D });
   const vivo = await new Promise((r) => { const k = setInterval(() => { if (D.vivo) { clearInterval(k); r(true); } }, 200); setTimeout(() => { clearInterval(k); r(false); }, 9000); });
@@ -44,7 +45,7 @@ export async function consola() {
   paso(2, 'BUSCANDO APAGONES', 'IODA …'); await new Promise(r => setTimeout(r, 2500));
   li(2).querySelector('.d').textContent = D.apagones.length ? D.apagones.length + ' PAÍS(ES) CAÍDO(S)' : 'NINGUNO AHORA';
   // 04 · la sala: primer frame (compila los shaders) y fuera la pantalla
-  paso(3, 'PREPARANDO LA SALA', 'LUZ · LACA · CENIZA …'); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+  paso(3, 'PREPARANDO LA SALA', 'HILO · LUZ · CENIZA …'); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   const DIR = crearDirector({ L, lienzo: $('o'), w: W, h: H }); L.avanza(1 / 60); DIR.frame(Date.now(), P.decide(Date.now()));
   li(3).className = 'ok'; $('carga-b').style.width = '100%'; $('carga-t').textContent = 'LISTO'; clearInterval(crono);
   await new Promise(r => setTimeout(r, 500)); $('carga').classList.add('fuera'); setTimeout(() => $('carga').style.display = 'none', 1000);
