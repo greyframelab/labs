@@ -31,6 +31,23 @@ SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte c
 - `pelicula.html` + `tools/rueda.js`: película de validación determinista (flujo simulado) con su audio offline del mismo motor.
 - App de escritorio `unvisited-app/` y workflow `unvisited-app.yml` (release `unvisited-app-latest`).
 
+## v3 (4 dic 2026, tarde)
+- **GLOSA**: el escáner escribe en el suelo, delante del edificio, una frase hecha con el dato real (`poeta.js`, ES/EN): la hora de nacimiento y "visitas: 0", quién da fe, hasta cuándo es válido ("vacío desde siempre"), cuántos lugares han nacido desde que entraste, cada cuántos milisegundos nace uno, comodines ("habitaciones infinitas… ninguna habitada"), nombres de máquina, certificados de muchos nombres ("para una sola puerta"), salas desmontadas, y el impostor ("imita a PayPal. tiene el mismo candado."). Cada 40–60 s, tras cada impostor y a cada hora en punto.
+- Polvo suspendido en cada sala (solo visible cuando el escáner lo alcanza) y onda de cierre en el suelo al terminar cada medición.
+- Comisario: detección de impostores por trozos del nombre (evita falsos positivos como `kdh1s7tf2` → DHL) y nombre de la marca imitada.
+- Sonido: coro de formantes (Tineidae) que se abre en GLOSA y ESCALA; raíz del drone que se desplaza cada 2 min (Mi, Fa, Re, Mi, Re#); golpe FM oscuro roto en el tercer tiempo y glitch/granos al nacer algunas salas (Access to Arasaka); caída de sub en salas grandes; la glosa suena letra a letra.
+- Aberración cromática radial (nada en el centro).
+
+## v4 (4 dic 2026, noche)
+- Imagen: hoja de luz del escáner (abanico translúcido hecho de rayos, intenso junto al cabezal); suelo de laca que refleja el edificio, cada vez más tenue con la altura (ALTA y MEDIA); foco que se desplaza en SALA; TRÍPODE con más luz; IMPOSTOR menos negro; aberración cromática mínima.
+- Sonido más oscuro (Tineidae, Access to Arasaka, Ryoji Ikeda): drone el doble de presente, nueva capa SOMBRA (clúster grave con segunda menor y tritono que respira en periodos de 30–50 s), coro más presente en todos los planos, nube granular más presente, bajo en pedal (raíz, medio tono arriba y vuelta) muy filtrado, metal fantasma y datos más contenidos. −14 LUFS aprox.
+
+## v5 (4 dic 2026, noche) · sonido hacia Access to Arasaka ("Decryption" como referencia de Toni: atmósfera, percusión rota, motivo y sensación general)
+- PAD: acordes menores anchos y lentos (i–VI–iv–v sobre la raíz), sierras desafinadas muy filtradas.
+- MOTIVO: línea melódica escasa que sale de la huella del certificado (cada carácter hex, un grado de la escala).
+- ROTO: cuerpo seco en el tres, fantasmas y redobles al final de cada cuatro compases; todo por debajo de 1,5 kHz.
+- Más oscuro: sala de 6,5 s, datos y tono del escáner una octava abajo, pulso más grave y largo, granos a 1/4 y 1/2 de velocidad, trituración más frecuente, coro y sombra más presentes. −13,3 LUFS, pico −1,9 dB.
+
 ## Pendiente
 - Probar en vivo con la app (CertStream y el puente CT nunca se han probado desde aquí: el entorno de trabajo no llega a esos servidores).
 - Probar ALTA en el PC de sala (fps con 7,5 M de puntos).

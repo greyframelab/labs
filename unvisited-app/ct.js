@@ -27,7 +27,7 @@ function crearLectorCT(fetchFn) {
       const cn = /CN=([^\n]+)/.exec(x.subject || ''); const all = dns.length ? dns : cn ? [cn[1]] : [];
       if (!all.length) return null;
       const o = /O=([^\n]+)/.exec(x.issuer || ''), icn = /CN=([^\n]+)/.exec(x.issuer || '');
-      return { domain: all[0], san: all.length, issuer: (o && o[1]) || (icn && icn[1]) || '', huella: (x.fingerprint256 || '').replace(/:/g, '').toLowerCase(), t: Date.now() / 1000 };
+      return { domain: all[0], san: all.length, issuer: (o && o[1]) || (icn && icn[1]) || '', huella: (x.fingerprint256 || '').replace(/:/g, '').toLowerCase(), caduca: Math.round(Date.parse(x.validTo) / 1000) || 0, reloj: Date.now() / 1000, t: Date.now() / 1000 };
     } catch (e) { return null; }
   }
   // MerkleTreeLeaf (RFC 6962): versión, tipo, sello de tiempo, tipo de entrada; x509 → certificado en la hoja; precert → certificado en extra_data
