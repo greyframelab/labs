@@ -6,6 +6,7 @@ import { crearDirector, NOMBRE } from './director.js';
 import { crearComisario } from './comisario.js';
 import { crearDatos } from './datos.js';
 import { Motor } from './motor.js';
+import { crearPoeta } from './poeta.js';
 const ch = new BroadcastChannel('voidloom-unvisited'), $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const mil = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -27,6 +28,8 @@ export async function consola() {
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: 'BAJA' });
   li(0).querySelector('.d').textContent = 'VISTA PREVIA · BAJA';
   const D = crearDirector({ escena: E });
+  const P = crearPoeta({ lang: Q.get('lang') === 'en' ? 'en' : (localStorage.getItem('unvisited-lang') || 'es') });
+  let horaActual = new Date().getHours(), nacidosHora = 0, llegadosHora0 = 0;
   // historia para la salida (si se abre tarde)
   const hist = { salas: [], filas: [] };
   let motor = null, actx = null, ultimoPick = null;
@@ -58,6 +61,7 @@ export async function consola() {
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
   $('salida').onclick = () => window.open('salida.html', 'unvisited-salida', 'popup');
+  $('lang').value = P.lang; $('lang').onchange = () => { P.lang = $('lang').value; try { localStorage.setItem('unvisited-lang', $('lang').value); } catch (e) {} };
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('unvisited-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad', calidad: $('cal').value }); };
   let salidaAbierta = false;
   ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') { if (!salidaAbierta || m.nueva) ch.postMessage({ tipo: 'historia', T0, ...hist }); salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
@@ -86,7 +90,18 @@ export async function consola() {
       E.fila(certs, t, elegidos); const m = { tipo: 'fila', certs, t, elegidos: elegidos.map((p) => ({ id: p.id, domain: p.domain, issuer: p.issuer, san: p.san, huella: p.huella, kind: p.kind })) };
       ch.postMessage(m); hist.filas.push(m); if (hist.filas.length > 186) hist.filas.shift(); elegidos = []; }
     const plan = D.decide(t);
-    if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); if (motor) { motor.setPlano(plan.tipo, plan.t0); if (plan.corte) motor.corte(plan.t0); } }
+    // la hora en punto: la pieza escribe cuántos lugares han nacido en esa hora
+    const hNow = new Date().getHours(); if (hNow !== horaActual) { horaActual = hNow; D.fuerza({ hora: C.llegados - llegadosHora0 }); llegadosHora0 = C.llegados; }
+    if (plan !== planPrev) {
+      planPrev = plan;
+      if (plan.tipo === 'GLOSA') {
+        const sala = E.sala(plan.sala), p = sala ? sala.c : ultimoPick || {};
+        const g = P.glosa({ p, nacidos: C.llegados, ritmo: C.ritmo(10), desmontadas: E.info().desmontadas, hora: plan.glosa && plan.glosa.hora, reloj: Date.now() / 1000, marca: p.marca });
+        const gl = { lineas: g.lineas, t0: plan.t0, dur: plan.dur, imp: p.kind === 'impostor' };
+        E.glosa(gl); ch.postMessage({ tipo: 'glosa', g: gl }); hist.glosa = gl; if (motor) motor.glosa(g.lineas, plan.t0);
+      }
+      ch.postMessage({ tipo: 'plan', plan, T0 }); if (motor) { motor.setPlano(plan.tipo, plan.t0); if (plan.corte) motor.corte(plan.t0); }
+    }
     if (salidaAbierta && now - tPinta < 66) return; tPinta = now;     // con la salida abierta, la vista previa va a 15 fps
     E.frame(t, plan);
   }
@@ -102,7 +117,8 @@ export async function salida() {
   const aplicaSala = (p) => E.nace(p);
   const aplicaFila = (m) => E.fila(m.certs, m.t, m.elegidos || []);
   ch.onmessage = (e) => { const m = e.data || {};
-    if (m.tipo === 'historia') { T0 = m.T0; m.salas.forEach(aplicaSala); m.filas.forEach(aplicaFila); }
+    if (m.tipo === 'historia') { T0 = m.T0; m.salas.forEach(aplicaSala); m.filas.forEach(aplicaFila); if (m.glosa) E.glosa(m.glosa); }
+    if (m.tipo === 'glosa' && T0 != null) E.glosa(m.g);
     if (m.tipo === 'sala' && T0 != null) aplicaSala(m.p);
     if (m.tipo === 'fila' && T0 != null) aplicaFila(m);
     if (m.tipo === 'plan') { plan = m.plan; if (T0 == null) T0 = m.T0; }

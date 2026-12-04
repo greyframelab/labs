@@ -31,7 +31,7 @@ export function crearDatos({ alCert, alEstado, simulado = false } = {}) {
       const lc = (d.data && d.data.leaf_cert) || {}, all = lc.all_domains || [];
       if (!all.length) return;
       const issuer = (lc.issuer && (lc.issuer.O || lc.issuer.CN)) || '';
-      entra({ domain: all[0], san: all.length, issuer, huella: (lc.fingerprint || '').replace(/:/g, ''), t: Date.now() / 1000 }, 'CERTSTREAM');
+      entra({ domain: all[0], san: all.length, issuer, huella: (lc.fingerprint || '').replace(/:/g, ''), caduca: +lc.not_after || 0, reloj: Date.now() / 1000, t: Date.now() / 1000 }, 'CERTSTREAM');
     };
     ws.onclose = ws.onerror = () => { try { ws.close(); } catch (e) {} ws = null; estado(); programa(); };
   }

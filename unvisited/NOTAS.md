@@ -31,6 +31,13 @@ SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte c
 - `pelicula.html` + `tools/rueda.js`: película de validación determinista (flujo simulado) con su audio offline del mismo motor.
 - App de escritorio `unvisited-app/` y workflow `unvisited-app.yml` (release `unvisited-app-latest`).
 
+## v3 (4 dic 2026, tarde)
+- **GLOSA**: el escáner escribe en el suelo, delante del edificio, una frase hecha con el dato real (`poeta.js`, ES/EN): la hora de nacimiento y "visitas: 0", quién da fe, hasta cuándo es válido ("vacío desde siempre"), cuántos lugares han nacido desde que entraste, cada cuántos milisegundos nace uno, comodines ("habitaciones infinitas… ninguna habitada"), nombres de máquina, certificados de muchos nombres ("para una sola puerta"), salas desmontadas, y el impostor ("imita a PayPal. tiene el mismo candado."). Cada 40–60 s, tras cada impostor y a cada hora en punto.
+- Polvo suspendido en cada sala (solo visible cuando el escáner lo alcanza) y onda de cierre en el suelo al terminar cada medición.
+- Comisario: detección de impostores por trozos del nombre (evita falsos positivos como `kdh1s7tf2` → DHL) y nombre de la marca imitada.
+- Sonido: coro de formantes (Tineidae) que se abre en GLOSA y ESCALA; raíz del drone que se desplaza cada 2 min (Mi, Fa, Re, Mi, Re#); golpe FM oscuro roto en el tercer tiempo y glitch/granos al nacer algunas salas (Access to Arasaka); caída de sub en salas grandes; la glosa suena letra a letra.
+- Aberración cromática radial (nada en el centro).
+
 ## Pendiente
 - Probar en vivo con la app (CertStream y el puente CT nunca se han probado desde aquí: el entorno de trabajo no llega a esos servidores).
 - Probar ALTA en el PC de sala (fps con 7,5 M de puntos).

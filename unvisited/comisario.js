@@ -21,18 +21,28 @@ const registrable = (d) => { const p = d.replace(/^\*\./, '').split('.'); return
 
 function entropia(s) { const m = {}; for (const c of s) m[c] = (m[c] || 0) + 1; let h = 0; for (const k in m) { const p = m[k] / s.length; h -= p * Math.log2(p); } return h; }
 
+const VISTA = { dhl: 'DHL', bbva: 'BBVA', hsbc: 'HSBC', usps: 'USPS', fedex: 'FedEx', paypal: 'PayPal', office365: 'Office 365', icloud: 'iCloud', linkedin: 'LinkedIn', whatsapp: 'WhatsApp', caixabank: 'CaixaBank', wellsfargo: 'Wells Fargo', metamask: 'MetaMask', docusign: 'DocuSign', coinbase: 'Coinbase' };
+// una marca aparece en el nombre si un trozo (separado por - _ .) es la marca, o empieza/termina por ella (marcas de 5 letras o más)
+function marcaEn(cuerpo) {
+  for (const tok of cuerpo.split(/[-_.]+/)) {
+    const sk = esqueleto(tok);
+    for (const m of MARCAS) if (sk === m || (m.length >= 5 && (sk.startsWith(m) || sk.endsWith(m)))) return { m, literal: tok.includes(m) };
+  }
+  return null;
+}
+export function marcaDe(domain) {
+  const d = (domain || '').toLowerCase().replace(/^\*\./, ''), r = marcaEn(d.split('.').slice(0, -1).join('.'));
+  return r ? (VISTA[r.m] || r.m.charAt(0).toUpperCase() + r.m.slice(1)) : '';
+}
+
 export function clasifica(c) {
   const d = (c.domain || '').toLowerCase();
   const reg = registrable(d);
   const sin = d.replace(/^\*\./, '');
   const labels = sin.split('.'); const cuerpo = labels.slice(0, -1).join('.');
   if (!LEGITIMOS.has(reg)) {
-    const sk = esqueleto(cuerpo), puny = /(^|\.)xn--/.test(sin);
-    for (const m of MARCAS) {
-      if (!sk.includes(m)) continue;
-      const literal = cuerpo.replace(/[-_.]/g, '').includes(m);
-      if (!literal || puny || CEBO.test(cuerpo)) return 'impostor';      // imita la marca, o la usa como cebo
-    }
+    const mm = marcaEn(cuerpo), puny = /(^|\.)xn--/.test(sin);
+    if (mm && (!mm.literal || puny || CEBO.test(cuerpo))) return 'impostor';   // imita la marca, o la usa como cebo
   }
   if (d.startsWith('*.')) return 'comodin';
   const l0 = labels.length > 1 ? labels[labels.length - 2] : labels[0];
@@ -64,7 +74,8 @@ export function crearComisario({ alElegir, seed = 1 } = {}) {
     const n = ventana.length; ventana = []; recientes.push(best.kind); if (recientes.length > 4) recientes.shift();
     proximo = ahora + 1.2 + 1.2 * R();
     if (best.kind === 'impostor') impostoresHoy++;
-    const pick = { id: id++, tb: ahora + 0.6, domain: best.domain, kind: best.kind, san: best.san || 1, issuer: best.issuer || '', score: best.score, huella: best.huella || '', arrived: n };
+    const pick = { id: id++, tb: ahora + 0.6, domain: best.domain, kind: best.kind, san: best.san || 1, issuer: best.issuer || '', score: best.score, huella: best.huella || '', arrived: n,
+      caduca: best.caduca || 0, reloj: best.reloj || Date.now() / 1000, marca: best.kind === 'impostor' ? marcaDe(best.domain) : '' };
     alElegir && alElegir(pick);
     return pick;
   }

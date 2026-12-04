@@ -30,7 +30,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
     return true;
   }
   const vivas = () => salas.filter((r) => !r.muerta);
-  function mata(r, t) { if (r.muerta) return; r.muerta = t; celdas(r, (k) => { if (occ.get(k) === r) occ.delete(k); }); marcaMuerte(r, t); }
+  let desmontadas = 0;
+  function mata(r, t) { if (r.muerta) return; r.muerta = t; desmontadas++; celdas(r, (k) => { if (occ.get(k) === r) occ.delete(k); }); marcaMuerte(r, t); }
   function coloca(p) {
     const imp = p.kind === 'impostor', wild = p.kind === 'comodin';
     const big = p.san > 25, paid = !/let.?s encrypt|google trust|zerossl|amazon|cloudflare/i.test(p.issuer || '');
@@ -155,6 +156,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       for (let k = 0; k < n; k++) { const yy = y0 - (k + 1) * H / n, xx = x0 - k * run; edge(xx, yy, zA, xx, yy, zB, 0.22, 0.006); for (let qq = 0.03; qq < run; qq += 0.03) edge(xx - qq, yy, zA, xx - qq, yy, zB, 0.05, 0.012); }
       edge(x0, y0, zA, x0 - n * run, y0 - H, zA, 0.2, 0.006); edge(x0, y0, zB, x0 - n * run, y0 - H, zB, 0.2, 0.006);
     }
+    // polvo suspendido: solo se ve cuando el escáner lo alcanza (bright < 0 marca polvo en el shader)
+    for (let i = 0, n = Math.round(W * D * HH * 70 * q); i < n; i++) { const x = x0 + rnd() * W, z = z0 + rnd() * D, y = y0 + 0.05 + rnd() * (HH - 0.1); pt(x, y, z, bornAt(r, s, x, z), -(0.05 + 0.12 * rnd())); }
     if (r.column || r.c.san > 25) {
       const cx = x0 + (r.seed * 13 % 1) * W, cz = z0 + (r.seed * 29 % 1) * D, cols = r.c.san > 25 ? Math.min(12, Math.round(r.c.san / 8)) : 2;
       for (let k = 0; k < cols; k++) for (let y = y0 + HH; y < 22; y += 0.016) if (rnd() < 0.8) pt(cx + (k % 4) * 0.03, y, cz + Math.floor(k / 4) * 0.03, r.tb + SCAN + (y - y0) * 0.05, 0.03 + 0.03 * rnd());
@@ -191,8 +194,14 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       float sd = fract(birth * 0.4545);                                  // orden de desmontaje: el inverso al del escaneo
       if (age < 0.0 || da > ${MUERTE.toFixed(1)} * (1.0 - sd) + 0.2) { gl_Position = vec4(2.0,2.0,2.0,1.0); gl_PointSize = 0.0; return; }
       float flash = exp(-age * 7.0);
+      float br = bright;
+      vec3 p0 = position;
+      if (bright < 0.0) {                                               // polvo: deriva lenta y se apaga
+        br = -bright * (0.4 + 0.6 * step(0.5, h(birth * 7.7 + floor(t * 3.0)))) * exp(-age / 22.0);
+        p0 += vec3(sin(t * 0.21 + birth * 11.0), sin(t * 0.13 + birth * 5.0) * 0.6, cos(t * 0.17 + birth * 7.0)) * 0.06;
+      }
       float life = (1.0 - 0.45 * smoothstep(40.0, 90.0, age)) * (1.0 + 1.1 * exp(-age / 5.0));
-      vec3 p = position;
+      vec3 p = p0;
       float dying = clamp(da / ${MUERTE.toFixed(1)}, 0.0, 1.0);
       if (da > 0.0) { p.y -= dying * dying * (0.4 + 1.2 * h(birth * 13.1)); life *= (1.0 - 0.7 * dying) * (1.0 + 2.0 * exp(-max(0.0, da - ${MUERTE.toFixed(1)} * (1.0 - sd)) * 8.0)); }
       float g = step(0.8, h(floor(t * 8.0) + floor(position.y * 6.0)));
@@ -200,7 +209,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       float fog = mix(1.2, 0.3, smoothstep(fogR.x, fogR.y, -mv.z));
       float sel = abs(rid - focus) < 0.5 ? 1.0 : dimOthers;
-      vC = mix(vec3(0.86, 0.89, 0.92), ${A3} * 1.25, imp) * bright * life * fog * expo * sel * (1.0 + 1.3 * flash);
+      vC = mix(vec3(0.86, 0.89, 0.92), ${A3} * 1.25, imp) * br * life * fog * expo * sel * (1.0 + 1.3 * flash);
       gl_Position = projectionMatrix * mv;
       float base = px * psz * (1.0 + 0.6 * flash);
       float cc = min(14.0 * px, abs(-mv.z - focusD) * coc * px);
@@ -269,6 +278,35 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
     rowBirth[row] = tf;
   }
 
+  // ------------------------------------------------------------ GLOSA: el texto que la pieza escribe con el dato real (en el suelo, delante del edificio)
+  const GMAX = Math.round(900000 * Math.max(0.5, q));
+  const GP = new Float32Array(GMAX * 3), GB = new Float32Array(GMAX), GL = new Float32Array(GMAX), GI = new Float32Array(GMAX), GD = new Float32Array(GMAX).fill(-1e9);
+  const gg = new THREE.BufferGeometry(), gA = [new THREE.BufferAttribute(GP, 3), new THREE.BufferAttribute(GB, 1), new THREE.BufferAttribute(GL, 1), new THREE.BufferAttribute(GI, 1), new THREE.BufferAttribute(new Float32Array(GMAX).fill(-7), 1), new THREE.BufferAttribute(GD, 1)];
+  ['position', 'birth', 'bright', 'imp', 'rid', 'death'].forEach((n, i) => { gA[i].setUsage(THREE.DynamicDrawUsage); gg.setAttribute(n, gA[i]); });
+  gg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); gg.setDrawRange(0, 0);
+  const GZ = 10.2, GLH = 0.46;                    // la lápida: z del primer renglón, alto de renglón (m)
+  let G = null;                                    // { t0, dur, lineas: [{ y, x0, x1, t0, t1 }], imp }
+  const gc = document.createElement('canvas'); gc.width = 4096; gc.height = 200; const gx = gc.getContext('2d', { willReadFrequently: true });
+  function glosa({ lineas, t0, dur = 9, imp = false }) {
+    let n = 0; const Lm = [], escala = 0.0027;     // m por píxel del lienzo
+    lineas.forEach((txt, li) => {
+      gx.clearRect(0, 0, 4096, 200); gx.fillStyle = '#fff'; gx.font = '500 150px "DejaVu Sans Mono", Menlo, Consolas, monospace'; gx.textBaseline = 'middle';
+      const tw = Math.min(4090, gx.measureText(txt).width); gx.fillText(txt, 2, 100);
+      const IW = Math.ceil(tw) + 4, img = gx.getImageData(0, 0, IW, 200).data, wM = IW * escala, xs = -wM / 2, zc = GZ + li * GLH;
+      const lt0 = t0 + 0.3 + li * 1.5, lt1 = lt0 + Math.min(2.6, 0.8 + wM * 0.2);
+      Lm.push({ z: zc, x0: xs, x1: xs + wM, t0: lt0, t1: lt1 });
+      const stp = q < 0.5 ? 3 : 2;
+      for (let py = 0; py < 200; py += stp) for (let px = 0; px < IW; px += stp) {
+        if (img[(py * IW + px) * 4 + 3] < 110 || n >= GMAX) continue;
+        const x = xs + px * escala + (rnd() - 0.5) * 0.004, z = zc + (py - 100) * escala;
+        GP[n * 3] = x; GP[n * 3 + 1] = 0.002; GP[n * 3 + 2] = z; GB[n] = lt0 + (px / IW) * (lt1 - lt0) + rnd() * 0.03; GL[n] = 0.3 * (stp / 2) ** 2 * (0.75 + 0.5 * rnd()); GI[n] = imp ? 1 : 0; GD[n] = t0 + dur + 1.5; n++;
+      }
+    });
+    gg.setDrawRange(0, n); gA.forEach((a) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; });
+    G = { t0, dur, lineas: Lm, imp, txt: lineas };
+  }
+  scene.add(new THREE.Points(gg, mat));
+
   // ------------------------------------------------------------ láser
   const MAXS = 8000, laserGeo = new THREE.BufferGeometry(), laserPos = new Float32Array(MAXS * 6), laserCol = new Float32Array(MAXS * 6);
   laserGeo.setAttribute('position', new THREE.BufferAttribute(laserPos, 3)); laserGeo.setAttribute('color', new THREE.BufferAttribute(laserCol, 3));
@@ -283,6 +321,14 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       const on = Math.min(1, Math.max(0, Math.min((age + 0.4) / 0.4, (SCAN + 0.4 - age) / 0.4))) * dm, y0 = r.y * H;
       for (let k = 0; k < 3; k++) { const a = r.a0 + k * 2.094; seg(s, [s[0] + Math.cos(a) * 0.22, y0, s[2] + Math.sin(a) * 0.22], col, 0.35 * on, 0.4); }
       const qd = 0.035; [[-qd, -qd, qd, -qd], [qd, -qd, qd, qd], [qd, qd, -qd, qd], [-qd, qd, -qd, -qd]].forEach((e) => { seg([s[0] + e[0], s[1] + 0.05, s[2] + e[1]], [s[0] + e[2], s[1] + 0.05, s[2] + e[3]], col, 0.6 * on, 1); seg([s[0] + e[0], s[1], s[2] + e[1]], [s[0] + e[2], s[1], s[2] + e[3]], col, 0.6 * on, 1); });
+      if (age > SCAN && age < SCAN + 1.0) {
+        const k = (age - SCAN) / 1.0, R0 = Math.hypot(Math.max(s[0] - r.x, r.x + r.w - s[0]), Math.max(s[2] - r.z, r.z + r.d - s[2])) * k, M2 = 120, fo = (1 - k) * (1 - k) * dm;
+        for (let i2 = 0; i2 < M2; i2++) {
+          const a1 = i2 / M2 * 2 * Math.PI, a2 = (i2 + 1) / M2 * 2 * Math.PI, p1 = [s[0] + Math.cos(a1) * R0, y0 + 0.003, s[2] + Math.sin(a1) * R0], p2 = [s[0] + Math.cos(a2) * R0, y0 + 0.003, s[2] + Math.sin(a2) * R0];
+          const dentro = (p) => p[0] > r.x && p[0] < r.x + r.w && p[2] > r.z && p[2] < r.z + r.d;
+          if (dentro(p1) && dentro(p2)) seg(p1, p2, col, 0.8 * fo, 1);
+        }
+      }
       if (age < 0 || age > SCAN) continue;
       const a = r.a0 + 2 * Math.PI * age / SCAN, dx = Math.cos(a), dz = Math.sin(a);
       const txx = dx > 0 ? (r.x + r.w - s[0]) / dx : (r.x - s[0]) / dx, tzz = dz > 0 ? (r.z + r.d - s[2]) / dz : (r.z - s[2]) / dz;
@@ -295,6 +341,13 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
         seg([wx, y0, wz], [wx, y0 + r.h * H, wz], col, 0.7 * fade, 1);
       }
       seg(s, [s[0] + dx * dmax, y0 + 0.002, s[2] + dz * dmax], col, 0.9 * fade, 0.9);
+    }
+    // el escáner que escribe la glosa: pasa sobre cada renglón mientras sus puntos nacen
+    if (G && t > G.t0 && t < G.t0 + G.dur + 1) for (const L of G.lineas) {
+      if (t < L.t0 - 0.2 || t > L.t1 + 0.3) continue;
+      const u = Math.min(1, Math.max(0, (t - L.t0) / (L.t1 - L.t0))), xw = L.x0 + (L.x1 - L.x0) * u, col = G.imp ? ACC : white, head = [xw - 0.4, 0.95, L.z + 0.9];
+      for (let i2 = 0; i2 <= 30; i2++) seg(head, [xw, 0.002, L.z - GLH * 0.45 + GLH * 0.9 * i2 / 30], col, (i2 % 5 === 0 ? 0.5 : 0.12));
+      seg([xw, 0.003, L.z - GLH * 0.45], [xw, 0.003, L.z + GLH * 0.45], col, 1.4, 1);
     }
     laserGeo.setDrawRange(0, n * 2); laserGeo.attributes.position.needsUpdate = true; laserGeo.attributes.color.needsUpdate = true;
   }
@@ -337,6 +390,16 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       pos = [x, 0.62 + 0.6 * k, lz0 + 0.55 + 0.6 * k];
       look = [x + 1.1 * (1 - k) + (r.x + r.w / 2 - x) * k, (r.y * H + 0.4) * k, lz0 * (1 - k) + (r.z + r.d / 2) * k];
       fov = 36 + 8 * k; expo = 1.6; psz = 1.3; lgain = 1.7 - 1.2 * k; coc = 0.6 * (1 - k);
+    } else if (tipo === 'GLOSA' && G) {
+      // rasante sobre la lápida, siguiendo al escáner que escribe; al final, se eleva y se ve el texto entero con el edificio detrás
+      const L0 = G.lineas[0], Ln = G.lineas[G.lineas.length - 1], cxL = (Math.min(...G.lineas.map((l) => l.x0)) + Math.max(...G.lineas.map((l) => l.x1))) / 2;
+      const act = G.lineas.find((l) => t < l.t1 + 0.4) || Ln, uu = Math.min(1, Math.max(0, (t - act.t0) / (act.t1 - act.t0)));
+      const k = ease(Math.max(0, (u - 0.7) / 0.3)), xw = act.x0 + (act.x1 - act.x0) * uu;
+      const zm = (L0.z + Ln.z) / 2;
+      const xc = (xw - 1.2) * (1 - k) + cxL * k;
+      pos = [xc + 0.8 * (1 - k), 1.25 + 3.4 * k, act.z * (1 - k) + zm * k + 2.4 + 5.2 * k];
+      look = [xc + 0.4 * (1 - k), 0, act.z * (1 - k) + (zm - 0.9) * k];
+      fov = 42 + 8 * k; expo = 1.5; psz = 1.3; coc = 0.45 * (1 - k); lgain = 0.12; dim = 0.6; focus = -7;
     } else if (tipo === 'IMPOSTOR' && r) {
       const cx = r.x + r.w / 2, cz = r.z + r.d / 2, cy = r.y * H + 0.5;
       pos = orbit(cx, cy, cz, az0 - 0.3 * u, 0.24, 1.6 + Math.max(r.w, r.d) * 0.65); look = [cx, cy, cz]; fov = 34; expo = 3.0; psz = 1.5; focus = r.id; dim = 0.22; coc = 0.5; lgain = 0.05;
@@ -367,9 +430,10 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
         float band = floor(uv.y * 24.0);
         uv.x += cut * (h(vec2(band, floor(t * 30.0))) - 0.5) * 0.08 * step(0.55, h(vec2(band * 3.1, floor(t * 30.0))));
         vec3 c;
-        c.r = texture2D(tDiffuse, uv + vec2(px.x * (0.6 + 6.0 * cut), 0.0)).r;
+        vec2 ca = (vUv - 0.5) * 0.0024 + vec2(px.x * 6.0 * cut, 0.0);
+        c.r = texture2D(tDiffuse, uv + ca).r;
         c.g = texture2D(tDiffuse, uv).g;
-        c.b = texture2D(tDiffuse, uv - vec2(px.x * (0.6 + 6.0 * cut), 0.0)).b;
+        c.b = texture2D(tDiffuse, uv - ca).b;
         float pickCol = step(0.975 - 0.06 * cut, h(vec2(floor(gl_FragCoord.x / 2.0), floor(t * 0.5))));
         vec3 st = vec3(0.0);
         for (int k = 1; k < 36; k++) { vec3 s = texture2D(tDiffuse, uv + vec2(0.0, float(k) * 10.0 * px.y)).rgb; st = max(st, s * exp(-float(k) / 12.0)); }
@@ -398,6 +462,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       return r;
     },
     fila: escribeFila,
+    glosa,
     frame(t, plan) {
       const { focus, dim } = camara(t, plan);
       fin.uniforms.cut.value = plan && t - plan.t0 < 0.12 && t - plan.t0 >= 0 && plan.corte ? 1 - (t - plan.t0) / 0.12 : 0;
@@ -406,6 +471,6 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       composer.render();
     },
     resize(W2, H2) { w = W2; h = H2; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h); fin.uniforms.res.value.set(w, h); U.px.value = Math.min(w, h) / 1080; },
-    info: () => ({ puntos: top, salas: salas.filter((r) => !r.muerta).length, nmax: NMAX }),
+    info: () => ({ puntos: top, salas: salas.filter((r) => !r.muerta).length, nmax: NMAX, desmontadas }),
   };
 }
