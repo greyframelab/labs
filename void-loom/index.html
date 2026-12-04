@@ -309,24 +309,25 @@ footer .c{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:
 <div class="sec-t tick" id="artist"><h2 aria-label="Artist"><span data-mx="ARTIST" data-mx-es="ARTISTA"></span></h2></div>
 <section class="artist">
   <div class="a">
-    <h3>Antonio<br>Santafé</h3>
-    <p data-i="ar.p1">Visual artist working between painting, digital image and generative audiovisual systems.</p>
-    <p data-i="ar.p2">He came to code through painting, not away from it. The questions that lived on the canvas — how a surface holds tension, how chance becomes form, how a composition breathes — are now asked of systems that make image and sound on their own.</p>
-    <p data-i="ar.p3">VØID_LOOM is where that language meets code, sound and live data, and returns to physical space: dark rooms, projection, sound and the presence of the visitor.</p>
+    <span class="s grey" data-i="ar.k">Generative artist · Antonio Santafé</span>
+    <h3 style="margin-top:14px">VØID_LOOM</h3>
+    <p data-i="ar.p1">VØID_LOOM is a generative artist. It builds systems that write image and sound in real time from live data, and shows them as installations in dark rooms.</p>
+    <p data-i="ar.p2">Each work is a machine with its own score — an antenna, an orbit, a night of sleep, a voice — and its own behaviour. Nothing is rendered in advance: every pass is generated once, and then it is gone.</p>
+    <p data-i="ar.p3">Behind it is Antonio Santafé, trained in Fine Arts and with a background in abstract painting, where his attention to surface, tension and rhythm comes from.</p>
   </div>
   <div class="a">
     <div class="shift">
-      <div><span data-i="sh.1a">Gesture</span><span>→</span><span data-i="sh.1b">Parameter</span></div>
-      <div><span data-i="sh.2a">Matter</span><span>→</span><span data-i="sh.2b">Data</span></div>
-      <div><span data-i="sh.3a">Texture</span><span>→</span><span data-i="sh.3b">Behaviour</span></div>
-      <div><span data-i="sh.4a">Chance</span><span>→</span><span data-i="sh.4b">Randomness</span></div>
-      <div><span data-i="sh.5a">Composition</span><span>→</span><span data-i="sh.5b">System</span></div>
+      <div><span data-i="sh.1a">Systems</span><span>→</span><span data-i="sh.1b">Generative, real time</span></div>
+      <div><span data-i="sh.2a">Material</span><span>→</span><span data-i="sh.2b">Live data</span></div>
+      <div><span data-i="sh.3a">Sound</span><span>→</span><span data-i="sh.3b">Synthesised live</span></div>
+      <div><span data-i="sh.4a">Image</span><span>→</span><span data-i="sh.4b">Rendered on the GPU</span></div>
+      <div><span data-i="sh.5a">Space</span><span>→</span><span data-i="sh.5b">Dark-room installation</span></div>
     </div>
-    <p class="s grey" data-i="sh.cap">From canvas to system</p>
+    <p class="s grey" data-i="sh.cap">Practice</p>
     <div class="cv">
       <div><h4 class="s" data-i="cv.fields">Research</h4><p data-i="cv.fields.v">Live data as artistic material · Generative systems · Experimental sound · Audiovisual installation · The digital and the physical</p></div>
       <div><h4 class="s" data-i="cv.ed">Training</h4><p data-i="cv.ed.v">Fine Arts, University of Barcelona</p></div>
-      <div><h4 class="s" data-i="cv.paint">Painting</h4><p><a href="https://instagram.com/santafe_art" rel="noopener">instagram.com/santafe_art</a></p></div>
+      <div><h4 class="s" data-i="cv.paint">Also</h4><p data-i="cv.paint.v">Abstract painting · <a href="https://instagram.com/santafe_art" rel="noopener">instagram.com/santafe_art</a></p></div>
     </div>
   </div>
 </section>
@@ -343,7 +344,7 @@ footer .c{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:
 <footer>
   <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#partitura">Partitura</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
   <div><h4 class="s" data-i="ft.live">Live</h4><ul><li><a href="../live/">VØID_LOOM LIVE</a></li><li><a href="../the-listener/">The Listener</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../unreachable/">Unreachable</a></li></ul></div>
-  <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener">Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener" data-i="ft.paint">Painting · Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
@@ -537,14 +538,15 @@ const I18N={es:{
  'pa.1w':'Señal · El mundo','pa.1':'Datos abiertos, en vivo. Eres testigo.','pa.2w':'Tensión · El cuerpo','pa.2':'Un cerebro que duerme, una cara que sigue sintiendo.',
  'pa.3w':'Ruptura · El visitante','pa.3':'La obra se vuelve hacia ti. Tu cara, tu palabra.','pa.4w':'Eco · El archivo','pa.4':'Dieciocho loops, de negro a negro, respirando solos.',
  'ar.foot':'VØID_LOOM LIVE · serie de 18 · se dibujan en vivo, nunca como vídeo','ar.open':'Abrir LIVE',
- 'ar.p1':'Artista visual entre la pintura, la imagen digital y los sistemas audiovisuales generativos.',
- 'ar.p2':'Llegó al código a través de la pintura, no huyendo de ella. Las preguntas que vivían en el lienzo — cómo una superficie sostiene la tensión, cómo el azar se vuelve forma, cómo respira una composición — se las hace ahora a sistemas que crean imagen y sonido por sí mismos.',
- 'ar.p3':'VØID_LOOM es donde ese lenguaje se encuentra con el código, el sonido y el dato en vivo, y vuelve al espacio físico: salas oscuras, proyección, sonido y la presencia del visitante.',
- 'sh.1a':'Gesto','sh.1b':'Parámetro','sh.2a':'Materia','sh.2b':'Dato','sh.3a':'Textura','sh.3b':'Comportamiento','sh.4a':'Azar','sh.4b':'Aleatoriedad','sh.5a':'Composición','sh.5b':'Sistema','sh.cap':'Del lienzo al sistema',
+ 'ar.k':'Artista generativo · Antonio Santafé',
+ 'ar.p1':'VØID_LOOM es un artista generativo. Construye sistemas que escriben imagen y sonido en tiempo real a partir de datos en vivo, y los muestra como instalaciones en salas oscuras.',
+ 'ar.p2':'Cada obra es una máquina con su propia partitura — una antena, una órbita, una noche de sueño, una voz — y su propio comportamiento. Nada se renderiza antes: cada pase se genera una vez y desaparece.',
+ 'ar.p3':'Detrás está Antonio Santafé, formado en Bellas Artes y con un recorrido en la pintura abstracta, de donde viene su atención a la superficie, la tensión y el ritmo.',
+ 'sh.1a':'Sistemas','sh.1b':'Generativos, en tiempo real','sh.2a':'Material','sh.2b':'Datos en vivo','sh.3a':'Sonido','sh.3b':'Sintetizado en vivo','sh.4a':'Imagen','sh.4b':'Dibujada en la GPU','sh.5a':'Espacio','sh.5b':'Instalación en sala oscura','sh.cap':'Práctica',
  'cv.fields':'Investigación','cv.fields.v':'El dato en vivo como material · Sistemas generativos · Sonido experimental · Instalación audiovisual · Lo digital y lo físico',
- 'cv.ed':'Formación','cv.ed.v':'Bellas Artes, Universidad de Barcelona','cv.paint':'Pintura',
+ 'cv.ed':'Formación','cv.ed.v':'Bellas Artes, Universidad de Barcelona','cv.paint':'También','cv.paint.v':'Pintura abstracta · <a href="https://instagram.com/santafe_art" rel="noopener">instagram.com/santafe_art</a>',
  'ct.k':'Festivales · exposiciones · instituciones','ct.intro':'Dossier, rider técnico y presentación de cada obra bajo petición.',
- 'ft.ex':'Explorar','ft.live':'En vivo','ft.so':'Redes','ft.lab':'Greyframe Labs',
+ 'ft.ex':'Explorar','ft.paint':'Pintura · Instagram','ft.live':'En vivo','ft.so':'Redes','ft.lab':'Greyframe Labs',
 }};
 const UI={
  en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser'},
