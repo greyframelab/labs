@@ -100,7 +100,7 @@ export function crearDirector({ L, lienzo, w, h }) {
     } else {                                     // BALANCE: el cuadro entero, desde arriba
       const z = mix(.6, 1.5, ease(u)); pos = [.5 + Math.cos(u * .6 + rr(6) * 6) * .04, .5001 + .35 * (1 - ease(u)), z]; mira = [.5, .5, 0]; fov = 38; hilo = mix(.12, .4, ease(u));
     }
-    L.dibuja({ pos, mira, fov, expo: expo * Math.min(1, s / .6), t: tAbs, paises, hilo, trazo });
+    L.dibuja({ pos, mira, fov, expo: expo * Math.min(1, s / .6), t: tAbs, paises, hilo, trazo, paisPos: plan.tipo === 'SILENCIO' ? [x, y] : null });
     ox.clearRect(0, 0, W, H); ox.drawImage(L.R.domElement, 0, 0, W, H);
     // el nombre al pie de cada haz grande: quién se acaba de ir, y su bloque de direcciones (sale con el haz y se apaga con él)
     if (!plan.sinTexto && (plan.tipo !== 'APERTURA' || s > 16)) for (const e of L.etiquetas(3)) { if (e.px > W * .74 || e.py > H * .76 || e.py < H * .08) continue;
