@@ -4,6 +4,8 @@ Experiments in UI, motion and creative coding for games, apps and interfaces.
 
 **Live:** https://greyframelab.github.io/labs/
 
+**VØID_LOOM** (web del artista: obras, exposición PARTITURA, archivo, releases y contacto): https://greyframelab.github.io/labs/void-loom/
+
 **VØID_LOOM LIVE** (rig para tocar las piezas en directo): https://greyframelab.github.io/labs/live/
 
 **VØID_LOOM · OJO** (la cámara proyectada tal como la ve una máquina): https://greyframelab.github.io/labs/ojo/
