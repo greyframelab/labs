@@ -51,14 +51,15 @@ export async function consola() {
   await new Promise(r => setTimeout(r, 500)); $('carga').classList.add('fuera'); setTimeout(() => $('carga').style.display = 'none', 1000);
 
   // sonido
-  let silencioHecho = 0;
+  let aperturaHecha = null, silencioHecho = 0;
   async function arrancar() {
     $('arrancar').disabled = true; $('arrancar').textContent = 'EN MARCHA';
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 }); await ctx.resume();
     motor = new Motor(ctx, Date.now() & 0xffffff); motor.volumen(+$('vol').value); const t0 = ctx.currentTime + .2; motor.arranca(t0, Date.now() / 1000 + .2);
     aCtx = (ep) => ctx.currentTime + (ep - Date.now() / 1000); $('e-son').textContent = 'EN MARCHA';
     setInterval(() => { const r = D.ritmo(5); motor.programa(ctx.currentTime + 1, r);
-      const p = P.plan; if (p && p.tipo === 'SILENCIO' && silencioHecho !== p.t0) { silencioHecho = p.t0; motor.silencio(aCtx(p.t0 / 1000 + 1)); } }, 250);
+      const p = P.plan; if (p && p.tipo === 'SILENCIO' && silencioHecho !== p.t0) { silencioHecho = p.t0; motor.silencio(aCtx(p.t0 / 1000 + 1)); }
+      if (p && p.tipo === 'APERTURA' && aperturaHecha !== p.t0) { aperturaHecha = p.t0; const tI = aCtx(p.t0 / 1000 + 24); if (tI > ctx.currentTime + .5) motor.apertura(Math.max(ctx.currentTime + .1, aCtx(p.t0 / 1000 + 15)), tI); } }, 250);
     setInterval(() => { if (ctx.state !== 'running') ctx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);

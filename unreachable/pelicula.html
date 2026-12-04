@@ -30,7 +30,7 @@ let foco=null;
 if(REEL){ const ig=muestra.length*.27|0; foco=rects(muestra[ig][0])[0];
   for(let t=4.95;t<10.2;t+=.75+rnd()*.5){ const p=muestra[ig-25+Math.floor(rnd()*50)], r=rects(p[0]); if(!r) continue; const c=corteDe(p[0],r);
     const tq=M.retirada(t,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048,true); ev.push({t:tq,tipo:'R',r,x:{alto:Math.max(c.alto,.95),grande:true,prefijo:p[0],nombre:null}}); } }
-M.silencio(REEL?14.5:T_DE);
+M.silencio(REEL?14.5:T_DE); if(!REEL) M.apertura(15,24);
 ev.sort((a,b)=>a.t-b.t);
 const rf=ev.filter(e=>e.tipo==='R'&&rafaga(e.t)).map(e=>e.r[0]); const CX=rf.reduce((a,r)=>a+(r[0]+r[2]/2),0)/rf.length/2048, CY=rf.reduce((a,r)=>a+(r[1]+r[3]/2),0)/rf.length/2048;
 const g1=ev.find(e=>e.tipo==='R'&&e.x.grande&&e.t>12&&e.t<20)||ev.find(e=>e.tipo==='R'&&e.t>12);
