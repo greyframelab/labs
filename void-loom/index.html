@@ -3,422 +3,363 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VØID_LOOM · Antonio Santafé</title>
-<meta name="description" content="VØID_LOOM is the research project of artist Antonio Santafé: audiovisual installations played in real time by scores nobody wrote — live data from the planet, a night of sleep, the visitor's voice.">
+<title>VØID_LOOM</title>
+<meta name="description" content="VØID_LOOM: real-time audiovisual installations. The works listen to live signals — a deep-space antenna, the satellites overhead, a sleeping brain, your voice — and turn them into light and sound.">
 <meta property="og:title" content="VØID_LOOM">
-<meta property="og:description" content="Scores nobody wrote. Real-time audiovisual installations by Antonio Santafé.">
+<meta property="og:description" content="Real-time audiovisual installations. The works listen.">
 <meta property="og:image" content="https://greyframelab.github.io/labs/void-loom/img/the-listener.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap">
 <style>
-/* VØID_LOOM · web del artista
-   Negro real. Cada obra trae su propio acento (el de su pieza): la web no tiene un color propio, lo ponen las obras.
-   Dos voces: JetBrains Mono (la voz de la máquina, la misma que el TESTIGO de las piezas) y Newsreader (la voz del texto curatorial).
-   Los títulos se escriben con la MATRIZ 5×7 de las piezas, celda a celda. */
+/* VØID_LOOM · web del artista (v2)
+   Gramática de sala de cine: secciones a sangre completa, wordmark de borde a borde, marcos finos con cruces.
+   Una sola voz tipográfica: JetBrains Mono (la del TESTIGO de las piezas), fina y en mayúsculas para mostrar,
+   en caja normal para leer. El wordmark y los títulos de sección usan la MATRIZ 5×7 de las piezas.
+   La web no tiene color propio: cada obra trae su acento. */
 :root{
-  --black:#000; --ink:#F2F0EA; --grey:#8F8C86; --dim:#4a4844; --line:rgba(242,240,234,.12);
-  --acc:#F2F0EA;
+  --ink:#F2F0EA; --grey:#8F8C86; --dim:#55534f; --line:rgba(242,240,234,.14); --acc:#F2F0EA;
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
-  --serif:'Newsreader',Georgia,'Times New Roman',serif;
-  --pad:clamp(20px,5vw,72px);
+  --pad:clamp(16px,3.2vw,48px);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;background:var(--black)}
+html{background:#000;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--black);color:var(--ink);font:300 19px/1.6 var(--serif);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;background:#000;color:var(--ink);font:300 15px/1.65 var(--mono);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 img{display:block;max-width:100%}
+button{font:inherit;color:inherit}
 [hidden]{display:none!important}
+[id]{scroll-margin-top:48px}
+.hero,#intro{scroll-margin-top:0}
 :focus-visible{outline:1px solid var(--ink);outline-offset:4px}
-.mono{font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:.04em;line-height:1.5}
+.up{text-transform:uppercase;letter-spacing:.06em}
+.s{font-size:11px;line-height:1.5;letter-spacing:.1em;text-transform:uppercase}
 .grey{color:var(--grey)}
+.cta{display:inline-flex;gap:.6em;align-items:center;background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.cta::before{content:"["}.cta::after{content:"]"}
+.cta:hover,.cta:focus-visible{color:var(--acc)}
+.cta i{font-style:normal}
+/* cruces de esquina: marcan los marcos como en una pantalla de control */
+.tick{position:relative}
+.tick::before,.tick::after{content:"+";position:absolute;font:200 14px/1 var(--mono);color:var(--grey);pointer-events:none}
+.tick::before{left:calc(var(--pad) - 4px);top:-7px}
+.tick::after{right:calc(var(--pad) - 4px);top:-7px}
 
-/* ---------- matriz 5×7 ---------- */
-svg.mx{display:block;overflow:visible}
+/* MATRIZ */
+svg.mx{display:block;overflow:visible;height:auto}
 svg.mx rect{fill:currentColor}
 .writing svg.mx rect{opacity:0;animation:cell .01s linear forwards;animation-delay:var(--d)}
 @keyframes cell{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.writing svg.mx rect{opacity:1;animation:none}}
 
-/* ---------- navegación ---------- */
-.nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px var(--pad);
-  background:linear-gradient(#000 0%,rgba(0,0,0,.7) 60%,transparent);transition:background .4s}
-.nav .mark{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
-.nav .mark svg{height:13px;width:auto}
-.nav ul{list-style:none;margin:0;padding:0;display:flex;gap:28px}
-.nav a.l{text-decoration:none;color:var(--grey);transition:color .2s}
-.nav a.l:hover,.nav a.l[aria-current]{color:var(--ink)}
-.lang{display:flex;gap:2px}
-.lang button{background:none;border:0;color:var(--dim);font:inherit;cursor:pointer;padding:4px 6px}
+/* NAV */
+.nav{position:fixed;inset:0 0 auto 0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px var(--pad);background:linear-gradient(rgba(0,0,0,.85),transparent)}
+.nav ul{list-style:none;margin:0;padding:0;display:flex;gap:22px}
+.nav a.l{text-decoration:none;color:var(--ink);opacity:.72}
+.nav a.l:hover,.nav a.l[aria-current]{opacity:1}
+.nav a.l[aria-current]::before{content:"• "}
+.nav .mark{justify-self:center;color:var(--ink);text-decoration:none}
+.nav .mark svg{width:96px}
+.nav .r{justify-self:end;display:flex;gap:18px;align-items:center}
+.lang button{background:none;border:0;padding:2px 4px;cursor:pointer;color:var(--dim)}
 .lang button[aria-pressed=true]{color:var(--ink)}
-.menu-b{display:none;background:none;border:0;color:var(--ink);font:400 12px/1.5 var(--mono);letter-spacing:.04em;cursor:pointer;padding:6px 0}
-@media (max-width:860px){
-  .nav ul{display:none;position:fixed;inset:56px 0 auto 0;flex-direction:column;gap:0;background:#000;padding:8px var(--pad) 24px;border-bottom:1px solid var(--line)}
+.menu-b{display:none;background:none;border:0;padding:4px 0;cursor:pointer}
+@media (max-width:900px){
+  .nav{grid-template-columns:auto 1fr auto}
+  .nav .mark{grid-column:1;grid-row:1;justify-self:start}
+  .nav .r{grid-column:3;grid-row:1}
+  .nav ul{display:none;position:fixed;inset:48px 0 auto 0;flex-direction:column;gap:0;background:#000;padding:8px var(--pad) 20px;border-bottom:1px solid var(--line)}
   .nav ul.open{display:flex}
-  .nav ul a.l{display:block;padding:14px 0;font-size:15px;border-bottom:1px solid var(--line)}
+  .nav ul a.l{display:block;padding:14px 0;border-bottom:1px solid var(--line);opacity:1}
   .menu-b{display:block}
 }
 
-/* ---------- hero ---------- */
-.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) 40px}
-.hero .reel{position:absolute;inset:0}
-.hero .reel figure{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 2.4s ease}
+/* HERO */
+.hero{position:relative;height:100svh;min-height:600px;overflow:hidden}
+.hero .reel,.hero .reel figure{position:absolute;inset:0;margin:0}
+.hero .reel figure{opacity:0;transition:opacity 2.2s ease}
 .hero .reel figure.on{opacity:1}
-.hero .reel img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);transition:transform 9s linear}
-.hero .reel figure.on img{transform:scale(1.0)}
+.hero .reel img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 10s linear}
+.hero .reel figure.on img{transform:scale(1)}
 @media (prefers-reduced-motion:reduce){.hero .reel img{transition:none;transform:none}}
-.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 30%,rgba(0,0,0,.75) 100%),linear-gradient(transparent 45%,#000 100%);pointer-events:none}
-.hero .inner{position:relative;z-index:2;display:grid;gap:28px}
-.hero .title{color:var(--ink);width:min(100%,1100px)}
-.hero .title svg{width:100%;height:auto}
-.hero .sub{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
-.hero .tag{font:300 clamp(26px,3.4vw,46px)/1.15 var(--serif);font-style:italic;margin:0;max-width:22ch}
-.hero .caption{max-width:38ch;text-align:right}
-.hero .caption b{color:var(--ink);font-weight:400}
-@media (max-width:640px){.hero .caption{text-align:left}}
-.scroll{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;width:1px;height:34px;background:linear-gradient(var(--grey),transparent)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.55),transparent 34%,transparent 62%,rgba(0,0,0,.85));pointer-events:none}
+.hero .word{position:absolute;z-index:2;left:var(--pad);right:var(--pad);top:clamp(56px,7vh,84px);color:var(--ink)}
+.hero .word svg{width:100%}
+.hero .bar{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:18px;display:flex;justify-content:space-between;gap:16px}
+.hero .now{position:absolute;z-index:2;left:var(--pad);bottom:56px;max-width:46ch;color:var(--ink)}
+.hero .now b{font-weight:400}
+.hero .now span{color:var(--grey)}
 
-/* ---------- secciones ---------- */
-section{padding:clamp(88px,12vw,168px) var(--pad) 0}
-.sec-h{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:clamp(40px,5vw,72px)}
-.sec-h h2{margin:0;color:var(--ink)}
-.sec-h h2 svg{height:clamp(22px,2.6vw,34px);width:auto}
-.sec-h p{margin:0;max-width:60ch;color:var(--grey)}
+/* INTRO */
+.intro{padding:clamp(96px,12vw,170px) var(--pad) clamp(96px,12vw,170px);border-top:1px solid var(--line)}
+.intro h2{margin:0 0 10px;font:300 clamp(18px,1.6vw,24px)/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.intro p{margin:0;max-width:44ch;font:300 clamp(18px,1.6vw,24px)/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--grey)}
+.intro p+p{margin-top:1.2em}
 
-/* statement */
-.statement{display:grid;gap:56px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:1000px){.statement{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:96px}}
-.statement .big{font:300 clamp(26px,2.9vw,40px)/1.28 var(--serif);margin:0 0 .8em;max-width:30ch}
-.statement .body p{margin:0 0 1.1em;max-width:58ch;color:#cfccc5}
-.facts{margin:0;display:grid;gap:0;align-content:start;border-top:1px solid var(--line)}
-.facts div{display:grid;grid-template-columns:9em 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
-.facts dt{color:var(--grey)}
-.facts dd{margin:0;font-family:var(--serif);font-size:17px;line-height:1.4;letter-spacing:0}
+/* FEATURE: una obra a pantalla completa */
+.feat{position:relative;height:100svh;min-height:620px;overflow:hidden;display:flex;align-items:flex-end;--acc:var(--ink)}
+.feat>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.feat::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.92));pointer-events:none}
+.feat .in{position:relative;z-index:2;padding:0 var(--pad) clamp(40px,7vh,80px);max-width:900px}
+.feat .lbl{display:flex;gap:12px;align-items:center;margin-bottom:14px;color:var(--grey)}
+.feat .lbl i{width:6px;height:6px;background:var(--acc);display:inline-block}
+.feat h2{margin:0 0 14px;font:200 clamp(52px,8.4vw,132px)/.92 var(--mono);letter-spacing:-.02em;text-transform:uppercase}
+.feat p{margin:0 0 18px;max-width:48ch;font-size:12px;line-height:1.6;letter-spacing:.08em;text-transform:uppercase}
+.feat .score{position:absolute;z-index:2;right:var(--pad);bottom:clamp(40px,7vh,80px);text-align:right;color:var(--grey)}
+@media (max-width:760px){.feat .score{display:none}}
 
-/* obras */
-.act{margin-bottom:clamp(64px,8vw,120px)}
-.act-h{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:8px 24px;padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid var(--line)}
-.act-h .n{font:300 italic clamp(40px,5vw,64px)/1 var(--serif);color:var(--grey)}
-.act-h h3{margin:0;font:400 clamp(22px,2.2vw,30px)/1.2 var(--serif)}
-.act-h p{grid-column:2;margin:0;color:var(--grey);font-size:17px;max-width:62ch}
-.works{display:grid;gap:clamp(20px,2.4vw,36px);grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
-.work{all:unset;cursor:pointer;display:grid;align-content:start;gap:16px;color:var(--ink);--acc:var(--ink)}
-.work .ph{position:relative;aspect-ratio:16/9;overflow:hidden;background:#050505}
-.work .ph img{width:100%;height:100%;object-fit:cover;filter:saturate(.9);transition:transform 1.2s cubic-bezier(.2,.8,.2,1),filter .6s}
-.work:hover .ph img,.work:focus-visible .ph img{transform:scale(1.035);filter:saturate(1.15) brightness(1.08)}
-.work .ph .st{position:absolute;left:14px;bottom:12px;color:var(--ink);text-shadow:0 0 12px #000}
-.work .ph .st i{display:inline-block;width:6px;height:6px;margin-right:8px;background:var(--acc);vertical-align:1px;font-style:normal}
-.work .meta{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
-.work .meta>span[data-mx],.next .row>span[data-mx]{display:flex;align-items:center;min-height:20px}
-.work .meta svg{height:15px;width:auto;color:var(--ink);transition:color .3s}
-.work:hover .meta svg,.work:focus-visible .meta svg{color:var(--acc)}
-.work .line{grid-column:1/-1;margin:0;font-size:18px;color:#cfccc5;max-width:52ch}
-.work .score{color:var(--grey);text-align:right}
-.work:focus-visible{outline:1px solid var(--ink);outline-offset:8px}
-@media (min-width:1100px){.works.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:900px){.work.feat{grid-column:1/-1}.work.feat .ph{aspect-ratio:21/9}.work.feat .meta svg{height:20px}.work.feat .line{font-size:21px}}
-
-/* partitura */
-.score-wrap{display:grid;gap:clamp(40px,5vw,80px);grid-template-columns:minmax(0,1fr)}
-@media (min-width:1000px){.score-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
-.score-wrap blockquote{margin:0;font:300 italic clamp(26px,2.8vw,38px)/1.3 var(--serif);max-width:24ch}
-.acts{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--line)}
-.acts li{display:grid;grid-template-columns:3.2em 8.5em 1fr;gap:16px;padding:20px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.acts .r{font:300 italic 26px/1 var(--serif);color:var(--grey)}
-.acts .w{font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink)}
-.acts p{margin:0;font-size:17px;color:#cfccc5}
-.acts p em{color:var(--grey)}
-@media (max-width:640px){.acts li{grid-template-columns:2.4em 1fr}.acts li p{grid-column:2}}
-.testigo{margin-top:40px;min-height:3em;color:var(--grey)}
+/* PARTITURA */
+.partitura{position:relative;min-height:100svh;display:grid;place-items:center;text-align:center;overflow:hidden;padding:120px var(--pad)}
+.partitura>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.partitura::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 50%,rgba(0,0,0,.35),#000);pointer-events:none}
+.partitura .in{position:relative;z-index:2;display:grid;justify-items:center;gap:18px}
+.partitura h2{margin:0;color:var(--ink)}
+.partitura h2 svg{width:min(78vw,620px)}
+.partitura p{margin:0;max-width:58ch;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.acts{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,1100px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left}
+.acts li{padding:18px 18px 22px;border-left:1px solid var(--line)}
+.acts li:first-child{border-left:0}
+.acts .n{display:block;font:200 30px/1 var(--mono);color:var(--grey);margin-bottom:12px}
+.acts b{display:block;font-weight:400;margin-bottom:6px}
+.acts span{display:block;color:var(--grey);font-size:12px;line-height:1.5}
+@media (max-width:820px){.acts{grid-template-columns:1fr 1fr}.acts li:nth-child(3){border-left:0}.acts li:nth-child(n+3){border-top:1px solid var(--line)}}
+.testigo{min-height:2.6em;color:var(--grey)}
 .testigo b{color:var(--ink);font-weight:400}
-.testigo .dot{display:inline-block;width:6px;height:6px;background:#FF1A1A;margin-right:10px;vertical-align:1px;animation:blink 1.6s steps(2) infinite}
+.testigo i{display:inline-block;width:6px;height:6px;background:#FF1A1A;margin-right:8px;animation:blink 1.6s steps(2) infinite}
 @keyframes blink{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.testigo .dot{animation:none}}
 
-/* próximas */
-.next{display:grid;border-top:1px solid var(--line)}
-.next .row{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) minmax(0,12em);gap:12px 32px;padding:22px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.next .row svg{height:12px;width:auto}
-.next .row p{margin:0;font-size:17px;color:#cfccc5;max-width:60ch}
-.next .row .s{color:var(--grey);text-align:right}
-@media (max-width:760px){.next .row{grid-template-columns:1fr}.next .row .s{text-align:left}}
+/* OBRAS: panel con selector (como los personajes) */
+.sec-t{display:grid;place-items:center;padding:64px var(--pad);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sec-t h2{margin:0;color:var(--ink)}
+.sec-t h2 svg{height:clamp(18px,1.8vw,24px);width:auto}
+.works{display:grid;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--line)}
+@media (min-width:980px){.works{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.works .ph{position:relative;aspect-ratio:4/3;min-height:100%;overflow:hidden;border-right:1px solid var(--line);background:#050505}
+.works .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
+.works .ph img.on{opacity:1}
+@media (min-width:980px){.works .ph{aspect-ratio:auto;min-height:78vh}}
+.works .tx{padding:clamp(28px,4vw,56px) var(--pad);display:flex;flex-direction:column;gap:18px;--acc:var(--ink)}
+.works .tx h3{margin:0;font:200 clamp(44px,5.6vw,88px)/.95 var(--mono);letter-spacing:-.02em;text-transform:uppercase}
+.works .tx .k{color:var(--acc)}
+.works .tx .body p{margin:0 0 1em;max-width:56ch;font-size:13px;line-height:1.75;color:#cfccc5}
+.works .tx .q{color:var(--ink);font-size:13px;letter-spacing:.06em;text-transform:uppercase;border-left:1px solid var(--acc);padding-left:14px;max-width:48ch}
+.works .spec{margin:0;border-top:1px solid var(--line)}
+.works .spec div{display:grid;grid-template-columns:8.5em 1fr;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.55}
+.works .spec dt{color:var(--grey);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px;padding-top:1px}
+.works .spec dd{margin:0}
+.works .links{display:flex;flex-wrap:wrap;gap:6px 26px}
+.strip{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.strip .arr{flex:0 0 44px;background:none;border:0;border-right:1px solid var(--line);cursor:pointer;color:var(--grey)}
+.strip .arr:last-child{border-right:0;border-left:1px solid var(--line)}
+.strip .arr:hover{color:var(--ink)}
+.strip .list{flex:1;display:flex;overflow-x:auto;scrollbar-width:none}
+.strip .list::-webkit-scrollbar{display:none}
+.strip .it{flex:0 0 auto;width:118px;padding:10px 10px 8px;background:none;border:0;border-right:1px solid var(--line);cursor:pointer;text-align:left;display:grid;gap:8px;color:var(--grey)}
+.strip .it img{width:100%;aspect-ratio:1;object-fit:cover;filter:grayscale(1) brightness(.7);outline:1px solid transparent;outline-offset:2px;transition:filter .3s}
+.strip .it:hover img{filter:none}
+.strip .it[aria-pressed=true]{color:var(--ink)}
+.strip .it[aria-pressed=true] img{filter:none;outline-color:var(--ink)}
+.strip .it span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* archivo (serie LIVE) */
-.archive{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.archive a{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:#050505;text-decoration:none}
-.archive img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.75);transition:filter .5s}
-.archive a:hover img,.archive a:focus-visible img{filter:none}
-.archive span{position:absolute;left:8px;bottom:6px;color:var(--ink);text-shadow:0 0 8px #000}
-.archive-foot{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;margin-top:24px}
+/* CITA */
+.quote{position:relative;height:88svh;min-height:520px;overflow:hidden;display:grid;place-items:center;text-align:center}
+.quote img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s}
+.quote img.on{opacity:.62}
+.quote::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 70% at 50% 55%,rgba(0,0,0,.25),rgba(0,0,0,.9));pointer-events:none}
+.quote .in{position:relative;z-index:2;padding:0 var(--pad);display:grid;justify-items:center;gap:22px}
+.quote blockquote{margin:0;max-width:20ch;font:200 clamp(34px,5vw,76px)/1.02 var(--mono);letter-spacing:-.01em;text-transform:uppercase}
+.quote cite{font-style:normal}
+.quote .ctl{display:flex;gap:14px;align-items:center}
+.quote .ctl button{background:none;border:0;cursor:pointer;color:var(--grey);padding:4px}
+.quote .dots{display:flex;gap:6px}
+.quote .dots i{width:16px;height:4px;background:var(--dim)}
+.quote .dots i.on{background:var(--ink);width:28px}
 
-/* releases */
-.rel{display:grid;border-top:1px solid var(--line)}
-.rel .row{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:8px 32px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.rel .row .n{font-size:20px}
-.rel .row .n small{display:block;font:400 12px/1.5 var(--mono);color:var(--grey);letter-spacing:.04em;margin-top:2px}
-.rel .row .dl{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:flex-end}
-@media (max-width:700px){.rel .row{grid-template-columns:1fr}.rel .row .dl{justify-content:flex-start}}
+/* LISTAS (próximas, releases) */
+.rows{border-bottom:1px solid var(--line)}
+.rows .row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,16em) minmax(0,1fr) auto;gap:10px 32px;padding:20px var(--pad);border-top:1px solid var(--line);align-items:baseline}
+.rows .row:first-child{border-top:0}
+.rows .t{font-size:18px;font-weight:300;letter-spacing:.04em;text-transform:uppercase}
+.rows p{margin:0;font-size:13px;line-height:1.65;color:#cfccc5;max-width:62ch}
+.rows .d{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:flex-end}
+@media (max-width:860px){.rows .row{grid-template-columns:1fr}.rows .d{justify-content:flex-start}}
 
-/* artista */
-.artist{display:grid;gap:56px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:1000px){.artist{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:96px}}
-.artist .body p{margin:0 0 1.1em;max-width:58ch;color:#cfccc5}
-.artist .body p:first-child{font-size:clamp(22px,2vw,28px);line-height:1.35;color:var(--ink)}
-.shift{margin:0;border-top:1px solid var(--line)}
-.shift div{display:grid;grid-template-columns:1fr 1.6em 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}
-.shift div span:nth-child(2){color:var(--grey);text-align:center;font-family:var(--mono);font-size:13px}
-.shift div span:last-child{font-family:var(--mono);font-size:13px;letter-spacing:.02em;padding-top:3px}
-.shift-cap{margin:16px 0 0;color:var(--grey);font-style:italic;font-size:17px}
-.cv{margin-top:48px;display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.cv h4{margin:0 0 8px;font:400 12px/1.5 var(--mono);color:var(--grey);letter-spacing:.04em}
-.cv p{margin:0;font-size:16px;line-height:1.5;color:#cfccc5}
+/* ARCHIVO */
+.archive{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));border-bottom:1px solid var(--line)}
+.archive a{position:relative;aspect-ratio:1;overflow:hidden;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-decoration:none}
+.archive img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.65);transition:filter .4s,transform 1s}
+.archive a:hover img,.archive a:focus-visible img{filter:none;transform:scale(1.04)}
+.archive span{position:absolute;left:8px;bottom:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 0 8px #000}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 30px;padding:18px var(--pad);border-bottom:1px solid var(--line)}
 
-/* contacto y firma */
-.contact{padding-bottom:0}
-.contact .mail{display:inline-block;font:300 clamp(28px,5vw,72px)/1.1 var(--serif);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:6px;word-break:break-word;transition:border-color .3s}
-.contact .mail:hover{border-color:var(--ink)}
-.contact .cols{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:56px;max-width:1100px}
-.contact .cols p{margin:0;font-size:17px;color:#cfccc5}
-.contact .cols h4{margin:0 0 8px;font:400 12px/1.5 var(--mono);color:var(--grey);letter-spacing:.04em}
-.sting{position:relative;margin-top:clamp(80px,10vw,140px);height:min(78vh,760px);display:grid;place-items:center}
+/* ARTISTA */
+.artist{display:grid;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--line)}
+@media (min-width:980px){.artist{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.artist .a{padding:clamp(40px,6vw,88px) var(--pad)}
+.artist .a:first-child{border-right:1px solid var(--line)}
+.artist h3{margin:0 0 24px;font:200 clamp(40px,5vw,76px)/.95 var(--mono);letter-spacing:-.02em;text-transform:uppercase}
+.artist p{margin:0 0 1.1em;max-width:58ch;font-size:13px;line-height:1.75;color:#cfccc5}
+.shift{margin:0 0 20px;border-top:1px solid var(--line)}
+.shift div{display:grid;grid-template-columns:1fr 2em 1fr;padding:11px 0;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.shift span:first-child{color:var(--grey)}
+.shift span:nth-child(2){color:var(--dim);text-align:center}
+.cv{display:grid;gap:22px;margin-top:34px}
+.cv h4{margin:0 0 6px;color:var(--grey)}
+.cv p{font-size:12px;margin:0}
+
+/* CONTACTO */
+.contact{padding:clamp(80px,10vw,140px) var(--pad) 0;text-align:center;display:grid;justify-items:center;gap:22px}
+.contact .mail{font:200 clamp(24px,4.4vw,64px)/1.1 var(--mono);letter-spacing:-.01em;text-decoration:none;word-break:break-word}
+.contact .mail:hover{color:var(--grey)}
+.contact p{margin:0;max-width:52ch;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey)}
+.sting{height:min(70vh,680px);margin-top:40px;display:grid;place-items:center}
 .sting canvas{height:100%;width:auto;max-width:100%;aspect-ratio:1080/1920}
-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding:28px var(--pad) 40px;color:var(--dim);border-top:1px solid var(--line)}
-footer a{color:var(--grey);text-decoration:none}
-footer a:hover{color:var(--ink)}
-
-/* ficha de obra */
-.sheet .gal{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));padding:0 var(--pad) 120px}
-.sheet .gal img{width:100%;aspect-ratio:16/9;object-fit:cover}
-dialog.sheet{padding:0;border:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;background:#000;color:var(--ink)}
-dialog.sheet::backdrop{background:#000}
-.sheet .x{position:fixed;top:16px;right:var(--pad);z-index:3;background:rgba(0,0,0,.6);border:1px solid var(--line);color:var(--ink);font:400 12px/1 var(--mono);padding:10px 14px;cursor:pointer}
-.sheet .x:hover{border-color:var(--ink)}
-.sheet .cover{position:relative;height:72svh;min-height:360px;overflow:hidden}
-.sheet .cover img{width:100%;height:100%;object-fit:cover}
-.sheet .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000)}
-.sheet .cover .t{position:absolute;left:var(--pad);bottom:32px;z-index:2;right:var(--pad);display:grid;gap:14px}
-.sheet .cover .t svg{height:clamp(26px,4.4vw,58px);width:auto;color:var(--ink)}
-.sheet .cover .t .k{color:var(--acc)}
-.sheet .body{display:grid;gap:56px;padding:48px var(--pad) 96px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:1000px){.sheet .body{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:96px}}
-.sheet .body .txt p{margin:0 0 1.1em;max-width:60ch;color:#cfccc5}
-.sheet .body .txt p:first-child{font-size:clamp(22px,2vw,28px);line-height:1.35;color:var(--ink)}
-.sheet .body .txt .q{font-style:italic;color:var(--ink);border-left:1px solid var(--acc);padding-left:20px}
-.sheet .spec{margin:0;border-top:1px solid var(--line)}
-.sheet .spec div{display:grid;grid-template-columns:7.5em 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
-.sheet .spec dt{color:var(--grey)}
-.sheet .spec dd{margin:0;font-family:var(--serif);font-size:16px;line-height:1.45;letter-spacing:0}
-.sheet .acts-b{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:border-color .25s,background .25s}
-.btn:hover{border-color:var(--acc);background:rgba(255,255,255,.03)}
-.btn.primary{border-color:var(--acc)}
-.btn i{width:6px;height:6px;background:var(--acc);font-style:normal}
+footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px;padding:28px var(--pad) 36px;border-top:1px solid var(--line)}
+footer h4{margin:0 0 10px;color:var(--grey)}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+footer a{text-decoration:none;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+footer a:hover{color:var(--grey)}
+footer .c{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim)}
 </style>
 </head>
 <body>
 
-<nav class="nav" aria-label="Main">
-  <a class="mark" href="#top" aria-label="VØID_LOOM, back to top"><span data-mx="VØID_LOOM" data-cell="1.85"></span></a>
+<nav class="nav s" aria-label="Main">
   <ul id="menu">
-    <li><a class="l mono" href="#works" data-i="nav.works">Works</a></li>
-    <li><a class="l mono" href="#partitura" data-i="nav.partitura">Partitura</a></li>
-    <li><a class="l mono" href="#next" data-i="nav.next">In development</a></li>
-    <li><a class="l mono" href="#archive" data-i="nav.archive">Archive</a></li>
-    <li><a class="l mono" href="#releases" data-i="nav.releases">Releases</a></li>
-    <li><a class="l mono" href="#artist" data-i="nav.artist">Artist</a></li>
-    <li><a class="l mono" href="#contact" data-i="nav.contact">Contact</a></li>
+    <li><a class="l" href="#top" data-i="nav.home">Home</a></li>
+    <li><a class="l" href="#works" data-i="nav.works">Works</a></li>
+    <li><a class="l" href="#partitura" data-i="nav.partitura">Partitura</a></li>
+    <li><a class="l" href="#archive" data-i="nav.archive">Archive</a></li>
+    <li><a class="l" href="#releases" data-i="nav.releases">Releases</a></li>
+    <li><a class="l" href="#artist" data-i="nav.artist">Artist</a></li>
+    <li><a class="l" href="#contact" data-i="nav.contact">Contact</a></li>
   </ul>
-  <div style="display:flex;align-items:center;gap:18px">
-    <div class="lang mono" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="es" aria-pressed="false">ES</button>
-    </div>
-    <button class="menu-b mono" type="button" aria-controls="menu" aria-expanded="false" data-i="nav.menu">Menu</button>
+  <a class="mark" href="#top" aria-label="VØID_LOOM"><span data-mx="VØID_LOOM"></span></a>
+  <div class="r">
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></div>
+    <button class="menu-b s" type="button" aria-controls="menu" aria-expanded="false" data-i="nav.menu">Menu</button>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="reel" id="reel" aria-hidden="true"></div>
-  <div class="inner">
-    <h1 class="title writing" aria-label="VØID_LOOM"><span data-mx="VØID_LOOM" data-cell="22" data-write="1"></span></h1>
-    <div class="sub">
-      <p class="tag" data-i="hero.tag">Scores nobody wrote.</p>
-      <p class="caption mono grey" data-i="hero.cap"><b>Real-time audiovisual installations</b><br>by Antonio Santafé · Barcelona</p>
-    </div>
-  </div>
-  <span class="scroll" aria-hidden="true"></span>
+  <h1 class="word writing" aria-label="VØID_LOOM"><span data-mx="VØID_LOOM" data-write="1"></span></h1>
+  <p class="now s" id="nowline"></p>
+  <div class="bar s"><span data-i="hero.l">Real-time audiovisual installations</span><a href="#intro" class="grey" style="text-decoration:none" data-i="hero.r">↓ Scroll to explore</a></div>
 </header>
 
 <main>
 
-<section id="about">
-  <div class="statement">
-    <div class="body">
-      <p class="big" data-i="st.big">Nothing in these rooms is recorded. Every image and every sound is made at the moment you see and hear it, played by a score that nobody wrote.</p>
-      <p data-i="st.p1">VØID_LOOM is the research project of the artist Antonio Santafé. Its works are machines that listen: to the Deep Space Network antenna receiving a probe beyond the planets, to the satellites passing over the room right now, to the routes of the internet as they fail, to a whole night of a sleeping brain, to the face and the voice of whoever walks in.</p>
-      <p data-i="st.p2">The data is never decoration. It is the material, the way pigment was on canvas. The works look at the infrastructure we no longer see — antennas, orbits, cables, archives — and ask who it belongs to and who it is listening to. They are shown in darkness, because darkness is where a signal becomes visible.</p>
-      <p data-i="st.p3">No pass repeats. When the data stops, the work says so.</p>
+<section class="intro tick" id="intro">
+  <h2>VØID_LOOM</h2>
+  <p data-i="st.big">The works listen. A deep-space antenna, the machines crossing the sky above you, a brain asleep, your own voice. What they hear becomes light and sound — here, once.</p>
+  <p data-i="st.p2">Each piece looks at an infrastructure we stopped seeing and gives it a body in a dark room, where a signal finally becomes visible.</p>
+</section>
+
+<div id="feats"></div>
+
+<section class="partitura" id="partitura">
+  <img src="img/murmullo-2.jpg" alt="" loading="lazy">
+  <div class="in">
+    <span class="s grey" data-i="pa.k">Solo exhibition · in preparation</span>
+    <h2 aria-label="Partitura"><span data-mx="PARTITURA"></span></h2>
+    <p data-i="pa.intro">Every piece is played by a score: the planet, a sleeping body, the visitor, the machine's own archive. The exhibition walks through them in four acts, from the farthest to the most intimate.</p>
+    <ol class="acts">
+      <li><span class="n">I</span><b class="s" data-i="pa.1w">Signal · The world</b><span data-i="pa.1">Open data, live. You are a witness.</span></li>
+      <li><span class="n">II</span><b class="s" data-i="pa.2w">Tension · The body</b><span data-i="pa.2">A brain that sleeps, a face that keeps feeling.</span></li>
+      <li><span class="n">III</span><b class="s" data-i="pa.3w">Rupture · The visitor</b><span data-i="pa.3">The work turns to you. Your face, your word.</span></li>
+      <li><span class="n">IV</span><b class="s" data-i="pa.4w">Echo · The archive</b><span data-i="pa.4">Eighteen loops, black to black, breathing on their own.</span></li>
+    </ol>
+    <p class="testigo s" id="testigo" aria-live="polite"></p>
+  </div>
+</section>
+
+<div class="sec-t tick" id="works"><h2 aria-label="Works"><span data-mx="WORKS" data-mx-es="OBRAS"></span></h2></div>
+<section class="works" aria-live="polite">
+  <div class="ph" id="w-ph"></div>
+  <div class="tx" id="w-tx"></div>
+</section>
+<div class="strip" role="group" aria-label="Choose a work">
+  <button class="arr" type="button" id="w-prev" aria-label="Previous work">‹</button>
+  <div class="list" id="w-list"></div>
+  <button class="arr" type="button" id="w-next" aria-label="Next work">›</button>
+</div>
+
+<section class="quote" aria-roledescription="carousel" aria-label="Lines from the works">
+  <div id="q-imgs"></div>
+  <div class="in">
+    <blockquote id="q-t"></blockquote>
+    <cite class="s grey" id="q-c"></cite>
+    <div class="ctl"><button type="button" id="q-prev" aria-label="Previous">‹</button><span class="dots" id="q-dots"></span><button type="button" id="q-next" aria-label="Next">›</button></div>
+  </div>
+</section>
+
+<div class="sec-t tick" id="next"><h2 aria-label="In development"><span data-mx="NEXT" data-mx-es="PRÓXIMAS"></span></h2></div>
+<div class="rows" id="nextlist"></div>
+
+<div class="sec-t tick" id="archive"><h2 aria-label="Archive"><span data-mx="ARCHIVE" data-mx-es="ARCHIVO"></span></h2></div>
+<div class="archive" id="archivelist"></div>
+<div class="foot-row s"><span class="grey" data-i="ar.foot">VØID_LOOM LIVE · series of 18 · rendered live, never as video</span><a class="cta" href="../live/"><i data-i="ar.open">Open LIVE</i></a></div>
+
+<div class="sec-t tick" id="releases"><h2 aria-label="Releases"><span data-mx="RELEASES"></span></h2></div>
+<div class="rows" id="rellist"></div>
+
+<div class="sec-t tick" id="artist"><h2 aria-label="Artist"><span data-mx="ARTIST" data-mx-es="ARTISTA"></span></h2></div>
+<section class="artist">
+  <div class="a">
+    <h3>Antonio<br>Santafé</h3>
+    <p data-i="ar.p1">Visual artist working between painting, digital image and generative audiovisual systems.</p>
+    <p data-i="ar.p2">He came to code through painting, not away from it. The questions that lived on the canvas — how a surface holds tension, how chance becomes form, how a composition breathes — are now asked of systems that make image and sound on their own.</p>
+    <p data-i="ar.p3">VØID_LOOM is where that language meets code, sound and live data, and returns to physical space: dark rooms, projection, sound and the presence of the visitor.</p>
+  </div>
+  <div class="a">
+    <div class="shift">
+      <div><span data-i="sh.1a">Gesture</span><span>→</span><span data-i="sh.1b">Parameter</span></div>
+      <div><span data-i="sh.2a">Matter</span><span>→</span><span data-i="sh.2b">Data</span></div>
+      <div><span data-i="sh.3a">Texture</span><span>→</span><span data-i="sh.3b">Behaviour</span></div>
+      <div><span data-i="sh.4a">Chance</span><span>→</span><span data-i="sh.4b">Randomness</span></div>
+      <div><span data-i="sh.5a">Composition</span><span>→</span><span data-i="sh.5b">System</span></div>
     </div>
-    <dl class="facts mono">
-      <div><dt data-i="f.what">Practice</dt><dd data-i="f.what.v">Real-time data, generative sound, dark-room installation</dd></div>
-      <div><dt data-i="f.who">Artist</dt><dd>Antonio Santafé</dd></div>
-      <div><dt data-i="f.where">Based in</dt><dd data-i="f.where.v">Barcelona / Huesca, Spain</dd></div>
-      <div><dt data-i="f.works">Works</dt><dd data-i="f.works.v">Nine installations, eighteen loops, one exhibition in progress</dd></div>
-      <div><dt data-i="f.format">Shown as</dt><dd data-i="f.format.v">Projection in a dark room, multichannel sound, desktop apps that run offline</dd></div>
-      <div><dt data-i="f.since">Since</dt><dd>2026</dd></div>
-    </dl>
-  </div>
-</section>
-
-<section id="works">
-  <div class="sec-h">
-    <h2 aria-label="Works"><span data-mx="WORKS" data-mx-es="OBRAS" data-cell="5"></span></h2>
-    <p data-i="works.intro">Grouped by what plays them. Each work declares its score — the world, a body, the visitor or the machine's own archive — and that is where it belongs.</p>
-  </div>
-  <div id="acts"></div>
-</section>
-
-<section id="partitura">
-  <div class="sec-h">
-    <h2 aria-label="Partitura"><span data-mx="PARTITURA" data-cell="5"></span></h2>
-    <p data-i="pa.intro">Solo exhibition in preparation. The four acts inside every VØID_LOOM piece, scaled up to a building.</p>
-  </div>
-  <div class="score-wrap">
-    <blockquote data-i="pa.quote">Everything seen and heard in the rooms is played by a score nobody wrote: the planet, a sleeping body, the voice of whoever comes in, the archive of the machine itself.</blockquote>
-    <div>
-      <ol class="acts">
-        <li><span class="r">I</span><span class="w" data-i="pa.1w">Signal · The world</span><p data-i="pa.1">Open data in real time. The visitor is a witness. <em>MURMULLO, THE LISTENER, OVERHEAD, UNREACHABLE.</em></p></li>
-        <li><span class="r">II</span><span class="w" data-i="pa.2w">Tension · The body</span><p data-i="pa.2">Biology as score. A brain that sleeps, a face that cannot stop feeling. <em>CÓRTEX, ROSTRO.</em></p></li>
-        <li><span class="r">III</span><span class="w" data-i="pa.3w">Rupture · The visitor</span><p data-i="pa.3">The moment the work stops ignoring you. Your face, your word. <em>OJO, SEMILLA.</em></p></li>
-        <li><span class="r">IV</span><span class="w" data-i="pa.4w">Echo · The archive</span><p data-i="pa.4">Rest. Eighteen loops from black to black, breathing on their own. <em>VØID_LOOM LIVE.</em></p></li>
-      </ol>
-      <p class="testigo mono" id="testigo" aria-live="polite"></p>
+    <p class="s grey" data-i="sh.cap">From canvas to system</p>
+    <div class="cv">
+      <div><h4 class="s" data-i="cv.fields">Research</h4><p data-i="cv.fields.v">Live data as artistic material · Generative systems · Experimental sound · Audiovisual installation · The digital and the physical</p></div>
+      <div><h4 class="s" data-i="cv.ed">Training</h4><p data-i="cv.ed.v">Fine Arts, University of Barcelona</p></div>
+      <div><h4 class="s" data-i="cv.paint">Painting</h4><p><a href="https://instagram.com/santafe_art" rel="noopener">instagram.com/santafe_art</a></p></div>
     </div>
-  </div>
-</section>
-
-<section id="next">
-  <div class="sec-h">
-    <h2 aria-label="In development"><span data-mx="NEXT" data-mx-es="PRÓXIMAS" data-cell="5"></span></h2>
-    <p data-i="next.intro">Works being scored now. Each one has its source chosen and its question written; none is shown until it is at the level of the rest.</p>
-  </div>
-  <div class="next" id="nextlist"></div>
-</section>
-
-<section id="archive">
-  <div class="sec-h">
-    <h2 aria-label="Archive"><span data-mx="ARCHIVE" data-mx-es="ARCHIVO" data-cell="5"></span></h2>
-    <p data-i="ar.intro">VØID_LOOM LIVE: eighteen generative pieces that run in an endless loop, each one from black to black. Image and sound share one score. In the room they play as a continuous installation; here each one opens on its own.</p>
-  </div>
-  <div class="archive" id="archivelist"></div>
-  <div class="archive-foot mono grey">
-    <span data-i="ar.foot">Series of 18 · 2026 · Shown at full resolution, never as video</span>
-    <a href="../live/" data-i="ar.open">Open VØID_LOOM LIVE in the browser</a>
-  </div>
-</section>
-
-<section id="releases">
-  <div class="sec-h">
-    <h2 aria-label="Releases"><span data-mx="RELEASES" data-cell="5"></span></h2>
-    <p data-i="rel.intro">Every installation ships as a desktop app for Windows and Mac. It runs offline in installation mode, opens its own output window for the projector and starts by itself.</p>
-  </div>
-  <div class="rel" id="rellist"></div>
-</section>
-
-<section id="artist">
-  <div class="sec-h">
-    <h2 aria-label="Artist"><span data-mx="ANTONIO SANTAFÉ" data-cell="5"></span></h2>
-  </div>
-  <div class="artist">
-    <div class="body">
-      <p data-i="ar.p1">Antonio Santafé is a visual artist whose practice moves between painting, digital image-making and generative audiovisual systems.</p>
-      <p data-i="ar.p2">Trained in Fine Arts at the University of Barcelona, he came to code through painting rather than away from it. The questions that once lived on the canvas — how a surface holds tension, how chance becomes form, how a composition breathes — are now explored through systems that make image and sound on their own.</p>
-      <p data-i="ar.p3">Painting is not an earlier stage of his work but an active part of his language. VØID_LOOM is where that language meets code, sound and real-time data, and where it goes back into physical space: dark rooms, projection, sound and the presence of the visitor.</p>
-      <p data-i="ar.p4">In parallel he works in visual design and art direction for advertising and the videogame industry (Gameloft, DDB, Tribal Worldwide), an experience that shapes his approach to interactive environments.</p>
-    </div>
-    <div>
-      <div class="shift">
-        <div><span data-i="sh.1a">Gesture</span><span>→</span><span data-i="sh.1b">Parameter</span></div>
-        <div><span data-i="sh.2a">Matter</span><span>→</span><span data-i="sh.2b">Data</span></div>
-        <div><span data-i="sh.3a">Texture</span><span>→</span><span data-i="sh.3b">Visual behaviour</span></div>
-        <div><span data-i="sh.4a">Pictorial chance</span><span>→</span><span data-i="sh.4b">Computational randomness</span></div>
-        <div><span data-i="sh.5a">Composition</span><span>→</span><span data-i="sh.5b">Generative system</span></div>
-      </div>
-      <p class="shift-cap" data-i="sh.cap">From canvas to system. The works need not look alike; they share an attitude of research.</p>
-    </div>
-  </div>
-  <div class="cv">
-    <div><h4 data-i="cv.ed">Education</h4><p data-i="cv.ed.v">Bachelor of Fine Arts, University of Barcelona (UB)<br>Advertising Graphics, School of Applied Arts of Zaragoza<br>Master's in Secondary Education, UAB</p></div>
-    <div><h4 data-i="cv.fields">Research fields</h4><p data-i="cv.fields.v">Real-time data as artistic material · Generative art and algorithmic systems · Experimental sound · Audiovisual installation · The digital and the physical</p></div>
-    <div><h4 data-i="cv.paint">Painting</h4><p data-i="cv.paint.v">Abstraction, matter and gesture. Ongoing.<br><a href="https://instagram.com/santafe_art" rel="noopener">instagram.com/santafe_art</a></p></div>
-    <div><h4 data-i="cv.lang">Languages</h4><p data-i="cv.lang.v">Spanish, Catalan, English, French</p></div>
   </div>
 </section>
 
 <section class="contact" id="contact">
-  <div class="sec-h">
-    <h2 aria-label="Contact"><span data-mx="CONTACT" data-mx-es="CONTACTO" data-cell="5"></span></h2>
-    <p data-i="ct.intro">For festivals, exhibitions and institutions. Dossier, technical rider and presentation of each work on request.</p>
-  </div>
+  <span class="s grey" data-i="ct.k">Festivals · exhibitions · institutions</span>
   <a class="mail" href="mailto:voidloom.live@gmail.com">voidloom.live@gmail.com</a>
-  <div class="cols">
-    <div><h4 data-i="ct.inst">Installation</h4><p data-i="ct.inst.v">Each work runs on one PC with a dedicated graphics card, one projector and stereo or multichannel sound. Offline by design; live data where the room has a connection.</p></div>
-    <div><h4 data-i="ct.code">Code</h4><p data-i="ct.code.v">The works are open and run in the browser. <a href="https://github.com/greyframelab/labs" rel="noopener">github.com/greyframelab/labs</a></p></div>
-    <div><h4 data-i="ct.lab">Lab</h4><p data-i="ct.lab.v">VØID_LOOM grew inside Greyframe Labs, a public notebook of experiments in UI, motion and creative code. <a href="../">greyframelab.github.io/labs</a></p></div>
-  </div>
+  <p data-i="ct.intro">Dossier, technical rider and presentation of each work on request.</p>
   <div class="sting" id="sting" aria-hidden="true"><canvas id="stingc" width="540" height="960"></canvas></div>
 </section>
 
 </main>
 
-<footer class="mono">
-  <span>VØID_LOOM · Antonio Santafé · 2026</span>
-  <span><a href="https://instagram.com/santafe_art" rel="noopener">Instagram</a> &nbsp; <a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a> &nbsp; <a href="mailto:voidloom.live@gmail.com">Email</a></span>
+<footer>
+  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#partitura">Partitura</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.live">Live</h4><ul><li><a href="../live/">VØID_LOOM LIVE</a></li><li><a href="../the-listener/">The Listener</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../unreachable/">Unreachable</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener">Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
+  <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<dialog class="sheet" id="sheet" aria-labelledby="sheet-t">
-  <button class="x" type="button" id="sheet-x" data-i="sheet.close">Close</button>
-  <div class="cover"><img id="sheet-img" alt=""><div class="t"><h2 id="sheet-t" style="margin:0"></h2><span class="k mono" id="sheet-k"></span></div></div>
-  <div class="body">
-    <div class="txt" id="sheet-txt"></div>
-    <div><dl class="spec mono" id="sheet-spec"></dl><div class="acts-b" id="sheet-links"></div></div>
-  </div>
-  <div class="gal" id="sheet-gal"></div>
-</dialog>
-
 <script>
-/* ===== MATRIZ 5×7 (la misma de las piezas: SEMILLA, MURMULLO, THE LISTENER) ===== */
+/* ===== MATRIZ 5×7 (la de las piezas) ===== */
 const MATRIX={'A':0x3a31fc631,'B':0x7a31f463e,'C':0x3e108420f,'D':0x7a318c63e,'E':0x7e10f421f,'F':0x7e10f4210,'G':0x3e109c62f,'H':0x4631fc631,'I':0x7c842109f,'J':0x1c210862e,'K':0x4654c5251,'L':0x42108421f,'M':0x4775ac631,'N':0x47359c631,'Ñ':0x3811cd671,'O':0x3a318c62e,'P':0x7a31f4210,'Q':0x3a318d64d,'R':0x7a31f5251,'S':0x3e107043e,'T':0x7c8421084,'U':0x46318c62e,'V':0x46318c544,'W':0x4631ad6aa,'X':0x462a22a31,'Y':0x462a21084,'Z':0x7c222221f,'0':0x3a75ae62e,'1':0x11842108e,'2':0x3a213221f,'3':0x78217043e,'4':0x4a52f8842,'5':0x7e1e0862e,'6':0x3a10f462e,'7':0x7c2222108,'8':0x3a317462e,'9':0x3a317842e,'_':0x1f,'·':0x20000,'-':0xF8000};
-MATRIX['Ø']=MATRIX['0']; // Ø: la O tachada, como el 0 de la MATRIZ
+MATRIX['Ø']=[0xF,0x13,0x15,0x15,0x15,0x19,0x1E].reduce((a,r,i)=>a+r*2**(5*(6-i)),0); // Ø: O con la barra que la atraviesa de esquina a esquina
 const glyph=ch=>MATRIX[ch]??MATRIX[ch.normalize('NFD').replace(/[̀-ͯ]/g,'')]??0;
-function mx(text,{write=false,seed=1}={}){
-  const t=String(text).toUpperCase(), adv=7, n=t.length, W=adv*n-2, H=7, gap=.16, s=1-gap;
-  let cells=[];
-  for(let i=0;i<n;i++){ const ch=t[i], g=glyph(ch);
-    // acento (Ó, É…): una celda encima
-    if(/[ÁÉÍÓÚ]/.test(ch)) cells.push([i,-2,3]);
-    for(let r=0;r<7;r++) for(let c=0;c<5;c++) if((g/2**(34-(r*5+c)))&1) cells.push([i,r,c]);
-  }
-  let k=seed; const rnd=()=>((k=(k*16807)%2147483647)/2147483647);
-  const out=cells.map(([i,r,c],j)=>{
-    const d=write?((i*0.09+c*0.012+r*0.008)+rnd()*0.22).toFixed(3):0;
-    return `<rect x="${i*adv+c+gap/2}" y="${r+gap/2+2}" width="${s}" height="${s}"${write?` style="--d:${d}s"`:''}/>`;
-  }).join('');
-  return `<svg class="mx" viewBox="0 0 ${W} ${H+2}" aria-hidden="true">${out}</svg>`;
+function mx(text,{write=false}={}){
+  const t=String(text).toUpperCase(), adv=7, n=t.length, W=adv*n-2, gap=.16, s=1-gap; let cells=[];
+  for(let i=0;i<n;i++){ const ch=t[i], g=glyph(ch); if(/[ÁÉÍÓÚ]/.test(ch)) cells.push([i,-2,3]);
+    for(let r=0;r<7;r++) for(let c=0;c<5;c++) if((g/2**(34-(r*5+c)))&1) cells.push([i,r,c]); }
+  let k=7; const rnd=()=>((k=(k*16807)%2147483647)/2147483647);
+  return `<svg class="mx" viewBox="0 0 ${W} 9" aria-hidden="true">${cells.map(([i,r,c])=>`<rect x="${i*adv+c+gap/2}" y="${r+gap/2+2}" width="${s}" height="${s}"${write?` style="--d:${(i*.09+c*.012+r*.008+rnd()*.22).toFixed(3)}s"`:''}/>`).join('')}</svg>`;
 }
-function paintMx(root=document){
-  root.querySelectorAll('[data-mx]').forEach(el=>{
-    const txt=(LANG==='es'&&el.dataset.mxEs)||el.dataset.mx;
-    el.innerHTML=mx(txt,{write:!!el.dataset.write});
-    const svg=el.firstChild, cell=+el.dataset.cell||0;
-    if(cell&&!el.dataset.write){ const vb=svg.viewBox.baseVal; svg.style.height=(vb.height*cell)+'px'; svg.style.width=(vb.width*cell)+'px'; }
-  });
-}
+function paintMx(){ document.querySelectorAll('[data-mx]').forEach(el=>{ el.innerHTML=mx((LANG==='es'&&el.dataset.mxEs)||el.dataset.mx,{write:!!el.dataset.write}); }); }
 
 /* ===== CONTENIDO ===== */
 const REL='https://github.com/greyframelab/labs/releases/tag/';
@@ -581,153 +522,145 @@ const RELEASES=[
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];
 
-const ACT_TXT={
- en:{world:['The world','Open data in real time. The visitor is a witness.'],body:['The body','Biology as score.'],visitor:['The visitor','The moment the work stops ignoring you.'],archive:['The archive','The memory of the machine.']},
- es:{world:['El mundo','Datos abiertos en tiempo real. El visitante es testigo.'],body:['El cuerpo','La biología como partitura.'],visitor:['El visitante','El momento en que la obra deja de ignorarte.'],archive:['El archivo','La memoria de la máquina.']},
-};
+
+const ORDER=['the-listener','overhead','unreachable','murmullo','cortex','rostro','ojo','semilla','live'];
+const FEATS=['the-listener','overhead','cortex'];
+const ACTOF={'the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 
 const I18N={es:{
- 'nav.works':'Obras','nav.partitura':'Partitura','nav.next':'Próximas','nav.archive':'Archivo','nav.releases':'Releases','nav.artist':'Artista','nav.contact':'Contacto','nav.menu':'Menú',
- 'hero.tag':'Partituras que nadie escribió.','hero.cap':'<b>Instalaciones audiovisuales en tiempo real</b><br>de Antonio Santafé · Barcelona',
- 'st.big':'Nada en estas salas está grabado. Cada imagen y cada sonido se hacen en el momento en que los ves y los oyes, tocados por una partitura que nadie escribió.',
- 'st.p1':'VØID_LOOM es el proyecto de investigación del artista Antonio Santafé. Sus obras son máquinas que escuchan: la antena de la Deep Space Network recibiendo una sonda más allá de los planetas, los satélites que pasan ahora mismo sobre la sala, las rutas de internet cuando fallan, una noche entera de un cerebro dormido, la cara y la voz de quien entra.',
- 'st.p2':'El dato nunca es decoración. Es el material, como lo era el pigmento en el lienzo. Las obras miran la infraestructura que ya no vemos — antenas, órbitas, cables, archivos — y preguntan de quién es y a quién escucha. Se muestran a oscuras, porque la oscuridad es donde una señal se hace visible.',
- 'st.p3':'Ningún pase se repite. Cuando el dato se detiene, la obra lo dice.',
- 'f.what':'Práctica','f.what.v':'Datos en tiempo real, sonido generativo, instalación en sala oscura','f.who':'Artista','f.where':'Vive en','f.where.v':'Barcelona / Huesca','f.works':'Obras','f.works.v':'Nueve instalaciones, dieciocho loops, una exposición en preparación','f.format':'Se muestra como','f.format.v':'Proyección en sala oscura, sonido multicanal, apps de escritorio que funcionan sin conexión','f.since':'Desde',
- 'works.intro':'Agrupadas por lo que las toca. Cada obra declara su partitura — el mundo, un cuerpo, el visitante o el archivo de la propia máquina — y ahí es donde va.',
- 'pa.intro':'Exposición individual en preparación. Los cuatro actos de cada pieza de VØID_LOOM, llevados a la escala de un edificio.',
- 'pa.quote':'Todo lo que se ve y se oye en las salas lo toca una partitura que nadie ha escrito: el planeta, un cuerpo dormido, la voz de quien entra, el archivo de la propia máquina.',
- 'pa.1w':'Señal · El mundo','pa.1':'Datos abiertos en tiempo real. El visitante es testigo. <em>MURMULLO, THE LISTENER, OVERHEAD, UNREACHABLE.</em>',
- 'pa.2w':'Tensión · El cuerpo','pa.2':'La biología como partitura. Un cerebro que duerme, una cara que no puede dejar de sentir. <em>CÓRTEX, ROSTRO.</em>',
- 'pa.3w':'Ruptura · El visitante','pa.3':'El momento en que la obra deja de ignorarte. Tu cara, tu palabra. <em>OJO, SEMILLA.</em>',
- 'pa.4w':'Eco · El archivo','pa.4':'Descanso. Dieciocho loops de negro a negro, respirando solos. <em>VØID_LOOM LIVE.</em>',
- 'next.intro':'Obras que se están escribiendo ahora. Cada una tiene su fuente elegida y su pregunta escrita; ninguna se enseña hasta que está al nivel del resto.',
- 'ar.intro':'VØID_LOOM LIVE: dieciocho piezas generativas que corren en bucle infinito, cada una de negro a negro. Imagen y sonido comparten partitura. En sala se tocan como una instalación continua; aquí cada una se abre por separado.',
- 'ar.foot':'Serie de 18 · 2026 · Se muestran a resolución completa, nunca como vídeo','ar.open':'Abrir VØID_LOOM LIVE en el navegador',
- 'rel.intro':'Cada instalación sale como app de escritorio para Windows y Mac. Funciona sin conexión en modo instalación, abre su propia ventana de salida para el proyector y arranca sola.',
- 'ar.p1':'Antonio Santafé es un artista visual cuya práctica se mueve entre la pintura, la imagen digital y los sistemas audiovisuales generativos.',
- 'ar.p2':'Formado en Bellas Artes en la Universidad de Barcelona, llegó al código a través de la pintura, no huyendo de ella. Las preguntas que antes vivían en el lienzo — cómo una superficie sostiene la tensión, cómo el azar se vuelve forma, cómo respira una composición — las explora ahora con sistemas que hacen imagen y sonido por sí mismos.',
- 'ar.p3':'La pintura no es una etapa anterior de su trabajo sino una parte activa de su lenguaje. VØID_LOOM es donde ese lenguaje se encuentra con el código, el sonido y el dato en tiempo real, y donde vuelve al espacio físico: salas oscuras, proyección, sonido y la presencia del visitante.',
- 'ar.p4':'En paralelo trabaja en diseño visual y dirección de arte para publicidad y videojuegos (Gameloft, DDB, Tribal Worldwide), una experiencia que da forma a su manera de pensar los entornos interactivos.',
- 'sh.1a':'Gesto','sh.1b':'Parámetro','sh.2a':'Materia','sh.2b':'Dato','sh.3a':'Textura','sh.3b':'Comportamiento visual','sh.4a':'Azar pictórico','sh.4b':'Aleatoriedad computacional','sh.5a':'Composición','sh.5b':'Sistema generativo',
- 'sh.cap':'Del lienzo al sistema. Las obras no tienen por qué parecerse; comparten una actitud de investigación.',
- 'cv.ed':'Formación','cv.ed.v':'Licenciatura en Bellas Artes, Universidad de Barcelona (UB)<br>Gráfica Publicitaria, Escuela de Arte de Zaragoza<br>Máster en Educación Secundaria, UAB',
- 'cv.fields':'Líneas de investigación','cv.fields.v':'El dato en tiempo real como material artístico · Arte generativo y sistemas algorítmicos · Sonido experimental · Instalación audiovisual · Lo digital y lo físico',
- 'cv.paint':'Pintura','cv.paint.v':'Abstracción, materia y gesto. En curso.<br><a href="https://instagram.com/santafe_art" rel="noopener">instagram.com/santafe_art</a>',
- 'cv.lang':'Idiomas','cv.lang.v':'Español, catalán, inglés, francés',
- 'ct.intro':'Para festivales, exposiciones e instituciones. Dossier, rider técnico y presentación de cada obra bajo petición.',
- 'ct.inst':'Instalación','ct.inst.v':'Cada obra funciona en un PC con gráfica dedicada, un proyector y sonido estéreo o multicanal. Sin conexión por diseño; datos en vivo donde la sala tiene red.',
- 'ct.code':'Código','ct.code.v':'Las obras son abiertas y funcionan en el navegador. <a href="https://github.com/greyframelab/labs" rel="noopener">github.com/greyframelab/labs</a>',
- 'ct.lab':'Laboratorio','ct.lab.v':'VØID_LOOM creció dentro de Greyframe Labs, un cuaderno público de experimentos de UI, motion y código creativo. <a href="../">greyframelab.github.io/labs</a>',
- 'sheet.close':'Cerrar',
+ 'nav.home':'Inicio','nav.works':'Obras','nav.partitura':'Partitura','nav.archive':'Archivo','nav.releases':'Releases','nav.artist':'Artista','nav.contact':'Contacto','nav.menu':'Menú',
+ 'hero.l':'Instalaciones audiovisuales en tiempo real','hero.r':'↓ Desliza para explorar',
+ 'st.big':'Las obras escuchan. Una antena de espacio profundo, las máquinas que cruzan el cielo sobre ti, un cerebro dormido, tu propia voz. Lo que oyen se vuelve luz y sonido — aquí, una sola vez.',
+ 'st.p2':'Cada pieza mira una infraestructura que dejamos de ver y le da un cuerpo en una sala oscura, donde por fin una señal se hace visible.',
+ 'pa.k':'Exposición individual · en preparación',
+ 'pa.intro':'Cada pieza la toca una partitura: el planeta, un cuerpo dormido, el visitante, el archivo de la propia máquina. La exposición las recorre en cuatro actos, de lo más lejano a lo más íntimo.',
+ 'pa.1w':'Señal · El mundo','pa.1':'Datos abiertos, en vivo. Eres testigo.','pa.2w':'Tensión · El cuerpo','pa.2':'Un cerebro que duerme, una cara que sigue sintiendo.',
+ 'pa.3w':'Ruptura · El visitante','pa.3':'La obra se vuelve hacia ti. Tu cara, tu palabra.','pa.4w':'Eco · El archivo','pa.4':'Dieciocho loops, de negro a negro, respirando solos.',
+ 'ar.foot':'VØID_LOOM LIVE · serie de 18 · se dibujan en vivo, nunca como vídeo','ar.open':'Abrir LIVE',
+ 'ar.p1':'Artista visual entre la pintura, la imagen digital y los sistemas audiovisuales generativos.',
+ 'ar.p2':'Llegó al código a través de la pintura, no huyendo de ella. Las preguntas que vivían en el lienzo — cómo una superficie sostiene la tensión, cómo el azar se vuelve forma, cómo respira una composición — se las hace ahora a sistemas que crean imagen y sonido por sí mismos.',
+ 'ar.p3':'VØID_LOOM es donde ese lenguaje se encuentra con el código, el sonido y el dato en vivo, y vuelve al espacio físico: salas oscuras, proyección, sonido y la presencia del visitante.',
+ 'sh.1a':'Gesto','sh.1b':'Parámetro','sh.2a':'Materia','sh.2b':'Dato','sh.3a':'Textura','sh.3b':'Comportamiento','sh.4a':'Azar','sh.4b':'Aleatoriedad','sh.5a':'Composición','sh.5b':'Sistema','sh.cap':'Del lienzo al sistema',
+ 'cv.fields':'Investigación','cv.fields.v':'El dato en vivo como material · Sistemas generativos · Sonido experimental · Instalación audiovisual · Lo digital y lo físico',
+ 'cv.ed':'Formación','cv.ed.v':'Bellas Artes, Universidad de Barcelona','cv.paint':'Pintura',
+ 'ct.k':'Festivales · exposiciones · instituciones','ct.intro':'Dossier, rider técnico y presentación de cada obra bajo petición.',
+ 'ft.ex':'Explorar','ft.live':'En vivo','ft.so':'Redes','ft.lab':'Greyframe Labs',
 }};
 const UI={
- en:{open:'Open in the browser',app:'Desktop app · Windows / Mac',src:'Source and notes',live:'Live data',act:'Act',inst:'Installation'},
- es:{open:'Abrir en el navegador',app:'App de escritorio · Windows / Mac',src:'Código y notas',live:'Datos en vivo',act:'Acto',inst:'Instalación'},
+ en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser'},
+ es:{view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador'},
 };
 
 /* ===== IDIOMA ===== */
-const EN_DEFAULT={};
-document.querySelectorAll('[data-i]').forEach(el=>EN_DEFAULT[el.dataset.i]=el.innerHTML);
-let LANG=(new URLSearchParams(location.search).get('lang')||(()=>{try{return localStorage.getItem('vl-lang')}catch(e){}})()||(navigator.language||'').slice(0,2))==='es'?'es':'en';
-function setLang(l){
-  LANG=l; document.documentElement.lang=l;
-  try{localStorage.setItem('vl-lang',l)}catch(e){}
+const EN={}; document.querySelectorAll('[data-i]').forEach(el=>EN[el.dataset.i]=el.innerHTML);
+let LANG=(()=>{ const q=new URLSearchParams(location.search).get('lang'); if(q) return q==='es'?'es':'en'; try{ const s=localStorage.getItem('vl-lang'); if(s) return s; }catch(e){} return (navigator.language||'').startsWith('es')?'es':'en'; })();
+function setLang(l){ LANG=l; document.documentElement.lang=l; try{localStorage.setItem('vl-lang',l)}catch(e){}
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
-  document.querySelectorAll('[data-i]').forEach(el=>{ const k=el.dataset.i; el.innerHTML=(l==='es'&&I18N.es[k])||EN_DEFAULT[k]; });
-  renderAll(); paintMx(); testigoText();
+  document.querySelectorAll('[data-i]').forEach(el=>{ el.innerHTML=(l==='es'&&I18N.es[el.dataset.i])||EN[el.dataset.i]; });
+  renderFeats(); renderStrip(); showWork(CUR,false); renderLists(); renderQuote(); paintMx(); testigoText(); }
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const titleCase=t=>t.replace('VØID_LOOM ','');
+
+/* ===== OBRAS DESTACADAS (a pantalla completa) ===== */
+function renderFeats(){
+  document.getElementById('feats').innerHTML=FEATS.map(id=>{ const w=WORKS[id], L=w[LANG];
+    return `<section class="feat" style="--acc:${w.acc}"><img src="${w.img}" alt="" loading="lazy">
+      <div class="in"><div class="lbl s"><i></i>${UI[LANG].act} ${ACTOF[id]} · ${esc(L.kind)}</div>
+      <h2>${esc(w.t)}</h2><p>${esc(L.line)}</p>
+      <div style="display:flex;gap:26px;flex-wrap:wrap"><button class="cta" type="button" data-go="${id}"><i>${UI[LANG].view} ${esc(w.t)}</i></button><a class="cta" href="${w.open}"><i>${UI[LANG].open}</i></a></div></div>
+      <div class="score s">${esc(L.score)}${w.live?`<br>${UI[LANG].live}`:''}</div></section>`; }).join('');
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ showWork(b.dataset.go,true); document.getElementById('works').scrollIntoView(); }));
 }
 
-/* ===== RENDER ===== */
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function renderAll(){
-  const T=ACT_TXT[LANG];
-  document.getElementById('acts').innerHTML=ACTS.map(a=>`
-    <div class="act">
-      <div class="act-h"><span class="n">${a.n}</span><h3>${T[a.key][0]}</h3><p>${T[a.key][1]}</p></div>
-      <div class="works${a.works.length===4?' c3':''}">${a.works.map((id,j)=>{ const w=WORKS[id], L=w[LANG];
-        return `<button class="work${j===0&&a.works.length!==2?' feat':''}" type="button" data-work="${id}" style="--acc:${w.acc}" aria-label="${esc(w.t)}: ${esc(L.line)}">
-          <div class="ph"><img src="${w.img}" alt="" loading="lazy">${w.live?`<span class="st mono"><i></i>${UI[LANG].live}</span>`:''}</div>
-          <div class="meta"><span data-mx="${esc(w.t)}"></span><span class="score mono">${esc(L.score)}</span><p class="line">${esc(L.line)}</p></div>
-        </button>`; }).join('')}</div>
-    </div>`).join('');
-  document.getElementById('nextlist').innerHTML=NEXT.map(n=>`<div class="row"><span data-mx="${esc(n.t)}"></span><p>${esc(n[LANG][0])}</p><span class="s mono">${esc(n[LANG][1])}</span></div>`).join('');
-  document.getElementById('archivelist').innerHTML=SERIES.map(([d,n],i)=>`<a href="../${d}/" aria-label="${String(i+1).padStart(2,'0')} ${n}"><img src="../${d}/thumb.jpg" alt="" loading="lazy"><span class="mono">${String(i+1).padStart(2,'0')} ${n}</span></a>`).join('');
+/* ===== PANEL DE OBRAS ===== */
+let CUR=ORDER[0];
+(function(){ document.getElementById('w-ph').innerHTML=ORDER.map(id=>`<img data-id="${id}" src="${WORKS[id].img}" alt="" loading="lazy">`).join(''); })();
+function renderStrip(){
+  document.getElementById('w-list').innerHTML=ORDER.map(id=>`<button class="it" type="button" data-w="${id}" aria-pressed="${id===CUR}"><img src="${WORKS[id].img}" alt="" loading="lazy"><span>${esc(titleCase(WORKS[id].t))}</span></button>`).join('');
+  document.querySelectorAll('#w-list .it').forEach(b=>b.addEventListener('click',()=>showWork(b.dataset.w,true)));
+}
+function showWork(id,hash){
+  CUR=id; const w=WORKS[id], L=w[LANG];
+  document.querySelectorAll('#w-ph img').forEach(i=>i.classList.toggle('on',i.dataset.id===id));
+  const tx=document.getElementById('w-tx'); tx.style.setProperty('--acc',w.acc);
+  tx.innerHTML=`<span class="k s">${UI[LANG].act} ${ACTOF[id]} · ${esc(L.kind)}</span><h3>${esc(w.t)}</h3>
+    <div class="body">${L.txt.map(p=>`<p>${esc(p)}</p>`).join('')}</div><p class="q">${esc(L.q)}</p>
+    <dl class="spec">${L.spec.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <div class="links"><a class="cta" href="${w.open}"><i>${UI[LANG].open}</i></a><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${SRC}${w.src}" rel="noopener"><i>${UI[LANG].src}</i></a></div>`;
+  document.querySelectorAll('#w-list .it').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===id));
+  const sel=document.querySelector(`#w-list .it[data-w="${id}"]`); if(sel&&hash) sel.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(hash) history.replaceState(null,'','#'+id);
+}
+const step=d=>showWork(ORDER[(ORDER.indexOf(CUR)+d+ORDER.length)%ORDER.length],true);
+document.getElementById('w-prev').onclick=()=>step(-1); document.getElementById('w-next').onclick=()=>step(1);
+
+/* ===== CITAS ===== */
+const QIDS=['overhead','the-listener','unreachable','semilla','cortex','ojo'];
+let QI=0, qTimer=0;
+(function(){ document.getElementById('q-imgs').innerHTML=QIDS.map(id=>`<img data-id="${id}" src="img/${id}-2.jpg" alt="" loading="lazy">`).join('');
+  document.getElementById('q-dots').innerHTML=QIDS.map(()=>'<i></i>').join(''); })();
+function renderQuote(){ const id=QIDS[QI], w=WORKS[id];
+  document.getElementById('q-t').textContent='“'+w[LANG].q.replace(/\.$/,'')+'”';
+  document.getElementById('q-c').textContent=w.t;
+  document.querySelectorAll('#q-imgs img').forEach(i=>i.classList.toggle('on',i.dataset.id===id));
+  document.querySelectorAll('#q-dots i').forEach((d,k)=>d.classList.toggle('on',k===QI)); }
+const qStep=d=>{ QI=(QI+d+QIDS.length)%QIDS.length; renderQuote(); qAuto(); };
+function qAuto(){ clearInterval(qTimer); if(!matchMedia('(prefers-reduced-motion: reduce)').matches) qTimer=setInterval(()=>{QI=(QI+1)%QIDS.length;renderQuote();},8000); }
+document.getElementById('q-prev').onclick=()=>qStep(-1); document.getElementById('q-next').onclick=()=>qStep(1);
+
+/* ===== LISTAS ===== */
+function renderLists(){
+  document.getElementById('nextlist').innerHTML=NEXT.map(n=>`<div class="row"><span class="s grey">${UI[LANG].next}</span><span class="t">${esc(n.t)}</span><p>${esc(n[LANG][0])}</p><span class="s grey">${esc(n[LANG][1])}</span></div>`).join('');
+  document.getElementById('archivelist').innerHTML=SERIES.map(([d,n],i)=>`<a href="../${d}/"><img src="../${d}/thumb.jpg" alt="" loading="lazy"><span>${String(i+1).padStart(2,'0')} ${n}</span></a>`).join('');
   const fmt=d=>{ const [y,m,dd]=d.split('-'); return `${dd}.${m}.${y.slice(2)}`; };
   document.getElementById('rellist').innerHTML=RELEASES.map(([d,id,t])=>{ const w=WORKS[id];
-    return `<div class="row"><span class="mono grey">${fmt(d)}</span><span class="n">${esc(t)}<small>${esc(w[LANG].kind)} · v1.0.0</small></span>
-      <span class="dl mono"><a href="${REL}${w.rel}">Windows</a><a href="${REL}${w.rel}">macOS</a><a href="${w.open}">${LANG==='es'?'Navegador':'Browser'}</a></span></div>`; }).join('');
-  document.querySelectorAll('.work').forEach(b=>b.addEventListener('click',()=>openWork(b.dataset.work,b)));
+    return `<div class="row"><span class="s grey">${fmt(d)}</span><span class="t">${esc(t)}</span><p>${esc(w[LANG].kind)} · v1.0.0 · Windows / macOS</p>
+      <span class="d"><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${w.open}"><i>${UI[LANG].dl}</i></a></span></div>`; }).join('');
 }
 
-/* ===== FICHA ===== */
-const sheet=document.getElementById('sheet'); let lastBtn=null;
-function openWork(id,btn){
-  const w=WORKS[id], L=w[LANG]; lastBtn=btn||null;
-  sheet.style.setProperty('--acc',w.acc);
-  document.getElementById('sheet-img').src=w.img;
-  document.getElementById('sheet-t').innerHTML=`<span aria-label="${esc(w.t)}">${mx(w.t)}</span>`;
-  document.getElementById('sheet-k').textContent=L.kind;
-  document.getElementById('sheet-txt').innerHTML=L.txt.map(p=>`<p>${esc(p)}</p>`).join('')+`<p class="q">${esc(L.q)}</p>`;
-  document.getElementById('sheet-spec').innerHTML=L.spec.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  document.getElementById('sheet-links').innerHTML=
-    `<a class="btn primary mono" href="${w.open}"><i></i>${UI[LANG].open}</a>`+
-    `<a class="btn mono" href="${REL}${w.rel}">${UI[LANG].app}</a>`+
-    `<a class="btn mono" href="${SRC}${w.src}" rel="noopener">${UI[LANG].src}</a>`;
-  const n=GAL[id]||1; document.getElementById('sheet-gal').innerHTML=Array.from({length:n-1},(_,i)=>`<img src="img/${id}-${i+2}.jpg" alt="" loading="lazy">`).join('');
-  if(!sheet.open) sheet.showModal(); sheet.scrollTop=0;
-  history.replaceState(null,'','#'+id);
-}
-document.getElementById('sheet-x').addEventListener('click',()=>sheet.close());
-sheet.addEventListener('close',()=>{ history.replaceState(null,'',location.pathname+location.search+'#works'); if(lastBtn) lastBtn.focus(); });
-
-/* ===== HERO: las obras, una tras otra ===== */
-const REEL=['img/the-listener.jpg','img/overhead.jpg','img/cortex.jpg','img/unreachable.jpg','img/rostro.jpg','img/murmullo.jpg','img/semilla.jpg'];
+/* ===== HERO ===== */
+const REEL=['img/the-listener.jpg','img/cortex.jpg','img/overhead.jpg','img/rostro.jpg','img/unreachable.jpg','img/semilla.jpg','img/murmullo.jpg'];
 (function(){ const r=document.getElementById('reel'); r.innerHTML=REEL.map((s,i)=>`<figure${i?'':' class="on"'}><img src="${s}" alt=""${i?' loading="lazy"':''}></figure>`).join('');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const f=[...r.children]; let i=0; setInterval(()=>{ f[i].classList.remove('on'); i=(i+1)%f.length; f[i].classList.add('on'); },7000); })();
 
-/* ===== TESTIGO: un dato real, ahora (Wikipedia, como MURMULLO). Solo aparece si llega en vivo. ===== */
-let ev=[], langs=new Map(), live=false;
-function testigoText(){
-  const el=document.getElementById('testigo'); if(!live){ el.innerHTML=''; return; }
+/* ===== TESTIGO (Wikipedia en vivo; solo si llega el dato) ===== */
+let ev=[], live=false;
+function testigoText(){ const el=document.getElementById('testigo'); if(!live){ el.innerHTML=''; return; }
   const now=Date.now(); ev=ev.filter(e=>now-e.t<30000); const ls=new Set(ev.map(e=>e.w));
-  el.innerHTML=LANG==='es'
-    ?`<span class="dot"></span><b>WIKIPEDIA · EN DIRECTO</b><br>${ev.length} ediciones humanas en ${ls.size} idiomas · últimos 30 segundos. Esto es lo que talla MURMULLO.`
-    :`<span class="dot"></span><b>WIKIPEDIA · LIVE</b><br>${ev.length} human edits in ${ls.size} languages · last 30 seconds. This is what MURMULLO is carving.`;
-}
+  el.innerHTML=LANG==='es'?`<i></i><b>Wikipedia · en directo</b> · ${ev.length} ediciones humanas en ${ls.size} idiomas · últimos 30 s`
+                           :`<i></i><b>Wikipedia · live</b> · ${ev.length} human edits in ${ls.size} languages · last 30 s`; }
 (function(){ if(!('EventSource' in window)) return; let es=null;
-  const io=new IntersectionObserver(([e])=>{
+  new IntersectionObserver(([e])=>{
     if(e.isIntersecting&&!es){ es=new EventSource('https://stream.wikimedia.org/v2/stream/recentchange');
-      es.onmessage=m=>{ try{ const d=JSON.parse(m.data); if(d.bot||!/wikipedia$/.test(d.wiki||'')&&!/wiki$/.test(d.wiki||'')) return;
-        if(!(d.server_name||'').endsWith('wikipedia.org')) return; ev.push({t:Date.now(),w:(d.server_name||'').split('.')[0]}); live=true; }catch(_){} };
+      es.onmessage=m=>{ try{ const d=JSON.parse(m.data); if(d.bot||!(d.server_name||'').endsWith('wikipedia.org')) return; ev.push({t:Date.now(),w:d.server_name.split('.')[0]}); live=true; }catch(_){} };
       es.onerror=()=>{ live=false; testigoText(); }; }
-    else if(!e.isIntersecting&&es){ es.close(); es=null; live=false; ev=[]; }
-  },{rootMargin:'200px'}); io.observe(document.getElementById('partitura'));
+    else if(!e.isIntersecting&&es){ es.close(); es=null; live=false; ev=[]; testigoText(); }
+  },{rootMargin:'200px'}).observe(document.getElementById('partitura'));
   setInterval(testigoText,1000); })();
 
-/* ===== FIRMA de cierre: el sting real de VØID_LOOM, cuando llegas al final ===== */
+/* ===== FIRMA de cierre ===== */
 window.VL_SIZE=[540,960];
 (function(){ const s=document.createElement('script'); s.src='../semilla/void-loom-sting.js'; s.onload=()=>{
-  const cv=document.getElementById('stingc'), out=cv.getContext('2d'); let t0=null, raf=0, frame=0; const DUR=6.5;
-  const still=()=>{ const c=VL.sceneCtx(); VL.drawSting(c,DUR*0.72,{accent:'#F2F0EA'}); VL.post(out,0,{grain:.35}); };
-  const step=ts=>{ if(t0===null) t0=ts; const t=Math.min(DUR,(ts-t0)/1000); const c=VL.sceneCtx(); const st=VL.drawSting(c,t,{accent:'#F2F0EA'}); VL.post(out,frame++,{grain:.35,flash:st.flash,flashColor:'#F2F0EA'}); if(t<DUR) raf=requestAnimationFrame(step); };
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ document.fonts.ready.then(still); return; }
-  const io=new IntersectionObserver(([e])=>{ if(e.isIntersecting){ cancelAnimationFrame(raf); t0=null; raf=requestAnimationFrame(step);} },{threshold:.5});
-  document.fonts.ready.then(()=>io.observe(document.getElementById('sting')));
+  const out=document.getElementById('stingc').getContext('2d'); let t0=null, raf=0, fr=0; const DUR=6.5;
+  const go=ts=>{ if(t0===null) t0=ts; const t=Math.min(DUR,(ts-t0)/1000); const c=VL.sceneCtx(); const st=VL.drawSting(c,t,{accent:'#F2F0EA'}); VL.post(out,fr++,{grain:.3,flash:st.flash,flashColor:'#F2F0EA'}); if(t<DUR) raf=requestAnimationFrame(go); };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ document.fonts.ready.then(()=>{ const c=VL.sceneCtx(); VL.drawSting(c,DUR*.72,{accent:'#F2F0EA'}); VL.post(out,0,{grain:.3}); }); return; }
+  document.fonts.ready.then(()=>new IntersectionObserver(([e])=>{ if(e.isIntersecting){ cancelAnimationFrame(raf); t0=null; raf=requestAnimationFrame(go);} },{threshold:.5}).observe(document.getElementById('sting')));
 }; document.body.appendChild(s); })();
 
-/* ===== navegación ===== */
+/* ===== NAV ===== */
 const mb=document.querySelector('.menu-b'), menu=document.getElementById('menu');
-mb.addEventListener('click',()=>{ const o=menu.classList.toggle('open'); mb.setAttribute('aria-expanded',o); });
+mb.onclick=()=>{ const o=menu.classList.toggle('open'); mb.setAttribute('aria-expanded',o); };
 menu.addEventListener('click',e=>{ if(e.target.closest('a')){ menu.classList.remove('open'); mb.setAttribute('aria-expanded','false'); } });
-document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
-const secs=[...document.querySelectorAll('main section[id]')], links=[...document.querySelectorAll('.nav a.l')];
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+const links=[...document.querySelectorAll('.nav a.l')];
 const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id)); }),{rootMargin:'-45% 0px -50% 0px'});
-secs.forEach(s=>spy.observe(s));
+['top','works','partitura','archive','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
 
-setLang(LANG);
-const h=location.hash.slice(1); if(WORKS[h]) openWork(h);
+const h0=location.hash.slice(1); if(WORKS[h0]) CUR=h0;
+setLang(LANG); renderQuote(); qAuto();
+if(WORKS[h0]) setTimeout(()=>document.getElementById('works').scrollIntoView(),50);
 </script>
 </body>
 </html>
