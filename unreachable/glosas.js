@@ -32,3 +32,8 @@ export function glosaSilencio(c, s) {
 export function glosaBalance(c, h) {
   return [`EN LA ÚLTIMA HORA: ${mil(c.R)} RETIRADAS · ${mil(c.A)} ANUNCIOS`, elige(['INTERNET SE REESCRIBE A CADA SEGUNDO', 'TODO ESTO HA CAMBIADO EN UNA HORA', 'EL CUADRO NUNCA SE TERMINA'], h)];
 }
+// la apertura: la regla de la pieza, en dos líneas (la primera mientras el hilo se dibuja, la segunda cuando ya está entero)
+export function glosaApertura(s) {
+  return [elige(['TODAS LAS DIRECCIONES DE INTERNET EN UNA SOLA LÍNEA', 'ESTA LÍNEA PASA POR TODO INTERNET, DIRECCIÓN A DIRECCIÓN'], s),
+    elige(['CADA CORTE ES UNA RED QUE DESAPARECE. AHORA', 'CADA HAZ DE LUZ ES UNA RED QUE SE ACABA DE IR'], s * 3 + 1)];
+}

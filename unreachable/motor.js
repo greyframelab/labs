@@ -84,6 +84,12 @@ export class Motor {
     o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.06, t0 + .03); g.gain.setValueAtTime(.06, t); g.gain.linearRampToValueAtTime(0, t + .0012);
     o.connect(g); g.connect(this.libre); o.start(t0); o.stop(t + .01);
     const pg = this.puerta.gain; pg.setValueAtTime(1, t); pg.linearRampToValueAtTime(.25, t + .0015); pg.setValueAtTime(.25, t + CASILLA - .0015); pg.linearRampToValueAtTime(1, t + CASILLA); }
+  haz(t, f) {   // un haz grande: el hilo se rompe (clic seco) y la luz sube (un seno puro que asciende una octava y se apaga en la sala)
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = (this.rnd() - .5) * 1.2;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2, t + .35);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.085, t + .002); g.gain.exponentialRampToValueAtTime(.02, t + .35); g.gain.exponentialRampToValueAtTime(.0005, t + 1.6);
+    o.connect(g); g.connect(p); p.connect(this.libre); const e = c.createGain(); e.gain.value = .5; g.connect(e); e.connect(this.sala); o.start(t); o.stop(t + 1.7);
+    this.clic(t, 1); this.metal(t, Math.floor(this.rnd() * 3), .35); }
   cero(t) {   // desgarro: corte absoluto de 1/16 (silencio digital) en todo lo que suena
     for (const g of [this.puerta.gain, this.libre.gain]) { g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + .0008); g.setValueAtTime(0, t + PASO - .0008); g.linearRampToValueAtTime(1, t + PASO); } }
   silencio(t) {
@@ -114,7 +120,7 @@ export class Motor {
   anuncio(prefijo) { if (this.cola.length < 128) this.cola.push(prefijo); }
   // una retirada cae en la casilla de 1/32 siguiente; devuelve el segundo de época en que suena (la imagen abre la herida entonces)
   // x, y: su sitio en el cuadro (0–1) → la altura del seno, en Re (de 147 a 587 Hz)
-  retirada(t, x = .5, y = .5) { const q = Math.ceil((Math.max(this.ctx.currentTime + .15, t) + this.off) / CASILLA), tq = q * CASILLA - this.off;
-    if (!this.hechas.has(q)) { this.hechas.add(q); if (this.rnd() < .35) { const esc = [1, 9 / 8, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5, 2, 9 / 4, 12 / 5, 8 / 3, 3, 4]; this.corte(tq, RE * 2 * esc[Math.floor((x * .6 + y * .4) * esc.length) % esc.length]); } }
+  retirada(t, x = .5, y = .5, grande = false) { const q = Math.ceil((Math.max(this.ctx.currentTime + .15, t) + this.off) / CASILLA), tq = q * CASILLA - this.off;
+    if (!this.hechas.has(q) || grande) { this.hechas.add(q); if (grande || this.rnd() < .06) { const esc = [1, 9 / 8, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5, 2, 9 / 4, 12 / 5, 8 / 3, 3, 4]; { const fq = RE * 2 * esc[Math.floor((x * .6 + y * .4) * esc.length) % esc.length]; this.corte(tq, fq); if (grande && this.qHaz !== q) { this.qHaz = q; this.haz(tq, fq); } } } }
     if (this.hechas.size > 4000) this.hechas = new Set([...this.hechas].slice(-1000)); return tq + this.off; }
 }
