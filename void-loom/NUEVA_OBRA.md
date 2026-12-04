@@ -1,0 +1,37 @@
+# VØID_LOOM · añadir una obra nueva a la web
+
+Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la pieza.** Nadie tiene que pedirlo.
+
+## Dónde va según su estado
+
+| Estado | Dónde |
+|---|---|
+| Idea o pieza en proceso (sin app ni release) | `NEXT` en `data.js` → sección *En desarrollo* de la home. Sin página propia. |
+| Instalación terminada (pieza en vivo + app + release) | `WORKS`, `ROOM`, `INSTALL`, `ACTOF`, `GAL` y `RELEASES` en `data.js` → índice *Instalaciones* + página propia en `obras/<id>/`. Si estaba en `NEXT`, se quita de ahí. |
+| Pieza de la serie LIVE (loop de motion) | `SERIES` en `data.js` → *Archivo*. |
+
+## Pasos para una instalación terminada
+
+1. **Fotogramas.** Saca 3 fotogramas sin texto de pantalla, con la herramienta de render de la propia pieza (`pelicula.html`, `render.html`, `tools/…`). Guárdalos a 1600×900 en JPG (calidad 80) como `img/<id>.jpg`, `img/<id>-2.jpg` e `img/<id>-3.jpg`. El primero es la portada.
+2. **`data.js`**, todo en inglés y español:
+   - `WORKS['<id>']`:
+     - `t`: título.
+     - `acc`: acento de la pieza.
+     - `img`, `open`, `rel`, `src` y `live`.
+     - `kind`, `line`, `score`, `txt` (3 párrafos), `q` (una frase) y `spec`.
+   - `ROOM['<id>']`: lo que ves, lo que vives, sonido, físico, digital y solo aquí. Habla de la experiencia del público, no del software.
+   - Añade el id:
+     - en `INSTALL`, al principio, porque es la más reciente;
+     - en `ACTOF`;
+     - en `GAL`, con el número de fotogramas;
+     - en `RELEASES`, con la fecha de la release `<id>-app-latest`.
+3. **Página de la obra:** `node void-loom/tools/obras.js`. Genera `obras/<id>/index.html` y comprueba que no falte ningún texto, imagen o release. Si falta algo, lo lista y sale con error.
+4. **Citas de la home** (opcional): si la frase `q` es fuerte, añade el id a `QIDS` en `index.html`, y si conviene, también a `REEL` para el hero.
+5. **Revisión:** abre la home y la página de la obra, en EN y ES, en escritorio y en móvil.
+
+## Criterios (los del artista)
+
+- VØID_LOOM es *an audiovisual art practice exploring the relationship between live data, generative systems and physical space*.
+- La obra y el instrumento van separados: la consola, la app y el código van solo en el bloque *Instrumento*.
+- Sin datos personales: ni ubicación, ni idiomas, ni ficha personal. La pintura, en segundo plano.
+- Nombres de pieza en inglés.
