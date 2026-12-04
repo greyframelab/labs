@@ -1,0 +1,18 @@
+# Comprueba que la web de VØID_LOOM está al día: cada obra con sus textos, imágenes, release y página,
+# y cada app de escritorio del repo con su obra en la web.
+name: void-loom-web
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Generar páginas de obra y comprobar
+        run: node void-loom/tools/obras.js
+      - name: Las páginas generadas están subidas
+        run: git diff --exit-code -- void-loom/obras || (echo "Ejecuta node void-loom/tools/obras.js y sube los cambios" && exit 1)
