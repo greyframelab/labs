@@ -1,0 +1,74 @@
+# VØID_LOOM · UNVISITED · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar unvisited/ o unvisited-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro todo el código. Necesita internet para los certificados en vivo (CertStream o los registros de Certificate Transparency); sin red no nace ninguna sala.
+# Deja los ejecutables en la release "unvisited-app-latest" del repo.
+name: VØID_LOOM · UNVISITED · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['unvisited/**', 'unvisited-app/**', '.github/workflows/unvisited-app.yml']
+  pull_request:
+    paths: ['unvisited/**', 'unvisited-app/**', '.github/workflows/unvisited-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unvisited-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: unvisited-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: unvisited-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-unvisited-${{ matrix.target }}
+          path: |
+            unvisited-app/dist/*.exe
+            unvisited-app/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release unvisited-app-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release delete unvisited-app-latest --cleanup-tag -y || true
+          gh release create unvisited-app-latest out/* --prerelease --target "$GITHUB_SHA" \
+            --title "VØID_LOOM · UNVISITED · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · UNVISITED para Windows y Mac: cada segundo nacen cientos de lugares en internet que nadie visitará; la pieza los lee en directo (Certificate Transparency), levanta cada elegido como una sala y la mide con un escáner. Necesita internet; sin red no nace ninguna sala. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en unvisited-app/README.md."

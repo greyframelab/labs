@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UNVISITED · película de validación</title><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="o"></canvas>
+<script type="module">
+// VALIDACIÓN audiovisual con un flujo SIMULADO (forma de certificado real). En sala, el flujo es Certificate Transparency en directo.
+// Todo se decide antes de rodar (comisario, salas, registro, director) y la imagen y el sonido salen de la misma lista.
+// Uso (tools/rueda.js): window.frame(s) → JPEG del instante s; window.audio() → WAV en base64.
+globalThis.UNV_SOLO = new URLSearchParams(location.search).get('solo') || '';
+import { crearEscena, SCAN } from './escena.js';
+import { crearDirector } from './director.js';
+import { crearComisario } from './comisario.js';
+import { crearSim } from './sim.js';
+import { Motor } from './motor.js';
+const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080), DUR = +(Q.get('dur') || 60), SEED = +(Q.get('seed') || 33), SR = 48000;
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', seed: SEED });
+const D = crearDirector({ escena: E, seed: SEED * 3 + 1 }), C = crearComisario({ seed: SEED * 5 + 2 }), S = crearSim(SEED * 11 + 7, +(Q.get('pimp') || 0.00005));
+const ctx = new OfflineAudioContext(2, Math.ceil(DUR * SR), SR), M = new Motor(ctx, SEED); M.arranca(0, 0);
+// rodaje previo: 40 s de edificio antes de empezar (sin sonido)
+const PRE = +(Q.get('pre') || 40), planes = []; let tFila = -PRE, elegidos = [], fila = [], acum = 0, ultimo = null, tAud = 0;
+for (let t = -PRE; t < DUR; t += 0.05) {
+  acum += S.porSegundo(t) * 0.05; while (acum >= 1) { acum--; const c = S.cert(t); C.llega(c); fila.push(c); if (fila.length > 24) fila.shift(); }
+  const p = C.tick(t);
+  if (p) { ultimo = p; const r = E.nace(p); if (r) { D.sala(r); elegidos.push(p); if (p.tb >= 0) { M.sala({ tb: p.tb, kind: p.kind, h: r.h, san: p.san }); if (p.kind === 'impostor') M.impostor(p.tb); } } }
+  if (t - tFila >= 0.2 && fila.length) { tFila = t; E.fila(fila.slice(-6), t, elegidos); elegidos = []; }
+  if (t >= 0) { const pl = D.decide(t); if (!planes.length || planes[planes.length - 1] !== pl) { planes.push(pl); M.setPlano(pl.tipo, pl.t0); if (pl.corte) M.corte(pl.t0); }
+    while (tAud <= t) { M.programa(tAud + 0.5, { ritmo: S.porSegundo(tAud), huella: ultimo && ultimo.huella }); tAud += 0.25; } }
+}
+const planEn = (s) => { let p = planes[0]; for (const x of planes) { if (x.t0 <= s + 1e-6) p = x; else break; } return p; };
+window.score = planes.map((p) => ({ tipo: p.tipo, t0: +p.t0.toFixed(2), dur: +p.dur.toFixed(2), sala: p.sala }));
+window.frame = (s) => { E.frame(s, planEn(s)); return document.getElementById('o').toDataURL('image/jpeg', 0.95); };
+window.audio = async () => { const b = await ctx.startRendering(), A = b.getChannelData(0), B = b.getChannelData(1), n = A.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, A[i])) * 32767, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, B[i])) * 32767, true); }
+  const by = new Uint8Array(buf); let s = ''; for (let i = 0; i < by.length; i += 32768) s += String.fromCharCode.apply(null, by.subarray(i, i + 32768)); return btoa(s); };
+document.title = 'LISTO';
+</script></body></html>

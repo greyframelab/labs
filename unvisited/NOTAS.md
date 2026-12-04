@@ -1,0 +1,40 @@
+# VØID_LOOM · UNVISITED — notas y estado (4 dic 2026)
+
+## Concepto
+Cada segundo, unas máquinas certifican ante otras el nacimiento de cientos de lugares nuevos en internet (Certificate Transparency). Casi ninguno será visitado. La pieza lee esos certificados en directo, elige cuál merece ser mirado (comisario automático), lo levanta como sala y lo mide con un escáner LiDAR. Quien está en la sala es, probablemente, el único visitante que tendrán esas habitaciones.
+
+## Decisiones tomadas
+- Nombre en inglés: **UNVISITED** (antes NACIMIENTO).
+- Estilo: arquitectura en nube de puntos / escaneo LiDAR (ref. mmnksr) con precisión Ikeda; negro manda, acento **rojo** solo para el impostor.
+- Plano favorito de Toni: **SALA** (cámara baja en perspectiva dentro de la sala recién nacida).
+- Pieza de museo muy variada en tiempo real: un **director** decide planos según los datos.
+- Sin zonas quemadas (tone map que comprime altas luces; control objetivo: menos del 1 % de píxeles por encima del 90 % de brillo).
+- Audio: dark ambient tipo **Ikeda + Access to Arasaka + Tineidae**, rítmico (72 bpm), sin delay, sin ruido, sin agudos.
+
+## Dato → forma
+- Número de dominios (SAN) → tamaño de sala; más de 25 → nave doble con columnas de datos.
+- Comodín (`*.dominio`) → sala-pasillo con pórticos que se repiten.
+- Emisor de pago (Sectigo, DigiCert, GlobalSign…) → doble altura y muro cortina.
+- Nombre aleatorio (generado por máquina) → sala propia, tono más grave.
+- Imitación de marca → IMPOSTOR (rojo; todo lo demás se apaga).
+- El nombre del dominio queda grabado en puntos en el suelo de su sala, legible desde la cámara.
+- El suelo de todo el edificio es el **REGISTRO**: un libro con todos los certificados que llegan (6 por fila, una fila cada 0,2 s).
+
+## Planos del director
+SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte con micro-glitch; el impostor interrumpe lo que esté pasando; ESCALA no antes de 28 s desde la anterior; profundidad de campo en SALA, TRÍPODE, PASILLO, REGISTRO e IMPOSTOR.
+
+## Hecho
+- Pieza en vivo en `unvisited/`: consola (`index.html`) y salida (`salida.html`), con comisario (`comisario.js`), escena (`escena.js`), director (`director.js`), datos (`datos.js`), motor de sonido Web Audio (`motor.js`).
+- Datos: CertStream; en la app, si no responde, lectura directa de los registros de Certificate Transparency (lista oficial de Chrome) por el puente `unvisited://ct` (`unvisited-app/ct.js`). Sin red no nace nada. `?simulado` solo para pruebas (la consola lo marca en rojo).
+- DESMONTAJE: 150 salas en pie como máximo; las viejas se deshacen en 6 s en orden inverso al escaneo y sus puntos pasan a las nuevas (anillo). El edificio es el mismo en todas las calidades.
+- Calidades de la salida: ALTA 7,5 M puntos · MEDIA 4,6 M · BAJA 2,8 M (la vista previa de la consola va siempre en BAJA).
+- `pelicula.html` + `tools/rueda.js`: película de validación determinista (flujo simulado) con su audio offline del mismo motor.
+- App de escritorio `unvisited-app/` y workflow `unvisited-app.yml` (release `unvisited-app-latest`).
+
+## Pendiente
+- Probar en vivo con la app (CertStream y el puente CT nunca se han probado desde aquí: el entorno de trabajo no llega a esos servidores).
+- Probar ALTA en el PC de sala (fps con 7,5 M de puntos).
+- Impostores con punycode: hoy se clasifican como MÁQUINA (falta decodificar).
+- Formato 9:16 para Reel.
+- Añadir la pieza a la web de VØID_LOOM (void-loom/).
+- Texto curatorial y presentación propia de la pieza.
