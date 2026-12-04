@@ -56,18 +56,19 @@ export function crearPlanificador({ paises, redes, datos }) {
 // ---------- el FRAME (consola y salida): cámara y texto a partir del plan y del reloj
 export function crearDirector({ L, lienzo, w, h }) {
   let W = w, H = h; const ox = lienzo.getContext('2d'); lienzo.width = W; lienzo.height = H;
-  function matriz(t, x0, y0, cel, k, al) { for (let i = 0; i < t.length; i++) { const g = glifoM(t[i]); if (!g) continue;
+  let cxT = ox; const tcv = document.createElement('canvas'), tcx = tcv.getContext('2d');
+  function matriz(t, x0, y0, cel, k, al, rojo) { for (let i = 0; i < t.length; i++) { const g = glifoM(t[i]); if (!g) continue;
     for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) { if (!(Math.floor(g / 2 ** (34 - (r * 5 + c))) % 2)) continue;
       const hh = ((i * 131 + r * 17 + c * 7) % 97) / 97, vis = cl((k * 1.15 - (i + hh * .8) / t.length) * 14); if (vis <= 0) continue;
-      ox.fillStyle = 'rgba(236,240,248,' + (al * vis) + ')'; const s = cel * .8; ox.fillRect(x0 + i * cel * 6.2 + c * cel + (cel - s) / 2, y0 + r * cel + (cel - s) / 2, s, s); }
-    if ('ÁÉÍÓÚ'.includes(t[i])) { const vis = cl((k * 1.15 - i / t.length) * 14); ox.fillStyle = 'rgba(236,240,248,' + (al * vis) + ')'; const s = cel * .8;
-      ox.fillRect(x0 + i * cel * 6.2 + 3 * cel + (cel - s) / 2, y0 - 2.6 * cel, s, s); ox.fillRect(x0 + i * cel * 6.2 + 2 * cel + (cel - s) / 2, y0 - 1.6 * cel, s, s); } } }
+      cxT.fillStyle = (rojo ? 'rgba(255,45,35,' : 'rgba(236,240,248,') + (al * vis) + ')'; const s = cel * .8; cxT.fillRect(x0 + i * cel * 6.2 + c * cel + (cel - s) / 2, y0 + r * cel + (cel - s) / 2, s, s); }
+    if ('ÁÉÍÓÚ'.includes(t[i])) { const vis = cl((k * 1.15 - i / t.length) * 14); cxT.fillStyle = (rojo ? 'rgba(255,45,35,' : 'rgba(236,240,248,') + (al * vis) + ')'; const s = cel * .8;
+      cxT.fillRect(x0 + i * cel * 6.2 + 3 * cel + (cel - s) / 2, y0 - 2.6 * cel, s, s); cxT.fillRect(x0 + i * cel * 6.2 + 2 * cel + (cel - s) / 2, y0 - 1.6 * cel, s, s); } } }
   const linea = (t, y, c0, k, al) => { const c = Math.min(c0, W * .88 / Math.max(1, t.length * 6.2)); matriz(t, W * .06, y, c, k, al); };
 
   function frame(tAbs, plan, salida) {
     if (!plan) return;
     const s = (tAbs - plan.t0) / 1000 * (plan.vel || 1), dur = (plan.t1 - plan.t0) / 1000 * (plan.vel || 1), u = cl(s / dur), rr = (n) => h32(plan.k * 31 + n);
-    let pos, mira, fov = 40, expo = 1.3, paises = [], hilo = .035, trazo = 1;
+    let pos, mira, fov = 40, expo = 1.3, paises = [], hilo = .035, trazo = 1, amb = .3;
     const x = plan.x, y = plan.y, ang = rr(1) * 6.283, dx = Math.cos(ang), dy = Math.sin(ang);
     if (plan.tipo === 'RESPIRACION') {           // cinco planos que se alternan cada 15 s, sin repetir tipo y alternando escala
       const n = plan.k * 2 + (s >= 15 ? 1 : 0), sl = plan.plano ? u : (s % 15) / 15, q = (m) => h32(n * 53 + m), tipo = plan.plano || plano(n), a2 = q(1) * 6.283, ex = Math.cos(a2), ey = Math.sin(a2);
@@ -96,22 +97,23 @@ export function crearDirector({ L, lienzo, w, h }) {
     } else if (plan.tipo === 'APERTURA') {      // CÉNIT: el hilo recorre todas las direcciones; después baja al primer corte
       const baja = ease(seg(s, 15, 24)), z = mix(1.5, .06, baja);
       const cx = mix(.5, x, baja), cy = mix(.5, y, baja), off = mix(.002, .12, baja); pos = [cx - dx * off, cy - dy * off, z]; mira = [cx, cy, 0];
-      fov = 38; trazo = ease(seg(s, .5, 12)); hilo = mix(.4, .035, baja); expo = mix(1.5, 1.3, baja);
+      fov = 38; trazo = ease(seg(s, .5, 12)); hilo = mix(2.2, .035, baja); expo = mix(1.5, 1.3, baja); amb = mix(1, .3, baja);
     } else {                                     // BALANCE: el cuadro entero, desde arriba
       const z = mix(.6, 1.5, ease(u)); pos = [.5 + Math.cos(u * .6 + rr(6) * 6) * .04, .5001 + .35 * (1 - ease(u)), z]; mira = [.5, .5, 0]; fov = 38; hilo = mix(.12, .4, ease(u));
     }
-    L.dibuja({ pos, mira, fov, expo: expo * Math.min(1, s / .6), t: tAbs, paises, hilo, trazo, paisPos: plan.tipo === 'SILENCIO' ? [x, y] : null });
-    ox.clearRect(0, 0, W, H); ox.drawImage(L.R.domElement, 0, 0, W, H);
-    // el nombre al pie de cada haz grande: quién se acaba de ir, y su bloque de direcciones (sale con el haz y se apaga con él)
-    if (!plan.sinTexto && (plan.tipo !== 'APERTURA' || s > 16)) for (const e of L.etiquetas(3)) { if (e.px > W * .74 || e.py > H * .76 || e.py < H * .08) continue;
-      const al = cl(e.edad / .25) * cl((3.6 - e.edad) / 1.2) * .85, cel = Math.max(1, H / 540) * 1.15;
-      const txt = ((e.nombre ? e.nombre.toUpperCase().slice(0, 28) + ' · ' : '') + e.prefijo);
-      ox.fillStyle = 'rgba(236,240,248,' + (al * .6) + ')'; ox.fillRect(e.px, e.py + cel * 3, 1, cel * 9);
-      matriz(txt, e.px + cel * 3, e.py + cel * 6, cel, cl(e.edad * 2.5), al); }
-    // texto: solo el dato y su glosa, los primeros segundos del tramo (en la apertura, mientras se dibuja el hilo)
+    // el texto se escribe en su propia capa y entra en la imagen (gradación, grano, brillo), no encima
+    if (tcv.width !== W || tcv.height !== H) { tcv.width = W; tcv.height = H; }
+    tcx.clearRect(0, 0, W, H); cxT = tcx; let hayTexto = false;
     const cel = H / 200, a = plan.tipo === 'APERTURA' ? cl((s - 1) / 1) * cl((15 - s) / 1.5) : Math.min(1, s / 1) * cl((Math.min(dur, 12) - s) / 1.5);
-    if (plan.firma) { const c2 = H / 260, tx = 'VØID_LOOM · UNREACHABLE'; matriz(tx, (W - tx.length * c2 * 6.2) / 2, H * .5 - c2 * 3.5, c2, plan.firma, plan.firma * .9); }
-    if (!plan.sinTexto && a > 0 && plan.lineas) plan.lineas.forEach((l, i) => linea(l, H * .82 + i * cel * 10.5, cel * (i ? .82 : 1), seg(s, (plan.tipo === 'APERTURA' ? 1.5 + i * 5 : .6 + i * 1.8), (plan.tipo === 'APERTURA' ? 4.5 + i * 5 : 3.5 + i * 2)), (i ? .5 : .88) * a));
+    if (plan.poema) for (const v of plan.poema) {            // versos con su tiempo (reel): centrados, aparecen letra a letra
+      const ss = plan.sAbs ?? s; if (ss < v.t0 || ss > v.t1) continue; const al = cl((ss - v.t0) / .5) * cl((v.t1 - ss) / .6), k = cl((ss - v.t0) / Math.max(.6, v.t.length * .028));
+      const lineas = v.t.split('\n'), c0 = Math.min(W * .86 / Math.max(...lineas.map(l => l.length)) / 6.2, H / 150);
+      lineas.forEach((l, i) => matriz(l, (W - l.length * c0 * 6.2) / 2, H * (v.y ?? .5) + (i - (lineas.length - 1) / 2) * c0 * 11, c0, k, al * .95, v.rojo)); hayTexto = true; }
+    if (plan.firma) { const c2 = Math.min(H / 260, W * .8 / (23 * 6.2)), tx = 'VØID_LOOM · UNREACHABLE'; matriz(tx, (W - tx.length * c2 * 6.2) / 2, H * .5 - c2 * 3.5, c2, plan.firma, plan.firma * .9); hayTexto = true; }
+    if (!plan.sinTexto && a > 0 && plan.lineas) { plan.lineas.forEach((l, i) => linea(l, H * .82 + i * cel * 10.5, cel * (i ? .82 : 1), seg(s, (plan.tipo === 'APERTURA' ? 1.5 + i * 5 : .6 + i * 1.8), (plan.tipo === 'APERTURA' ? 4.5 + i * 5 : 3.5 + i * 2)), (i ? .5 : .88) * a)); hayTexto = true; }
+    cxT = ox;
+    L.dibuja({ pos, mira, fov, expo: expo * Math.min(1, s / .6), t: tAbs, paises, hilo, trazo, amb, paisPos: plan.tipo === 'SILENCIO' ? [x, y] : null, texto: hayTexto ? tcv : null, inscripciones: !plan.sinInscripciones && (plan.tipo !== 'APERTURA' || s > 16) });
+    ox.clearRect(0, 0, W, H); ox.drawImage(L.R.domElement, 0, 0, W, H);
     return { tipo: plan.tipo, s, dur };
   }
   function resize(w2, h2) { W = w2; H = h2; lienzo.width = W; lienzo.height = H; L.resize(W, H); }

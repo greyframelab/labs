@@ -5,35 +5,36 @@ const elige = (v, s) => { v = v.filter(Boolean); return v.length ? v[Math.floor(
 
 // c: {ritmo (retiradas/s), anuncios (/s), redes, vivo}
 export function glosaRespira(c, s) {
-  if (!c.vivo) return ['SIN SEÑAL', 'LAS HERIDAS SE CIERRAN SOLAS'];
+  if (!c.vivo) return ['SIN SEÑAL', 'EL HILO ESPERA ENTERO'];
   const r = Math.max(1, Math.round(c.ritmo));
   return [elige([
-    `CADA SEGUNDO, ${r} REDES DICEN: YA NO ESTOY AQUÍ`,
-    `${mil(c.ritmo * 60)} RETIRADAS EN EL ÚLTIMO MINUTO`,
-    `${mil(c.anuncios)} PROMESAS POR SEGUNDO. ${r} SE RETIRAN`,
+    `CADA SEGUNDO, ${r} REDES DEJAN DE LLEGAR A ALGUNA PARTE`,
+    `${mil(c.ritmo * 60)} CORTES EN EL ÚLTIMO MINUTO`,
+    `${mil(c.anuncios)} RUTAS SE PROMETEN POR SEGUNDO. ${r} SE RETIRAN`,
+    `${mil(c.redes)} REDES SOSTIENEN ESTE SUELO`,
   ], s), elige([
-    'INTERNET NO ES UNA NUBE. ES UNA PROMESA QUE SE RETIRA',
-    'LO QUE DESAPARECE NO HACE RUIDO',
-    `ESTE CUADRO LO PINTAN ${mil(c.redes)} REDES. NINGUNA LO VE ENTERO`,
-    'UNA DE CADA CUATRO DIRECCIONES NO LA ANUNCIA NADIE',
-    'CADA LOSA ES UNA RED. CADA HUECO, UNA RUTA QUE YA NO LLEGA',
+    'INTERNET ES UN LUGAR. Y SE ROMPE POR SITIOS',
+    'CADA HAZ ES ALGUIEN QUE, AHORA MISMO, YA NO LLEGA',
+    'LO QUE DESAPARECE NO HACE RUIDO. AQUÍ, SÍ',
+    'UN SOLO HILO PASA POR TODAS LAS DIRECCIONES DEL MUNDO',
+    'LA CENIZA ES TODO LO QUE HOY SE HA PERDIDO',
   ], s * 7 + 1)];
 }
 // c: {red (nombre), n (rutas retiradas), ritmo}
 export function glosaDesgarro(c, s) {
-  return [c.red ? `${c.red.toUpperCase()} RETIRA ${mil(c.n)} RUTAS` : `${mil(c.ritmo)} RETIRADAS POR SEGUNDO`,
-    elige(['AHORA MISMO, UN TROZO DE INTERNET SE VA', 'ALGUIEN, EN ALGÚN SITIO, YA NO LLEGA', 'EL MAPA SE CORRIGE SOLO. SIN PREGUNTAR'], s)];
+  return [c.red ? `${c.red.toUpperCase()} SE VA: ${mil(c.n)} RUTAS EN SEGUNDOS` : `${mil(c.ritmo)} CORTES POR SEGUNDO`,
+    elige(['AHORA MISMO, UN TROZO ENTERO DE LA RED SE APAGA', 'DETRÁS DE CADA HAZ HAY GENTE QUE YA NO LLEGA', 'EL MAPA SE CORRIGE SOLO, SIN PREGUNTAR A NADIE'], s)];
 }
 // c: {nombre (país)}
 export function glosaSilencio(c, s) {
-  return [`${c.nombre} SE APAGA`, elige(['APAGÓN DETECTADO POR IODA', 'UN PAÍS ENTERO RETIRA SUS PROMESAS', 'ALGUIEN HA APAGADO LA LUZ'], s)];
+  return [`${c.nombre}, FUERA DE LA RED`, elige(['UN PAÍS ENTERO SE QUEDA A OSCURAS · IODA', 'MILLONES DE DIRECCIONES CALLAN A LA VEZ', 'DESDE AQUÍ YA NO SE PUEDE LLEGAR ALLÍ'], s)];
 }
 // c: {R, A (última hora), redes}
 export function glosaBalance(c, h) {
-  return [`EN LA ÚLTIMA HORA: ${mil(c.R)} RETIRADAS · ${mil(c.A)} ANUNCIOS`, elige(['INTERNET SE REESCRIBE A CADA SEGUNDO', 'TODO ESTO HA CAMBIADO EN UNA HORA', 'EL CUADRO NUNCA SE TERMINA'], h)];
+  return [`ESTA HORA: ${mil(c.R)} RUTAS PERDIDAS · ${mil(c.A)} PROMETIDAS`, elige(['INTERNET SE REESCRIBE CADA SEGUNDO', 'EN ALGÚN LUGAR, AHORA MISMO, UNA PARTE DEL MUNDO NO SE PUEDE ALCANZAR', 'EL TERRENO NUNCA ES EL MISMO DOS VECES'], h)];
 }
 // la apertura: la regla de la pieza, en dos líneas (la primera mientras el hilo se dibuja, la segunda cuando ya está entero)
 export function glosaApertura(s) {
-  return [elige(['TODAS LAS DIRECCIONES DE INTERNET EN UNA SOLA LÍNEA', 'ESTA LÍNEA PASA POR TODO INTERNET, DIRECCIÓN A DIRECCIÓN'], s),
-    elige(['CADA CORTE ES UNA RED QUE DESAPARECE. AHORA', 'CADA HAZ DE LUZ ES UNA RED QUE SE ACABA DE IR'], s * 3 + 1)];
+  return [elige(['TODO INTERNET. UNA SOLA LÍNEA', 'ESTA LÍNEA PASA POR TODAS LAS DIRECCIONES DEL MUNDO'], s),
+    elige(['CADA HAZ DE LUZ ES UNA RED QUE ACABA DE DESAPARECER', 'DONDE SE CORTA, ALGUIEN DEJA DE LLEGAR. AHORA'], s * 3 + 1)];
 }
