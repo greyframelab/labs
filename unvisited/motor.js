@@ -1,0 +1,179 @@
+// VØID_LOOM · UNVISITED — el MOTOR de sonido (Web Audio, síntesis limpia: senos, resonancias, granos; sin ruido como capa).
+// Dark ambient en la línea Ikeda (senos exactos, rejilla), Access to Arasaka (granos, micro-edición) y Tineidae (drones, sala enorme).
+// Rítmico pero lento: 72 bpm. Funciona igual en vivo (AudioContext) y en la película de validación (OfflineAudioContext).
+//   PULSO      seno grave exacto con su sombra a la octava (plantilla euclídea que rota por compás)
+//   DATOS      un tic senoidal en la rejilla de semicorcheas; la densidad sigue al flujo real de certificados
+//   SALA       el escáner gira: un tono que da la vuelta en estéreo (altura según el tipo de certificado) y, al cerrar, un impacto grave
+//   IMPOSTOR   dos senos que baten y no coinciden; todo lo demás se hunde
+//   CORTE      micro-ráfaga descendente en cada cambio de plano
+//   DRONE      Mi grave (41,2 Hz) con parciales que respiran; ESCALA lo abre
+//   NUBE       granos de una chapa física, transpuestos una octava abajo
+//   REGISTRO   cascada: cada carácter de la huella del certificado, una altura (rejilla de fusas)
+//   TRÍPODE    el motor del escáner, grave, modulado a la velocidad de giro
+export const BPM = 72, S16 = 60 / BPM / 4;
+const SCAN = 2.2;
+const euclid = (k, n, r = 0) => Array.from({ length: n }, (_, i) => ((i + r) * k) % n < k);
+const F_TIPO = { normal: 196, comodin: 220, maquina: 174.6, impostor: 116.5 };
+const HEXF = Array.from({ length: 16 }, (_, k) => 392 * 2 ** (k / 16));
+const GAN = {          // por plano: pulso, datos, registro, motor, pasillo, apertura, resto (duck)
+  SALA: [1, 1, 0, 0.25, 0, 0, 1], TRIPODE: [1, 0.7, 0, 1, 0, 0, 1], PASILLO: [1, 1, 0, 0, 1, 0, 1], PLANTA: [0, 1.5, 0, 0, 0, 0, 1],
+  REGISTRO: [0.45, 0, 1, 0, 0, 0, 1], ESCALA: [0.8, 1, 0, 0, 0, 1, 1], IMPOSTOR: [0.35, 0.25, 0, 0, 0, 0, 0.35], GENERAL: [1, 1, 0, 0, 0, 0, 1],
+};
+
+export class Motor {
+  constructor(ctx, seed = 1) {
+    this.ctx = ctx; let s = seed >>> 0; this.R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const c = ctx, g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
+    this.master = g(0.42);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -9; comp.knee.value = 4; comp.ratio.value = 14; comp.attack.value = 0.003; comp.release.value = 0.25;
+    const lim = c.createWaveShaper(); lim.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(1.15 * ((i / 1024) - 1)) / Math.tanh(1.15)); lim.oversample = '2x';
+    this.master.connect(comp); comp.connect(lim); lim.connect(c.destination);
+    // espacios: sala de hormigón grande y una pequeña (sin delays)
+    this.big = c.createConvolver(); this.big.buffer = this.ir(4.5, 2600, 0.03, 5); this.big.connect(this.master);
+    this.small = c.createConvolver(); this.small.buffer = this.ir(1.4, 3200, 0.012, 9); this.small.connect(this.master);
+    const hp = (f) => { const b = c.createBiquadFilter(); b.type = 'highpass'; b.frequency.value = f; return b; };
+    this.sendBig = hp(140); this.sendBig.connect(this.big); this.sendSmall = hp(300); this.sendSmall.connect(this.small);
+    // buses
+    this.duck = g(1); this.duck.connect(this.master);                          // todo lo que se hunde con el impostor
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 1700; this.lp.Q.value = 0.5; this.lpOut = g(1); this.lp.connect(this.lpOut); this.lpOut.connect(this.duck);
+    this.lpSend = g(0.35); this.lpOut.connect(this.lpSend); this.lpSend.connect(this.sendSmall);
+    this.pulsoBus = g(1); this.pulsoBus.connect(this.duck); const ps = g(0.15); this.pulsoBus.connect(ps); ps.connect(this.sendSmall);
+    this.gan = { pulso: 1, datos: 1, reg: 0, motor: 0, pasillo: 0, abre: 0, duck: 1 }; this.plano = 'SALA';
+    this.paso = 0; this.ritmo = 250; this.huella = 'a3f09c7e5b1d2846';
+    const solo = globalThis.UNV_SOLO || '';      // depuración: escuchar una sola capa
+    this.M = (n) => (!solo || solo === n ? 1 : 0);
+    this.pulsoBus.gain.value = 0.63 * this.M('pulso'); this.lpOut.gain.value = 2.1 * this.M('datos');
+  }
+  ir(dur, damp, pre, seed) {      // respuesta de sala sintética (cola oscura); es el espacio, no una capa de ruido
+    const c = this.ctx, n = Math.floor(dur * c.sampleRate), b = c.createBuffer(2, n, c.sampleRate); let s = seed;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1, a = Math.exp(-2 * Math.PI * damp / c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let y = 0, e = 0;
+      for (let i = 0; i < n; i++) { y = (1 - a) * r() + a * y; d[i] = i < pre * c.sampleRate ? 0 : y * Math.exp(-i / (c.sampleRate * dur / 6.5)); e += d[i] * d[i]; }
+      const k = 1 / Math.sqrt(e + 1e-9) * 0.7; for (let i = 0; i < n; i++) d[i] *= k; }
+    return b;
+  }
+  // tiempo de la pieza (s) → tiempo del contexto
+  arranca(ctx0, pieza0) {
+    this.c0 = ctx0; this.p0 = pieza0; this.paso = Math.ceil((pieza0) / S16);
+    this.drones(); this.nube();
+  }
+  T(tp) { return this.c0 + (tp - this.p0); }
+  volumen(v) { this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  setPlano(tipo, tp) {
+    const a = GAN[tipo] || GAN.GENERAL; this.plano = tipo;
+    [this.gan.pulso, this.gan.datos, this.gan.reg, this.gan.motor, this.gan.pasillo, this.gan.abre, this.gan.duck] = a;
+    const t = Math.max(this.ctx.currentTime, this.T(tp));
+    this.duck.gain.setTargetAtTime(this.gan.duck, t, 0.08);
+    this.motorG && this.motorG.gain.setTargetAtTime(this.gan.motor * 0.12, t, 0.15);
+  }
+  // ---------------------------------------------------------------- instrumentos
+  env(node, t, a, peak, tau) { node.gain.setValueAtTime(0, t); node.gain.linearRampToValueAtTime(peak, t + a); node.gain.setTargetAtTime(0, t + a, tau); }
+  seno(f, t, dur, peak, a, tau, dest, pan = 0) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; this.env(g, t, a, peak, tau);
+    if (pan) { const p = c.createStereoPanner(); p.pan.value = pan; o.connect(g); g.connect(p); p.connect(dest); } else { o.connect(g); g.connect(dest); }
+    o.start(t); o.stop(t + dur);
+  }
+  thump(t, v) {
+    const c = this.ctx, sh = c.createWaveShaper(); sh.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(1.4 * ((i / 512) - 1))); sh.connect(this.pulsoBus);
+    [[1, 1, 0.22], [2, 0.55, 0.1], [3, 0.22, 0.06], [4, 0.1, 0.04]].forEach(([k, a, tau]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(77 * k, t); o.frequency.exponentialRampToValueAtTime(47 * k, t + 0.06);
+      this.env(g, t, 0.0015, a * v * 0.9, tau); o.connect(g); g.connect(sh); o.start(t); o.stop(t + 1.6);
+    });
+  }
+  sala(r, tp) {      // r: { tb, kind, h, san, end }
+    const c = this.ctx, t = this.T(r.tb); if (t < c.currentTime - 0.05) return;
+    const f0 = F_TIPO[r.kind] || 196, g = c.createGain(), p = c.createStereoPanner(), am = c.createGain(), lfo = c.createOscillator(), lfoG = c.createGain();
+    const N = 64, cv = new Float32Array(N), pv = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const u = i / (N - 1); cv[i] = Math.sin(Math.PI * u) ** 1.5 * 0.13 * (r.h === 2 ? 1.4 : 1); pv[i] = Math.cos(2 * Math.PI * u) * 0.9; }
+    g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(cv.map((v) => v * this.M('sala')), t, SCAN); p.pan.setValueAtTime(0, t); p.pan.setValueCurveAtTime(pv, t, SCAN);
+    am.gain.value = 0.8; lfo.frequency.value = 4 / SCAN; lfoG.gain.value = 0.2; lfo.connect(lfoG); lfoG.connect(am.gain);
+    [[1, 1], [1.5, 0.25]].forEach(([k, a]) => { const o = c.createOscillator(), ga = c.createGain(); o.frequency.value = f0 * k; ga.gain.value = a; o.connect(ga); ga.connect(am); o.start(t); o.stop(t + SCAN + 0.05); });
+    am.connect(g); g.connect(p); p.connect(this.duck); const sb = c.createGain(); sb.gain.value = 0.5; p.connect(sb); sb.connect(this.sendBig);
+    lfo.start(t); lfo.stop(t + SCAN + 0.05);
+    this.impacto(r.tb + SCAN, r.san > 25 ? 1.3 : 1);
+  }
+  impacto(tp, k = 1) {
+    const c = this.ctx, t = this.T(tp), sh = c.createWaveShaper(); sh.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(1.2 * ((i / 512) - 1)));
+    const out = c.createGain(); out.gain.value = 0.2 * k * this.M('sala'); sh.connect(out); out.connect(this.master); const sb = c.createGain(); sb.gain.value = 0.7; out.connect(sb); sb.connect(this.sendBig);
+    [[41.2, 0.48, 1.4], [82.4, 0.35, 2.0], [174.6, 0.22, 1.6], [233.1, 0.16, 1.2], [311.1, 0.11, 0.9], [466.2, 0.06, 0.6], [110, 0.22, 0.25], [220, 0.11, 0.12], [330, 0.07, 0.08]]
+      .forEach(([f, a, d]) => this.seno(f, t, d * 5, a, 0.003, d, sh));
+  }
+  impostor(tp) {
+    const c = this.ctx, t = this.T(tp), out = c.createGain(); out.gain.value = this.M('impostor'); out.connect(this.master); const sb = c.createGain(); sb.gain.value = 0.6; out.connect(sb); sb.connect(this.sendBig);
+    [[116.5, 0.34], [118.9, 0.34], [58.3, 0.17]].forEach(([f, a]) => this.seno(f, t, 10, a, 0.02, 1.6, out, f === 118.9 ? 0.25 : 0));
+    for (let j = 0; j < 6; j++) this.seno(233.1 * (1 + 0.012 * j), t + j * S16 / 2, 0.3, 0.25 * 0.8 ** j, 0.001, 0.04, out, (-1) ** j * 0.5);
+  }
+  corte(tp) {
+    const t = this.T(tp) - 0.06; if (t < this.ctx.currentTime) return;
+    for (let j = 0; j < 6; j++) this.seno(660 * 2 ** (-j / 7), t + j * S16 / 4, 0.05, 0.3 - 0.04 * j, 0.0003, 0.004, this.lp, 0.5 - j * 0.2);
+  }
+  // ---------------------------------------------------------------- capas continuas
+  drones() {
+    const c = this.ctx, mk = (ratios, det, pan) => ratios.map((r) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.frequency.value = 41.2 * r * (1 + det); g.gain.value = 0; p.pan.value = pan; o.connect(g); g.connect(p); p.connect(this.dbus); o.start(this.c0); return g; });
+    this.dbus = c.createGain(); this.dbus.gain.value = 0; this.dbus.gain.setTargetAtTime(0.085 * this.M('drone'), this.c0, 0.3);
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 36; this.dbus.connect(hp); hp.connect(this.duck);
+    const R6 = [1, 2, 3, 4.24, 6, 8.48];
+    this.dL = mk(R6, 0, -0.6); this.dR = mk(R6, 0.0021, 0.6);
+    this.mid = [1, 1.0595, 1.5, 2].map((r, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 138.6 * r; g.gain.value = [.25, .18, .14, .08][i] / 0.55; o.connect(g); g.connect(this.dbus); o.start(this.c0); return g; });
+    // motor del escáner (TRÍPODE)
+    const mo = c.createOscillator(), fm = c.createOscillator(), fmG = c.createGain(); mo.frequency.value = 98; fm.frequency.value = 1 / SCAN; fmG.gain.value = 6; fm.connect(fmG); fmG.connect(mo.frequency);
+    this.motorG = c.createGain(); this.motorG.gain.value = 0; mo.connect(this.motorG); this.motorG.connect(this.duck); mo.start(this.c0); fm.start(this.c0);
+  }
+  respira(t) {
+    const tp = this.p0 + (t - this.c0), form = 0.5 + 0.5 * Math.sin(2 * Math.PI * tp / 19 - 1.2), op = this.gan.abre;
+    const aL = [1, .5, .28 * form + .3 * op, .2 * (1 - form) + .2 * op, .12 * form + .15 * op, .06 + .1 * op];
+    const aR = [1, .5, .28 * (1 - form) + .3 * op, .2 * form + .2 * op, .12 + .15 * op, .06 * form + .1 * op];
+    this.dL.forEach((g, i) => g.gain.setTargetAtTime(aL[i], t, 0.4)); this.dR.forEach((g, i) => g.gain.setTargetAtTime(aR[i], t, 0.4));
+    const m = 0.6 + 0.4 * Math.sin(2 * Math.PI * tp / 13); this.mid.forEach((g, i) => g.gain.setTargetAtTime([.25, .18, .14, .08][i] / 0.55 * m, t, 0.4));
+  }
+  nube() {   // la fuente de los granos: una chapa física (Karplus-Strong), tocada una vez y guardada
+    const c = this.ctx, n = Math.floor(3 * c.sampleRate), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let s = 77;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    [[65.4, 1], [98, 0.6]].forEach(([f, a]) => { const L = Math.round(c.sampleRate / f), buf = Float32Array.from({ length: L }, r); let lp = 0;
+      for (let i = 0; i < n; i++) { const j = i % L, x = buf[j], y = 0.5 * (x + buf[(j + 1) % L]) * 0.9985; buf[j] = y; lp = lp + 0.12 * (x - lp); d[i] += lp * a; } });
+    let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] /= m + 1e-9;
+    this.fuente = b; this.hann = Float32Array.from({ length: 32 }, (_, i) => Math.sin(Math.PI * i / 31) ** 2);
+    this.nubeBus = c.createGain(); this.nubeBus.gain.value = 0.4 * this.M('nube'); const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 1700;
+    this.nubeBus.connect(lp2); const dry = c.createGain(); dry.gain.value = 0.6; lp2.connect(dry); dry.connect(this.duck); lp2.connect(this.sendBig);
+    this.tNube = this.c0;
+  }
+  granos(hasta) {
+    const c = this.ctx, dens = 12 * (0.5 + 1.2 * this.gan.abre);
+    while (this.tNube < hasta) {
+      this.tNube += -Math.log(this.R() + 1e-9) / dens; const t = this.tNube; if (t < c.currentTime) continue;
+      const lento = this.R() < 0.55, dur = lento ? 0.08 + 0.22 * this.R() : 0.15 + 0.35 * this.R();
+      const src = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = this.fuente; src.playbackRate.value = lento ? 0.5 + 0.02 * this.R() : 0.99 + 0.02 * this.R();
+      p.pan.value = this.R() * 1.6 - 0.8; g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(this.hann.map((v) => v * (lento ? 1 : 0.6) * 0.5), t, dur);
+      src.connect(g); g.connect(p); p.connect(this.nubeBus);
+      const off = Math.max(0, Math.min(2.4, (lento ? 0.35 : 0.6) * 3 + (this.R() - 0.5) * 1.5)); src.start(t, off, dur * src.playbackRate.value + 0.01); src.stop(t + dur + 0.02);
+    }
+  }
+  // ---------------------------------------------------------------- la rejilla: se programa por delante (hasta = tiempo del contexto)
+  programa(hasta, { ritmo = 250, huella } = {}) {
+    this.ritmo = ritmo; if (huella) this.huella = huella.replace(/[^0-9a-f]/gi, '').toLowerCase() || this.huella;
+    const c = this.ctx, dens = Math.min(1, ritmo / 320);
+    this.respira(Math.max(c.currentTime, hasta - 0.6));
+    this.granos(hasta);
+    while (true) {
+      const tp = this.paso * S16, t = this.T(tp); if (t >= hasta) break; const i = this.paso; this.paso++;
+      if (t < c.currentTime) continue;
+      const bar = Math.floor(i / 16), k = ((i % 16) + 16) % 16;
+      // pulso
+      const pat = euclid(3, 16, [0, 2, 0, 5][bar % 4]);
+      if (pat[k] || (this.gan.pasillo > 0.5 && k % 4 === 2)) { const v = this.gan.pulso * (k === 0 ? 0.95 : 0.7); if (v > 0.02) this.thump(t, v); }
+      // datos
+      if (this.gan.datos > 0.02) {
+        const pl = this.gan.datos > 1.2, on = euclid(pl ? 11 : 7, 16, bar % 5)[k] || this.R() < 0.18 * dens * (pl ? 0 : 1);
+        if (on) { const f = [880, 1047, 784, 1175, 988][(i * 3) % 5] * (pl && i % 2 ? 0.5 : 1);
+          this.seno(f, t, 0.06, this.gan.datos * (k % 4 === 0 ? 0.4 : 0.22) * 2.0, 0.0004, pl ? 0.004 : 0.006, this.lp, ((i * 5) % 7) / 3.5 - 1); }
+      }
+      // registro: cascada de fusas con la huella del certificado
+      if (this.gan.reg > 0.05) for (let h2 = 0; h2 < 2; h2++) {
+        const j = i * 2 + h2, tj = t + h2 * S16 / 2;
+        if (euclid(13, 16, Math.floor(j / 16) % 4)[j % 16]) { const ch = this.huella[j % this.huella.length], f = HEXF[parseInt(ch, 16) || 0];
+          this.seno(f, tj, 0.05, this.gan.reg * (j % 8 === 0 ? 0.32 : 0.17) * 2.0, 0.0003, 0.0035, this.lp, ((j * 7) % 11) / 5.5 - 1); }
+        if (j % 32 === 0) this.seno(55, tj, 1.2, 0.5 * this.gan.reg, 0.004, 0.25, this.pulsoBus);
+      }
+    }
+  }
+}
