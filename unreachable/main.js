@@ -32,7 +32,7 @@ export async function consola() {
   const cola = crearCola(L); let P = null;
   const D = crearDatos({ alEvento: (e) => {
       P && P.nota(e); const x = (e.rects[0][0] + e.rects[0][2] / 2) / 2048, y = (e.rects[0][1] + e.rects[0][3] / 2) / 2048, ahora = Date.now() / 1000;
-      let t = ahora, xx = null; if (e.tipo === 'R') { const c = corteDe(e.prefijo, e.rects); xx = { alto: c.alto, grande: c.grande, prefijo: e.prefijo, nombre: e.red ? (redes[e.red] || 'AS' + e.red) : null };
+      let t = ahora, xx = null; if (e.tipo === 'R') { const c = corteDe(e.prefijo, e.rects); xx = { alto: c.alto, grande: c.grande, prefijo: e.prefijo, hora: new Date().toISOString().slice(11, 19) + ' UTC', nombre: e.red ? (redes[e.red] || 'AS' + e.red) : null };
         t = motor ? motor.retirada(aCtx(ahora), x, y, c.grande) : Math.ceil((ahora + .15) / CASILLA) * CASILLA; }
       else if (motor) motor.anuncio(e.prefijo);
       const ev = { t, tipo: e.tipo, rects: e.rects, x: xx }; cola.pon(ev); if (lote.length < 3000) lote.push(ev); },

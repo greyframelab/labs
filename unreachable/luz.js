@@ -48,7 +48,7 @@ export async function crearLuz(opts) {
       if (tipo === 'R' && r === rs[0]) { const v = extra.alto ?? Math.abs((Math.sin(cx * 9137.1 + cy * 4271.7 + t * 13.1) * 43758.5453) % 1);
         const gr = extra.grande ?? (v > .91 || lado >= 4);   // solo los grandes son haz; el resto, una chispa en la laca
         haces.push({ x: cx, y: cy, h: gr ? .05 + .32 * Math.pow(Math.max(v, .9), 10) + .05 * Math.pow(Math.min(1, lado / 16), .5) : .0012, t0: t, rojo: extra.rojo || 0,
-          lado, grande: gr, nombre: extra.nombre || null, prefijo: extra.prefijo || null }); }
+          lado, grande: gr, nombre: extra.nombre || null, prefijo: extra.prefijo || null, hora: extra.hora || null }); }
     }
     if (haces.length > 6000) haces.splice(0, haces.length - 6000);
   }
@@ -185,6 +185,30 @@ export async function crearLuz(opts) {
         gl_FragColor=vec4(mix(vec3(1.,.97,.94),vec3(1.,.08,.04),vR)*a,1.); }` }));
   flare.frustumCulled = false; S.add(flare);
 
+  // ---------- INSCRIPCIONES: el nombre de la red y su bloque, grabados en el aire al pie de su haz (con niebla, profundidad y desenfoque)
+  const NI = 4, insc = [];
+  for (let i = 0; i < NI; i++) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 112; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+    m.up.set(0, 0, 1); m.visible = false; m.frustumCulled = false; S.add(m); insc.push({ cv, cx: cv.getContext('2d'), tx, m, clave: null, k: -1 }); }
+  function grabaTexto(cx, t, x0, y0, cel, k, rojo) { const G = (typeof window !== 'undefined' && window.glifoM) || (() => 0);
+    for (let i = 0; i < t.length; i++) { const g = G(t[i]); if (!g) continue; const vis = Math.max(0, Math.min(1, (k * 1.2 - i / t.length) * 12)); if (vis <= 0) continue;
+      cx.fillStyle = rojo ? 'rgba(255,40,30,' + vis + ')' : 'rgba(236,241,250,' + vis + ')';
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (Math.floor(g / 2 ** (34 - (r * 5 + c))) % 2) cx.fillRect(x0 + i * cel * 6.2 + c * cel + cel * .1, y0 + r * cel + cel * .1, cel * .8, cel * .8); } }
+  function inscribe(lista) { 
+    const libres = insc.filter(s => !lista.some(e => e.t0 + e.prefijo === s.clave));
+    for (const s of insc) s.usada = false;
+    for (const e of lista) { let s = insc.find(s => s.clave === e.t0 + e.prefijo) || libres.shift(); if (!s) continue; s.usada = true;
+      const k = Math.min(1, e.edad * 2.2); if (s.clave !== e.t0 + e.prefijo || s.k < 1) { s.clave = e.t0 + e.prefijo; s.k = k;
+        const cx = s.cx; cx.clearRect(0, 0, 1024, 112); const l1 = e.nombre ? e.nombre.toUpperCase().slice(0, 30) : 'RUTA RETIRADA', l2 = e.prefijo + (e.hora ? ' · ' + e.hora : '');
+        cx.fillStyle = 'rgba(236,241,250,.55)'; cx.fillRect(0, 6, 3, 100);
+        grabaTexto(cx, l1, 18, 8, 6.4, k, e.rojo > 0); grabaTexto(cx, l2, 18, 66, 4.6, k * .9, false); s.tx.needsUpdate = true; }
+      const zb = alto(e.x, e.y), base = new THREE.Vector3(e.x - .5, .5 - e.y, zb), d = base.distanceTo(cam.position), hW = d * .042;
+      const rt = new THREE.Vector3().subVectors(cam.position, base).setZ(0).normalize(); const der = new THREE.Vector3(-rt.y, rt.x, 0);
+      s.m.scale.set(hW * 1024 / 112, hW, 1); s.m.position.copy(base).addScaledVector(der, hW * .35 + hW * 1024 / 112 / 2).setZ(zb + hW * .9);
+      s.m.lookAt(cam.position.x, cam.position.y, s.m.position.z);
+      s.m.material.opacity = Math.min(1, e.edad / .25) * Math.max(0, Math.min(1, (4.2 - e.edad) / 1.2)) * 1.6; s.m.visible = true; }
+    for (const s of insc) if (!s.usada) { s.m.visible = false; s.clave = null; s.k = -1; } }
+
   // ---------- post: bloom de tres escalas + estela anamórfica, ACES, viñeta, grano muy sutil
   const VQ = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad);
@@ -201,14 +225,15 @@ export async function crearLuz(opts) {
         vec3 c=vec3(.75,.8,.9)*s*.00007;
         if(roja.w>0.) c+=vec3(1.,.06,.03)*roja.w*integra(D,Lr,roja.xyz,.0004)*.0015;
         gl_FragColor=vec4(c,1.); }` });
-  const Mfin = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, an: { value: null }, df: { value: null }, vol: { value: null }, dep: { value: null }, foco: { value: .1 }, apert: { value: 1 }, near: { value: .0002 }, far: { value: 20 }, tt: { value: 0 }, expo: { value: 1 }, res: { value: new THREE.Vector2() } }, vertexShader: VQ,
-    fragmentShader: `uniform sampler2D t, b1, b2, b3, an, df, vol, dep; uniform float tt, expo, foco, apert, near, far; uniform vec2 res; varying vec2 vUv;
+  const Mfin = new THREE.ShaderMaterial({ uniforms: { txt: { value: null }, tA: { value: 0 }, t: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, an: { value: null }, df: { value: null }, vol: { value: null }, dep: { value: null }, foco: { value: .1 }, apert: { value: 1 }, near: { value: .0002 }, far: { value: 20 }, tt: { value: 0 }, expo: { value: 1 }, res: { value: new THREE.Vector2() } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D txt; uniform float tA; uniform sampler2D t, b1, b2, b3, an, df, vol, dep; uniform float tt, expo, foco, apert, near, far; uniform vec2 res; varying vec2 vUv;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       void main(){ vec2 q=vUv-.5; vec3 c=min(max(texture2D(t,vUv).rgb,0.),vec3(48.));
         float d=texture2D(dep,vUv).r, z=near*far/(far-d*(far-near)); float coc=clamp(abs(1./foco-1./z)*foco*apert*.9,0.,1.);   // desenfoque de profundidad
         c=mix(c,min(max(texture2D(df,vUv).rgb,0.),vec3(48.)),smoothstep(.05,.6,coc));
         c+=texture2D(vol,vUv).rgb;
+        if(tA>0.){ vec4 tx=texture2D(txt,vUv); vec4 tg=textureLod(txt,vUv,3.); c=c*(1.-tx.a*.7)+tx.rgb*tx.a*2.4+tg.rgb*tg.a*.9; }   // el texto vive dentro de la imagen: gradación, grano y un brillo propio
         c+=texture2D(b1,vUv).rgb*.35+texture2D(b2,vUv).rgb*.45+texture2D(b3,vUv).rgb*.6+texture2D(an,vUv).rgb*vec3(.55,.65,.9)*.35;
         c=aces(min(c*expo,vec3(60.))); float lu=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(lu),c,.78); c=c*c*(3.-2.*c)*.35+c*.65; c=c*(1.-vec3(.012,.013,.016))+vec3(.012,.013,.016); c*=1.-dot(q*vec2(1.,1.3),q*vec2(1.,1.3))*.9;
         float g=hh(vUv*res+fract(tt*7.1)*91.)-.5; c+=g*.014*(1.-smoothstep(.1,.5,dot(c,vec3(.33))));
@@ -225,6 +250,7 @@ export async function crearLuz(opts) {
   const blur = (src, a, b, umbral = 0, ex = 1, ey = 1) => { Mbl.uniforms.umbral.value = umbral; Mbl.uniforms.t.value = src.texture; Mbl.uniforms.d.value.set(ex / a.width, 0); pase(Mbl, b);
     Mbl.uniforms.umbral.value = 0; Mbl.uniforms.t.value = b.texture; Mbl.uniforms.d.value.set(0, ey / a.height); pase(Mbl, a); };
 
+  let txT = null;
   // st: {pos, mira (lienzo en [0,1]², z altura), fov, expo, t, pais, roj}
   function dibuja(st) {
     U.T.value = st.t / 1000; U.hl.value = st.hilo ?? .035; U.trazo.value = st.trazo ?? 1;
@@ -236,6 +262,8 @@ export async function crearLuz(opts) {
     U.amb.value = st.amb ?? .3;
     gB.instanceCount = gF.instanceCount = n; iB.needsUpdate = iK.needsUpdate = true; haz.visible = hazE.visible = flare.visible = n > 0;
     cam.fov = H > W ? 2 * Math.atan(Math.tan(st.fov * Math.PI / 360) * 1.4) * 180 / Math.PI : st.fov; cam.updateProjectionMatrix(); cam.position.set(st.pos[0] - .5, .5 - st.pos[1], st.pos[2] + alto(st.pos[0], st.pos[1]) + .002); cam.lookAt(st.mira[0] - .5, .5 - st.mira[1], (st.mira[2] || 0) + alto(st.mira[0], st.mira[1]));
+    cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    inscribe(st.inscripciones === false ? [] : etiquetas(st.nInsc ?? 3, 4.2));
     R.setRenderTarget(rt); R.setClearColor(0, 1); R.clear(); R.render(S, cam);
     { const lv = Mvol.uniforms.lv.value, v = new THREE.Vector3(); let j = 0;
       for (let i = haces.length - 1; i >= 0 && j < lv.length - 2; i--) { const h = haces[i], e = ahora - h.t0; if (e < 0) continue; if (e > 6) break; if (!h.grande) continue;
@@ -249,6 +277,8 @@ export async function crearLuz(opts) {
     blur(rt, d1, d2, 0, 1, 1); blur(d1, d1, d2, 0, 1.6, 1.6); blur(d1, d1, d2, 0, 2.4, 2.4);
     Mfin.uniforms.df.value = d1.texture; Mfin.uniforms.vol.value = v1.texture; Mfin.uniforms.dep.value = rt.depthTexture;
     { const m = new THREE.Vector3(st.mira[0] - .5, .5 - st.mira[1], (st.mira[2] || 0) + alto(st.mira[0], st.mira[1])); Mfin.uniforms.foco.value = Math.max(.003, m.distanceTo(cam.position)); }
+    if (st.texto) { if (!txT || txT.image !== st.texto) { txT && txT.dispose(); txT = new THREE.CanvasTexture(st.texto); txT.generateMipmaps = true; txT.minFilter = THREE.LinearMipmapLinearFilter; txT.colorSpace = THREE.NoColorSpace; }
+      txT.needsUpdate = true; Mfin.uniforms.txt.value = txT; Mfin.uniforms.tA.value = 1; } else Mfin.uniforms.tA.value = 0;
     Mfin.uniforms.apert.value = st.apertura ?? 1; Mfin.uniforms.near.value = cam.near; Mfin.uniforms.far.value = cam.far;
     blur(rt, a1, a2, .25); blur(a1, b1, b2); blur(b1, c1, c2, 0, 2, 2); blur(a1, h1, h2, .2, 6, .3); blur(h1, h1, h2, 0, 12, .2);
     Object.assign(Mfin.uniforms.t, { value: rt.texture }); Mfin.uniforms.b1.value = a1.texture; Mfin.uniforms.b2.value = b1.texture; Mfin.uniforms.b3.value = c1.texture; Mfin.uniforms.an.value = h1.texture;

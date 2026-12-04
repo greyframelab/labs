@@ -17,29 +17,34 @@ const paises=await (await fetch('memoria/paises.json')).json(), redes=Object.val
 const ES=paises.findIndex(p=>p[0]==='ES')+1, pES=paises[ES-1];
 let s0=11; const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
 const REEL=Q.has('reel'); const T_AP=REEL?17:26, T_RE=40, T_DE=53;   // APERTURA 0–26 · RESPIRACIÓN 26–40 · DESGARRO 40–53 · SILENCIO 53–62
-const rafaga=(t)=>REEL?(t>=8.6&&t<14):(t>=40.5&&t<47), ritmoR=(t)=>rafaga(t)?42:3+2*Math.sin(t*.6), ritmoA=(t)=>110+50*Math.sin(t*.27);
+const rafaga=(t)=>REEL?(t>=10.2&&t<14.4):(t>=40.5&&t<47), ritmoR=(t)=>rafaga(t)?42:3+2*Math.sin(t*.6), ritmoA=(t)=>110+50*Math.sin(t*.27);
 const ctx=new OfflineAudioContext(2,Math.ceil(DUR*SR),SR), M=new Motor(ctx,1978); M.arranca(0,0);
 const ev=[]; const RAF=Math.floor(muestra.length*.42); const red0=redes[Math.floor(rnd()*redes.length)];
 for(let t=0;t<DUR;t+=.25){ M.programa(t+.5,{A:ritmoA(t),R:ritmoR(t)});
   const nR=Math.round(ritmoR(t)*.25+rnd()*.5), rf=rafaga(t);
   for(let i=0;i<nR;i++){ const p=rf&&rnd()<.85 ? muestra[RAF+Math.floor(rnd()*700)] : muestra[Math.floor(rnd()*muestra.length)]; const r=rects(p[0]); if(!r) continue;
-    const c=corteDe(p[0],r), nombre=rf?red0:redes[p[1]%redes.length];
+    const c=corteDe(p[0],r), nombre=REEL?null:(rf?red0:redes[p[1]%redes.length]);
     const tq=M.retirada(t+rnd()*.25,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048,c.grande); ev.push({t:tq,tipo:'R',r,x:{alto:c.alto,grande:c.grande,prefijo:p[0],nombre}}); }
   const nA=Math.round(ritmoA(t)*.25); for(let i=0;i<nA;i++){ const pa=muestra[Math.floor(rnd()*muestra.length)][0], r=rects(pa); if(r){ ev.push({t:t+rnd()*.25,tipo:'A',r}); if(i<3) M.anuncio(pa); } } }
 let foco=null;
 if(REEL){ const ig=muestra.length*.27|0; foco=rects(muestra[ig][0])[0];
-  for(let t=.02;t<9;t+=(t<.1?.45:.7+rnd()*.5)){ const p=muestra[ig-25+Math.floor(rnd()*50)], r=rects(p[0]); if(!r) continue; const c=corteDe(p[0],r);
-    const tq=M.retirada(t,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048,true); ev.push({t:tq,tipo:'R',r,x:{alto:Math.max(c.alto,.95),grande:true,prefijo:p[0],nombre:redes[p[1]%redes.length]}}); } }
-M.silencio(REEL?14:T_DE);
+  for(let t=4.95;t<10.2;t+=.75+rnd()*.5){ const p=muestra[ig-25+Math.floor(rnd()*50)], r=rects(p[0]); if(!r) continue; const c=corteDe(p[0],r);
+    const tq=M.retirada(t,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048,true); ev.push({t:tq,tipo:'R',r,x:{alto:Math.max(c.alto,.95),grande:true,prefijo:p[0],nombre:null}}); } }
+M.silencio(REEL?14.5:T_DE);
 ev.sort((a,b)=>a.t-b.t);
 const rf=ev.filter(e=>e.tipo==='R'&&rafaga(e.t)).map(e=>e.r[0]); const CX=rf.reduce((a,r)=>a+(r[0]+r[2]/2),0)/rf.length/2048, CY=rf.reduce((a,r)=>a+(r[1]+r[3]/2),0)/rf.length/2048;
 const g1=ev.find(e=>e.tipo==='R'&&e.x.grande&&e.t>12&&e.t<20)||ev.find(e=>e.tipo==='R'&&e.t>12);
 const gx=(g1.r[0][0]+g1.r[0][2]/2)/2048, gy=(g1.r[0][1]+g1.r[0][3]/2)/2048;
 const fx=foco?(foco[0]+foco[2]/2)/2048:0, fy=foco?(foco[1]+foco[3]/2)/2048:0, ap={tipo:'APERTURA',t0:0,t1:T_AP*1000,k:2,x:fx,y:fy,vel:1.45,sinTexto:true};
-const PL=[[0,4.5,{tipo:'RESPIRACION',plano:'RASANTE',k:3,x:fx,y:fy}],[4.5,9,{tipo:'RESPIRACION',plano:'MACRO',k:5,x:fx,y:fy}],
-  [9,14,{tipo:'DESGARRO',k:6,vel:1.6}],[14,17.5,{tipo:'SILENCIO',k:7,x:pES[2],y:pES[3],pais:ES,vel:3.6}],[17.5,20.5,{tipo:'RESPIRACION',plano:'HORIZONTE',k:9,x:.45,y:.5}]];
-const planReel=(t)=>{ const e=PL.find(e=>t<e[1])||PL[PL.length-1], p={...e[2],t0:e[0]*1000,t1:e[1]*1000,sinTexto:true}; if(p.tipo==='DESGARRO'){p.x=CX;p.y=CY;}
-  if(e[0]===17.5) p.firma=Math.max(0,Math.min(1,(t-18.2)/1.)); return p; };
+const PL=[[0,5.4,{tipo:'APERTURA',k:2,x:fx,y:fy,vel:4.6}],[5.4,10,{tipo:'RESPIRACION',plano:'RASANTE',k:3,x:fx,y:fy}],
+  [10,14.5,{tipo:'DESGARRO',k:6,vel:1.6}],[14.5,17.5,{tipo:'SILENCIO',k:7,x:pES[2],y:pES[3],pais:ES,vel:3.6}],[17.5,22.5,{tipo:'RESPIRACION',plano:'HORIZONTE',k:9,x:.45,y:.5}]];
+const POEMA=[{t0:.35,t1:3.0,t:'TODO INTERNET.\nUNA SOLA LÍNEA.',y:.5},
+  {t0:6.1,t1:9.7,t:'CADA HAZ DE LUZ\nES UNA RED\nQUE ACABA DE DESAPARECER',y:.2},
+  {t0:11.0,t1:14.3,t:'AHORA MISMO,\nUN TROZO ENTERO\nDE LA RED SE VA',y:.2},
+  {t0:14.8,t1:17.4,t:'UN PAÍS ENTERO,\nFUERA DE LA RED',y:.2,rojo:true},
+  {t0:17.9,t1:20.7,t:'EN ALGÚN LUGAR, AHORA MISMO,\nUNA PARTE DEL MUNDO\nNO SE PUEDE ALCANZAR',y:.42}];
+const planReel=(t)=>{ const e=PL.find(e=>t<e[1])||PL[PL.length-1], p={...e[2],t0:e[0]*1000,t1:e[1]*1000,sinTexto:true,poema:POEMA,sAbs:t}; if(p.tipo==='DESGARRO'){p.x=CX;p.y=CY;}
+  if(e[0]===17.5) p.firma=Math.max(0,Math.min(1,(t-20.9)/.8)); return p; };
 const plan=(t)=> REEL ? planReel(t) : t<T_AP ? {tipo:'APERTURA',t0:0,t1:T_AP*1000,k:2,x:gx,y:gy,lineas:glosaApertura(2)}
   : t<T_RE ? {tipo:'RESPIRACION',t0:T_AP*1000,t1:T_RE*1000,k:5,x:.31,y:.40,lineas:glosaRespira({ritmo:5,anuncios:120,redes:79946,vivo:true},4)}
   : t<T_DE ? {tipo:'DESGARRO',t0:T_RE*1000,t1:T_DE*1000,k:6,x:CX,y:CY,lineas:glosaDesgarro({red:red0,n:212,ritmo:42},2)}
@@ -48,6 +53,7 @@ let iev=0, tPrev=0;
 const aplica=(s)=>{ while(iev<ev.length&&ev[iev].t<=s){ const e=ev[iev]; L.evento(e.tipo,e.r,undefined,e.x||{}); iev++; } };
 // rodaje previo: el cuadro arrastra una hora de ceniza antes de empezar (sin haces)
 window.prepara=async()=>{};
+window.partitura=()=>({haces:ev.filter(e=>e.tipo==='R'&&e.x&&e.x.grande).map(e=>+e.t.toFixed(3)),retiradas:ev.filter(e=>e.tipo==='R').map(e=>+e.t.toFixed(3)),PL:REEL?PL.map(e=>[e[0],e[1],e[2].tipo,e[2].plano||'']):null,poema:REEL?POEMA.map(v=>[v.t0,v.t1]):null});
 window.frame=(s)=>{ while(tPrev<s-1e-6){ const dt=Math.min(1/24,s-tPrev); tPrev+=dt; aplica(tPrev); L.avanza(dt); }
   D.frame(s*1000,plan(s)); return document.getElementById('o').toDataURL('image/jpeg',.93); };
 window.audio=async()=>{ const b=await ctx.startRendering(), A=b.getChannelData(0), B=b.getChannelData(1), n=A.length, buf=new ArrayBuffer(44+n*4), v=new DataView(buf);
