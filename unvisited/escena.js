@@ -187,7 +187,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
   const A3 = `vec3(${ACC.r.toFixed(3)}, ${ACC.g.toFixed(3)}, ${ACC.b.toFixed(3)})`;
   const U = { t: { value: 0 }, px: { value: Math.min(w, h) / 1080 }, psz: { value: 1 }, expo: { value: 1 }, fogR: { value: new THREE.Vector2(20, 40) }, focus: { value: -2 }, dimOthers: { value: 1 }, focusD: { value: 5 }, coc: { value: 0 } };
   const VS = `
-    attribute float birth, bright, imp, rid, death; uniform float t, px, psz, expo, focus, dimOthers, focusD, coc; uniform vec2 fogR; varying vec3 vC; varying float vS;
+    attribute float birth, bright, imp, rid, death; uniform float t, px, psz, expo, focus, dimOthers, focusD, coc, refl; uniform vec2 fogR; varying vec3 vC; varying float vS;
     float h(float n){ return fract(sin(n)*43758.5453); }
     void main(){
       float age = t - birth, da = t - death;
@@ -206,6 +206,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       if (da > 0.0) { p.y -= dying * dying * (0.4 + 1.2 * h(birth * 13.1)); life *= (1.0 - 0.7 * dying) * (1.0 + 2.0 * exp(-max(0.0, da - ${MUERTE.toFixed(1)} * (1.0 - sd)) * 8.0)); }
       float g = step(0.8, h(floor(t * 8.0) + floor(position.y * 6.0)));
       p.x += imp * g * (h(floor(t*8.0)+1.7) - 0.5) * 0.14;
+      float rf = 1.0;
+      if (refl > 0.0) { rf = refl * exp(-max(0.0, p.y) * 1.3); p.y = -0.03 - p.y; }   // suelo de laca: el edificio reflejado, cada vez más tenue con la altura
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       float fog = mix(1.2, 0.3, smoothstep(fogR.x, fogR.y, -mv.z));
       float sel = abs(rid - focus) < 0.5 ? 1.0 : dimOthers;
@@ -215,11 +217,15 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       float cc = min(14.0 * px, abs(-mv.z - focusD) * coc * px);
       float sz = base + cc;
       vC *= (base * base) / (sz * sz) * (1.0 + 0.35 * min(1.0, cc));
+      if (refl > 0.0) { vC *= rf / 2.6; sz *= 1.6; }
       gl_PointSize = sz; vS = sz;
     }`;
   const FS = `varying vec3 vC; varying float vS; void main(){ float a = 1.0; if (vS > 2.5) { float d = length(gl_PointCoord - 0.5); a = smoothstep(0.5, 0.38, d) * (0.85 + 0.3 * smoothstep(0.3, 0.46, d)); } gl_FragColor = vec4(vC * a, 1.0); }`;
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
   scene.add(new THREE.Points(geo, mat));
+  U.refl = { value: 0 };
+  if (q > 0.5) { const UR = Object.assign({}, U, { refl: { value: 0.16 } }); const mr = new THREE.ShaderMaterial({ uniforms: UR, vertexShader: VS, fragmentShader: FS, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true });
+    const pr = new THREE.Points(geo, mr); pr.renderOrder = -2; scene.add(pr); }
   // rejilla del suelo (Ikeda), fija
   { const g = [], bb = [], ll = []; for (let x = -16; x <= 16; x += 0.5) for (let z = -16; z <= 16; z += 0.5) { const f = Math.max(0, 1 - Math.hypot(x, z) / 16); for (let k = -2; k <= 2; k++) { g.push(x + k * 0.012, -0.003, z, x, -0.003, z + k * 0.012); bb.push(-1e4, -1e4); ll.push(0.06 * f, 0.06 * f); } }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(g, 3)); gg.setAttribute('birth', new THREE.Float32BufferAttribute(bb, 1)); gg.setAttribute('bright', new THREE.Float32BufferAttribute(ll, 1));
@@ -308,12 +314,18 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
   scene.add(new THREE.Points(gg, mat));
 
   // ------------------------------------------------------------ láser
+  const MAXT = 6000, sheetGeo = new THREE.BufferGeometry(), shP = new Float32Array(MAXT * 9), shC = new Float32Array(MAXT * 9);
+  sheetGeo.setAttribute('position', new THREE.BufferAttribute(shP, 3)); sheetGeo.setAttribute('color', new THREE.BufferAttribute(shC, 3));
+  const sheet = new THREE.Mesh(sheetGeo, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+  sheet.frustumCulled = false; scene.add(sheet);
+  let nt = 0;
+  const tri = (a, b, c, col, ka, kb, kc) => { if (nt >= MAXT) return; shP.set([...a, ...b, ...c], nt * 9); shC.set([col.r * ka, col.g * ka, col.b * ka, col.r * kb, col.g * kb, col.b * kb, col.r * kc, col.g * kc, col.b * kc], nt * 9); nt++; };
   const MAXS = 8000, laserGeo = new THREE.BufferGeometry(), laserPos = new Float32Array(MAXS * 6), laserCol = new Float32Array(MAXS * 6);
   laserGeo.setAttribute('position', new THREE.BufferAttribute(laserPos, 3)); laserGeo.setAttribute('color', new THREE.BufferAttribute(laserCol, 3));
   scene.add(new THREE.LineSegments(laserGeo, new THREE.LineBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthTest: false })));
   const white = new THREE.Color(0.9, 0.93, 1);
   function laser(t, focusId, dimO) {
-    let n = 0;
+    let n = 0; nt = 0;
     const seg = (a, b, c, k, k2 = 0.1) => { if (n >= MAXS) return; laserPos.set([...a, ...b], n * 6); laserCol.set([c.r * k, c.g * k, c.b * k, c.r * k * k2, c.g * k * k2, c.b * k * k2], n * 6); n++; };
     for (let i = salas.length - 1; i >= 0 && i >= salas.length - 16; i--) {
       const r = salas[i], age = t - r.tb; if (age < -0.4 || age > SCAN + 0.4 || r.muerta) continue;
@@ -334,6 +346,14 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       const txx = dx > 0 ? (r.x + r.w - s[0]) / dx : (r.x - s[0]) / dx, tzz = dz > 0 ? (r.z + r.d - s[2]) / dz : (r.z - s[2]) / dz;
       const dmax = Math.min(Math.abs(txx), Math.abs(tzz)), side = Math.abs(txx) < Math.abs(tzz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0);
       const N = 70, fade = Math.sin(Math.PI * Math.min(1, age / SCAN)) ** 0.3 * dm;
+      // la hoja de luz: del cabezal al suelo y, si hay muro, muro arriba; más intensa cerca del cabezal
+      { const M2 = 36, HH2 = r.h * H, sh0 = 0.07 * fade, sh1 = 0.0, prof = [];
+        for (let i2 = 0; i2 <= M2; i2++) prof.push([s[0] + dx * dmax * i2 / M2, y0, s[2] + dz * dmax * i2 / M2]);
+        const wx = s[0] + dx * dmax, wz = s[2] + dz * dmax, alto = (r.walls[side] || side === r.glass) ? HH2 : Math.min(HH2, s[1] - y0 + 0.4);
+        for (let i2 = 1; i2 <= 10; i2++) prof.push([wx, y0 + alto * i2 / 10, wz]);
+        for (let i2 = 0; i2 < prof.length - 1; i2++) { const d1 = Math.hypot(prof[i2][0] - s[0], prof[i2][1] - s[1], prof[i2][2] - s[2]), d2 = Math.hypot(prof[i2 + 1][0] - s[0], prof[i2 + 1][1] - s[1], prof[i2 + 1][2] - s[2]);
+          const rayas = i2 % 3 === 0 ? 1 : 0.35;                     // la hoja está hecha de rayos: estrías, no una cartulina
+          tri(s, prof[i2], prof[i2 + 1], col, sh0 * rayas, 0.03 * fade * rayas / (1 + d1 * 3), 0.03 * fade * rayas / (1 + d2 * 3)); } }
       for (let i2 = 1; i2 <= N; i2++) { const q2 = dmax * i2 / N; seg(s, [s[0] + dx * q2, y0, s[2] + dz * q2], col, (i2 % 7 === 0 ? 0.28 : 0.07) * fade); }
       if (r.walls[side] || side === r.glass) {
         const wx = s[0] + dx * dmax, wz = s[2] + dz * dmax;
@@ -350,6 +370,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       seg([xw, 0.003, L.z - GLH * 0.45], [xw, 0.003, L.z + GLH * 0.45], col, 1.4, 1);
     }
     laserGeo.setDrawRange(0, n * 2); laserGeo.attributes.position.needsUpdate = true; laserGeo.attributes.color.needsUpdate = true;
+    sheetGeo.setDrawRange(0, nt * 3); sheetGeo.attributes.position.needsUpdate = true; sheetGeo.attributes.color.needsUpdate = true;
   }
 
   // ------------------------------------------------------------ cámaras por plano (funciones del tiempo local del plano)
@@ -366,17 +387,17 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
     const bb = bbC || (bbC = bbox());
     const r = plan && plan.sala != null ? porId.get(plan.sala) : null;
     const tipo = plan ? plan.tipo : 'GENERAL', u = plan ? Math.min(1, Math.max(0, (t - plan.t0) / plan.dur)) : 0, t0 = plan ? plan.t0 : 0;
-    let pos, look, fov = 30, expo = 1.7, psz = 1, dim = 1, focus = -2, coc = 0, lgain = 0.22;
+    let pos, look, fov = 30, expo = 1.7, psz = 1, dim = 1, focus = -2, coc = 0, lgain = 0.22, rack = 1;
     const orbit = (cx, cy, cz, az, el, dist) => [cx + Math.cos(az) * Math.cos(el) * dist, cy + Math.sin(el) * dist, cz + Math.sin(az) * Math.cos(el) * dist];
     const az0 = r ? (r.w >= r.d ? Math.PI / 2 : 0) + (((t0 * 0.37) % 1) - 0.5) * 1.1 : (t0 * 0.37) % (Math.PI * 2);   // donde el nombre se lee al derecho
     if (tipo === 'SALA' && r) {
       const cx = r.x + r.w / 2, cz = r.z + r.d / 2, cy = r.y * H + 0.55;
-      pos = orbit(cx, cy, cz, az0 + 0.22 * u, 0.17, (1.4 + Math.max(r.w, r.d) * 0.7) * (1.06 - 0.1 * u)); look = [cx, cy, cz]; fov = 38; expo = 2.2; psz = 1.5; coc = 0.55;
+      pos = orbit(cx, cy, cz, az0 + 0.22 * u, 0.17, (1.4 + Math.max(r.w, r.d) * 0.7) * (1.06 - 0.1 * u)); look = [cx, cy, cz]; fov = 38; expo = 2.2; psz = 1.5; coc = 0.55; rack = 0.45 + 0.55 * ease(Math.min(1, u / 0.35));
     } else if (tipo === 'TRIPODE' && r) {
       const s = scanner(r);
       const c = [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d]].sort((p, o) => Math.hypot(o[0] - s[0], o[1] - s[2]) - Math.hypot(p[0] - s[0], p[1] - s[2]))[0];
       const a = Math.atan2(c[1] - s[2], c[0] - s[0]) + 0.25 * (u - 0.5), dd = Math.min(1.1, 0.7 * Math.hypot(c[0] - s[0], c[1] - s[2]));
-      pos = [s[0] + Math.cos(a) * dd, s[1] + 0.18 - 0.08 * u, s[2] + Math.sin(a) * dd]; look = [s[0], s[1] - 0.25, s[2]]; fov = 50; expo = 1.7; psz = 1.6; coc = 1.6;
+      pos = [s[0] + Math.cos(a) * dd, s[1] + 0.18 - 0.08 * u, s[2] + Math.sin(a) * dd]; look = [s[0], s[1] - 0.25, s[2]]; fov = 50; expo = 2.5; psz = 1.6; coc = 1.6;
     } else if (tipo === 'PASILLO') {
       const zr = r ? r.z + r.d / 2 : bb.cz, yr = (r ? r.y * H : 0) + 0.5, x = bb.mnx - 1.5 + (bb.mxx - bb.mnx + 3) * (0.1 + 0.8 * u);
       pos = [x, yr, zr]; look = [x + 3, yr - 0.15, zr + 0.25 * Math.sin(u * 2)]; fov = 55; expo = 2.0; psz = 1.6; coc = 0.35;
@@ -402,7 +423,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       fov = 42 + 8 * k; expo = 1.5; psz = 1.3; coc = 0.45 * (1 - k); lgain = 0.12; dim = 0.6; focus = -7;
     } else if (tipo === 'IMPOSTOR' && r) {
       const cx = r.x + r.w / 2, cz = r.z + r.d / 2, cy = r.y * H + 0.5;
-      pos = orbit(cx, cy, cz, az0 - 0.3 * u, 0.24, 1.6 + Math.max(r.w, r.d) * 0.65); look = [cx, cy, cz]; fov = 34; expo = 3.0; psz = 1.5; focus = r.id; dim = 0.22; coc = 0.5; lgain = 0.05;
+      pos = orbit(cx, cy, cz, az0 - 0.3 * u, 0.24, 1.6 + Math.max(r.w, r.d) * 0.65); look = [cx, cy, cz]; fov = 34; expo = 3.0; psz = 1.5; focus = r.id; dim = 0.36; coc = 0.5; lgain = 0.05;
     } else {
       pos = orbit(bb.cx, bb.mxy * 0.35, bb.cz, 0.78 + 0.012 * t, 0.5, bb.span * 2.25); look = [bb.cx, bb.mxy * 0.35, bb.cz]; fov = 22;
     }
@@ -410,7 +431,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
     cam.fov = fov; cam.aspect = w / h; cam.position.set(...pos); cam.lookAt(tgt.set(...look)); cam.updateProjectionMatrix();
     const dist = Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]);
     U.fogR.value.set(dist * 0.6, dist + bb.span * 0.9);
-    lmat.uniforms.gain.value = lgain; U.focusD.value = dist; U.coc.value = coc;
+    lmat.uniforms.gain.value = lgain; U.focusD.value = dist * rack; U.coc.value = coc;
     U.expo.value = expo * Math.min(1.15, Math.max(0.3, Math.pow(5.5 / dist, 0.55))); U.psz.value = psz; U.focus.value = focus; U.dimOthers.value = dim;
     return { focus, dim };
   }
@@ -430,7 +451,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
         float band = floor(uv.y * 24.0);
         uv.x += cut * (h(vec2(band, floor(t * 30.0))) - 0.5) * 0.08 * step(0.55, h(vec2(band * 3.1, floor(t * 30.0))));
         vec3 c;
-        vec2 ca = (vUv - 0.5) * 0.0024 + vec2(px.x * 6.0 * cut, 0.0);
+        vec2 ca = (vUv - 0.5) * 0.0009 + vec2(px.x * 6.0 * cut, 0.0);
         c.r = texture2D(tDiffuse, uv + ca).r;
         c.g = texture2D(tDiffuse, uv).g;
         c.b = texture2D(tDiffuse, uv - ca).b;

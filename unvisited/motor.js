@@ -14,6 +14,7 @@
 //   METAL      golpe FM oscuro en el tercer tiempo, roto (Access to Arasaka)
 //   GLITCH     al nacer algunas salas, el tono del escáner se tartamudea y se tritura en granos
 //   GLOSA      cada letra escrita, un tic; cada renglón terminado, una nota grave
+//   BAJO       un pedal grave sobre la raíz, con armónicos (se oye también en altavoces pequeños); se mueve medio tono y vuelve
 //   La raíz del drone se desplaza despacio (Mi, Fa, Re, Mi, Re#) cada dos minutos: la sala nunca suena igual.
 export const BPM = 72, S16 = 60 / BPM / 4;
 const SCAN = 2.2;
@@ -21,8 +22,8 @@ const euclid = (k, n, r = 0) => Array.from({ length: n }, (_, i) => ((i + r) * k
 const F_TIPO = { normal: 196, comodin: 220, maquina: 174.6, impostor: 116.5 };
 const HEXF = Array.from({ length: 16 }, (_, k) => 392 * 2 ** (k / 16));
 const GAN = {          // por plano: pulso, datos, registro, motor, pasillo, apertura, resto (duck), coro
-  SALA: [1, 1, 0, 0.25, 0, 0, 1, 0.25], TRIPODE: [1, 0.7, 0, 1, 0, 0, 1, 0.15], PASILLO: [1, 1, 0, 0, 1, 0, 1, 0.2], PLANTA: [0, 1.5, 0, 0, 0, 0, 1, 0.3],
-  REGISTRO: [0.45, 0, 1, 0, 0, 0, 1, 0.2], ESCALA: [0.8, 1, 0, 0, 0, 1, 1, 0.8], IMPOSTOR: [0.35, 0.25, 0, 0, 0, 0, 0.35, 0], GLOSA: [0.35, 0.15, 0, 0, 0, 0.5, 0.8, 1],
+  SALA: [1, 0.8, 0, 0.25, 0, 0, 1, 0.5], TRIPODE: [1, 0.6, 0, 1, 0, 0, 1, 0.35], PASILLO: [1, 0.8, 0, 0, 1, 0, 1, 0.45], PLANTA: [0, 1.5, 0, 0, 0, 0, 1, 0.5],
+  REGISTRO: [0.45, 0, 1, 0, 0, 0, 1, 0.4], ESCALA: [0.8, 1, 0, 0, 0, 1, 1, 0.8], IMPOSTOR: [0.35, 0.25, 0, 0, 0, 0, 0.35, 0], GLOSA: [0.35, 0.15, 0, 0, 0, 0.5, 0.8, 1],
   GENERAL: [1, 1, 0, 0, 0, 0, 1, 0.25],
 };
 const RAICES = [41.2, 43.65, 36.71, 41.2, 38.89];
@@ -31,7 +32,7 @@ export class Motor {
   constructor(ctx, seed = 1) {
     this.ctx = ctx; let s = seed >>> 0; this.R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     const c = ctx, g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
-    this.master = g(0.42);
+    this.master = g(0.3);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -9; comp.knee.value = 4; comp.ratio.value = 14; comp.attack.value = 0.003; comp.release.value = 0.25;
     const lim = c.createWaveShaper(); lim.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(1.15 * ((i / 1024) - 1)) / Math.tanh(1.15)); lim.oversample = '2x';
     this.master.connect(comp); comp.connect(lim); lim.connect(c.destination);
@@ -49,7 +50,7 @@ export class Motor {
     this.paso = 0; this.ritmo = 250; this.huella = 'a3f09c7e5b1d2846';
     const solo = globalThis.UNV_SOLO || '';      // depuración: escuchar una sola capa
     this.M = (n) => (!solo || solo === n ? 1 : 0);
-    this.pulsoBus.gain.value = 0.63 * this.M('pulso'); this.lpOut.gain.value = 2.1 * this.M('datos');
+    this.pulsoBus.gain.value = 0.63 * this.M('pulso'); this.lpOut.gain.value = 1.5 * this.M('datos');
   }
   ir(dur, damp, pre, seed) {      // respuesta de sala sintética (cola oscura); es el espacio, no una capa de ruido
     const c = this.ctx, n = Math.floor(dur * c.sampleRate), b = c.createBuffer(2, n, c.sampleRate); let s = seed;
@@ -72,7 +73,7 @@ export class Motor {
     const t = Math.max(this.ctx.currentTime, this.T(tp));
     this.duck.gain.setTargetAtTime(this.gan.duck, t, 0.08);
     this.motorG && this.motorG.gain.setTargetAtTime(this.gan.motor * 0.12, t, 0.15);
-    this.coroG && this.coroG.gain.setTargetAtTime(this.gan.coro * 0.05 * this.M('coro'), t, 1.2);
+    this.coroG && this.coroG.gain.setTargetAtTime(this.gan.coro * 0.075 * this.M('coro'), t, 1.2);
   }
   // ---------------------------------------------------------------- instrumentos
   env(node, t, a, peak, tau) { node.gain.setValueAtTime(0, t); node.gain.linearRampToValueAtTime(peak, t + a); node.gain.setTargetAtTime(0, t + a, tau); }
@@ -88,10 +89,18 @@ export class Motor {
       this.env(g, t, 0.0015, a * v * 0.9, tau); o.connect(g); g.connect(sh); o.start(t); o.stop(t + 1.6);
     });
   }
+  bajo(t, f, dur, v) {
+    const c = this.ctx, o = c.createOscillator(), sub = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), sg = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; sub.frequency.value = f / 2; lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(360, t + dur * 0.45); lp.frequency.linearRampToValueAtTime(180, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v * this.M('bajo'), t + 0.06); g.gain.setValueAtTime(0.16 * v * this.M('bajo'), t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur);
+    sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(0.22 * v * this.M('bajo'), t + 0.08); sg.gain.setValueAtTime(0.22 * v * this.M('bajo'), t + dur * 0.8); sg.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(this.duck); sub.connect(sg); sg.connect(this.duck); o.start(t); sub.start(t); o.stop(t + dur + 0.05); sub.stop(t + dur + 0.05);
+  }
   metal(t, v, ratio = 1.41) {
     const c = this.ctx, car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter();
     car.frequency.value = 164.8; mod.frequency.value = 164.8 * ratio; mg.gain.setValueAtTime(420, t); mg.gain.exponentialRampToValueAtTime(8, t + 0.35);
-    lp.type = 'lowpass'; lp.frequency.value = 1300; this.env(g, t, 0.002, 0.5 * v * this.M('pulso'), 0.12);
+    lp.type = 'lowpass'; lp.frequency.value = 1300; this.env(g, t, 0.002, 0.36 * v * this.M('pulso'), 0.12);
     mod.connect(mg); mg.connect(car.frequency); car.connect(lp); lp.connect(g); g.connect(this.duck); const sb = c.createGain(); sb.gain.value = 0.5; g.connect(sb); sb.connect(this.sendSmall);
     car.start(t); mod.start(t); car.stop(t + 1); mod.stop(t + 1);
   }
@@ -146,11 +155,20 @@ export class Motor {
   drones() {
     this.oscs = [];
     const c = this.ctx, mk = (ratios, det, pan) => ratios.map((r) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.frequency.value = 41.2 * r * (1 + det); this.oscs.push([o, r * (1 + det)]); g.gain.value = 0; p.pan.value = pan; o.connect(g); g.connect(p); p.connect(this.dbus); o.start(this.c0); return g; });
-    this.dbus = c.createGain(); this.dbus.gain.value = 0; this.dbus.gain.setTargetAtTime(0.085 * this.M('drone'), this.c0, 0.3);
+    this.dbus = c.createGain(); this.dbus.gain.value = 0; this.dbus.gain.setTargetAtTime(0.15 * this.M('drone'), this.c0, 0.3);
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 36; this.dbus.connect(hp); hp.connect(this.duck);
     const R6 = [1, 2, 3, 4.24, 6, 8.48];
     this.dL = mk(R6, 0, -0.6); this.dR = mk(R6, 0.0021, 0.6);
     this.mid = [1, 1.0595, 1.5, 2].map((r, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 138.6 * r; this.oscs.push([o, 138.6 / 41.2 * r]); g.gain.value = [.25, .18, .14, .08][i] / 0.55; o.connect(g); g.connect(this.dbus); o.start(this.c0); return g; });
+    // sombra: clúster grave (raíz, segunda menor, tritono) que respira en periodos de 30–50 s (Tineidae)
+    this.sombra = c.createGain(); this.sombra.gain.value = 0; this.sombra.gain.setTargetAtTime(0.11 * this.M('drone'), this.c0, 4);
+    const slp = c.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 320; slp.Q.value = 0.4; this.sombra.connect(slp); slp.connect(this.duck);
+    const ss = c.createGain(); ss.gain.value = 0.6; slp.connect(ss); ss.connect(this.sendBig);
+    [[2, 0, -0.7, 37], [2.003, 0, 0.7, 41], [2.119, 0, -0.3, 47], [2.828, 0, 0.3, 53], [3, 0, 0, 31], [4.238, 0, -0.5, 43], [5.657, 0, 0.5, 59]].forEach(([r, _, pan, per]) => {
+      const o = c.createOscillator(), g2 = c.createGain(), p = c.createStereoPanner(), lfo = c.createOscillator(), lg = c.createGain();
+      o.frequency.value = 41.2 * r; this.oscs.push([o, r]); g2.gain.value = 0.5; lfo.frequency.value = 1 / per; lg.gain.value = 0.5; lfo.connect(lg); lg.connect(g2.gain);
+      p.pan.value = pan; o.connect(g2); g2.connect(p); p.connect(this.sombra); o.start(this.c0); lfo.start(this.c0);
+    });
     // coro: sierras suaves por formantes (a/o), muy oscuro, muy lento
     this.coroG = c.createGain(); this.coroG.gain.value = 0; const clp = c.createBiquadFilter(); clp.type = 'lowpass'; clp.frequency.value = 1100; clp.Q.value = 0.3;
     const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.frequency.value = 620; f1.Q.value = 6; f2.frequency.value = 1020; f2.Q.value = 8;
@@ -158,7 +176,7 @@ export class Motor {
     [[4, -0.012, -0.5], [4.76, 0.008, 0.4], [6, -0.006, -0.2], [7.13, 0.011, 0.6], [8, 0.004, 0]].forEach(([r, det, pan]) => {
       for (const d of [-1, 1]) { const o = c.createOscillator(), p = c.createStereoPanner(); o.type = 'sawtooth'; o.frequency.value = 41.2 * r * (1 + det * d); this.oscs.push([o, r * (1 + det * d)]); p.pan.value = pan * d; o.connect(p); p.connect(this.coroG); o.start(this.c0); }
     });
-    this.coroG.gain.setTargetAtTime(this.gan.coro * 0.05 * this.M('coro'), this.c0, 2);
+    this.coroG.gain.setTargetAtTime(this.gan.coro * 0.075 * this.M('coro'), this.c0, 2);
     // motor del escáner (TRÍPODE)
     const mo = c.createOscillator(), fm = c.createOscillator(), fmG = c.createGain(); mo.frequency.value = 98; fm.frequency.value = 1 / SCAN; fmG.gain.value = 6; fm.connect(fmG); fmG.connect(mo.frequency);
     this.motorG = c.createGain(); this.motorG.gain.value = 0; mo.connect(this.motorG); this.motorG.connect(this.duck); mo.start(this.c0); fm.start(this.c0);
@@ -180,7 +198,7 @@ export class Motor {
       for (let i = 0; i < n; i++) { const j = i % L, x = buf[j], y = 0.5 * (x + buf[(j + 1) % L]) * 0.9985; buf[j] = y; lp = lp + 0.12 * (x - lp); d[i] += lp * a; } });
     let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] /= m + 1e-9;
     this.fuente = b; this.hann = Float32Array.from({ length: 32 }, (_, i) => Math.sin(Math.PI * i / 31) ** 2);
-    this.nubeBus = c.createGain(); this.nubeBus.gain.value = 0.4 * this.M('nube'); const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 1700;
+    this.nubeBus = c.createGain(); this.nubeBus.gain.value = 0.62 * this.M('nube'); const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 1700;
     this.nubeBus.connect(lp2); const dry = c.createGain(); dry.gain.value = 0.6; lp2.connect(dry); dry.connect(this.duck); lp2.connect(this.sendBig);
     this.tNube = this.c0;
   }
@@ -208,6 +226,10 @@ export class Motor {
       // pulso
       const pat = euclid(3, 16, [0, 2, 0, 5][bar % 4]);
       if (pat[k] || (this.gan.pasillo > 0.5 && k % 4 === 2)) { const v = this.gan.pulso * (k === 0 ? 0.95 : 0.7); if (v > 0.02) this.thump(t, v); }
+      // bajo: pedal sobre la raíz, medio tono arriba y vuelta (cada compás una nota larga)
+      if (k === 0 && this.gan.pulso > 0.2) this.bajo(t, (this.raiz || 41.2) * 2 * [1, 1, 1.0595, 1, 0.8909, 1, 1.0595, 0.9439][bar % 8], 60 / BPM * 4, 0.9 * Math.min(1, this.gan.pulso + 0.2));
+      // metal fantasma: casi no se oye, pero empuja
+      if ((k === 10 || k === 13) && euclid(3, 8, 2)[bar % 8] && this.gan.pulso > 0.3) this.metal(t + 0.012, 0.18 * this.gan.pulso, 2.3);
       // metal (Arasaka): golpe FM oscuro en el tercer tiempo, no siempre
       if (k === 8 && euclid(5, 8, 1)[bar % 8] && this.gan.pulso > 0.3) this.metal(t, 0.8 * this.gan.pulso);
       if ((k === 14 || k === 15) && bar % 4 === 3 && this.gan.pulso > 0.3) this.metal(t, 0.35 * this.gan.pulso, 1.5);

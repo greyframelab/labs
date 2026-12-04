@@ -38,6 +38,10 @@ SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte c
 - Sonido: coro de formantes (Tineidae) que se abre en GLOSA y ESCALA; raíz del drone que se desplaza cada 2 min (Mi, Fa, Re, Mi, Re#); golpe FM oscuro roto en el tercer tiempo y glitch/granos al nacer algunas salas (Access to Arasaka); caída de sub en salas grandes; la glosa suena letra a letra.
 - Aberración cromática radial (nada en el centro).
 
+## v4 (4 dic 2026, noche)
+- Imagen: hoja de luz del escáner (abanico translúcido hecho de rayos, intenso junto al cabezal); suelo de laca que refleja el edificio, cada vez más tenue con la altura (ALTA y MEDIA); foco que se desplaza en SALA; TRÍPODE con más luz; IMPOSTOR menos negro; aberración cromática mínima.
+- Sonido más oscuro (Tineidae, Access to Arasaka, Ryoji Ikeda): drone el doble de presente, nueva capa SOMBRA (clúster grave con segunda menor y tritono que respira en periodos de 30–50 s), coro más presente en todos los planos, nube granular más presente, bajo en pedal (raíz, medio tono arriba y vuelta) muy filtrado, metal fantasma y datos más contenidos. −14 LUFS aprox.
+
 ## Pendiente
 - Probar en vivo con la app (CertStream y el puente CT nunca se han probado desde aquí: el entorno de trabajo no llega a esos servidores).
 - Probar ALTA en el PC de sala (fps con 7,5 M de puntos).
