@@ -17,7 +17,7 @@ const paises=await (await fetch('memoria/paises.json')).json(), redes=Object.val
 const ES=paises.findIndex(p=>p[0]==='ES')+1, pES=paises[ES-1];
 let s0=11; const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
 const REEL=Q.has('reel'); const T_AP=REEL?17:26, T_RE=40, T_DE=53;   // APERTURA 0–26 · RESPIRACIÓN 26–40 · DESGARRO 40–53 · SILENCIO 53–62
-const rafaga=(t)=>REEL?(t>=31.5&&t<39.5):(t>=40.5&&t<47), ritmoR=(t)=>rafaga(t)?42:3+2*Math.sin(t*.6), ritmoA=(t)=>110+50*Math.sin(t*.27);
+const rafaga=(t)=>REEL?(t>=8.6&&t<14):(t>=40.5&&t<47), ritmoR=(t)=>rafaga(t)?42:3+2*Math.sin(t*.6), ritmoA=(t)=>110+50*Math.sin(t*.27);
 const ctx=new OfflineAudioContext(2,Math.ceil(DUR*SR),SR), M=new Motor(ctx,1978); M.arranca(0,0);
 const ev=[]; const RAF=Math.floor(muestra.length*.42); const red0=redes[Math.floor(rnd()*redes.length)];
 for(let t=0;t<DUR;t+=.25){ M.programa(t+.5,{A:ritmoA(t),R:ritmoR(t)});
@@ -28,18 +28,18 @@ for(let t=0;t<DUR;t+=.25){ M.programa(t+.5,{A:ritmoA(t),R:ritmoR(t)});
   const nA=Math.round(ritmoA(t)*.25); for(let i=0;i<nA;i++){ const pa=muestra[Math.floor(rnd()*muestra.length)][0], r=rects(pa); if(r){ ev.push({t:t+rnd()*.25,tipo:'A',r}); if(i<3) M.anuncio(pa); } } }
 let foco=null;
 if(REEL){ const ig=muestra.length*.27|0; foco=rects(muestra[ig][0])[0];
-  for(let t=15.2;t<31;t+=.8+rnd()*.6){ const p=muestra[ig-25+Math.floor(rnd()*50)], r=rects(p[0]); if(!r) continue; const c=corteDe(p[0],r);
+  for(let t=.02;t<9;t+=(t<.1?.45:.7+rnd()*.5)){ const p=muestra[ig-25+Math.floor(rnd()*50)], r=rects(p[0]); if(!r) continue; const c=corteDe(p[0],r);
     const tq=M.retirada(t,(r[0][0]+r[0][2]/2)/2048,(r[0][1]+r[0][3]/2)/2048,true); ev.push({t:tq,tipo:'R',r,x:{alto:Math.max(c.alto,.95),grande:true,prefijo:p[0],nombre:redes[p[1]%redes.length]}}); } }
-M.silencio(REEL?41:T_DE);
+M.silencio(REEL?14:T_DE);
 ev.sort((a,b)=>a.t-b.t);
 const rf=ev.filter(e=>e.tipo==='R'&&rafaga(e.t)).map(e=>e.r[0]); const CX=rf.reduce((a,r)=>a+(r[0]+r[2]/2),0)/rf.length/2048, CY=rf.reduce((a,r)=>a+(r[1]+r[3]/2),0)/rf.length/2048;
 const g1=ev.find(e=>e.tipo==='R'&&e.x.grande&&e.t>12&&e.t<20)||ev.find(e=>e.tipo==='R'&&e.t>12);
 const gx=(g1.r[0][0]+g1.r[0][2]/2)/2048, gy=(g1.r[0][1]+g1.r[0][3]/2)/2048;
 const fx=foco?(foco[0]+foco[2]/2)/2048:0, fy=foco?(foco[1]+foco[3]/2)/2048:0, ap={tipo:'APERTURA',t0:0,t1:T_AP*1000,k:2,x:fx,y:fy,vel:1.45,sinTexto:true};
-const PL=[[0,17,ap],[17,24,{tipo:'RESPIRACION',plano:'MACRO',k:3,x:fx,y:fy}],[24,31,{tipo:'RESPIRACION',plano:'CONTRAPICADO',k:4,x:fx,y:fy}],
-  [31,41,{tipo:'DESGARRO',k:6}],[41,47.5,{tipo:'SILENCIO',k:7,x:pES[2],y:pES[3],pais:ES,vel:1.7}],[47.5,53,{tipo:'RESPIRACION',plano:'HORIZONTE',k:9,x:.45,y:.5}]];
+const PL=[[0,4.5,{tipo:'RESPIRACION',plano:'RASANTE',k:3,x:fx,y:fy}],[4.5,9,{tipo:'RESPIRACION',plano:'MACRO',k:5,x:fx,y:fy}],
+  [9,14,{tipo:'DESGARRO',k:6,vel:1.6}],[14,17.5,{tipo:'SILENCIO',k:7,x:pES[2],y:pES[3],pais:ES,vel:3.6}],[17.5,20.5,{tipo:'RESPIRACION',plano:'HORIZONTE',k:9,x:.45,y:.5}]];
 const planReel=(t)=>{ const e=PL.find(e=>t<e[1])||PL[PL.length-1], p={...e[2],t0:e[0]*1000,t1:e[1]*1000,sinTexto:true}; if(p.tipo==='DESGARRO'){p.x=CX;p.y=CY;}
-  if(e[0]===47.5) p.firma=Math.max(0,Math.min(1,(t-49.5)/1.2)); return p; };
+  if(e[0]===17.5) p.firma=Math.max(0,Math.min(1,(t-18.2)/1.)); return p; };
 const plan=(t)=> REEL ? planReel(t) : t<T_AP ? {tipo:'APERTURA',t0:0,t1:T_AP*1000,k:2,x:gx,y:gy,lineas:glosaApertura(2)}
   : t<T_RE ? {tipo:'RESPIRACION',t0:T_AP*1000,t1:T_RE*1000,k:5,x:.31,y:.40,lineas:glosaRespira({ritmo:5,anuncios:120,redes:79946,vivo:true},4)}
   : t<T_DE ? {tipo:'DESGARRO',t0:T_RE*1000,t1:T_DE*1000,k:6,x:CX,y:CY,lineas:glosaDesgarro({red:red0,n:212,ritmo:42},2)}

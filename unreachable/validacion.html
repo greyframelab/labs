@@ -23,8 +23,8 @@ for(let t=0;t<T;t+=.1){
 cx/=nc; cy/=nc;
 const CAM={
   RASANTE:{pos:[cx-.09,cy+.12,.045],mira:[cx+.01,cy-.01,0],fov:42,expo:1.3},
-  CENIT:{pos:[.5,.5001,1.55],mira:[.5,.5,0],fov:38,expo:1.5,hilo:.4},
-  ROJO:{pos:[pES[2]-.12,pES[3]+.2,.11],mira:[pES[2],pES[3],0],fov:40,expo:1.3,pais:ES,roj:1},
+  CENIT:{pos:[.5,.5001,1.55],mira:[.5,.5,0],fov:38,expo:1.5,hilo:.4,amb:1},
+  ROJO:{pos:[pES[2]-.12,pES[3]+.2,.11],mira:[pES[2],pES[3],0],fov:40,expo:1.3,pais:ES,roj:1,paisPos:[pES[2],pES[3]]},
   CORTE:{pos:[cx-.035,cy+.03,.012],mira:[cx,cy,.018],fov:36,expo:1.2},
 }[ESC];
 window.frame=(s)=>{ L.dibuja({...CAM,t:60000+s*1000,trazo:+(Q.get('trazo')||1),hilo:+(Q.get('hilo')||CAM.hilo||.035)}); return document.getElementById('c').toDataURL('image/jpeg',.94); };
