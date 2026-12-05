@@ -10,7 +10,7 @@ const url=id=>`obras/${id}/`;
 function render(){ const L=w[LANG], R=ROOM[ID][LANG], RL=ROOM_L[LANG], U=UI[LANG];
   document.title=`${w.t} · VØID_LOOM`;
   document.getElementById('crumb').textContent='← '+U.back;
-  document.getElementById('h-k').textContent=`${U.act} ${ACTOF[ID]} · ${ACTNAME[LANG][ACTOF[ID]]}`;
+  document.getElementById('h-k').textContent=`${U.act} ${ACTOF[ID]} · ${L.kind}`;
   document.getElementById('h-l').textContent=L.line;
   document.getElementById('h-s').innerHTML=esc(L.score)+(w.live?`<br>${U.live}`:'');
   document.getElementById('w-q').textContent='“'+L.q.replace(/\.$/,'')+'”';
