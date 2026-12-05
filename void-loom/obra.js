@@ -1,7 +1,7 @@
 /* VØID_LOOM · página de obra */
 window.PAGE_ES={'ct.k':'Festivales · exposiciones · instituciones','ct.intro':'Dossier, rider técnico y presentación de cada obra bajo petición.'};
 const ID=window.WORK, w=WORKS[ID];
-document.querySelectorAll('.feat,.w-room .side,.inst,.w-nav').forEach(el=>el.style.setProperty('--acc',w.acc));
+document.querySelectorAll('.feat,.w-room .side,.w-room .stage,.inst,.w-nav').forEach(el=>el.style.setProperty('--acc',w.acc));
 document.getElementById('h-img').src=w.img;
 document.getElementById('w-stage').innerHTML=roomHTML(w.img);
 document.getElementById('w-gal').innerHTML=Array.from({length:GAL[ID]||1},(_,i)=>`<img src="img/${ID}${i?'-'+(i+1):''}.jpg" alt="" loading="lazy">`).join('');
