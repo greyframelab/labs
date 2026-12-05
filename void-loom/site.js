@@ -40,5 +40,14 @@ function mountSting(root){ const cv=document.getElementById('stingc'); if(!cv) r
 }; document.body.appendChild(s); }
 
 /* vista de sala simulada (proyección, reflejo, persona a escala) */
-const MAN='<svg class="man" viewBox="0 0 40 120" aria-hidden="true"><circle cx="20" cy="9" r="7.5"/><path d="M11 21Q20 17 29 21L32 60L28 61L26.5 118L21.5 118L20 72L18.5 118L13.5 118L12 61L8 60Z"/></svg>';
-function roomHTML(img){ return `<div class="room on"><div class="spill" style="background-image:url(${img})"></div><div class="wall"><img src="${img}" alt=""></div><div class="floor"><img src="${img}" alt=""></div>${MAN}<span class="s tag" data-room-tag></span></div>`; }
+const MAN='<svg class="man" viewBox="0 0 60 180" aria-hidden="true"><g>'
+ +'<ellipse cx="30" cy="11.5" rx="6.6" ry="8.2"/>'
+ +'<path d="M27.2 18.5h5.6l.6 5.5h-6.8z"/>'
+ +'<path d="M24.5 23.2C21 24.4 17.6 25 15.6 27.4c-1.6 2-1.7 5-1.4 8.2l1.6 13.2c1 8.6 3.4 16.3 4.4 24.4-.5 5-1 9.3-1 14.4h21.6c0-5.1-.5-9.4-1-14.4 1-8.1 3.4-15.8 4.4-24.4l1.6-13.2c.3-3.2.2-6.2-1.4-8.2-2-2.4-5.4-3-8.9-4.2z"/>'
+ +'<path d="M15.4 29.6c-2.6 9.4-2.4 20.4-2 31.2.4 10.6 1.4 22.6 1.8 33.4.1 3.3 3.1 3.4 3.3.1.5-10.2.8-20.6.6-30.6-.2-10.2-.6-20 .9-28.2z"/>'
+ +'<path d="M44.6 29.6c2.6 9.4 2.4 20.4 2 31.2-.4 10.6-1.4 22.6-1.8 33.4-.1 3.3-3.1 3.4-3.3.1-.5-10.2-.8-20.6-.6-30.6.2-10.2.6-20-.9-28.2z"/>'
+ +'<path d="M19.4 86c-.4 14.6.9 28.6 1.6 42.4.6 13.4 1.4 27 1.9 41-1.4 2.4-2.6 4.6-2 7.2h7.6c.5-2.6-.3-5-.8-7.2.7-14 1.6-27.6 2.3-41 .4-12 .8-24 .9-36.4z"/>'
+ +'<path d="M40.6 86c.4 14.6-.9 28.6-1.6 42.4-.6 13.4-1.4 27-1.9 41 1.4 2.4 2.6 4.6 2 7.2h-7.6c-.5-2.6.3-5 .8-7.2-.7-14-1.6-27.6-2.3-41-.4-12-.8-24-.9-36.4z"/>'
+ +'<path d="M19.6 84h20.8c.2 5 .1 9.6-.6 13.8-2.6 2.6-6.4 3.2-9.8 3.2s-7.2-.6-9.8-3.2c-.7-4.2-.8-8.8-.6-13.8z"/>'
+ +'</g></svg>';
+function roomHTML(img){ return `<div class="room on"><div class="spill" style="background-image:url(${img})"></div><div class="wall"><img src="${img}" alt=""></div><div class="floor"><img src="${img}" alt=""></div><div class="pool"></div><div class="shadow"></div>${MAN}<span class="s tag" data-room-tag></span></div>`; }
