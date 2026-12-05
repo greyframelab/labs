@@ -56,4 +56,4 @@ SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte c
 
 ## Reel 9:16
 - `escena.js` reencuadra sola cuando la salida es vertical (alto > ancho): cámaras más abiertas por plano, la glosa se parte en líneas de 12 caracteres y se mira de frente. La versión apaisada no cambia.
-- Render: `node tools/rueda.js "http://localhost:8770/unvisited/pelicula.html?w=1080&h=1920&dur=52&calidad=ALTA&pimp=0.0001&seed=36" reel.mp4 30` y después la firma de cierre (`murmullo/tools/firma.html?acento=%23FF1A1A` + `murmullo/tools/firma_audio.py`), con fundido a negro en 51 s.
+- Render: `node tools/rueda.js "http://localhost:8770/unvisited/pelicula.html?w=1080&h=1920&dur=52&calidad=ALTA&pimp=0.0001&seed=36" reel.mp4 30` y después la firma de cierre (`murmullo/tools/firma.html?acento=%23FF1A1A` para la imagen y `tools/firma_audio.py` para el sonido, propio de UNVISITED: dark drones en Mi, golpe del vacío, acorde menor que se abre), con fundido a negro en 51 s.
