@@ -52,6 +52,8 @@ SALA · TRÍPODE · PASILLO · PLANTA · REGISTRO · ESCALA · IMPOSTOR. Corte c
 - Probar en vivo con la app (CertStream y el puente CT nunca se han probado desde aquí: el entorno de trabajo no llega a esos servidores).
 - Probar ALTA en el PC de sala (fps con 7,5 M de puntos).
 - Impostores con punycode: hoy se clasifican como MÁQUINA (falta decodificar).
-- Formato 9:16 para Reel.
-- Añadir la pieza a la web de VØID_LOOM (void-loom/).
 - Texto curatorial y presentación propia de la pieza.
+
+## Reel 9:16
+- `escena.js` reencuadra sola cuando la salida es vertical (alto > ancho): cámaras más abiertas por plano, la glosa se parte en líneas de 12 caracteres y se mira de frente. La versión apaisada no cambia.
+- Render: `node tools/rueda.js "http://localhost:8770/unvisited/pelicula.html?w=1080&h=1920&dur=52&calidad=ALTA&pimp=0.0001&seed=36" reel.mp4 30` y después la firma de cierre (`murmullo/tools/firma.html?acento=%23FF1A1A` + `murmullo/tools/firma_audio.py`), con fundido a negro en 51 s.

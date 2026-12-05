@@ -293,7 +293,19 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
   const GZ = 10.2, GLH = 0.46;                    // la lápida: z del primer renglón, alto de renglón (m)
   let G = null;                                    // { t0, dur, lineas: [{ y, x0, x1, t0, t1 }], imp }
   const gc = document.createElement('canvas'); gc.width = 4096; gc.height = 200; const gx = gc.getContext('2d', { willReadFrequently: true });
+  // en vertical, renglones cortos (se parte por espacios, guiones y puntos)
+  function parte(lineas, max) {
+    const out = [];
+    for (const l of lineas) {
+      if (l.length <= max) { out.push(l); continue; }
+      let cur = '';
+      for (const tok of l.split(/(?<=[ .\-])/)) { if ((cur + tok).length > max && cur) { out.push(cur.trim()); cur = ''; } cur += tok; }
+      if (cur.trim()) out.push(cur.trim());
+    }
+    return out;
+  }
   function glosa({ lineas, t0, dur = 9, imp = false }) {
+    if (w < h) lineas = parte(lineas, 12);
     let n = 0; const Lm = [], escala = 0.0027;     // m por píxel del lienzo
     lineas.forEach((txt, li) => {
       gx.clearRect(0, 0, 4096, 200); gx.fillStyle = '#fff'; gx.font = '500 150px "DejaVu Sans Mono", Menlo, Consolas, monospace'; gx.textBaseline = 'middle';
@@ -417,17 +429,27 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       const act = G.lineas.find((l) => t < l.t1 + 0.4) || Ln, uu = Math.min(1, Math.max(0, (t - act.t0) / (act.t1 - act.t0)));
       const k = ease(Math.max(0, (u - 0.7) / 0.3)), xw = act.x0 + (act.x1 - act.x0) * uu;
       const zm = (L0.z + Ln.z) / 2;
+      if (w < h) {   // vertical: la lápida entera de frente, acercándose despacio mientras se escribe
+        pos = [cxL, 3.8 - 0.6 * u, Ln.z + 6.4 - 1.1 * u]; look = [cxL, 0, zm - 0.1];
+        fov = 46; expo = 1.5; psz = 1.3; coc = 0.25; lgain = 0.1; dim = 0.6; focus = -7;
+      } else {
       const xc = (xw - 1.2) * (1 - k) + cxL * k;
       pos = [xc + 0.8 * (1 - k), 1.25 + 3.4 * k, act.z * (1 - k) + zm * k + 2.4 + 5.2 * k];
       look = [xc + 0.4 * (1 - k), 0, act.z * (1 - k) + (zm - 0.9) * k];
       fov = 42 + 8 * k; expo = 1.5; psz = 1.3; coc = 0.45 * (1 - k); lgain = 0.12; dim = 0.6; focus = -7;
+      }
     } else if (tipo === 'IMPOSTOR' && r) {
       const cx = r.x + r.w / 2, cz = r.z + r.d / 2, cy = r.y * H + 0.5;
       pos = orbit(cx, cy, cz, az0 - 0.3 * u, 0.24, 1.6 + Math.max(r.w, r.d) * 0.65); look = [cx, cy, cz]; fov = 34; expo = 3.0; psz = 1.5; focus = r.id; dim = 0.36; coc = 0.5; lgain = 0.05;
     } else {
       pos = orbit(bb.cx, bb.mxy * 0.35, bb.cz, 0.78 + 0.012 * t, 0.5, bb.span * 2.25); look = [bb.cx, bb.mxy * 0.35, bb.cz]; fov = 22;
     }
-    if (w < h) fov *= 1.6;
+    if (w < h) {   // vertical (Reel): misma idea de plano, con la cámara más atrás para que el sujeto quepa a lo ancho
+      const k = { SALA: 1.75, IMPOSTOR: 1.8, TRIPODE: 1.35, REGISTRO: 1.25, GLOSA: 1, PLANTA: 0.85, ESCALA: 1.05, PASILLO: 1 }[tipo] || 1.2;
+      pos = [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k];
+      if (r && (tipo === 'SALA' || tipo === 'IMPOSTOR')) { pos[1] += 0.5; look = [look[0], r.y * H + 0.12, look[2]]; }
+      fov *= tipo === 'PASILLO' ? 1.5 : tipo === 'GLOSA' ? 1 : 1.3;
+    }
     cam.fov = fov; cam.aspect = w / h; cam.position.set(...pos); cam.lookAt(tgt.set(...look)); cam.updateProjectionMatrix();
     const dist = Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]);
     U.fogR.value.set(dist * 0.6, dist + bb.span * 0.9);
