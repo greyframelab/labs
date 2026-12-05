@@ -156,7 +156,7 @@ window.PAGE_ES={
 const workURL=id=>`obras/${id}/`;
 function card(id){ const w=WORKS[id], L=w[LANG];
   return `<a class="card" href="${workURL(id)}" style="--acc:${w.acc}"><div class="im"><img src="${w.img}" alt="" loading="lazy">${w.live?`<span class="lv s"><i></i>${UI[LANG].live}</span>`:''}</div>
-   <div class="mt"><span class="k s">${UI[LANG].act} ${ACTOF[id]} · ${ACTNAME[LANG][ACTOF[id]]}</span><h3>${esc(w.t)}</h3><p>${esc(L.line)}</p></div><span class="go s">${UI[LANG].enter} →</span></a>`; }
+   <div class="mt"><span class="k s">${UI[LANG].act} ${ACTOF[id]} · ${esc(L.kind)}</span><h3>${esc(w.t)}</h3><p>${esc(L.line)}</p></div><span class="go s">${UI[LANG].enter} →</span></a>`; }
 function render(){
   document.getElementById('grid-inst').innerHTML=INSTALL.map(card).join('');
   document.getElementById('n-inst').textContent=INSTALL.length;
