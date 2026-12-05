@@ -53,6 +53,20 @@ const WORKS={
    q:'En algún lugar, ahora mismo, una parte del mundo no se puede alcanzar.',
    spec:[['Partitura','Anuncios y retiradas BGP de RIPE RIS Live; apagones por país de IODA'],['Imagen','Espacio IPv4 en relieve (curva de Hilbert), laca negra y ceniza, luz volumétrica; rojo solo para un país caído'],['Sonido','Dark ambient minimalista; un corte, un sonido'],['Formato','Proyección, sala oscura, estéreo · app de escritorio · cartela'],['Año','2026']]}},
 
+ 'ledger':{t:'LEDGER',acc:A.ambar,img:'img/ledger.jpg',open:'../ledger/',rel:'ledger-app-latest',src:'ledger',live:true,
+  en:{kind:'Real-time data installation',line:'A city no one governs, built with the money of strangers.',score:'Bitcoin network, live',
+   txt:['Every few seconds, strangers all over the world move money between each other, and the Bitcoin network writes it down in a public ledger. The piece reads that ledger as it happens and turns it into a city: a canyon of towers at night, in the rain.',
+    'Every transaction that enters the network lights a window and is written in neon: its amount in bitcoin and a fragment of its fingerprint. The largest ones claim the camera. Nothing on the signs is invented.',
+    'Roughly every ten minutes the network closes a block. Then the great sign that crosses the street changes its number, a whole new floor of the city lights up at once and the room shakes.'],
+   q:'Everything that glows here is happening now.',
+   spec:[['Score','The Bitcoin network, live (mempool.space): every transaction and every block'],['Image','A megacity canyon in the rain; the data written in neon, a new floor for every block'],['Sound','Dark ambient synthesised live: drones, one low pulse per bar, one grain per transaction, an impact per block'],['Format','Projection, dark room, stereo · desktop app'],['Year','2026']]},
+  es:{kind:'Instalación de datos en tiempo real',line:'Una ciudad que nadie gobierna, levantada con el dinero de desconocidos.',score:'La red de Bitcoin, en directo',
+   txt:['Cada pocos segundos, desconocidos de todo el mundo se mueven dinero entre ellos, y la red de Bitcoin lo anota en un libro público. La pieza lee ese libro mientras se escribe y lo convierte en una ciudad: un cañón de torres de noche, bajo la lluvia.',
+    'Cada transacción que entra en la red enciende una ventana y se escribe en neón: su importe en bitcoin y un trozo de su huella. Las más grandes reclaman la cámara. Nada de lo que dicen los carteles es inventado.',
+    'Más o menos cada diez minutos la red cierra un bloque. Entonces el gran cartel que cruza la calle cambia de número, una planta entera de la ciudad se enciende a la vez y la sala tiembla.'],
+   q:'Todo lo que brilla aquí está ocurriendo ahora.',
+   spec:[['Partitura','La red de Bitcoin en directo (mempool.space): cada transacción y cada bloque'],['Imagen','Un cañón de megaciudad bajo la lluvia; el dato escrito en neón, una planta nueva por cada bloque'],['Sonido','Dark ambient sintetizado en vivo: drones, un pulso grave por compás, un grano por transacción, un impacto por bloque'],['Formato','Proyección, sala oscura, estéreo · app de escritorio'],['Año','2026']]}},
+
  'unvisited':{t:'UNVISITED',acc:A.rojo,img:'img/unvisited.jpg',open:'../unvisited/',rel:'unvisited-app-latest',src:'unvisited',live:true,
   en:{kind:'Real-time data installation',line:'Every second, hundreds of places are born on the internet. Almost none will ever be visited.',score:'Certificate Transparency',
    txt:['Every new website receives a certificate, and every certificate is published in open logs. Hundreds arrive every second, from everywhere. Almost none of those places will ever have a visitor.',
@@ -152,7 +166,7 @@ const WORKS={
    spec:[['Partitura','La propia serie: 18 piezas con sus partituras'],['Audio','Grabado · Síntesis (impermanencia) · Ambient NADIR'],['Formato','Instalación continua, sala oscura, proyección, estéreo · OJO opcional · app de escritorio, sin conexión'],['Año','2026']]}},
 };
 
-const GAL={"unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
+const GAL={"ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
 const NEXT=[
  {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
@@ -166,7 +180,7 @@ const NEXT=[
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
- ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
+ ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
  ['2026-11-28','semilla','SEMILLA'],['2026-11-28','murmullo','MURMULLO'],['2026-11-28','rostro','ROSTRO'],['2026-11-28','cortex','CÓRTEX'],
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];
@@ -174,6 +188,9 @@ const RELEASES=[
 
 /* EN LA SALA: lo que vive el público, obra por obra */
 const ROOM={
+ 'ledger':{
+  en:{see:'A canyon of towers at night, in the rain, where every lit sign is a real Bitcoin transaction: its amount and its fingerprint in neon.',visit:'You stand in the street of a city that grows while you watch; when the network closes a block, a whole floor lights up and the room shakes.',sound:'Dark drones and a slow low pulse; every transaction falls like a grain of rain, every block lands as an impact.',phys:'Dark room · large projection · stereo.',dig:'Bitcoin network live (mempool.space) · an automatic director chooses the shots.',uniq:'A city made only of money moving between strangers, right now.'},
+  es:{see:'Un cañón de torres de noche, bajo la lluvia, donde cada cartel encendido es una transacción real de Bitcoin: su importe y su huella en neón.',visit:'Estás en la calle de una ciudad que crece mientras la miras; cuando la red cierra un bloque, una planta entera se enciende y la sala tiembla.',sound:'Drones oscuros y un pulso grave y lento; cada transacción cae como una gota de lluvia, cada bloque como un impacto.',phys:'Sala oscura · gran proyección · estéreo.',dig:'Red de Bitcoin en directo (mempool.space) · un director automático decide los planos.',uniq:'Una ciudad hecha solo de dinero que se mueve entre desconocidos, ahora mismo.'}},
  'unvisited':{
   en:{see:'Rooms raised from real website names, measured by a laser scanner as a cloud of points, names engraved on the floor. When an impostor appears, everything turns red and the machine writes.',visit:'You watch places being born on the internet as you stand there; for some of them, you are the only visitor they will ever have.',sound:'Dark drones and a slow, broken pulse; each chosen room lands as an event, the impostor as a low alarm.',phys:'Dark room · large projection · stereo.',dig:'Live Certificate Transparency logs · an automatic curator chooses what to build.',uniq:'An architecture made only of places nobody visits.'},
   es:{see:'Salas levantadas con nombres reales de webs, medidas por un escáner láser como nube de puntos, con el nombre grabado en el suelo. Cuando aparece un impostor, todo se vuelve rojo y la máquina escribe.',visit:'Ves nacer lugares en internet mientras estás ahí; para algunos, serás la única visita que tendrán.',sound:'Drones oscuros y un pulso lento y quebrado; cada sala elegida cae como un evento, el impostor como una alarma grave.',phys:'Sala oscura · gran proyección · estéreo.',dig:'Registros de Certificate Transparency en vivo · un comisario automático elige qué construir.',uniq:'Una arquitectura hecha solo de lugares que nadie visita.'}},
@@ -210,9 +227,9 @@ const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'P
 
 
 /* ESTRUCTURA: por estado */
-const INSTALL=['unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
+const INSTALL=['ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
 const ALL=[...INSTALL,'live'];
-const ACTOF={'the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
+const ACTOF={'ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
  en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
  es:{view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
