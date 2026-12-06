@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=20261206b">
 </head>
 <body>
 <nav class="nav s" aria-label="Main">
@@ -132,8 +132,8 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="data.js"></script>
-<script src="site.js"></script>
+<script src="data.js?v=20261206b"></script>
+<script src="site.js?v=20261206b"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -174,14 +174,16 @@ function render(){
   document.getElementById('rellist').innerHTML=RELEASES.map(([d,id,t])=>{ const w=WORKS[id];
     return `<div class="row"><span class="s grey">${fmt(d)}</span><a class="t" href="${workURL(id)}" style="text-decoration:none">${esc(t)}</a><p>${esc(w[LANG].kind)} · Windows / macOS</p>
       <span class="d"><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${w.open}"><i>${UI[LANG].dl}</i></a></span></div>`; }).join('');
-  renderTracks(); renderQuote(); testigoText();
+  try{ renderTracks(); }catch(e){ console.error('audio',e); }
+  renderQuote(); testigoText();
 }
 
 /* AUDIO: reproductor propio, una pista a la vez; la forma de onda viene precalculada en data.js */
 const player=new Audio(); player.preload='none'; let curT=null;
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-function renderTracks(){
-  document.getElementById('tracklist').innerHTML=AUDIO.map((a,i)=>`<div class="trk" data-id="${a.id}" style="--acc:${a.acc}">
+function renderTracks(){ const box=document.getElementById('tracklist');
+  if(typeof AUDIO==='undefined'){ box.innerHTML=''; return; }
+  box.innerHTML=AUDIO.map((a,i)=>`<div class="trk" data-id="${a.id}" style="--acc:${a.acc}">
     <span class="n s grey">${String(i+1).padStart(2,'0')}</span>
     <div class="hd"><h3 aria-label="${esc(a.t)}">${mx(a.t)}</h3><span class="s grey">${a.bpm} BPM · ${a.key} · ${mmss(a.d)}</span></div>
     <p>${esc(a[LANG])}</p>

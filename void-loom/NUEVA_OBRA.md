@@ -40,3 +40,7 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 ## Nombres de las piezas de audio
 
 Código + tempo en hexadecimal + palabra cifrada, separados por `·`: `VX-R 0X6C · BR3ACH` (0x6C = 108 BPM). Solo caracteres que tiene la matriz de la web: letras, números, espacio, `-`, `_` y `·` (nada de `/` ni `.`).
+
+## Caché
+
+Al cambiar `data.js`, `site.js`, `obra.js` o `site.css`, sube la versión `?v=` en `index.html` y en `tools/obra-plantilla.html` (y regenera con `node void-loom/tools/obras.js`). Si no, los móviles pueden seguir con el `data.js` antiguo.
