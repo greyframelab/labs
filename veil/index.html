@@ -1,0 +1,74 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VØID_LOOM · VEIL · CONSOLA</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;background:#000;height:100%;overflow:hidden;font:400 11px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#8d929c}
+#carga{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:9;transition:opacity .9s}
+#carga.fuera{opacity:0;pointer-events:none}
+#carga .caja{width:min(440px,80vw);display:flex;flex-direction:column;gap:22px}
+#carga .tit{letter-spacing:.34em;color:#d6d9e0;font-size:12px}
+#carga .barra{height:1px;background:#16181d;position:relative;overflow:hidden}
+#carga .barra i{position:absolute;left:0;top:0;bottom:0;width:0;background:#e9eef7;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+#carga ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+#carga li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;color:#3a3e46;letter-spacing:.24em;font-size:10.5px;transition:color .4s}
+#carga li .d{text-align:right;letter-spacing:.14em}
+#carga li.act{color:#c9cdd6} #carga li.act .n::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;background:#e9eef7;animation:lat 1s steps(2) infinite}
+#carga li.ok{color:#6d717b} #carga li.ok .d{color:#9ea3ad} #carga li.err .d{color:#e9eef7}
+#carga .pie{display:flex;justify-content:space-between;font-size:9px;color:#3a3e46;letter-spacing:.22em}
+@keyframes lat{50%{opacity:0}}
+#consola{display:grid;height:100%;grid-template-columns:1fr 360px}
+#vista{position:relative;display:flex;align-items:center;justify-content:center;padding:18px}
+#marco{position:relative;width:100%;aspect-ratio:16/9;max-height:100%;border:1px solid #16181d}
+#o{position:absolute;inset:0;width:100%;height:100%;display:block} #g{display:none}
+#vista .pie{position:absolute;left:20px;bottom:6px;font-size:9px;color:#4a4e57}
+#panel{border-left:1px solid #16181d;padding:22px;display:flex;flex-direction:column;gap:18px;overflow:auto}
+h1{margin:0;font-size:12px;letter-spacing:.34em;color:#d6d9e0;font-weight:400} h2{margin:0 0 6px;font-size:9px;letter-spacing:.3em;color:#4f535c;font-weight:400}
+.f{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #111317;padding:4px 0}.f b{font-weight:400;color:#c9cdd6;text-align:right}
+.vivo{color:#e9eef7!important}.mem{color:#6d717b!important}.rojo{color:#ff3b30!important}
+button{background:none;border:1px solid #2a2e36;color:#c9cdd6;padding:10px 12px;font:inherit;letter-spacing:.24em;cursor:pointer;width:100%}
+button:hover:not(:disabled){border-color:#e9eef7;color:#fff}button:disabled{color:#e9eef7;border-color:#333;cursor:default}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0} input[type=range]{width:150px;accent-color:#e9eef7}
+.nota{font-size:9.5px;line-height:1.7;color:#5a5e67;letter-spacing:.08em}
+select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;letter-spacing:.2em;padding:4px 6px}
+#e-tx{word-break:break-all}
+</style></head><body>
+<div id="carga"><div class="caja">
+  <div class="tit">VØID_LOOM · VEIL</div>
+  <div class="barra"><i id="carga-b"></i></div>
+  <ol id="carga-l">
+    <li><span class="n">01</span><span>EL VELO</span><span class="d">—</span></li>
+    <li><span class="n">02</span><span>EL VIENTO</span><span class="d">—</span></li>
+    <li><span class="n">03</span><span>EL CAMPO</span><span class="d">—</span></li>
+    <li><span class="n">04</span><span>LA MÁQUINA</span><span class="d">—</span></li>
+  </ol>
+  <div class="pie"><span id="carga-t">TEJIENDO EL VELO</span><span id="carga-s">0 S</span></div>
+</div></div>
+<div id="consola">
+  <div id="vista"><div id="marco"><canvas id="o"></canvas></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
+  <div id="panel">
+    <h1>VØID_LOOM · VEIL</h1>
+    <div><h2>EL VIENTO · L1</h2>
+      <div class="f">FUENTE <b id="e-fuente">—</b></div>
+      <div class="f">MEDIDO <b id="e-ts">—</b></div>
+      <div class="f">VELOCIDAD <b id="e-v">—</b></div>
+      <div class="f">DENSIDAD <b id="e-n">—</b></div>
+      <div class="f">CAMPO BZ <b id="e-bz">—</b></div>
+      <div class="f">LECTURAS <b id="e-lect">0</b></div></div>
+    <div><h2>EL VELO</h2>
+      <div class="f">DISTANCIA <b id="e-velo">—</b></div>
+      <div class="f">MARGEN SOBRE LA MÁQUINA <b id="e-margen">—</b></div>
+      <div class="f">ESTE VIENTO LLEGA EN <b id="e-llega">—</b></div></div>
+    <div><h2>LA PIEZA</h2>
+      <div class="f">PLANO <b id="e-plano">—</b></div>
+      <div class="f">PRÓXIMO CAMBIO <b id="e-c">—</b></div>
+      <div class="f">TEMPO <b id="e-bpm">—</b></div>
+      <div class="f">SONIDO <b id="e-son">PARADO</b></div>
+      <div class="f">SALIDA <b id="e-sal">CERRADA</b></div></div>
+    <button id="arrancar">ARRANCAR EL SONIDO</button>
+    <button id="salida">ABRIR LA SALIDA</button>
+    <label>CALIDAD DE LA SALIDA <select id="cal"><option>ALTA</option><option>MEDIA</option><option>BAJA</option></select></label>
+    <label>VOLUMEN <input id="vol" type="range" min="0" max="1" step=".01" value=".8"></label>
+    <p class="nota">La Tierra vive dentro de un velo magnético que el viento del Sol empuja a cada minuto. Dentro del velo vive la máquina que hemos construido. La pieza lee el viento solar en directo (NOAA SWPC, satélite en L1, a 1,5 millones de km) y calcula con él la forma real del velo. Cuando el campo gira al sur, el velo se rasga; si se comprime por dentro del anillo geoestacionario, los satélites quedan fuera. En calma, de vez en cuando recuerda una tormenta real (mayo de 2024) y lo dice. ?simulado recorre una lectura real guardada; ?memoria=0 apaga la memoria; ?plano=CATEDRAL fija un plano.</p>
+  </div>
+</div>
+<script type="module">import { consola } from './main.js'; consola();</script>
+</body></html>
