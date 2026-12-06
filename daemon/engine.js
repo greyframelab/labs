@@ -1,5 +1,5 @@
 /* =====================================================================
-   VØID_LOOM · DAEMON — motor v6
+   VØID_LOOM · DAEMON — motor v7
    Compone sin fin con un banco de sonidos reales: synths de Surge XT y
    orquesta/percusión de VSCO 2 CE (Versilian Studios). Cada sección se
    compone y renderiza por adelantado (OfflineAudioContext) con salas
@@ -74,6 +74,18 @@ function sub(t, m, dur, vel = 1, slide = 0) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .0015); g.gain.setTargetAtTime(0, t + .01, dur * .42);
   const fin = gN(1); fin.gain.setValueAtTime(1, end - .04); fin.gain.linearRampToValueAtTime(0, end);
   chain(o, g, sh, fin, G.low); o.start(t); o.stop(end + .01); duck(t, vel);
+}
+/* break real troceado y re-secuenciado al tempo de la sección (16 trozos por compás del loop) */
+function BREAK(id, t0, bars, sbar, opt = {}) {
+  const m = BANK.byId[id]; if (!m) return; const lb = m.dur / (m.bars || 4); let rate = lb / sbar;
+  while (rate > 1.5) rate /= 2; while (rate < .7) rate *= 2;
+  const sl = lb / 16, st = sbar / 16, nb = m.bars || 4;
+  for (let b = 0; b < bars; b++) for (let k = 0; k < 16; k++) {
+    let i = ((b % nb) * 16 + k) % (nb * 16); const r = R();
+    if (r < (opt.chaos || 0) * .25) i = ri(0, nb * 16 - 1); else if (r < (opt.chaos || 0) * .35 && k) i = (i - 1 + nb * 16) % (nb * 16);
+    const rr2 = r > .97 ? rate * pick([.5, 1.5, 2]) : rate;
+    SP(id, t0 + (b * 16 + k) * st, {off: i * sl, dur: st * .98, rate: rr2, gain: opt.gain || .5, lp: opt.lp, hp: opt.hp, bus: G.drums, fadeIn: .002, fadeOut: .006, lane: 'break', label: m.label + (opt.lp ? ' · filtrado' : '')});
+  }
 }
 function duck(t, vel = 1) { const d = G.duck.gain; d.setTargetAtTime(1 - .38 * vel, t, .004); d.setTargetAtTime(1, t + .035, .13); }
 /* bombo del kit: si el sample no tiene sub propio (bombo de orquesta, break), se refuerza con uno corto */
@@ -150,6 +162,7 @@ const COMPOSE = {
       }
       if (on('hats', b)) for (let k = 0; k < s.steps; k++) if (pal.hats[(k + b) % 16]) { const acc = k % 4 === 2, id = acc && pal.hatOpen ? pal.hatOpen : pal.hat;
         SP(id, at(b, k) + (k % 2 ? pal.swing : 0), vary({gain: (acc ? .32 : .2) * rr(.7, 1), pan: .3 * Math.sin(k + b), bus: G.drums}, 1.2)); }
+      if (pal.brk && on('drums', b) && b % 2 === 0 && b + 2 <= s.bars) BREAK(pal.brk, at(b), 2, bar * 2, {gain: .32, lp: 1400});
       if (on('metal', b) && b % 2) SP(pick(ids('metal')), at(b, pick([6, 11, 14])), {rate: pick([1, .5, 1.5]), gain: .3, pan: rr(-.7, .7), bus: G.cine, send: G.plate});
     }
   },
@@ -181,6 +194,9 @@ const COMPOSE = {
       else if (r < .28 * s.chaos) voice(c === '.' ? 'S' : c, t, 1, {dur: st * rr(.2, .4)});
       if (R() < .1 * s.chaos) SP(pick(ids('metal')), t + st / 2, {rate: pick([1, 1.5, 2]), gain: .25, pan: rr(-.7, .7), dur: .25, bus: G.cine, send: G.plate});
     }
+    if (pal.brk) { BREAK(pal.brk, 0, s.bars - (s.endStutter ? 1 : 0), bar, {chaos: s.chaos, gain: .55, hp: pal.brkHp}); log(0, `break real · ${BANK.byId[pal.brk].label.split(' · ').pop()}`); }
+    for (let b = 1; b < s.bars; b += 2) if (R() < .5) SP(pick(fams('fx', ['fs']).filter(x => BANK.byId[x].dur < 7)), at(b, pick([0, 8, 12])), {gain: .3, pan: rr(-.8, .8), dur: rr(.3, 1.6), fadeOut: .1, bus: G.cine, send: G.plate, sendAmt: .3});
+    if (s.endStutter && R() < .6) { const rz = pick(['fx5', 'fx6']), d = BANK.byId[rz] ? BANK.byId[rz].dur : 0; if (d) SP(rz, Math.max(0, secLen(s) - d), {gain: .45, bus: G.cine, send: G.hall}); }
     if (s.endStutter) { const b = s.bars - 1; for (let j = 0, tt = at(b); j < 24; j++) { SP(pick(pal.sn), tt, {gain: .25 + .6 * j / 24, dur: .2, bus: G.drums}); tt += st * (1 - .7 * j / 24); } log(at(b), 'stutter → ' + s.nextWorld); }
     log(0, `kit · ${kitLab([...pal.bk, ...pal.sn, pal.hat])}`);
     log(0, `break ${s.bpm} BPM · ${s.steps}/16 · caos ${s.chaos.toFixed(2)} · ${ops} ediciones`);
@@ -194,6 +210,7 @@ const COMPOSE = {
     const ps = padIds(root, 'b2'); if (ps.length && R() < .7) SP(pick(ps), rr(0, len * .3), {rate: rate * .5, dur: len * .7, gain: .35, fadeIn: 4, fadeOut: 3, send: G.hall});
     for (let t = rr(0, 3), k = 0; t < len - 3 && k < 3; t += rr(5, 10), k++) SP(pick(ids('gong')), t, {rate: pick([.25, .5]), gain: .45, bus: G.cine, send: G.hall, sendAmt: .5});
     for (let k = 0, n = ri(3, 8); k < n; k++) SP(pick(ids('texture').filter(x => x.startsWith('grind'))), rr(1, len - 2), {rate: pick([.5, .7, .35]), gain: .3, pan: rr(-.8, .8), bus: G.cine, send: G.hall});
+    if (R() < .5) SP(pick(['fx3', 'fx4', 'fx1']), rr(2, len * .6), {gain: .25, rate: pick([.5, .7]), pan: rr(-.6, .6), bus: G.cine, send: G.hall, sendAmt: .5});
     for (let t = rr(3, 6); t < len - 2; t += rr(4, 8)) { const id = pick(pal.kick); SP(id, t, vary({gain: .55 * (.6 + s.heat * .5), bus: G.drums, send: G.hall, sendAmt: .25, rate: pick([1, .85, .7])})); if (NEEDS_SUB(id)) sub(t, lo, 1.2, .4 + .3 * s.heat, pick([0, 4, 7])); else duck(t, .5); }
     if (s.endRiser) { SP('troll0', Math.max(0, len - 9), {gain: .95, fadeIn: 6, bus: G.cine, send: G.hall}); log(len - 9, 'timpani roll → ' + s.nextWorld); }
     log(0, `masa · ${tex.length} texturas · calor ${s.heat.toFixed(2)}`);
@@ -237,7 +254,7 @@ function nextSpec() {
     const km = shuffle(fams('kick', ['orch', 'taiko', 'room', 'drk', 'punch', '808', 'fm', 'dist', 'bdr', 'hard'])), hopen = R() < .5;
     s.pal = {bass: bk, pads: shuffle(bases('pad')).slice(0, ri(1, 3)), strCol: pick(['m', 'five', 'b2']), seq: pick(bases('seq')), polySyn: pick(bases('poly')), brass: shuffle(bases('brass')).slice(0, ri(1, 2)),
       kGhost: one('kick', ['tight', 'muted', 'fm', 'click', 'crush', 'drk']), snGhost: one('snare', ['snrs', 'rev', 'fm', 'gate']), hat: one('hat', ['909', 'fm', 'metal', 'tamb', 'crush', 'fmlo']), hatOpen: hopen ? one('hat', ['909o', 'tamb']) : null,
-      boom: [one('kick', ['boom', 'orch', 'dist', 'bdr'])],
+      boom: [one('kick', ['boom', 'orch', 'dist', 'bdr'])], brk: R() < .45 ? pick(ids('break')) : null,
       cols: shuffle(COLS).slice(0, ri(1, 3)), bassMove: pick([[0], [0, -2], [0, 1], [0, -2, 1, 0], [0, 5, 3, 0]]), taikos, tex, kick: km.slice(0, ri(1, 2)),
       snare: shuffle(fams('snare', ['snr0', 'snr1', 'snr2', 'snr3', 'march', 'fat', 'metal', 'clap', 'gate', 'drs', 'fmlo', 'crush'])).slice(0, ri(1, 2)), polyCycle: pick([3, 5, 7]), hats: euclid(pick([7, 9, 11, 13]), 16, ri(0, 15)), swing: rr(0, .015),
       kicks: shuffle([[0, 7, 10], [0, 3, 10, 11], [0, 6, 9, 14], [0, 2, 10, 13], [0, 10], [0, 5, 7, 12]]).slice(0, 4)};
@@ -246,7 +263,7 @@ function nextSpec() {
   if (w === 'glitch') { Object.assign(s, {bpm: pick([168, 174, 180, 186, 190]), steps: pick([16, 16, 14]), bars: pick([12, 16, 16]), chaos: rr(.45, 1), endStutter: leaving});
     s.pal = {bass: bk, under: pick(['trem', 'seq', 'tex']), seq: pick(bases('seq')), tex, bk: shuffle(fams('kick', ['bk', 'tight', 'crush', 'click', 'punch', 'hard', 'fm', 'muted', 'drk'])).slice(0, ri(1, 3)),
       sn: shuffle(fams('snare', ['sn1', 'fm', 'crush', 'gate', 'clap', 'drs', 'metal', 'snr'])).slice(0, ri(1, 3)), hat: one('hat', ['fm', 'crush', '909', 'metal', 'fmlo']),
-      perc: R() < .6 ? shuffle(ids('taiko').filter(x => x.startsWith('p_'))).slice(0, 2) : null, hot: [0, 3, 4, 7, 12, 15], calmBars: pick([0, 2, 2])}; }
+      brk: R() < .7 ? pick(ids('break')) : null, brkHp: R() < .5 ? 160 : undefined, perc: R() < .6 ? shuffle(ids('taiko').filter(x => x.startsWith('p_'))).slice(0, 2) : null, hot: [0, 3, 4, 7, 12, 15], calmBars: pick([0, 2, 2])}; }
   if (w === 'noise') { Object.assign(s, {bpm: 60, steps: 16, bars: pick([5, 6, 8]), heat: rr(.2, 1), endRiser: leaving && R() < .8}); s.pal = {tex, kick: shuffle(fams('kick', ['boom', 'dist', 'orch', '808', 'taiko', 'bdr'])).slice(0, 2)}; }
   s.name = cipher(s.bpm); s.seed = (R() * 4294967296) >>> 0; D.world = w; return s;
 }
@@ -338,9 +355,9 @@ const act = {
   /* golpes en directo con el kit de la sección que suena */
   hit(kind, vel = 1) { const c = L.cur, pal = c && c.s.pal || {}, t = ac.currentTime + .005;
     const pool = {kick: pal.kick || pal.bk || fams('kick', ['punch']), snare: pal.snare || pal.sn || fams('snare', ['clap']), hat: [pal.hat || pick(ids('hat'))], perc: pal.perc || pal.taikos || ids('taiko'),
-      metal: ids('metal'), gong: ids('gong'), timp: ids('timp'), rev: ['s_rev']}[kind]; if (!pool || !pool.length) return;
+      metal: ids('metal'), gong: ids('gong'), fx: fams('fx', ['fs']).filter(x => BANK.byId[x].dur < 7), timp: ids('timp'), rev: ['s_rev']}[kind]; if (!pool || !pool.length) return;
     const id = pick(pool), m = BANK.byId[id]; if (!m) return; const s = ac.createBufferSource(); s.buffer = BANK.buf[id]; s.playbackRate.value = 1 + rr(-.02, .02);
-    const g = gN(({kick: .9, snare: .7, hat: .35, perc: .55, metal: .4, gong: .45, timp: .7, rev: .5})[kind] * vel); chain(s, g, live.dry); s.start(t);
+    const g = gN(({fx: .4, kick: .9, snare: .7, hat: .35, perc: .55, metal: .4, gong: .45, timp: .7, rev: .5})[kind] * vel); chain(s, g, live.dry); s.start(t);
     onEvent({role: m.role, label: (m.label.includes(' · ') ? m.label : 'X · ' + m.label.toLowerCase()) + ' (live)', dur: Math.min(2, m.dur), gain: vel}); },
   pause() { if (L.playing) { L.playing = false; ac.suspend(); onLog('pause'); } else { L.playing = true; ac.resume(); } },
 };

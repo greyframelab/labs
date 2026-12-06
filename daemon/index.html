@@ -32,20 +32,20 @@ body.clean #hud,body.clean #world,body.clean #credit,body.clean #code,body.clean
 <canvas id="v"></canvas>
 <div id="hud"><span>VØID_LOOM · DAEMON</span><span id="sec"><b>—</b><span id="meta"></span></span></div>
 <div id="world"></div>
-<div id="credit">sounds · Surge XT · VSCO 2 CE (Versilian Studios)</div>
+<div id="credit">sounds · Surge XT · VSCO 2 CE (Versilian Studios) · Freesound (CC0)</div>
 <div id="code"></div>
 <div id="keys">
 <i>1</i> noise · <i>2</i> glitch · <i>3</i> monolith · <i>N</i> saltar<br>
 <i>Q</i> stutter · <i>W</i> puerta · <i>E</i> tape-stop · <i>T</i> impacto<br>
-<i>J K L U I O P</i> golpes en vivo · <i>A Z</i> filtro · <i>espacio</i> pausa<br>DDJ-200 o teclado MIDI: se conecta solo
+<i>J K L U I O P Y</i> golpes en vivo · <i>A Z</i> filtro · <i>espacio</i> pausa<br>DDJ-200 o teclado MIDI: se conecta solo
 </div>
 <div id="pads">
 <button data-k="1">noise</button><button data-k="2">glitch</button><button data-k="3">monolith</button><button data-k="n">saltar</button>
 <button data-k="q">stutter</button><button data-k="w">puerta</button><button data-k="e">tape-stop</button><button data-k="t">impacto</button>
 </div>
 <div id="start"><div><h1>VØID_LOOM · DAEMON</h1><span id="st">pulsa para arrancar</span></div></div>
-<script src="engine.js?v=6"></script>
-<script src="ddj.js?v=6"></script>
+<script src="engine.js?v=7"></script>
+<script src="ddj.js?v=7"></script>
 <script>
 'use strict';
 {
@@ -57,7 +57,7 @@ DAEMON.onSection = s => { document.querySelector('#sec b').textContent = s.name;
   document.getElementById('world').innerHTML = ['noise', 'glitch', 'monolith'].map(w => w === s.world ? `<i>${w}</i>` : w).join('  ·  ') + `  —  ${s.part}`; };
 
 /* pistas: cada instrumento es una fila con la forma de onda real del sonido que está tocando */
-const LANES = ['kick', 'snare', 'taiko', 'timp', 'hat', 'metal', 'gong', 'roll', 'bass', 'pad', 'strings', 'brass', 'seq', 'poly', 'texture', 'fx'];
+const LANES = ['kick', 'snare', 'taiko', 'timp', 'hat', 'metal', 'gong', 'roll', 'bass', 'pad', 'strings', 'brass', 'seq', 'poly', 'texture', 'break', 'fx'];
 const lane = {}; for (const r of LANES) lane[r] = {label: '', t0: -1e9, dur: 0, gain: 0, peaks: null, hits: []};
 DAEMON.onEvent = e => { const l = lane[e.role] || lane.fx, now = performance.now();
   l.label = e.label; l.t0 = now; l.dur = Math.max(.08, e.dur) * 1000; l.gain = e.gain; l.peaks = e.id ? DAEMON.BANK.peaks[e.id] : null; l.hits.push(now); if (l.hits.length > 24) l.hits.shift(); };
@@ -106,7 +106,7 @@ document.getElementById('start').onclick = async () => {
 function key(k) { if (!started) return; const A = DAEMON.act;
   switch (k.toLowerCase()) { case '1': A.world('noise'); break; case '2': A.world('glitch'); break; case '3': A.world('monolith'); break;
     case 'n': A.skip(); break; case 'q': A.stutter(); break; case 'e': A.tape(); break; case 't': A.impact(); break;
-    case 'w': DDJ.toggleGate(A); break; case 'j': A.hit('kick'); break; case 'k': A.hit('snare'); break; case 'l': A.hit('hat'); break; case 'u': A.hit('perc'); break; case 'i': A.hit('metal'); break; case 'o': A.hit('gong'); break; case 'p': A.hit('timp'); break; case 'a': filt = Math.min(20000, filt * 1.6); A.filter(filt); break; case 'z': filt = Math.max(250, filt / 1.6); A.filter(filt); break; case ' ': A.pause(); break; } }
+    case 'w': DDJ.toggleGate(A); break; case 'j': A.hit('kick'); break; case 'k': A.hit('snare'); break; case 'l': A.hit('hat'); break; case 'u': A.hit('perc'); break; case 'i': A.hit('metal'); break; case 'o': A.hit('gong'); break; case 'p': A.hit('timp'); break; case 'y': A.hit('fx'); break; case 'a': filt = Math.min(20000, filt * 1.6); A.filter(filt); break; case 'z': filt = Math.max(250, filt / 1.6); A.filter(filt); break; case ' ': A.pause(); break; } }
 addEventListener('keydown', e => { if (e.key === ' ') e.preventDefault(); key(e.key); });
 document.querySelectorAll('#pads button').forEach(b => b.onclick = () => key(b.dataset.k));
 }
