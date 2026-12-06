@@ -1,0 +1,1871 @@
+{
+"roots": [
+38,
+44
+],
+"sounds": [
+{
+"id": "bass0_38",
+"file": "bass0_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Grizzly",
+"root": 38,
+"dur": 8.3
+},
+{
+"id": "bass1_38",
+"file": "bass1_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 AI Revenge",
+"root": 38,
+"dur": 8.3
+},
+{
+"id": "bass2_38",
+"file": "bass2_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Beefy Boi",
+"root": 38,
+"dur": 8.3
+},
+{
+"id": "bass3_38",
+"file": "bass3_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Behemoth",
+"root": 38,
+"dur": 8.3
+},
+{
+"id": "bass4_38",
+"file": "bass4_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Doomsday",
+"root": 38,
+"dur": 8.3
+},
+{
+"id": "bass5_38",
+"file": "bass5_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Plastic Dream",
+"root": 38,
+"dur": 8.3
+},
+{
+"id": "pad0m_38",
+"file": "pad0m_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Sweeping Dist m",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad0five_38",
+"file": "pad0five_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Sweeping Dist five",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad1m_38",
+"file": "pad1m_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Choir Space m",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad1b2_38",
+"file": "pad1b2_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Choir Space b2",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad2five_38",
+"file": "pad2five_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Digital Domain five",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad2sus_38",
+"file": "pad2sus_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Digital Domain sus",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad3m_38",
+"file": "pad3m_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 King m",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad3b2_38",
+"file": "pad3b2_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 King b2",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad4five_38",
+"file": "pad4five_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Burden five",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad4m_38",
+"file": "pad4m_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Burden m",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad5sus_38",
+"file": "pad5sus_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Quiet Lung sus",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "pad5b2_38",
+"file": "pad5b2_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Quiet Lung b2",
+"root": 38,
+"dur": 13.5
+},
+{
+"id": "poly0_38",
+"file": "poly0_38.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Taikonaut",
+"root": 38,
+"dur": 8.0
+},
+{
+"id": "poly1_38",
+"file": "poly1_38.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Retrofuture",
+"root": 38,
+"dur": 8.0
+},
+{
+"id": "seq0_38",
+"file": "seq0_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Old Fog",
+"root": 38,
+"dur": 10.5
+},
+{
+"id": "seq1_38",
+"file": "seq1_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Hard Hacked",
+"root": 38,
+"dur": 10.5
+},
+{
+"id": "seq2_38",
+"file": "seq2_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Phase 1",
+"root": 38,
+"dur": 10.5
+},
+{
+"id": "seq3_38",
+"file": "seq3_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Tubularity",
+"root": 38,
+"dur": 10.5
+},
+{
+"id": "seq4_38",
+"file": "seq4_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Burial Ground",
+"root": 38,
+"dur": 10.5
+},
+{
+"id": "strm_38",
+"file": "strm_38.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 VSCO m",
+"root": 38,
+"dur": 12.0
+},
+{
+"id": "strfive_38",
+"file": "strfive_38.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 VSCO five",
+"root": 38,
+"dur": 12.0
+},
+{
+"id": "strb2_38",
+"file": "strb2_38.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 VSCO b2",
+"root": 38,
+"dur": 12.0
+},
+{
+"id": "trem_38",
+"file": "trem_38.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 cello trem",
+"root": 38,
+"dur": 12.0
+},
+{
+"id": "braam0_38",
+"file": "braam0_38.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 braam I",
+"root": 38,
+"dur": 4.0
+},
+{
+"id": "braam1_38",
+"file": "braam1_38.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 braam V",
+"root": 38,
+"dur": 4.0
+},
+{
+"id": "bass0_44",
+"file": "bass0_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Grizzly",
+"root": 44,
+"dur": 8.3
+},
+{
+"id": "bass1_44",
+"file": "bass1_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 AI Revenge",
+"root": 44,
+"dur": 8.3
+},
+{
+"id": "bass2_44",
+"file": "bass2_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Beefy Boi",
+"root": 44,
+"dur": 8.3
+},
+{
+"id": "bass3_44",
+"file": "bass3_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Behemoth",
+"root": 44,
+"dur": 8.3
+},
+{
+"id": "bass4_44",
+"file": "bass4_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Doomsday",
+"root": 44,
+"dur": 8.3
+},
+{
+"id": "bass5_44",
+"file": "bass5_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Plastic Dream",
+"root": 44,
+"dur": 8.3
+},
+{
+"id": "pad0m_44",
+"file": "pad0m_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Sweeping Dist m",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad0five_44",
+"file": "pad0five_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Sweeping Dist five",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad1m_44",
+"file": "pad1m_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Choir Space m",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad1b2_44",
+"file": "pad1b2_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Choir Space b2",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad2five_44",
+"file": "pad2five_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Digital Domain five",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad2sus_44",
+"file": "pad2sus_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Digital Domain sus",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad3m_44",
+"file": "pad3m_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 King m",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad3b2_44",
+"file": "pad3b2_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 King b2",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad4five_44",
+"file": "pad4five_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Burden five",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad4m_44",
+"file": "pad4m_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Burden m",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad5sus_44",
+"file": "pad5sus_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Quiet Lung sus",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "pad5b2_44",
+"file": "pad5b2_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Quiet Lung b2",
+"root": 44,
+"dur": 13.5
+},
+{
+"id": "poly0_44",
+"file": "poly0_44.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Taikonaut",
+"root": 44,
+"dur": 8.0
+},
+{
+"id": "poly1_44",
+"file": "poly1_44.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Retrofuture",
+"root": 44,
+"dur": 8.0
+},
+{
+"id": "seq0_44",
+"file": "seq0_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Old Fog",
+"root": 44,
+"dur": 10.5
+},
+{
+"id": "seq1_44",
+"file": "seq1_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Hard Hacked",
+"root": 44,
+"dur": 10.5
+},
+{
+"id": "seq2_44",
+"file": "seq2_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Phase 1",
+"root": 44,
+"dur": 10.5
+},
+{
+"id": "seq3_44",
+"file": "seq3_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Tubularity",
+"root": 44,
+"dur": 10.5
+},
+{
+"id": "seq4_44",
+"file": "seq4_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Burial Ground",
+"root": 44,
+"dur": 10.5
+},
+{
+"id": "strm_44",
+"file": "strm_44.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 VSCO m",
+"root": 44,
+"dur": 12.0
+},
+{
+"id": "strfive_44",
+"file": "strfive_44.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 VSCO five",
+"root": 44,
+"dur": 12.0
+},
+{
+"id": "strb2_44",
+"file": "strb2_44.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 VSCO b2",
+"root": 44,
+"dur": 12.0
+},
+{
+"id": "trem_44",
+"file": "trem_44.mp3",
+"kind": "sus",
+"role": "strings",
+"label": "STRINGS \u00b7 cello trem",
+"root": 44,
+"dur": 12.0
+},
+{
+"id": "braam0_44",
+"file": "braam0_44.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 braam I",
+"root": 44,
+"dur": 4.0
+},
+{
+"id": "braam1_44",
+"file": "braam1_44.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 braam V",
+"root": 44,
+"dur": 4.0
+},
+{
+"id": "tex0",
+"file": "tex0.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Tensioning",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex1",
+"file": "tex1.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Pinhole",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex2",
+"file": "tex2.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Rezdrop",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex3",
+"file": "tex3.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Dleeped",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex4",
+"file": "tex4.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Space Adv",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex5",
+"file": "tex5.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Night Life",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex6",
+"file": "tex6.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Greebles",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex7",
+"file": "tex7.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Unsettler",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "tex8",
+"file": "tex8.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Radio Noise",
+"root": 38,
+"dur": 15.5
+},
+{
+"id": "bdr0",
+"file": "bdr0.wav",
+"kind": "hit",
+"role": "kick",
+"label": "BASS DRUM \u00b7 orchestral",
+"root": null,
+"dur": 1.6
+},
+{
+"id": "bdr1",
+"file": "bdr1.wav",
+"kind": "hit",
+"role": "kick",
+"label": "BASS DRUM \u00b7 orchestral",
+"root": null,
+"dur": 1.6
+},
+{
+"id": "snr0",
+"file": "snr0.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 Snare2",
+"root": null,
+"dur": 0.7
+},
+{
+"id": "snr1",
+"file": "snr1.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 Snare2",
+"root": null,
+"dur": 0.7
+},
+{
+"id": "snr2",
+"file": "snr2.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 Snare2",
+"root": null,
+"dur": 0.7
+},
+{
+"id": "snr3",
+"file": "snr3.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 Snare2",
+"root": null,
+"dur": 0.7
+},
+{
+"id": "snrs0",
+"file": "snrs0.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 ghost",
+"root": null,
+"dur": 0.6
+},
+{
+"id": "snrs1",
+"file": "snrs1.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 ghost",
+"root": null,
+"dur": 0.6
+},
+{
+"id": "taiko0",
+"file": "taiko0.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "TAIKO \u00b7 ethnic giant",
+"root": null,
+"dur": 1.3
+},
+{
+"id": "taiko1",
+"file": "taiko1.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "TAIKO \u00b7 ethnic giant",
+"root": null,
+"dur": 1.3
+},
+{
+"id": "taiko2",
+"file": "taiko2.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "TAIKO \u00b7 ethnic giant",
+"root": null,
+"dur": 1.3
+},
+{
+"id": "taiko3",
+"file": "taiko3.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "TAIKO \u00b7 ethnic giant",
+"root": null,
+"dur": 1.3
+},
+{
+"id": "taiko4",
+"file": "taiko4.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "TAIKO \u00b7 ethnic giant",
+"root": null,
+"dur": 0.98
+},
+{
+"id": "taiko5",
+"file": "taiko5.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "TAIKO \u00b7 ethnic giant",
+"root": null,
+"dur": 1.3
+},
+{
+"id": "timp0",
+"file": "timp0.wav",
+"kind": "hit",
+"role": "timp",
+"label": "TIMPANI",
+"root": null,
+"dur": 2.6
+},
+{
+"id": "timp1",
+"file": "timp1.wav",
+"kind": "hit",
+"role": "timp",
+"label": "TIMPANI",
+"root": null,
+"dur": 2.6
+},
+{
+"id": "timp2",
+"file": "timp2.wav",
+"kind": "hit",
+"role": "timp",
+"label": "TIMPANI",
+"root": null,
+"dur": 2.6
+},
+{
+"id": "bk0",
+"file": "bk0.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 break",
+"root": null,
+"dur": 0.5
+},
+{
+"id": "bk1",
+"file": "bk1.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 break",
+"root": null,
+"dur": 0.5
+},
+{
+"id": "sn10",
+"file": "sn10.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 break",
+"root": null,
+"dur": 0.5
+},
+{
+"id": "sn11",
+"file": "sn11.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 break",
+"root": null,
+"dur": 0.5
+},
+{
+"id": "sn12",
+"file": "sn12.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 break",
+"root": null,
+"dur": 0.5
+},
+{
+"id": "metal0",
+"file": "metal0.wav",
+"kind": "hit",
+"role": "metal",
+"label": "METAL \u00b7 hit",
+"root": null,
+"dur": 0.9
+},
+{
+"id": "metal1",
+"file": "metal1.wav",
+"kind": "hit",
+"role": "metal",
+"label": "METAL \u00b7 hit",
+"root": null,
+"dur": 0.9
+},
+{
+"id": "metal2",
+"file": "metal2.wav",
+"kind": "hit",
+"role": "metal",
+"label": "METAL \u00b7 hit",
+"root": null,
+"dur": 0.9
+},
+{
+"id": "metal3",
+"file": "metal3.wav",
+"kind": "hit",
+"role": "metal",
+"label": "METAL \u00b7 hit",
+"root": null,
+"dur": 0.9
+},
+{
+"id": "metal4",
+"file": "metal4.wav",
+"kind": "hit",
+"role": "metal",
+"label": "METAL \u00b7 hit",
+"root": null,
+"dur": 0.9
+},
+{
+"id": "metal5",
+"file": "metal5.wav",
+"kind": "hit",
+"role": "metal",
+"label": "METAL \u00b7 hit",
+"root": null,
+"dur": 0.9
+},
+{
+"id": "grind0",
+"file": "grind0.wav",
+"kind": "hit",
+"role": "texture",
+"label": "GRIND \u00b7 chain",
+"root": null,
+"dur": 1.01
+},
+{
+"id": "grind1",
+"file": "grind1.wav",
+"kind": "hit",
+"role": "texture",
+"label": "GRIND \u00b7 chain",
+"root": null,
+"dur": 1.14
+},
+{
+"id": "grind2",
+"file": "grind2.wav",
+"kind": "hit",
+"role": "texture",
+"label": "GRIND \u00b7 chain",
+"root": null,
+"dur": 1.19
+},
+{
+"id": "gong0",
+"file": "gong0.mp3",
+"kind": "hit",
+"role": "gong",
+"label": "GONG",
+"root": null,
+"dur": 7.19
+},
+{
+"id": "gong1",
+"file": "gong1.mp3",
+"kind": "hit",
+"role": "gong",
+"label": "GONG",
+"root": null,
+"dur": 8.57
+},
+{
+"id": "troll0",
+"file": "troll0.mp3",
+"kind": "hit",
+"role": "roll",
+"label": "TIMPANI \u00b7 roll",
+"root": null,
+"dur": 12.0
+},
+{
+"id": "ir_space",
+"file": "ir_space.wav",
+"kind": "ir",
+"role": "ir",
+"label": "ir_space",
+"root": null,
+"dur": 6.0
+},
+{
+"id": "ir_hall",
+"file": "ir_hall.wav",
+"kind": "ir",
+"role": "ir",
+"label": "ir_hall",
+"root": null,
+"dur": 6.0
+},
+{
+"id": "ir_plate",
+"file": "ir_plate.wav",
+"kind": "ir",
+"role": "ir",
+"label": "ir_plate",
+"root": null,
+"dur": 3.5
+},
+{
+"id": "k_tight",
+"file": "k_tight.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 tight IDM",
+"fam": "tight",
+"root": null,
+"dur": 0.3,
+"v": 6
+},
+{
+"id": "k_punch",
+"file": "k_punch.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 punch 909",
+"fam": "punch",
+"root": null,
+"dur": 0.45,
+"v": 6
+},
+{
+"id": "k_808",
+"file": "k_808.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 808 short",
+"fam": "808",
+"root": null,
+"dur": 0.7,
+"v": 6
+},
+{
+"id": "k_boom",
+"file": "k_boom.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 808 boom",
+"fam": "boom",
+"root": null,
+"dur": 1.3,
+"v": 6
+},
+{
+"id": "k_dist",
+"file": "k_dist.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 industrial dist",
+"fam": "dist",
+"root": null,
+"dur": 0.55,
+"v": 6
+},
+{
+"id": "k_fm",
+"file": "k_fm.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 FM",
+"fam": "fm",
+"root": null,
+"dur": 0.45,
+"v": 6
+},
+{
+"id": "k_crush",
+"file": "k_crush.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 crushed",
+"fam": "crush",
+"root": null,
+"dur": 0.35,
+"v": 6
+},
+{
+"id": "k_click",
+"file": "k_click.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 click glitch",
+"fam": "click",
+"root": null,
+"dur": 0.14,
+"v": 6
+},
+{
+"id": "k_room",
+"file": "k_room.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 kit room",
+"fam": "room",
+"root": null,
+"dur": 0.6,
+"v": 6
+},
+{
+"id": "k_muted",
+"file": "k_muted.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 kit muted",
+"fam": "muted",
+"root": null,
+"dur": 0.35,
+"v": 6
+},
+{
+"id": "k_drk",
+"file": "k_drk.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 DR loud",
+"fam": "drk",
+"root": null,
+"dur": 0.5,
+"v": 6
+},
+{
+"id": "k_orch",
+"file": "k_orch.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 orchestral short",
+"fam": "orch",
+"root": null,
+"dur": 0.7,
+"v": 6
+},
+{
+"id": "k_taiko",
+"file": "k_taiko.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 taiko low",
+"fam": "taiko",
+"root": null,
+"dur": 0.8,
+"v": 6
+},
+{
+"id": "k_hard",
+"file": "k_hard.wav",
+"kind": "hit",
+"role": "kick",
+"label": "KICK \u00b7 hardcore",
+"fam": "hard",
+"root": null,
+"dur": 0.5,
+"v": 6
+},
+{
+"id": "s_fm",
+"file": "s_fm.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 FM body",
+"fam": "fm",
+"root": null,
+"dur": 0.16,
+"v": 6
+},
+{
+"id": "s_fmlo",
+"file": "s_fmlo.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 FM low",
+"fam": "fmlo",
+"root": null,
+"dur": 0.22,
+"v": 6
+},
+{
+"id": "s_clap",
+"file": "s_clap.wav",
+"kind": "hit",
+"role": "snare",
+"label": "CLAP \u00b7 layered",
+"fam": "clap",
+"root": null,
+"dur": 0.28,
+"v": 6
+},
+{
+"id": "s_crush",
+"file": "s_crush.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 crushed",
+"fam": "crush",
+"root": null,
+"dur": 0.3,
+"v": 6
+},
+{
+"id": "s_march",
+"file": "s_march.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 marching",
+"fam": "march",
+"root": null,
+"dur": 0.45,
+"v": 6
+},
+{
+"id": "s_gate",
+"file": "s_gate.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 gated",
+"fam": "gate",
+"root": null,
+"dur": 0.12,
+"v": 6
+},
+{
+"id": "s_fat",
+"file": "s_fat.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 pitched down",
+"fam": "fat",
+"root": null,
+"dur": 0.6,
+"v": 6
+},
+{
+"id": "s_metal",
+"file": "s_metal.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 metal layer",
+"fam": "metal",
+"root": null,
+"dur": 0.35,
+"v": 6
+},
+{
+"id": "s_drs",
+"file": "s_drs.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 DR",
+"fam": "drs",
+"root": null,
+"dur": 0.4,
+"v": 6
+},
+{
+"id": "s_rev",
+"file": "s_rev.wav",
+"kind": "hit",
+"role": "snare",
+"label": "SNARE \u00b7 reverse",
+"fam": "rev",
+"root": null,
+"dur": 0.5,
+"v": 6
+},
+{
+"id": "h_909",
+"file": "h_909.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 909",
+"fam": "909",
+"root": null,
+"dur": 0.09,
+"v": 6
+},
+{
+"id": "h_909o",
+"file": "h_909o.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 909 open",
+"fam": "909o",
+"root": null,
+"dur": 0.32,
+"v": 6
+},
+{
+"id": "h_fm",
+"file": "h_fm.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 FM tick",
+"fam": "fm",
+"root": null,
+"dur": 0.05,
+"v": 6
+},
+{
+"id": "h_fmlo",
+"file": "h_fmlo.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 FM tick low",
+"fam": "fmlo",
+"root": null,
+"dur": 0.06,
+"v": 6
+},
+{
+"id": "h_crush",
+"file": "h_crush.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 crushed",
+"fam": "crush",
+"root": null,
+"dur": 0.1,
+"v": 6
+},
+{
+"id": "h_metal",
+"file": "h_metal.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 metal tick",
+"fam": "metal",
+"root": null,
+"dur": 0.12,
+"v": 6
+},
+{
+"id": "h_tamb",
+"file": "h_tamb.wav",
+"kind": "hit",
+"role": "hat",
+"label": "HATS \u00b7 tambourine",
+"fam": "tamb",
+"root": null,
+"dur": 0.25,
+"v": 6
+},
+{
+"id": "p_congo",
+"file": "p_congo.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "PERC \u00b7 conga muted",
+"fam": "congo",
+"root": null,
+"dur": 0.4,
+"v": 6
+},
+{
+"id": "p_congoo",
+"file": "p_congoo.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "PERC \u00b7 conga open",
+"fam": "congoo",
+"root": null,
+"dur": 0.6,
+"v": 6
+},
+{
+"id": "p_bongo",
+"file": "p_bongo.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "PERC \u00b7 bongo low",
+"fam": "bongo",
+"root": null,
+"dur": 0.35,
+"v": 6
+},
+{
+"id": "p_tumba",
+"file": "p_tumba.wav",
+"kind": "hit",
+"role": "taiko",
+"label": "PERC \u00b7 tumba",
+"fam": "tumba",
+"root": null,
+"dur": 0.6,
+"v": 6
+},
+{
+"id": "bass6_38",
+"file": "bass6_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Another Dubstep",
+"fam": "surge",
+"root": 38,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass7_38",
+"file": "bass7_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Wooden Alien",
+"fam": "surge",
+"root": 38,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass8_38",
+"file": "bass8_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Highpass Terror",
+"fam": "surge",
+"root": 38,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass9_38",
+"file": "bass9_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 FM Bass 3",
+"fam": "surge",
+"root": 38,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass10_38",
+"file": "bass10_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Metallic Electro",
+"fam": "surge",
+"root": 38,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass11_38",
+"file": "bass11_38.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Dusty Bass",
+"fam": "surge",
+"root": 38,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "pad6five_38",
+"file": "pad6five_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Crystals five",
+"fam": "surge",
+"root": 38,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad7b2_38",
+"file": "pad7b2_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Ambient Occlusion b2",
+"fam": "surge",
+"root": 38,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad8five_38",
+"file": "pad8five_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Drone Bee five",
+"fam": "surge",
+"root": 38,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad9m_38",
+"file": "pad9m_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Growth m",
+"fam": "surge",
+"root": 38,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad10sus_38",
+"file": "pad10sus_38.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Proudly Digital sus",
+"fam": "surge",
+"root": 38,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "seq5_38",
+"file": "seq5_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Bit Seq",
+"fam": "surge",
+"root": 38,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "seq6_38",
+"file": "seq6_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Staccato Mellow",
+"fam": "surge",
+"root": 38,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "seq7_38",
+"file": "seq7_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Seq 1234",
+"fam": "surge",
+"root": 38,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "seq8_38",
+"file": "seq8_38.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 All In The Wrists",
+"fam": "surge",
+"root": 38,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "poly2_38",
+"file": "poly2_38.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Mega Mega",
+"fam": "surge",
+"root": 38,
+"dur": 8.0,
+"v": 6
+},
+{
+"id": "poly3_38",
+"file": "poly3_38.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Distortia",
+"fam": "surge",
+"root": 38,
+"dur": 8.0,
+"v": 6
+},
+{
+"id": "poly4_38",
+"file": "poly4_38.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 PPG Choir",
+"fam": "surge",
+"root": 38,
+"dur": 8.0,
+"v": 6
+},
+{
+"id": "braam2_38",
+"file": "braam2_38.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 Synth Brass",
+"fam": "surge",
+"root": 38,
+"dur": 5.2,
+"v": 6
+},
+{
+"id": "braam3_38",
+"file": "braam3_38.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 Lo-Fi Horns",
+"fam": "surge",
+"root": 38,
+"dur": 5.2,
+"v": 6
+},
+{
+"id": "bass6_44",
+"file": "bass6_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Another Dubstep",
+"fam": "surge",
+"root": 44,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass7_44",
+"file": "bass7_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Wooden Alien",
+"fam": "surge",
+"root": 44,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass8_44",
+"file": "bass8_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Highpass Terror",
+"fam": "surge",
+"root": 44,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass9_44",
+"file": "bass9_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 FM Bass 3",
+"fam": "surge",
+"root": 44,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass10_44",
+"file": "bass10_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Metallic Electro",
+"fam": "surge",
+"root": 44,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "bass11_44",
+"file": "bass11_44.mp3",
+"kind": "sus",
+"role": "bass",
+"label": "BASS \u00b7 Dusty Bass",
+"fam": "surge",
+"root": 44,
+"dur": 8.3,
+"v": 6
+},
+{
+"id": "pad6five_44",
+"file": "pad6five_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Crystals five",
+"fam": "surge",
+"root": 44,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad7b2_44",
+"file": "pad7b2_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Ambient Occlusion b2",
+"fam": "surge",
+"root": 44,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad8five_44",
+"file": "pad8five_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Drone Bee five",
+"fam": "surge",
+"root": 44,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad9m_44",
+"file": "pad9m_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Growth m",
+"fam": "surge",
+"root": 44,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "pad10sus_44",
+"file": "pad10sus_44.mp3",
+"kind": "sus",
+"role": "pad",
+"label": "PAD \u00b7 Proudly Digital sus",
+"fam": "surge",
+"root": 44,
+"dur": 12.5,
+"v": 6
+},
+{
+"id": "seq5_44",
+"file": "seq5_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Bit Seq",
+"fam": "surge",
+"root": 44,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "seq6_44",
+"file": "seq6_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Staccato Mellow",
+"fam": "surge",
+"root": 44,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "seq7_44",
+"file": "seq7_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 Seq 1234",
+"fam": "surge",
+"root": 44,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "seq8_44",
+"file": "seq8_44.mp3",
+"kind": "sus",
+"role": "seq",
+"label": "SEQ \u00b7 All In The Wrists",
+"fam": "surge",
+"root": 44,
+"dur": 10.5,
+"v": 6
+},
+{
+"id": "poly2_44",
+"file": "poly2_44.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Mega Mega",
+"fam": "surge",
+"root": 44,
+"dur": 8.0,
+"v": 6
+},
+{
+"id": "poly3_44",
+"file": "poly3_44.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 Distortia",
+"fam": "surge",
+"root": 44,
+"dur": 8.0,
+"v": 6
+},
+{
+"id": "poly4_44",
+"file": "poly4_44.mp3",
+"kind": "sus",
+"role": "poly",
+"label": "POLY \u00b7 PPG Choir",
+"fam": "surge",
+"root": 44,
+"dur": 8.0,
+"v": 6
+},
+{
+"id": "braam2_44",
+"file": "braam2_44.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 Synth Brass",
+"fam": "surge",
+"root": 44,
+"dur": 5.2,
+"v": 6
+},
+{
+"id": "braam3_44",
+"file": "braam3_44.mp3",
+"kind": "sus",
+"role": "brass",
+"label": "BRASS \u00b7 Lo-Fi Horns",
+"fam": "surge",
+"root": 44,
+"dur": 5.2,
+"v": 6
+},
+{
+"id": "tex9",
+"file": "tex9.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Bata Dending",
+"fam": "surge",
+"root": 38,
+"dur": 14.5,
+"v": 6
+},
+{
+"id": "tex10",
+"file": "tex10.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Calamity",
+"fam": "surge",
+"root": 38,
+"dur": 14.5,
+"v": 6
+},
+{
+"id": "tex11",
+"file": "tex11.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Moire",
+"fam": "surge",
+"root": 38,
+"dur": 14.5,
+"v": 6
+},
+{
+"id": "tex12",
+"file": "tex12.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 DTMF",
+"fam": "surge",
+"root": 38,
+"dur": 14.5,
+"v": 6
+},
+{
+"id": "tex13",
+"file": "tex13.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Stream Sparkle",
+"fam": "surge",
+"root": 38,
+"dur": 14.5,
+"v": 6
+},
+{
+"id": "tex14",
+"file": "tex14.mp3",
+"kind": "sus",
+"role": "texture",
+"label": "TEXTURE \u00b7 Talker",
+"fam": "surge",
+"root": 38,
+"dur": 14.5,
+"v": 6
+}
+]
+}
