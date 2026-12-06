@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><title>VEIL · película</title><style>html,body{margin:0;background:#000}canvas{display:block}#o{display:none}</style></head><body>
+<canvas id="o"></canvas><canvas id="v"></canvas>
+<script>window.VL_SIZE = [+(new URLSearchParams(location.search).get('w') || 1080), +(new URLSearchParams(location.search).get('h') || 1920)];</script>
+<script src="void-loom-sting.js"></script>
+<script type="module">
+// VØID_LOOM · VEIL — película (Reel 9:16 y validación). Partitura: el viento REAL de hoy (SOLAR-1, 6 dic 2026 09:19 UTC),
+// la MEMORIA de una tormenta real (mayo de 2024) que llega, comprime el velo por dentro del anillo de la máquina y se va.
+// Imagen y sonido salen de la misma partitura. En sala, el viento es el de ese minuto.
+// Uso (tools/rueda.js): window.frame(s) → JPEG del instante s; window.audio() → WAV en base64.
+import { crearEscena } from './escena.js';
+import { camara } from './director.js';
+import { Motor } from './motor.js';
+import { MUESTRA } from './muestra.js';
+const Q = new URLSearchParams(location.search), W = VL_SIZE[0], H = VL_SIZE[1], SR = 48000;
+const T_TOR = 30, T_CALMA = 56, FIN = 68, DUR = FIN + VL.STING_DUR;
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', teselas: +(Q.get('teselas') || 0) });
+const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d');
+const HOY = MUESTRA.hoy, TOR = MUESTRA.tormenta;
+const datoEn = (s) => (s >= T_TOR && s < T_CALMA ? TOR : HOY);
+const PLANOS = [['CATEDRAL', 0, 12, 3], ['FLANCO', 12, 22, 1], ['NARIZ', 22, T_TOR, 2], ['ANILLO', T_TOR, 41, 1], ['CATEDRAL', 41, T_CALMA, 2], ['CENIT', T_CALMA, FIN, 1]];
+const planEn = (s) => PLANOS.find((q) => s >= q[1] && s < q[2]) || PLANOS[PLANOS.length - 1];
+let actual = null;
+// sonido: el mismo motor que en sala, con la misma partitura
+const ctx = new OfflineAudioContext(2, Math.ceil((DUR + 1) * SR), SR), M = new Motor(ctx, 61121); M.arranca(0);
+M.dato({ ...HOY, fuera: false }, 0); M.programa(T_TOR - 0.01);
+M.dato({ ...TOR, fuera: true }, T_TOR); M.desgarro(T_TOR); M.programa(T_CALMA - 0.01);
+M.dato({ ...HOY, fuera: false }, T_CALMA); M.programa(FIN + 2);
+M.salida.gain.setValueAtTime(1, FIN - 0.8); M.salida.gain.linearRampToValueAtTime(0.0, FIN + 2.5);
+// cierre propio de VEIL: la máquina se apaga en tres tartamudeos y un último pulso grave bajo el velo
+{ const c = ctx, o = c.createOscillator(), e = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  o.type = 'triangle'; o.frequency.value = 392; o.connect(f); f.connect(e); e.connect(c.destination); e.gain.setValueAtTime(0, FIN);
+  [[FIN + 0.9, 0.12], [FIN + 1.05, 0.08], [FIN + 1.32, 0.05]].forEach(([t, a]) => { e.gain.setValueAtTime(a, t); e.gain.setValueAtTime(0, t + 0.06); });
+  o.frequency.setValueAtTime(392, FIN + 0.9); o.frequency.exponentialRampToValueAtTime(330, FIN + 1.4); o.start(FIN + 0.8); o.stop(FIN + 1.5);
+  const s = c.createOscillator(), se = c.createGain(); s.frequency.setValueAtTime(70, FIN + 2.2); s.frequency.exponentialRampToValueAtTime(24.5, FIN + 3.6);
+  se.gain.setValueAtTime(0, FIN + 2.2); se.gain.linearRampToValueAtTime(0.45, FIN + 2.21); se.gain.exponentialRampToValueAtTime(0.001, FIN + 5.2); s.connect(se); se.connect(c.destination); s.start(FIN + 2.2); s.stop(FIN + 5.3); }
+window.score = PLANOS.map((p) => ({ tipo: p[0], t0: p[1], fin: p[2] })).concat([{ tipo: 'TORMENTA', t0: T_TOR }, { tipo: 'CALMA', t0: T_CALMA }, { tipo: 'FIRMA', t0: FIN, fin: DUR }]);
+window.frame = (s) => {
+  X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'source-over'; X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  const d = datoEn(s); if (d !== actual) { actual = d; E.estado({ ...d }); }
+  if (s < FIN + 0.6) { const p = planEn(s), cam = camara(p[0], s - p[1], E.velo().r0, p[3]); cam.texto = 'fijo';
+    if (Q.get('texto') === '0') cam.texto = false;
+    E.frame(s, cam); X.globalAlpha = s < FIN ? 1 : Math.max(0, 1 - (s - FIN) / 0.6); X.drawImage(document.getElementById('o'), 0, 0); X.globalAlpha = 1; }
+  if (s >= FIN) { X.globalCompositeOperation = 'lighter'; VL.drawSting(X, s - FIN, { accent: '#00E5FF' }); }
+  return v.toDataURL('image/jpeg', 0.93);
+};
+window.audio = async () => { const b = await ctx.startRendering(), A = b.getChannelData(0), B = b.getChannelData(1), n = Math.min(A.length, Math.ceil(DUR * SR)), buf = new ArrayBuffer(44 + n * 4), dv = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true); dv.setUint32(24, SR, true); dv.setUint32(28, SR * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { dv.setInt16(44 + i * 4, Math.max(-1, Math.min(1, A[i])) * 32767, true); dv.setInt16(46 + i * 4, Math.max(-1, Math.min(1, B[i])) * 32767, true); }
+  const by = new Uint8Array(buf); let s = ''; for (let i = 0; i < by.length; i += 32768) s += String.fromCharCode.apply(null, by.subarray(i, i + 32768)); return btoa(s); };
+window.DUR = DUR; document.title = 'LISTO';
+</script></body></html>

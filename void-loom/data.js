@@ -11,6 +11,19 @@ const ACTS=[
 ];
 
 const WORKS={
+ 'veil':{t:'VEIL',acc:A.cian,img:'img/veil.jpg',open:'../veil/',rel:'veil-app-latest',src:'veil',live:true,
+  en:{kind:'Real-time data installation',line:'The Earth lives inside a veil no one can see. The wind of the Sun is pushing it right now.',score:'Solar wind at L1, live',
+   txt:['A satellite 1.5 million kilometres away, between us and the Sun, measures the solar wind every minute: its speed, its density, the direction of its magnetic field. The piece reads those numbers as they arrive and computes with them the real shape of the magnetosphere, the magnetic veil that shields the Earth.',
+    'Inside the veil lives the machine we have built: thousands of satellites in low orbit, the GPS constellation and the geostationary ring, 42,164 km from the centre of the Earth. It is the only colour in the room. One engraved line says how far away the veil is right now and when this wind will reach us.',
+    'When the field turns south, the veil tears and energy pours towards the poles. When a storm compresses it inside the geostationary ring, the satellites are left outside, exposed, and they start to fail. In calm weather the piece sometimes remembers a real storm, and says so.'],
+   q:'Everything we have built lives inside something we cannot see.',
+   spec:[['Score','Solar wind at L1, live (NOAA SWPC): speed, density and magnetic field, every minute'],['Image','The magnetopause in its real shape (Shue et al., 1998), torn by the southward field; the orbital machine in cyan'],['Sound','Dark drones synthesised live: the tempo is the speed of the wind, the grains are its protons'],['Format','Projection, dark room, stereo · desktop app'],['Year','2026']]},
+  es:{kind:'Instalación de datos en tiempo real',line:'La Tierra vive dentro de un velo que no se ve. El viento del Sol lo empuja ahora mismo.',score:'El viento solar en L1, en directo',
+   txt:['Un satélite a 1,5 millones de kilómetros, entre nosotros y el Sol, mide cada minuto el viento solar: su velocidad, su densidad y la dirección de su campo magnético. La pieza lee esos números según llegan y calcula con ellos la forma real de la magnetosfera, el velo magnético que protege la Tierra.',
+    'Dentro del velo vive la máquina que hemos construido: miles de satélites en órbita baja, la constelación GPS y el anillo geoestacionario, a 42.164 km del centro de la Tierra. Es el único color de la sala. Una línea grabada dice a qué distancia está el velo ahora mismo y cuándo nos llegará este viento.',
+    'Cuando el campo gira al sur, el velo se rasga y la energía entra hacia los polos. Cuando una tormenta lo comprime por dentro del anillo geoestacionario, los satélites quedan fuera, a la intemperie, y empiezan a fallar. En calma, la pieza recuerda a veces una tormenta real, y lo dice.'],
+   q:'Todo lo que hemos construido vive dentro de algo que no vemos.',
+   spec:[['Partitura','El viento solar en L1, en directo (NOAA SWPC): velocidad, densidad y campo magnético, cada minuto'],['Imagen','La magnetopausa con su forma real (Shue et al., 1998), rasgada por el campo al sur; la máquina orbital en cian'],['Sonido','Drones oscuros sintetizados en vivo: el tempo es la velocidad del viento, los granos son sus protones'],['Formato','Proyección, sala oscura, estéreo · app de escritorio'],['Año','2026']]}},
  'the-listener':{t:'THE LISTENER',acc:A.cian,img:'img/the-listener.jpg',open:'../the-listener/',rel:'the-listener-app-latest',src:'the-listener',live:true,
   en:{kind:'Real-time data installation',line:'A deep-space antenna, revealed point by point by the signals it is receiving right now.',score:'NASA Deep Space Network',
    txt:['A 70-metre antenna at night, pointing exactly where the real one is pointing at this moment. In darkness it is only a silhouette blocking out the stars. Each data packet it receives from a spacecraft lights it up in points.',
@@ -166,13 +179,11 @@ const WORKS={
    spec:[['Partitura','La propia serie: 18 piezas con sus partituras'],['Audio','Grabado · Síntesis (impermanencia) · Ambient NADIR'],['Formato','Instalación continua, sala oscura, proyección, estéreo · OJO opcional · app de escritorio, sin conexión'],['Año','2026']]}},
 };
 
-const GAL={"ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
+const GAL={"veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
 const NEXT=[
  {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
   es:['Una masa negra que se fractura con cada sismo real; la profundidad del sismo es el tono. La mayor parte del tiempo, nada. La ausencia también es la obra.','USGS, cada minuto · en partitura']},
- {t:'CORONA',en:['A halo that breathes with the solar wind. When there is a geomagnetic storm, it contaminates every other room of the exhibition.','NOAA space weather · scored'],
-  es:['Un halo que respira con el viento solar. Cuando hay tormenta geomagnética, contamina todas las demás salas de la exposición.','Clima espacial NOAA · en partitura']},
  {t:'PULSO',en:['The rooms listen to each other. An earthquake silences the others for two seconds; when someone walks in, the world lowers its voice. One organism, not six screens.','Local bus between works · designed'],
   es:['Las salas se escuchan entre ellas. Un sismo deja a las demás dos segundos en silencio; cuando alguien entra, el mundo baja la voz. Un organismo, no seis pantallas.','Bus local entre obras · diseñado']},
 ];
@@ -180,7 +191,7 @@ const NEXT=[
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
- ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
+ ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
  ['2026-11-28','semilla','SEMILLA'],['2026-11-28','murmullo','MURMULLO'],['2026-11-28','rostro','ROSTRO'],['2026-11-28','cortex','CÓRTEX'],
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];
@@ -188,6 +199,9 @@ const RELEASES=[
 
 /* EN LA SALA: lo que vive el público, obra por obra */
 const ROOM={
+ 'veil':{
+  en:{see:'A colossal translucent veil, folded like silk, holding back a rain of light that comes from the Sun; inside it, the Earth wrapped in a cyan halo of satellites.',visit:'You stand inside the shield of the planet while the real wind of this minute pushes against it; when a storm comes, the veil tears and the machines are left outside.',sound:'Dark drones that breathe with the veil; the tempo is the speed of the wind, a grain of metal for every proton, an impact when the field turns south.',phys:'Dark room · large projection · stereo.',dig:'Solar wind at L1, live (NOAA SWPC) · the real shape of the magnetopause · an automatic director chooses the shots.',uniq:'The distance between us and the wind of the Sun, measured this minute.'},
+  es:{see:'Un velo colosal y translúcido, plegado como seda, que contiene una lluvia de luz que llega del Sol; dentro, la Tierra envuelta en un halo cian de satélites.',visit:'Estás dentro del escudo del planeta mientras el viento real de este minuto lo empuja; cuando llega una tormenta, el velo se rasga y las máquinas quedan fuera.',sound:'Drones oscuros que respiran con el velo; el tempo es la velocidad del viento, un grano de metal por cada protón, un impacto cuando el campo gira al sur.',phys:'Sala oscura · gran proyección · estéreo.',dig:'Viento solar en L1, en directo (NOAA SWPC) · la forma real de la magnetopausa · un director automático decide los planos.',uniq:'La distancia entre nosotros y el viento del Sol, medida en este minuto.'}},
  'ledger':{
   en:{see:'A canyon of towers at night, in the rain, where every lit sign is a real Bitcoin transaction: its amount and its fingerprint in neon.',visit:'You stand in the street of a city that grows while you watch; when the network closes a block, a whole floor lights up and the room shakes.',sound:'Dark drones and a slow low pulse; every transaction falls like a grain of rain, every block lands as an impact.',phys:'Dark room · large projection · stereo.',dig:'Bitcoin network live (mempool.space) · an automatic director chooses the shots.',uniq:'A city made only of money moving between strangers, right now.'},
   es:{see:'Un cañón de torres de noche, bajo la lluvia, donde cada cartel encendido es una transacción real de Bitcoin: su importe y su huella en neón.',visit:'Estás en la calle de una ciudad que crece mientras la miras; cuando la red cierra un bloque, una planta entera se enciende y la sala tiembla.',sound:'Drones oscuros y un pulso grave y lento; cada transacción cae como una gota de lluvia, cada bloque como un impacto.',phys:'Sala oscura · gran proyección · estéreo.',dig:'Red de Bitcoin en directo (mempool.space) · un director automático decide los planos.',uniq:'Una ciudad hecha solo de dinero que se mueve entre desconocidos, ahora mismo.'}},
@@ -227,9 +241,9 @@ const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'P
 
 
 /* ESTRUCTURA: por estado */
-const INSTALL=['ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
+const INSTALL=['veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
 const ALL=[...INSTALL,'live'];
-const ACTOF={'ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
+const ACTOF={'veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
  en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
  es:{view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},

@@ -1,0 +1,74 @@
+# VØID_LOOM · VEIL · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar veil/ o veil-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro todo el código. Necesita internet para el viento solar en vivo (NOAA SWPC, L1); sin red sigue con la última lectura real.
+# Deja los ejecutables en la release "veil-app-latest" del repo.
+name: VØID_LOOM · VEIL · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['veil/**', 'veil-app/**', '.github/workflows/veil-app.yml']
+  pull_request:
+    paths: ['veil/**', 'veil-app/**', '.github/workflows/veil-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veil-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: veil-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: veil-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-veil-${{ matrix.target }}
+          path: |
+            veil-app/dist/*.exe
+            veil-app/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release veil-app-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release delete veil-app-latest --cleanup-tag -y || true
+          gh release create veil-app-latest out/* --prerelease --target "$GITHUB_SHA" \
+            --title "VØID_LOOM · VEIL · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · VEIL para Windows y Mac: la Tierra vive dentro de un velo que no se ve. Lee el viento solar en directo (NOAA SWPC, satélite en L1) y calcula con él la forma real de la magnetopausa; dentro vive la máquina (órbitas bajas, GPS y anillo geoestacionario). Cuando el campo gira al sur el velo se rasga; si se comprime por dentro del anillo, los satélites quedan fuera. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en veil-app/README.md."
