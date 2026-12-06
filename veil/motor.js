@@ -92,6 +92,11 @@ export class Motor {
     this.reese = g(0); const rl = bq('lowpass', 380, 0.8), ws = c.createWaveShaper(); ws.curve = curva(1.8);
     for (const ct of [-16, -6, 7, 17]) this.osc('sawtooth', G1 * 2 ** (ct / 1200), t0, rl, 0.25);
     rl.connect(ws); ws.connect(this.reese); this.reese.connect(ent);
+    // REESE ALTO troceado a 1/16 (solo con tormenta): cuerpo en medios, el velo rasgándose
+    this.rAlto = g(0); this.rAltoG = g(0); const ra = bq('bandpass', 720, 0.9), ra2 = bq('lowpass', 1500, 0.7), ws2 = c.createWaveShaper(); ws2.curve = curva(2.4);
+    for (const ct of [-18, -7, 6, 19]) this.osc('sawtooth', G1 * 4 * 2 ** (ct / 1200), t0, ra, 0.3);
+    ra.connect(ws2); ws2.connect(ra2); ra2.connect(this.rAltoG); this.rAltoG.connect(this.rAlto); this.rAlto.connect(ent);
+    const rS = g(0.4); this.rAlto.connect(rS); rS.connect(this.sendL);
     // MÁQUINA: zumbido de acorde, troceado a 1/16
     this.maq = g(0); this.maqF = bq('lowpass', 1500, 0.7); this.maqF.connect(this.maq);
     const mq = g(0.08); this.maq.connect(mq); mq.connect(ent); const mS = g(0.5); mq.connect(mS); mS.connect(this.sendS);
@@ -105,8 +110,9 @@ export class Motor {
     this.d = { v, n, bz, tear, fuera: !!fuera };
     if (!this.aliento) return;
     const k = Math.max(0, Math.min(1, (v - 280) / 520));
-    this.alF.frequency.setTargetAtTime(220 + 520 * k, t, 4); this.aliento.gain.setTargetAtTime(0.06 + 0.1 * k, t, 4);
-    this.reese.gain.setTargetAtTime(0.15 * tear, t, 3); this.coro.gain.setTargetAtTime(0.036 + 0.06 * tear, t, 5);
+    this.alF.frequency.setTargetAtTime(220 + 520 * k, t, 4);
+    this.reese.gain.setTargetAtTime(0.2 * tear, t, 3); this.coro.gain.setTargetAtTime(0.03 + 0.16 * tear, t, 5); this.rAlto.gain.setTargetAtTime(0.3 * tear, t, 3);
+    this.aliento.gain.setTargetAtTime((0.05 + 0.1 * k) * (1 + tear), t, 4);
     this.sub.gain.setTargetAtTime(0.11 + 0.06 * tear, t, 4);
     this.maqO.forEach((o, i) => o.detune.setTargetAtTime(fuera ? (i % 2 ? -38 : 27) : 0, t, 1.5));
   }
@@ -143,7 +149,7 @@ export class Motor {
     const e = this.g(0), f = this.bq('lowpass', 700, 0.6), f2 = this.bq('lowpass', 1000, 0.6);
     for (const m of MASA[ch]) for (const det of [-7, 6]) { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m) * 2 ** (det / 1200); o.connect(f); o.start(t); o.stop(t + dur + 0.1); }
     f.connect(f2); f2.connect(e);
-    f.frequency.setValueAtTime(560, t); f.frequency.linearRampToValueAtTime(560 + 520 * kh, t + dur * 0.5); f.frequency.linearRampToValueAtTime(560, t + dur);
+    const br = 1 + this.d.tear; f.frequency.setValueAtTime(560 * br, t); f.frequency.linearRampToValueAtTime((560 + 520 * kh) * br, t + dur * 0.5); f.frequency.linearRampToValueAtTime(560 * br, t + dur);
     e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.055, t + 1.6); e.gain.setValueAtTime(0.055, t + dur - 1.8); e.gain.linearRampToValueAtTime(0, t + dur);
     e.connect(this.ancho || this.master); const s = this.g(0.85); e.connect(s); s.connect(this.sendL);
   }
@@ -158,7 +164,7 @@ export class Motor {
     for (const r of [1, 0.75, 0.5]) this.grano(this.metalB, t + 0.01, r, 4.5, 0.0, 0.2, (this.R() - 0.5) * 0.6, this.master);
     this.glis(t + this.BAR * 0.5, 5, 3.2, 0.8);
     const a = this.agua.frequency, B = this.BAR; a.cancelScheduledValues(t); a.setValueAtTime(9000, t + 0.3); a.exponentialRampToValueAtTime(380, t + 0.6); a.setValueAtTime(420, t + B - 0.6); a.exponentialRampToValueAtTime(9000, t + B);
-    this.coro.gain.cancelScheduledValues(t); this.coro.gain.setValueAtTime(this.coro.gain.value, t); this.coro.gain.linearRampToValueAtTime(0.07, t + 3); this.coro.gain.linearRampToValueAtTime(0.036 + 0.06 * this.d.tear, t + 30);
+    this.coro.gain.cancelScheduledValues(t); this.coro.gain.setValueAtTime(this.coro.gain.value, t); this.coro.gain.linearRampToValueAtTime(0.07, t + 3); this.coro.gain.linearRampToValueAtTime(0.03 + 0.1 * this.d.tear, t + 30);
     this.sinPulso = t + B;
   }
   setPlano(tipo, t) { if (this.sendL) this.sendL.gain.setTargetAtTime(tipo === 'CENIT' || tipo === 'CATEDRAL' ? 1.25 : 1, t, 1.5); }
@@ -175,13 +181,15 @@ export class Motor {
         this.golpe(t, 1);
         if (b % 2 === 1) this.seco(t + 8 * S16 + (this.R() - 0.5) * 0.006, 0.6);
         if (D.bz < -2 && this.R() < 0.6) this.golpe(t + 11 * S16, 0.45, 52, 0.9);         // eco grave: el campo mira al sur
-        if (tor > 0.2) for (const st of [3, 7, 13]) if (this.R() < 0.35 + 0.4 * tor) this.golpe(t + st * S16, 0.55, 70, 0.35);
+        if (tor > 0.2) for (const st of [3, 7, 13]) if (this.R() < 0.35 + 0.4 * tor) this.golpe(t + st * S16, 0.8, 70, 0.35);
         if (tor > 0.2 && b % 4 === 3) for (let j = 0; j < 3; j++) this.golpe(t + 12 * S16 + j * BEAT / 3, 0.45 + 0.1 * j, 64, 0.25);   // ráfaga en tresillo
       }
       // MÁQUINA: puerta a 1/16 (si queda fuera del velo, tartamudea)
       if (b >= 2) { const P = PUERTA[b % 3], gg = this.maq.gain;
         for (let st = 0; st < 16; st++) { let on = P[st]; if (D.fuera && this.R() < 0.35) on = 1 - on; const tt = t + st * S16;
           gg.setTargetAtTime(on ? 1 : 0, tt, 0.003); } }
+      if (tor > 0.2) { const P2 = PUERTA[(b + 1) % 3], g2 = this.rAltoG.gain;
+        for (let st = 0; st < 16; st++) g2.setTargetAtTime(P2[(st * 3) % 16] ? 1 : 0, t + st * S16, 0.003); }
       // GRANOS de la chapa: tantos como protones (densidad real)
       const ng = Math.round(4 + 26 * Math.log1p(D.n) + 30 * tor);
       for (let k = 0; k < ng; k++) { const tk = t + this.R() * BAR; this.grano(this.R() < 0.6 ? this.chapa : this.chapa2, tk, 0.25, 0.07 + this.R() * 0.18, this.R() * 1.3, 0.15, this.R() * 1.6 - 0.8, this.master); }

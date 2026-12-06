@@ -253,7 +253,7 @@ const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive
 
 /* AUDIO: piezas sonoras sueltas (sin imagen). d = duración en s, p = forma de onda (180 valores, '0'..'X') */
 const AUDIO=[
- {id:'l1-w-092',t:'L1-W 0X5C · V3IL',acc:A.cian,src:'audio/l1-w-092.mp3',bpm:'092',key:'G',date:'2026-12-06',d:73.3,p:"35::?@@@CDEIHFFGGIGGHGHGHMMIHHHGPGHIGGLIHIIJINIIJIHMJIHGGJLGILGGSFHHGGMKHQXLHTRSQOOIIKRSKKKONKIMONMLLPLLKJPKIHJQLJLLQKKLJPJJHMSKLLOPMMJMRLMHLNJNKKKMJIKKGONJIJHISKJGJGIB>>95LB721000",
+ {id:'l1-w-092',t:'L1-W 0X5C · V3IL',acc:A.cian,src:'audio/l1-w-092.mp3',bpm:'092',key:'G',date:'2026-12-06',d:73.3,p:"35::?@@@CDEIHFFGGHGGHGHGGMMIHHHFPGHIGGLIHIIJINIIJIHMJIHGGJLGIKGGSFHHGGMKHQXLISRRPNOHJJPQJJINMJGMNKLLKNLKJJNJHGJPKJKLOKJKINIJHLQJJLNOMKIMOLLJLMJOJKKLJJMKFONKJJIIRLKHJGIB>>95LB721000",
   en:"The solar wind of this morning, read as tempo. A storm remembered, then calm.",es:"El viento solar de esta mañana, leído como tempo. Una tormenta recordada, y luego calma."},
  {id:'vx-r-108',t:'VX-R 0X6C · BR3ACH',acc:A.rojo,src:'audio/vx-r-108.mp3',bpm:'108',key:'C#m',date:'2026-12-06',d:191.7,p:"27<@@ACDJFABGDBALKTPMOMTKSOQPLGQMMMNMOHQLSOOOLJKQLPKQONPQMRROLSSOKRSRLOLNPMQQMPWPXOUNEENQHFMRHHGTGFFUICCQKDCNLC@IMA?IONNONJKQQQNSVRTOVUURRMMPUTURSOTRQUUUSQLOQRFB@EOB??=<;=<;::88952",
   en:"Half-time pressure in C sharp. The door gives way slowly, then all at once.",es:"Presi\u00f3n a medio tiempo en Do#. La puerta cede despacio, y luego de golpe."},

@@ -9,7 +9,7 @@ La Tierra vive dentro de un velo magnético que el viento del Sol empuja a cada 
 - El dato se lee en una sola línea grabada (no HUD): fuente, hora, velocidad, densidad, Bz; y "THE VEIL IS … KM AWAY · THE MACHINES LIVE AT 42 164 KM · THIS WIND ARRIVES IN … MIN".
 - Acento único **cian** (la máquina). Todo lo demás, blanco quemado sobre negro.
 - MEMORIA: en calma, cada ~12 min la pieza recuerda 70 s de una tormenta real (mayo de 2024) y lo dice (HISTORICAL). `?memoria=0` la apaga.
-- Audio: receta **V3IL v2** con la ficha `ref - Access to Arasaka` (más dark drones, percusión mínima, todo por debajo de ~2 kHz). Toni pidió "más dark drones" sobre la v1.
+- Audio: receta **V3IL v3** con la ficha `ref - Access to Arasaka` (dark drones, percusión mínima, todo por debajo de ~2 kHz). Toni pidió "más dark drones" sobre la v1; la v3 da más cuerpo en medios a la tormenta (Reese alto troceado a 1/16, coro, membrana más abierta): ~+5 dB en 500–2000 Hz respecto a la calma.
 
 ## Dato → pieza
 - Velocidad, densidad, Bz → presión dinámica → distancia y forma del velo (Shue 1998). Hoy (6 dic, 09:19 UTC): 374 km/s, 0,33 p/cm³, Bz −0,25 nT → velo a ~106 900 km.
@@ -26,6 +26,11 @@ FLANCO · NARIZ · CENIT · CATEDRAL · ANILLO. Golpe → NARIZ → ANILLO → C
 - `?simulado` recorre la serie real guardada (`muestra.js`) y la consola lo marca en rojo.
 - `pelicula.html` + `tools/rueda.js`: película 9:16 determinista (viento real de hoy → memoria de la tormenta → calma) con su sonido offline del mismo motor y la firma de cierre en cian. `tools/foto.html` + `tools/foto.js`: fotogramas sueltos por plano.
 - App de escritorio `veil-app/` (puente `veil://api` a NOAA SWPC) y workflow `veil-app.yml` (release `veil-app-latest`).
+
+## Nivel (6 dic, segunda pasada)
+- Velo: membrana más fina con pliegues brillantes (crestas), sin lavado de niebla cerca de la cámara.
+- Máquina: satélites más pequeños, más oscuros en el lado de noche, destellos cuando un panel refleja el Sol; trazas de órbita más presentes; luces de la noche de la Tierra más visibles.
+- ANILLO en tormenta: si el velo deja fuera el anillo, la cámara se queda dentro del velo y mira la máquina a través de él.
 
 ## Pendiente
 - Probar en vivo con la app y en la web (desde el entorno de trabajo no se llega a NOAA; en la web depende de que NOAA permita CORS).

@@ -15,7 +15,9 @@ export function camara(tipo, u, r0 = 12, s = 1) {
     case 'NARIZ': return { cp: rot([-Math.max(38, r0 * 3.2), 7 + 2 * k, -6], g * 0.12 * k), ct: [0, 0.5, 0], fov: 1.35 };
     case 'CENIT': return { cp: [-r0 * 0.4, 62 - 6 * k, 0.01 + 4 * k * g], ct: [-r0 * 0.4, 0, 0], fov: 1.25 };
     case 'CATEDRAL': return { cp: rot([7.5 - 1.2 * k, 2.2 + 0.6 * k, -5.5], g * 0.06 * k), ct: [-r0 * 0.6, 3.5 + 1.5 * k, 2.5], fov: 0.82 };
-    case 'ANILLO': { const a = 2.6 + g * 0.18 * k; return { cp: [7.3 * Math.cos(a), 0.55 + 0.3 * k, 7.3 * Math.sin(a)], ct: [-2.5, -0.2, 0], fov: 1.05 }; }
+    case 'ANILLO': {   // rozando el anillo; si el velo lo ha dejado fuera, la cámara se queda dentro del velo y mira la máquina a través de él
+      const a = 2.6 + g * 0.18 * k, rc = r0 < 6.62 ? Math.max(2.6, r0 * 0.78) : 7.3;
+      return { cp: [rc * Math.cos(a), 0.55 + 0.3 * k, rc * Math.sin(a)], ct: [-2.5, -0.2, 0], fov: r0 < 6.62 ? 0.95 : 1.05 }; }
     default: return { cp: rot(mix([-38, 11, -44], [-34, 9, -40], k), g * 0.1 * k), ct: [-7, 0, 0], fov: 1.15 };      // FLANCO
   }
 }
