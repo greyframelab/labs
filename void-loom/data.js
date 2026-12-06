@@ -236,3 +236,13 @@ const UI={
 };
 
 const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive'},es:{I:'El mundo',II:'El cuerpo',III:'El visitante',IV:'El archivo'}};
+
+/* AUDIO: piezas sonoras sueltas (sin imagen). d = duración en s, p = forma de onda (180 valores, '0'..'X') */
+const AUDIO=[
+ {id:'vx-r-108',t:'VX-R 0X6C · BR3ACH',acc:A.rojo,src:'audio/vx-r-108.mp3',bpm:'108',key:'C#m',date:'2026-12-06',d:191.7,p:"27<@@ACDJFABGDBALKTPMOMTKSOQPLGQMMMNMOHQLSOOOLJKQLPKQONPQMRROLSSOKRSRLOLNPMQQMPWPXOUNEENQHFMRHHGTGFFUICCQKDCNLC@IMA?IONNONJKQQQNSVRTOVUURRMMPUTURSOTRQUUUSQLOQRFB@EOB??=<;=<;::88952",
+  en:"Half-time pressure in C sharp. The door gives way slowly, then all at once.",es:"Presi\u00f3n a medio tiempo en Do#. La puerta cede despacio, y luego de golpe."},
+ {id:'dk-7-086',t:'DK-7 0X56 · H0LD',acc:A.cian,src:'audio/dk-7-086.mp3',bpm:'086',key:'D#',date:'2026-12-06',d:200.3,p:"3:AGJJKJJJOKHJILKGHGNOMMKMOOKJOOMKLMLPLKKKLIHLJLHGLJJIHKGMHHJIJLNNNQLMSSSNNQMQNNOPQPQTOTLPTSTQRMPMMJRPLMJROKMNUSRRNTQNLGNNQLMPMRIKQQRJNQMSMNROSPNQTVMPXVWQTVRUPOQIILNLFOKLJGDHH;8863",
+  en:"One note held for three minutes. Everything else is cut around it.",es:"Una nota sostenida tres minutos. Todo lo dem\u00e1s se corta a su alrededor."},
+ {id:'fx-z-092',t:'FX-Z 0X5C · SPL1CE',acc:A.violeta,src:'audio/fx-z-092.mp3',bpm:'092',key:'G',date:'2026-12-06',d:182.4,p:"3:=EJJJGHFGGEHFMKHGGORKVPLKRTOLRMPPGMOPOHOLKNKNJORKOOLLMONPKLJQOPILSSRLKUQQMLSTSMOUXRQSSRTPSGVPOMNPORSMNNOMLVQNNMLMLTLQJNPMNQQRNQKRRHIQNMMGPLHKGLINMJQRRVNUQNOOFSNTOLQLKILRJJHB;9972",
+  en:"The whole signal, sliced, reversed and played back wrong.",es:"La se\u00f1al entera, troceada, invertida y devuelta mal."},
+];

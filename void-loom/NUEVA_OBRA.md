@@ -9,6 +9,7 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 | Idea o pieza en proceso (sin app ni release) | `NEXT` en `data.js` → sección *En desarrollo* de la home. Sin página propia. |
 | Instalación terminada (pieza en vivo + app + release) | `WORKS`, `ROOM`, `INSTALL`, `ACTOF`, `GAL` y `RELEASES` en `data.js` → índice *Instalaciones* + página propia en `obras/<id>/`. Si estaba en `NEXT`, se quita de ahí. |
 | Pieza de la serie LIVE (loop de motion) | `SERIES` en `data.js` → *Archivo*. |
+| Pieza solo de audio | MP3 a 192 kbps en `audio/<id>.mp3` + entrada en `AUDIO` de `data.js` (forma de onda precalculada: 180 valores) → sección *Audio*. |
 
 ## Pasos para una instalación terminada
 
@@ -35,3 +36,7 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 - La obra y el instrumento van separados: la consola, la app y el código van solo en el bloque *Instrumento*.
 - Sin datos personales: ni ubicación, ni idiomas, ni ficha personal. La pintura, en segundo plano.
 - Nombres de pieza en inglés.
+
+## Nombres de las piezas de audio
+
+Código + tempo en hexadecimal + palabra cifrada, separados por `·`: `VX-R 0X6C · BR3ACH` (0x6C = 108 BPM). Solo caracteres que tiene la matriz de la web: letras, números, espacio, `-`, `_` y `·` (nada de `/` ni `.`).

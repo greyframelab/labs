@@ -310,3 +310,25 @@ footer .c{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:
 .w-nav a b{font:200 clamp(26px,3.4vw,52px)/1 var(--mono);text-transform:uppercase}
 .w-nav a:hover b{color:var(--acc)}
 .w-all{display:flex;justify-content:center;padding:22px var(--pad);border-bottom:1px solid var(--line)}
+
+/* AUDIO */
+.tracks{border-bottom:1px solid var(--line)}
+.trk{display:grid;grid-template-columns:3em minmax(0,15em) minmax(0,1fr) auto;gap:14px 32px;padding:26px var(--pad) 22px;border-top:1px solid var(--line);align-items:center;--acc:var(--ink)}
+.trk:first-child{border-top:0}
+.trk .hd{display:grid;gap:10px}
+.trk h3{margin:0;color:var(--ink);transition:color .3s}
+.trk h3 svg{height:15px;width:auto;display:block}
+.trk.on h3{color:var(--acc)}
+.trk p{margin:0;font-size:13px;line-height:1.65;color:#cfccc5;max-width:58ch}
+.trk .pl[aria-pressed="true"]{color:var(--acc)}
+.trk .wv{grid-column:2/-1;position:relative;height:46px;cursor:pointer;outline-offset:4px}
+.trk .wv canvas{width:100%;height:100%;display:block}
+.trk .wv .tm{position:absolute;right:0;top:-18px}
+.trk .wv:focus-visible{outline:1px solid var(--acc)}
+@media (max-width:760px){
+  .trk{grid-template-columns:2.2em minmax(0,1fr);gap:12px 14px;align-items:start}
+  .trk .n{padding-top:3px}
+  .trk .hd,.trk p{grid-column:2}
+  .trk .pl{grid-column:2;justify-self:start;padding:2px 0}
+  .trk .wv{grid-column:1/-1;margin-top:20px}
+}

@@ -16,7 +16,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* idioma: EN por defecto en el HTML; ES desde el diccionario de la página */
 const EN={}; document.querySelectorAll('[data-i]').forEach(el=>EN[el.dataset.i]=el.innerHTML);
 let LANG=(()=>{ const q=new URLSearchParams(location.search).get('lang'); if(q) return q==='es'?'es':'en'; try{ const s=localStorage.getItem('vl-lang'); if(s) return s; }catch(e){} return (navigator.language||'').startsWith('es')?'es':'en'; })();
-const NAV_ES={'nav.home':'Inicio','nav.works':'Obras','nav.partitura':'Partitura','nav.archive':'Archivo','nav.releases':'Instrumentos','nav.artist':'Artista','nav.contact':'Contacto','nav.menu':'Menú',
+const NAV_ES={'nav.home':'Inicio','nav.works':'Obras','nav.partitura':'Partitura','nav.archive':'Archivo','nav.audio':'Audio','nav.releases':'Instrumentos','nav.artist':'Artista','nav.contact':'Contacto','nav.menu':'Menú',
  'ft.ex':'Explorar','ft.paint':'Pintura · Instagram','ft.live':'Instrumentos','ft.so':'Redes','ft.lab':'Greyframe Labs'};
 function setLang(l){ LANG=l; document.documentElement.lang=l; try{localStorage.setItem('vl-lang',l)}catch(e){}
   const ES=Object.assign({},NAV_ES,window.PAGE_ES||{});
