@@ -222,8 +222,8 @@ const ROOM={
   en:{see:'Eighteen generative pieces in sequence, each one from black to black.',visit:'A continuous room to stay in. With OJO switched on, the room notices who enters.',sound:'Each piece plays its own score: recorded, rebuilt live, or as a deep NADIR drone.',phys:'Dark room · projection · stereo · runs unattended all day.',dig:'Every piece rendered live at the projector’s resolution, never as video.',uniq:'An archive that never plays the same way twice.'},
   es:{see:'Dieciocho piezas generativas seguidas, cada una de negro a negro.',visit:'Una sala continua para quedarse. Con OJO activado, la sala se da cuenta de quién entra.',sound:'Cada pieza toca su propia partitura: grabada, reconstruida en vivo o como dron grave NADIR.',phys:'Sala oscura · proyección · estéreo · funciona sola todo el día.',dig:'Cada pieza se dibuja en vivo a la resolución del proyector, nunca como vídeo.',uniq:'Un archivo que nunca suena igual dos veces.'}},
 };
-const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'Physical',dig:'Digital',uniq:'Only here',room:'In the room',view:'Room view',frame:'Frame',sim:'Imagined room',inst:'Instrument',instTxt:'What plays the work: console, app and code. It stays backstage; the audience only meets the dark.',console:'Open console'},
- es:{see:'Lo que ves',visit:'Lo que vives',sound:'Sonido',phys:'Físico',dig:'Digital',uniq:'Solo aquí',room:'En la sala',view:'Vista de sala',frame:'Fotograma',sim:'Sala imaginada',inst:'Instrumento',instTxt:'Lo que toca la obra: consola, app y código. Se queda entre bastidores; el público solo encuentra la oscuridad.',console:'Abrir consola'}};
+const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'Physical',dig:'Digital',uniq:'Only here',room:'In the room',view:'Room view',frame:'Frame',sim:'Room simulation',inst:'Instrument',instTxt:'Console, app and code used to run the work in the room. Not part of what the audience sees.',console:'Open console'},
+ es:{see:'Lo que ves',visit:'Lo que vives',sound:'Sonido',phys:'Físico',dig:'Digital',uniq:'Solo aquí',room:'En la sala',view:'Vista de sala',frame:'Fotograma',sim:'Simulación de sala',inst:'Instrumento',instTxt:'Consola, app y código con los que funciona la obra en sala. No forman parte de lo que ve el público.',console:'Abrir consola'}};
 
 
 /* ESTRUCTURA: por estado */
@@ -231,8 +231,8 @@ const INSTALL=['ledger','unvisited','unreachable','overhead','the-listener','mur
 const ALL=[...INSTALL,'live'];
 const ACTOF={'ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
- en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'Still being born',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
- es:{view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'Aún naciendo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
+ en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
+ es:{view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
 };
 
 const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive'},es:{I:'El mundo',II:'El cuerpo',III:'El visitante',IV:'El archivo'}};
