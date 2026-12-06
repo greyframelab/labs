@@ -164,6 +164,19 @@ const WORKS={
    q:'Cada pieza existe una sola vez.',
    spec:[['Partitura','Una palabra dicha (o el silencio de la sala, en automático); la palabra nunca se guarda'],['Modos','Automático · Público (voz) · Manual'],['Imagen','Raymarching en la GPU: ocho familias de forma, cuatro materiales'],['Formato','Proyección, sala oscura, micrófono, estéreo · app de escritorio'],['Año','2026']]}},
 
+ 'daemon':{t:'DAEMON',acc:A.cian,img:'img/daemon.jpg',open:'../daemon/',rel:'daemon-app-latest',src:'daemon',
+  en:{kind:'Generative instrument for live performance',line:'A machine that composes without end. A performer can play on top of it, or leave it alone.',score:'Its own rules, rewritten every section',
+   txt:['DAEMON composes music forever, in real time. It moves between three worlds: NOISE, a slow mass of drones and textures; GLITCH, broken breakcore at full speed; MONOLITH, heavy, cinematic and without melody. Each section is written and rendered a few seconds before you hear it, and is never repeated.',
+    'Every section chooses its own kit and its own palette from a bank of 189 real sounds: fourteen kinds of kick drum, ten snares, synthesisers, orchestral strings and brass, metals and skins. Each hit varies slightly in tuning, dynamics and brightness, so no two hits are the same.',
+    'On stage it is an instrument. A performer can play on top of it with a DJ controller or any MIDI keyboard: change world, break a section, stop the tape, drop an impact or play drums with the kit that is sounding. On screen, every track shows which instrument is playing and its real waveform.'],
+   q:'The music does not exist until the machine decides it.',
+   spec:[['Score','Generative, rewritten every section · three worlds: NOISE, GLITCH, MONOLITH'],['Sound','189 real sounds: synthesisers from Surge XT, orchestra and percussion from VSCO 2 CE (Versilian Studios), real rooms'],['Performance','Keyboard, DDJ-200 or any MIDI keyboard · it also runs alone'],['Format','Concert or dark room, projection, stereo · desktop app, offline'],['Year','2026']]},
+  es:{kind:'Instrumento generativo para directo',line:'Una máquina que compone sin fin. Se puede tocar encima de ella o dejarla sola.',score:'Sus propias reglas, reescritas en cada sección',
+   txt:['DAEMON compone música sin fin, en tiempo real. Se mueve entre tres mundos: NOISE, una masa lenta de drones y texturas; GLITCH, breakcore roto a toda velocidad; MONOLITH, pesado, cinematográfico y sin melodía. Cada sección se escribe y se renderiza unos segundos antes de oírse, y nunca se repite.',
+    'Cada sección elige su kit y su paleta de un banco de 189 sonidos reales: catorce tipos de bombo, diez cajas, sintetizadores, cuerdas y metales de orquesta, metales y pieles. Cada golpe cambia un poco de afinación, de dinámica y de brillo, así que no hay dos golpes iguales.',
+    'En el escenario es un instrumento. Se toca por encima con un controlador de DJ o cualquier teclado MIDI: cambiar de mundo, romper una sección, parar la cinta, lanzar un impacto o tocar batería con el kit que suena. En pantalla, cada pista muestra qué instrumento suena y su forma de onda real.'],
+   q:'La música no existe hasta que la máquina la decide.',
+   spec:[['Partitura','Generativa, reescrita en cada sección · tres mundos: NOISE, GLITCH, MONOLITH'],['Sonido','189 sonidos reales: sintetizadores de Surge XT, orquesta y percusión de VSCO 2 CE (Versilian Studios), salas reales'],['Directo','Teclado, DDJ-200 o cualquier teclado MIDI · también funciona sola'],['Formato','Concierto o sala oscura, proyección, estéreo · app de escritorio, sin conexión'],['Año','2026']]}},
  'live':{t:'VØID_LOOM LIVE',acc:A.blanco,img:'img/live.jpg',open:'../live/',rel:'live-app-latest',src:'live',
   en:{kind:'Continuous audiovisual installation',line:'Eighteen generative pieces, from black to black, forever.',score:'The machine\'s own archive',
    txt:['A series of eighteen generative pieces that run in an endless loop in a dark room, each one shown from black to black. They are not videos: every piece is rendered live at the projector\'s resolution, from the same score as its sound.',
@@ -179,7 +192,7 @@ const WORKS={
    spec:[['Partitura','La propia serie: 18 piezas con sus partituras'],['Audio','Grabado · Síntesis (impermanencia) · Ambient NADIR'],['Formato','Instalación continua, sala oscura, proyección, estéreo · OJO opcional · app de escritorio, sin conexión'],['Año','2026']]}},
 };
 
-const GAL={"veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
+const GAL={"daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
 const NEXT=[
  {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
@@ -191,7 +204,7 @@ const NEXT=[
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
- ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
+ ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
  ['2026-11-28','semilla','SEMILLA'],['2026-11-28','murmullo','MURMULLO'],['2026-11-28','rostro','ROSTRO'],['2026-11-28','cortex','CÓRTEX'],
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];
@@ -232,6 +245,9 @@ const ROOM={
  'semilla':{
   en:{see:'Black sculptural matter — lacquer, obsidian, chrome — born, broken and dissolved in light.',visit:'Say a word aloud. The next piece is born from it, and you see the word for an instant before it becomes form.',sound:'The syllables write the rhythm and the drone sings the vowels.',phys:'Dark room · projection · microphone · stereo.',dig:'Forms rendered in real time · speech recognition · the word is never stored.',uniq:'Each piece exists once, made from someone’s word.'},
   es:{see:'Materia escultórica negra — laca, obsidiana, cromo — que nace, se rompe y se disuelve en luz.',visit:'Di una palabra en voz alta. La siguiente pieza nace de ella, y ves la palabra un instante antes de que se vuelva forma.',sound:'Las sílabas escriben el ritmo y el dron canta las vocales.',phys:'Sala oscura · proyección · micrófono · estéreo.',dig:'Formas dibujadas en tiempo real · reconocimiento de voz · la palabra nunca se guarda.',uniq:'Cada pieza existe una vez, hecha de la palabra de alguien.'}},
+ 'daemon':{
+  en:{see:'Sixteen tracks of light, one per instrument, each drawing the real waveform of the sound that is playing; hits cross the screen as they land.',visit:'A concert with no score. You hear music being decided in front of you, and at any moment a performer can break it.',sound:'Drones, broken breakcore and heavy cinematic sections, never the same twice; real kick drums, strings, brass and metals.',phys:'Concert or dark room · projection · stereo · optional DJ controller or MIDI keyboard.',dig:'Composed and rendered live, section by section · 189 real sounds · runs alone or played.',uniq:'Every concert is the only one.'},
+  es:{see:'Dieciséis pistas de luz, una por instrumento, cada una dibujando la forma de onda real del sonido que suena; los golpes cruzan la pantalla al caer.',visit:'Un concierto sin partitura. Oyes cómo se decide la música delante de ti, y en cualquier momento alguien puede romperla.',sound:'Drones, breakcore roto y secciones cinematográficas pesadas, nunca iguales; bombos, cuerdas, metales y percusión reales.',phys:'Concierto o sala oscura · proyección · estéreo · controlador de DJ o teclado MIDI opcional.',dig:'Compuesto y renderizado en vivo, sección a sección · 189 sonidos reales · funciona solo o tocado.',uniq:'Cada concierto es el único.'}},
  'live':{
   en:{see:'Eighteen generative pieces in sequence, each one from black to black.',visit:'A continuous room to stay in. With OJO switched on, the room notices who enters.',sound:'Each piece plays its own score: recorded, rebuilt live, or as a deep NADIR drone.',phys:'Dark room · projection · stereo · runs unattended all day.',dig:'Every piece rendered live at the projector’s resolution, never as video.',uniq:'An archive that never plays the same way twice.'},
   es:{see:'Dieciocho piezas generativas seguidas, cada una de negro a negro.',visit:'Una sala continua para quedarse. Con OJO activado, la sala se da cuenta de quién entra.',sound:'Cada pieza toca su propia partitura: grabada, reconstruida en vivo o como dron grave NADIR.',phys:'Sala oscura · proyección · estéreo · funciona sola todo el día.',dig:'Cada pieza se dibuja en vivo a la resolución del proyector, nunca como vídeo.',uniq:'Un archivo que nunca suena igual dos veces.'}},
@@ -241,17 +257,22 @@ const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'P
 
 
 /* ESTRUCTURA: por estado */
-const INSTALL=['veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
+const INSTALL=['daemon','veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
 const ALL=[...INSTALL,'live'];
-const ACTOF={'veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
+const ACTOF={'daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
- en:{view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
- es:{view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
+ en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
+ es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
 };
 
 const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive'},es:{I:'El mundo',II:'El cuerpo',III:'El visitante',IV:'El archivo'}};
 
 /* AUDIO: piezas sonoras sueltas (sin imagen). d = duración en s, p = forma de onda (180 valores, '0'..'X') */
+/* AUDIO en vivo: instrumentos que componen sin fin (se abren en directo, no son un MP3) */
+const AUDIO_LIVE=[
+ {id:'daemon',t:'D43M0N · LIVE',acc:A.cian,open:'../daemon/',bpm:'060–190',p:"6:=AC@CD@A@GH<7;K8LQPSSOJPPSOKDFEBIHIIJJJIVRONKMQEAHD@MMSHMOPIHMECB@OPG>4=>IBDBIDBLAB:HMJLIJKKHJLILJORQPQKQOQQQQORNLQQQTNJRPLH@@DGHGJINNMFOXKKIFPOCNKLHMBD?POCNKLHMBD?8MMNJIIIHNKLIL",
+  en:"Never recorded: it composes now, in your browser, and never plays the same twice.",es:"Nunca grabado: compone ahora, en tu navegador, y nunca suena igual dos veces."},
+];
 const AUDIO=[
  {id:'l1-w-092',t:'L1-W 0X5C · V3IL',acc:A.cian,src:'audio/l1-w-092.mp3',bpm:'092',key:'G',date:'2026-12-06',d:73.3,p:"35::?@@@CDEIHFFGGHGGHGHGGMMIHHHFPGHIGGLIHIIJINIIJIHMJIHGGJLGIKGGSFHHGGMKHQXLISRRPNOHJJPQJJINMJGMNKLLKNLKJJNJHGJPKJKLOKJKINIJHLQJJLNOMKIMOLLJLMJOJKKLJJMKFONKJJIIRLKHJGIB>>95LB721000",
   en:"The solar wind of this morning, read as tempo. A storm remembered, then calm.",es:"El viento solar de esta mañana, leído como tempo. Una tormenta recordada, y luego calma."},

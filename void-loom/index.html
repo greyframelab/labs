@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261206e">
+<link rel="stylesheet" href="site.css?v=20261206f">
 </head>
 <body>
 <nav class="nav s" aria-label="Main">
@@ -132,8 +132,8 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="data.js?v=20261206e"></script>
-<script src="site.js?v=20261206e"></script>
+<script src="data.js?v=20261206f"></script>
+<script src="site.js?v=20261206f"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -183,14 +183,22 @@ const player=new Audio(); player.preload='none'; let curT=null;
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function renderTracks(){ const box=document.getElementById('tracklist');
   if(typeof AUDIO==='undefined'){ box.innerHTML=''; return; }
-  box.innerHTML=AUDIO.map((a,i)=>`<div class="trk" data-id="${a.id}" style="--acc:${a.acc}">
+  const lv=(typeof AUDIO_LIVE==='undefined'?[]:AUDIO_LIVE).map(a=>`<div class="trk lv" data-lv="${a.id}" style="--acc:${a.acc}">
+    <span class="n s grey">∞</span>
+    <div class="hd"><h3 aria-label="${esc(a.t)}">${mx(a.t)}</h3><span class="s grey">${a.bpm} BPM · ${UI[LANG].live_inf}</span></div>
+    <p>${esc(a[LANG])}</p>
+    <a class="cta pl" href="${a.open}" target="_blank" rel="noopener"><i>${UI[LANG].open}</i></a>
+    <a class="wv" href="${a.open}" target="_blank" rel="noopener" aria-label="${esc(a.t)}"><canvas></canvas><span class="tm s grey">∞</span></a>
+  </div>`).join('');
+  box.innerHTML=lv+AUDIO.map((a,i)=>`<div class="trk" data-id="${a.id}" style="--acc:${a.acc}">
     <span class="n s grey">${String(i+1).padStart(2,'0')}</span>
     <div class="hd"><h3 aria-label="${esc(a.t)}">${mx(a.t)}</h3><span class="s grey">${a.bpm} BPM · ${a.key} · ${mmss(a.d)}</span></div>
     <p>${esc(a[LANG])}</p>
     <button class="cta pl" type="button" aria-pressed="false"><i>${LANG==='es'?'Reproducir':'Play'}</i></button>
     <div class="wv" role="slider" tabindex="0" aria-label="${esc(a.t)}" aria-valuemin="0" aria-valuemax="${Math.round(a.d)}" aria-valuenow="0"><canvas></canvas><span class="tm s grey">0:00 / ${mmss(a.d)}</span></div>
   </div>`).join('');
-  document.querySelectorAll('.trk').forEach(el=>{ drawWave(el,0); const a=AUDIO.find(x=>x.id===el.dataset.id);
+  document.querySelectorAll('.trk.lv').forEach(el=>drawWave(el,1,AUDIO_LIVE.find(x=>x.id===el.dataset.lv)));
+  document.querySelectorAll('.trk:not(.lv)').forEach(el=>{ drawWave(el,0); const a=AUDIO.find(x=>x.id===el.dataset.id);
     el.querySelector('.pl').onclick=()=>toggle(a);
     const wv=el.querySelector('.wv');
     wv.onclick=e=>{ const r=wv.getBoundingClientRect(); seek(a,(e.clientX-r.left)/r.width); };
@@ -198,7 +206,7 @@ function renderTracks(){ const box=document.getElementById('tracklist');
   });
   syncTracks();
 }
-function drawWave(el,prog){ const a=AUDIO.find(x=>x.id===el.dataset.id), cv=el.querySelector('canvas'), dpr=Math.min(2,devicePixelRatio||1);
+function drawWave(el,prog,a){ a=a||AUDIO.find(x=>x.id===el.dataset.id); const cv=el.querySelector('canvas'), dpr=Math.min(2,devicePixelRatio||1);
   const W=cv.clientWidth, H=cv.clientHeight; if(!W) return; cv.width=W*dpr; cv.height=H*dpr; const c=cv.getContext('2d'); c.scale(dpr,dpr);
   const n=a.p.length, bw=W/n, cs=getComputedStyle(el), acc=cs.getPropertyValue('--acc').trim()||'#F2F0EA';
   for(let i=0;i<n;i++){ const v=(a.p.charCodeAt(i)-48)/40, h=Math.max(1,v*H*.9), on=(i+.5)/n<=prog;
@@ -206,7 +214,7 @@ function drawWave(el,prog){ const a=AUDIO.find(x=>x.id===el.dataset.id), cv=el.q
 function toggle(a){ if(curT===a.id&&!player.paused){ player.pause(); } else { if(curT!==a.id){ curT=a.id; player.src=a.src; } player.play().catch(()=>{}); } syncTracks(); }
 function seek(a,p){ if(curT!==a.id){ curT=a.id; player.src=a.src; } const go=()=>{ player.currentTime=p*a.d; player.play().catch(()=>{}); };
   if(player.readyState>=1) go(); else player.addEventListener('loadedmetadata',go,{once:true}); player.load&&player.readyState<1&&player.load(); syncTracks(); }
-function syncTracks(){ document.querySelectorAll('.trk').forEach(el=>{ const on=el.dataset.id===curT, playing=on&&!player.paused, a=AUDIO.find(x=>x.id===el.dataset.id);
+function syncTracks(){ document.querySelectorAll('.trk:not(.lv)').forEach(el=>{ const on=el.dataset.id===curT, playing=on&&!player.paused, a=AUDIO.find(x=>x.id===el.dataset.id);
   el.classList.toggle('on',playing); const b=el.querySelector('.pl'); b.setAttribute('aria-pressed',playing);
   b.querySelector('i').textContent=playing?(LANG==='es'?'Parar':'Stop'):(LANG==='es'?'Reproducir':'Play');
   const t=on?player.currentTime:0; drawWave(el,t/a.d); el.querySelector('.tm').textContent=`${mmss(t)} / ${mmss(a.d)}`; el.querySelector('.wv').setAttribute('aria-valuenow',Math.round(t)); }); }
@@ -214,7 +222,7 @@ player.addEventListener('timeupdate',()=>{ const el=document.querySelector(`.trk
   drawWave(el,player.currentTime/a.d); el.querySelector('.tm').textContent=`${mmss(player.currentTime)} / ${mmss(a.d)}`; el.querySelector('.wv').setAttribute('aria-valuenow',Math.round(player.currentTime)); });
 ['play','pause'].forEach(ev=>player.addEventListener(ev,syncTracks));
 player.addEventListener('ended',()=>{ const i=AUDIO.findIndex(x=>x.id===curT); if(i<AUDIO.length-1) toggle(AUDIO[i+1]); else { curT=null; syncTracks(); } });
-addEventListener('resize',()=>document.querySelectorAll('.trk').forEach(el=>{ const a=AUDIO.find(x=>x.id===el.dataset.id); drawWave(el,el.dataset.id===curT?player.currentTime/a.d:0); }));
+addEventListener('resize',()=>{ document.querySelectorAll('.trk.lv').forEach(el=>drawWave(el,1,AUDIO_LIVE.find(x=>x.id===el.dataset.lv))); document.querySelectorAll('.trk:not(.lv)').forEach(el=>{ const a=AUDIO.find(x=>x.id===el.dataset.id); drawWave(el,el.dataset.id===curT?player.currentTime/a.d:0); }); });
 
 /* citas */
 const QIDS=['overhead','unvisited','the-listener','unreachable','semilla','cortex'];

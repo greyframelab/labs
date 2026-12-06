@@ -332,3 +332,4 @@ footer .c{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:
   .trk .pl{grid-column:2;justify-self:start;padding:2px 0}
   .trk .wv{grid-column:1/-1;margin-top:20px}
 }
+.trk a.wv{display:block;text-decoration:none}
