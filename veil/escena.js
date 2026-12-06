@@ -44,7 +44,7 @@ vec3 tierra(vec3 p, vec3 rd){
   float red = smoothstep(0.012, 0.0, abs(fract(fbm(n * 9.0) * 7.0) - 0.5) - 0.48) * tierraM * 0.5;
   vec3 cian = vec3(0.0, 0.9, 1.0);
   vec3 c = vec3(0.012, 0.013, 0.016) * (0.4 + 0.6 * max(dia, 0.0));
-  c += noche * (cian * (ret * 0.35 + red * 0.6) + vec3(1.0, 0.92, 0.8) * luz * 1.4);
+  c += noche * (cian * (ret * 0.5 + red * 0.9) + vec3(1.0, 0.92, 0.8) * luz * 2.4);
   float fr = pow(1.0 - abs(dot(n, -rd)), 3.0); c += vec3(0.55, 0.7, 1.0) * fr * 0.35 * (0.3 + 0.7 * max(dia, 0.0));
   float ov = exp(-pow((abs(lat) - 1.17) / 0.05, 2.0)) * (0.5 + n3(vec3(lon * 6.0, T * 0.4, 0.0)));       // óvalos de aurora (~67°)
   c += vec3(1.0, 0.96, 0.92) * ov * AUR * 2.4;
@@ -69,10 +69,12 @@ void main(){
     float rm = rmp(c), rb = rbs(c), side = 1.0 - c * c, ang = atan(p.z, p.y + 1e-5);
     float kh = sin(p.x * 0.42 + T * 0.9 * f + 2.0 * sin(ang * 3.0)) * side * 1.6;
     float d = r - rm - kh - (fbm(p * 0.18 + vec3(T * 0.06 * f, 0, 0)) - 0.5) * 3.0;
-    float w = 0.2 + 0.22 * side;
+    float w = 0.13 + 0.16 * side;
     float rp = length(p.yz);
     float fil = rid(vec3(rp * 0.16 - T * 0.25 * f, ang * 7.0, p.x * 0.05));    // hebras que nacen en la nariz y corren por los flancos (el flujo)
-    float velo = exp(-d * d / (w * w)) * pow(fil, 4.2) * 5.2 * smoothstep(-0.75, 0.25, c);
+    float sh = exp(-d * d / (w * w));
+    float pl = pow(fil, 7.0) * 9.0;                                                   // pliegues: crestas finas y brillantes
+    float velo = sh * (pow(fil, 4.6) * 4.2 + pl) * smoothstep(-0.75, 0.25, c);
     float tn = fbm(p * 0.22 + T * 0.05);
     float hueco = TEAR * smoothstep(0.55, 0.72, tn) * smoothstep(0.15, 0.8, c);
     float borde = TEAR * exp(-pow((tn - 0.6) / 0.022, 2.0)) * smoothstep(0.15, 0.8, c) * exp(-d * d / (w * w * 5.0));
@@ -83,9 +85,10 @@ void main(){
     float grano = r > rb ? smoothstep(3.0, 12.0, t) * step(0.978 - 0.02 * clamp(DEN / 5., 0., 1.), h(gi)) * smoothstep(0.07, 0.0, length(gf.yz - 0.5)) * smoothstep(0.0, 0.5, gf.x) * smoothstep(1.0, 0.6, gf.x) : 0.0;
     float chorro = TEAR * exp(-pow(abs(p.x) / 0.5, 2.0) - pow(abs(p.z) / 0.5, 2.0)) * step(1.0, abs(p.y)) * step(abs(p.y), rm * 0.95)
                  * pow(fbm(vec3(p.x * 3.0, p.y * 0.6 - T * 3.0 * sign(p.y), p.z * 3.0)), 2.0) * 2.0;
-    vec3 e = calido * (velo * 1.6 + funda * 0.05 + choque * 0.06 + grano * 55.0 * smoothstep(-0.4, 0.6, c) + chorro * 14.0 + borde * 70.0);
+    float cerca = smoothstep(1.5, 9.0, t);
+    vec3 e = calido * (velo * 1.6 * (0.35 + 0.65 * smoothstep(2.0, 10.0, t)) + (funda * 0.035 + choque * 0.05) * cerca + grano * 55.0 * smoothstep(-0.4, 0.6, c) + chorro * 14.0 + borde * 70.0);
     acc += tr * e * dt * 0.09;
-    tr *= exp(-(velo * 0.55 + funda + choque + chorro) * dt * 0.03);
+    tr *= exp(-(velo * 0.55 + (funda + choque) * cerca + chorro) * dt * 0.03);
     if (tr < 0.01) break;
   }
   if (tE < 1e8) acc += tr * tierra(CP + rd * tE, rd);
@@ -109,9 +112,13 @@ void main(){
   bool oculto = di > 0.0 && (-bb - sqrt(di)) > 0.0 && (-bb - sqrt(di)) < dist;
   gl_Position = (z < 0.05 || oculto) ? vec4(9, 9, 9, 1) : vec4(s * 2.0, 0.0, 1.0);
   float c = -p.x / a.x, rm = R0 * pow(2.0 / (1.0 + c), AL);
-  vo = step(rm, a.x); vb = b.y; vk = a.w * 97.0 + a.z * 13.0; vt = k;
+  vo = step(rm, a.x); vk = a.w * 97.0 + a.z * 13.0; vt = k;
   float sat = (k == 0.0 || k == 2.0 || k == 4.0) ? 1.0 : 0.0;
-  gl_PointSize = sat > 0.5 ? clamp(46.0 / dist, 1.5, 7.0) * (0.7 + 0.5 * b.y) : 1.6;
+  float sol = clamp(0.5 - 0.5 * (p.x / a.x), 0.0, 1.0);                       // lado de día (Sol en -x)
+  vb = b.y * (0.35 + 0.65 * sol);
+  float fl = step(0.9985, fract(sin(a.w * 431.7 + a.z * 77.1 + floor(T * 0.7 + a.w * 9.0) * 3.3) * 9573.1));   // destello: el panel refleja el Sol
+  vb += fl * 6.0 * sol;
+  gl_PointSize = sat > 0.5 ? clamp(30.0 / dist, 1.2, 5.0) * (0.7 + 0.4 * b.y) * (1.0 + fl * 1.5) : 1.4;
 }`;
 const PFS = `#version 300 es
 precision highp float; in float vb; in float vo; in float vk; in float vt; out vec4 o; uniform float T;
@@ -120,7 +127,7 @@ void main(){
   bool sat = (vt == 0.0 || vt == 2.0 || vt == 4.0);
   float fallo = vo > 0.5 ? step(0.55, fract(sin(vk + floor(T * 11.0) * 13.1) * 4375.5)) : 1.0;
   vec3 cian = vec3(0.0, 0.9, 1.0);
-  float a = sat ? (1.0 + 0.8 * vb) : (vt == 1.0 ? 0.028 : vt == 3.0 ? 0.06 : 0.10);
+  float a = sat ? (0.7 + 0.9 * vb) : (vt == 1.0 ? 0.05 : vt == 3.0 ? 0.09 : 0.14);
   vec3 col = mix(cian, vec3(1.0), sat ? 0.22 : 0.0) * core * a * (vo > 0.5 ? 0.5 * fallo : 1.0);
   o = vec4(col, 0.0);
 }`;
@@ -161,9 +168,9 @@ function halo() {
       for (let s = 0; s < porPlano; s++) add(r + R() * 0.004, inc, nodo, (s / porPlano) * 6.2832 + p * 0.37, 0, R());
       for (let s = 0; s < trazas; s++) add(r, inc, nodo, (s / trazas) * 6.2832, 1, 0); }
   };
-  capa(72, 22, 1.086, 0.925, 160);                // LEO 550 km · 53°
-  capa(36, 20, 1.09, 1.70, 160);                  // LEO polar · 97,6°
-  capa(28, 14, 1.075, 0.75, 120);                 // LEO 43°
+  capa(72, 22, 1.086, 0.925, 260);                // LEO 550 km · 53°
+  capa(36, 20, 1.09, 1.70, 260);                  // LEO polar · 97,6°
+  capa(28, 14, 1.075, 0.75, 200);                 // LEO 43°
   for (let p = 0; p < 6; p++) { const nodo = p * 1.0472; for (let s = 0; s < 5; s++) add(4.166, 0.96, nodo, s * 1.2566 + p, 2, R());
     for (let s = 0; s < 360; s++) add(4.166, 0.96, nodo, s * 0.01745, 3, 0); }                    // GPS · 20 200 km · 55°
   for (let s = 0; s < 560; s++) { const cl = Math.floor(R() * 16); add(GEO, 0.0, 0.0, cl / 16 * 6.2832 + (R() - 0.5) * 0.3 + (R() < 0.3 ? R() * 6.28 : 0), 4, R()); }
