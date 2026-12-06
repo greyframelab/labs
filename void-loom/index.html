@@ -19,6 +19,7 @@
     <li><a class="l" href="#works" data-i="nav.works">Works</a></li>
     <li><a class="l" href="#partitura" data-i="nav.partitura">Partitura</a></li>
     <li><a class="l" href="#archive" data-i="nav.archive">Archive</a></li>
+    <li><a class="l" href="#audio" data-i="nav.audio">Audio</a></li>
     <li><a class="l" href="#releases" data-i="nav.releases">Instruments</a></li>
     <li><a class="l" href="#artist" data-i="nav.artist">Artist</a></li>
     <li><a class="l" href="#contact" data-i="nav.contact">Contact</a></li>
@@ -55,6 +56,10 @@
 
 <div class="grp s" id="next"><span data-i="ix.next">Still being born</span><span class="c" id="n-next"></span></div>
 <div class="rows" id="nextlist"></div>
+
+<div class="sec-t tick" id="audio"><h2 aria-label="Audio"><span data-mx="AUDIO"></span></h2></div>
+<p class="foot-row s grey" style="margin:0" data-i="au.k">Sound without image. Pieces that never asked for a room.</p>
+<div class="tracks" id="tracklist"></div>
 
 <section class="partitura" id="partitura">
   <img src="img/murmullo-2.jpg" alt="" loading="lazy">
@@ -121,7 +126,7 @@
 </main>
 
 <footer>
-  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#partitura">Partitura</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#partitura">Partitura</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
   <div><h4 class="s" data-i="ft.live">Instruments</h4><ul><li><a href="../live/">VØID_LOOM LIVE</a></li><li><a href="../the-listener/">The Listener</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../unreachable/">Unreachable</a></li></ul></div>
   <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener" data-i="ft.paint">Painting · Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
@@ -150,6 +155,7 @@ window.PAGE_ES={
  'ct.k':'Para llevar una obra a tu sala','ct.intro':'Dossier, rider técnico y presentación de cada obra bajo petición.',
  'rel.k':'Las máquinas detrás de cada obra. Tocan la sala; el público nunca las ve.',
  'ft.ex':'Explorar','ft.paint':'Pintura · Instagram','ft.live':'Instrumentos','ft.so':'Redes','ft.lab':'Greyframe Labs',
+ 'au.k':'Sonido sin imagen. Piezas que nunca pidieron una sala.','au.play':'Play','au.stop':'Stop',
  'ix.inst':'Instalaciones','ix.arch':'Archivo','ix.arch.c':'Dieciocho piezas que sueñan solas','ix.next':'Aún naciendo',
  'rel.k':'Las máquinas detrás de cada obra. Tocan la sala; el público nunca las ve.',
 };
@@ -168,8 +174,45 @@ function render(){
   document.getElementById('rellist').innerHTML=RELEASES.map(([d,id,t])=>{ const w=WORKS[id];
     return `<div class="row"><span class="s grey">${fmt(d)}</span><a class="t" href="${workURL(id)}" style="text-decoration:none">${esc(t)}</a><p>${esc(w[LANG].kind)} · Windows / macOS</p>
       <span class="d"><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${w.open}"><i>${UI[LANG].dl}</i></a></span></div>`; }).join('');
-  renderQuote(); testigoText();
+  renderTracks(); renderQuote(); testigoText();
 }
+
+/* AUDIO: reproductor propio, una pista a la vez; la forma de onda viene precalculada en data.js */
+const player=new Audio(); player.preload='none'; let curT=null;
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function renderTracks(){
+  document.getElementById('tracklist').innerHTML=AUDIO.map((a,i)=>`<div class="trk" data-id="${a.id}" style="--acc:${a.acc}">
+    <span class="n s grey">${String(i+1).padStart(2,'0')}</span>
+    <div class="hd"><h3 aria-label="${esc(a.t)}">${mx(a.t)}</h3><span class="s grey">${a.bpm} BPM · ${a.key} · ${mmss(a.d)}</span></div>
+    <p>${esc(a[LANG])}</p>
+    <button class="cta pl" type="button" aria-pressed="false"><i>${LANG==='es'?'Reproducir':'Play'}</i></button>
+    <div class="wv" role="slider" tabindex="0" aria-label="${esc(a.t)}" aria-valuemin="0" aria-valuemax="${Math.round(a.d)}" aria-valuenow="0"><canvas></canvas><span class="tm s grey">0:00 / ${mmss(a.d)}</span></div>
+  </div>`).join('');
+  document.querySelectorAll('.trk').forEach(el=>{ drawWave(el,0); const a=AUDIO.find(x=>x.id===el.dataset.id);
+    el.querySelector('.pl').onclick=()=>toggle(a);
+    const wv=el.querySelector('.wv');
+    wv.onclick=e=>{ const r=wv.getBoundingClientRect(); seek(a,(e.clientX-r.left)/r.width); };
+    wv.onkeydown=e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); const p=(curT===a.id?player.currentTime:0)/a.d; seek(a,Math.max(0,Math.min(1,p+(e.key==='ArrowRight'?.05:-.05)))); } if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(a);} };
+  });
+  syncTracks();
+}
+function drawWave(el,prog){ const a=AUDIO.find(x=>x.id===el.dataset.id), cv=el.querySelector('canvas'), dpr=Math.min(2,devicePixelRatio||1);
+  const W=cv.clientWidth, H=cv.clientHeight; if(!W) return; cv.width=W*dpr; cv.height=H*dpr; const c=cv.getContext('2d'); c.scale(dpr,dpr);
+  const n=a.p.length, bw=W/n, cs=getComputedStyle(el), acc=cs.getPropertyValue('--acc').trim()||'#F2F0EA';
+  for(let i=0;i<n;i++){ const v=(a.p.charCodeAt(i)-48)/40, h=Math.max(1,v*H*.9), on=(i+.5)/n<=prog;
+    c.fillStyle=on?acc:'rgba(242,240,234,.22)'; c.fillRect(i*bw+bw*.18,(H-h)/2,Math.max(1,bw*.64),h); } }
+function toggle(a){ if(curT===a.id&&!player.paused){ player.pause(); } else { if(curT!==a.id){ curT=a.id; player.src=a.src; } player.play().catch(()=>{}); } syncTracks(); }
+function seek(a,p){ if(curT!==a.id){ curT=a.id; player.src=a.src; } const go=()=>{ player.currentTime=p*a.d; player.play().catch(()=>{}); };
+  if(player.readyState>=1) go(); else player.addEventListener('loadedmetadata',go,{once:true}); player.load&&player.readyState<1&&player.load(); syncTracks(); }
+function syncTracks(){ document.querySelectorAll('.trk').forEach(el=>{ const on=el.dataset.id===curT, playing=on&&!player.paused, a=AUDIO.find(x=>x.id===el.dataset.id);
+  el.classList.toggle('on',playing); const b=el.querySelector('.pl'); b.setAttribute('aria-pressed',playing);
+  b.querySelector('i').textContent=playing?(LANG==='es'?'Parar':'Stop'):(LANG==='es'?'Reproducir':'Play');
+  const t=on?player.currentTime:0; drawWave(el,t/a.d); el.querySelector('.tm').textContent=`${mmss(t)} / ${mmss(a.d)}`; el.querySelector('.wv').setAttribute('aria-valuenow',Math.round(t)); }); }
+player.addEventListener('timeupdate',()=>{ const el=document.querySelector(`.trk[data-id="${curT}"]`); if(!el) return; const a=AUDIO.find(x=>x.id===curT);
+  drawWave(el,player.currentTime/a.d); el.querySelector('.tm').textContent=`${mmss(player.currentTime)} / ${mmss(a.d)}`; el.querySelector('.wv').setAttribute('aria-valuenow',Math.round(player.currentTime)); });
+['play','pause'].forEach(ev=>player.addEventListener(ev,syncTracks));
+player.addEventListener('ended',()=>{ const i=AUDIO.findIndex(x=>x.id===curT); if(i<AUDIO.length-1) toggle(AUDIO[i+1]); else { curT=null; syncTracks(); } });
+addEventListener('resize',()=>document.querySelectorAll('.trk').forEach(el=>{ const a=AUDIO.find(x=>x.id===el.dataset.id); drawWave(el,el.dataset.id===curT?player.currentTime/a.d:0); }));
 
 /* citas */
 const QIDS=['overhead','unvisited','the-listener','unreachable','semilla','cortex'];
@@ -207,7 +250,7 @@ function testigoText(){ const el=document.getElementById('testigo'); if(!el) ret
 /* nav activa */
 const links=[...document.querySelectorAll('.nav a.l')];
 const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id)); }),{rootMargin:'-45% 0px -50% 0px'});
-['works','partitura','archive','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
+['works','partitura','archive','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
 
 /* enlaces antiguos (#the-listener) → página de la obra */
 const h0=location.hash.slice(1); if(WORKS[h0]) location.replace(workURL(h0));
