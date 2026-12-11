@@ -2,6 +2,7 @@
 // Sirve la carpeta del repo dentro del propio navegador (http://labs.local/...), sin servidor aparte.
 // Uso: node veil/tools/rueda.js "veil/pelicula.html?w=1080&h=1920&teselas=160" <salida.mp4> [fps=30] [solo-audio|desde,hasta]
 // Necesita playwright y ffmpeg.
+// Con GPU (recomendado): GPU=1 node veil/tools/rueda.js "veil/pelicula.html?w=1080&h=1920" VEIL-reel.mp4 30
 const { chromium } = require(process.env.PW || 'playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -9,7 +10,9 @@ const RAIZ = path.join(__dirname, '..', '..');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 (async () => {
   const [ruta, out, fps = '30', extra] = process.argv.slice(2);
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, headless: !process.env.GPU,
+    // GPU=1: usa la tarjeta gráfica real (Mac/Windows), sin teselas; sin GPU, SwiftShader por software (muy lento)
+    args: process.env.GPU ? ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage();
   await p.route('http://labs.local/**', (r) => {
     const f = path.join(RAIZ, decodeURIComponent(new URL(r.request().url()).pathname));

@@ -44,3 +44,12 @@ FLANCO · NARIZ · CENIT · CATEDRAL · ANILLO. Golpe → NARIZ → ANILLO → C
 - Cortes de plano: fundido de ~0,9 s a través del velo y la máquina entra después; los golpes (racha, Bz al sur, tormenta) siguen siendo corte seco.
 - Cámara sin frenazos: arranca en 4 s y sigue a velocidad constante.
 - Fotos y Reel siguen en modo determinista (`fijo`). Prueba del modo en vivo: `tools/foto.html?…&vivo=40&desde=FLANCO`.
+
+## Luz (dic 2026)
+- El velo lo ilumina el Sol: nariz con luz cálida, cola en sombra fría, crestas a contraluz cuando la cámara mira al Sol.
+- La Tierra es un disco oscuro con día tenue, línea del amanecer, ciudades y un hilo de atmósfera; los satélites bajos son finos y tenues.
+- Tormenta: el velo se arruga y se deshilacha; chorros finos; sin quemarse en blanco.
+- Plano nuevo ESCALA: desde detrás, a contraluz, el velo entero como bóveda y la Tierra un punto con su anillo. Abre el ciclo lento y el Reel.
+- En el eje las hebras se funden en un tejido (sin punto de fuga tipo túnel).
+- El rayo solo se marcha dentro de la esfera del velo (pasos más finos en todos los planos).
+- Reel: sin rótulos; con GPU: `GPU=1 node veil/tools/rueda.js "veil/pelicula.html?w=1080&h=1920" VEIL-reel.mp4 30`.

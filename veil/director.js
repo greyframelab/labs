@@ -1,9 +1,9 @@
 // VØID_LOOM · VEIL — el DIRECTOR: decide el plano a partir del dato.
-//   Viento en calma → planos lentos: FLANCO (el velo entero de perfil), NARIZ (de cara al Sol), CENIT (desde el norte),
+//   Viento en calma → planos lentos: ESCALA (lejos, el velo entero y la Tierra como un punto), FLANCO (el velo entero de perfil), NARIZ (de cara al Sol), CENIT (desde el norte),
 //   CATEDRAL (dentro del velo, detrás de la Tierra, mirando al Sol) y ANILLO (rozando el anillo geoestacionario).
 //   Golpe (racha de viento, Bz que gira al sur o una tormenta que llega) → NARIZ → ANILLO → CATEDRAL, en sincronía con el sonido.
-export const NOMBRE = { FLANCO: 'FLANCO', NARIZ: 'NARIZ', CENIT: 'CENIT', CATEDRAL: 'CATEDRAL', ANILLO: 'ANILLO' };
-const LENTOS = [['FLANCO', 22], ['CATEDRAL', 18], ['NARIZ', 16], ['ANILLO', 16], ['FLANCO', 18], ['CENIT', 14]];
+export const NOMBRE = { ESCALA: 'ESCALA', FLANCO: 'FLANCO', NARIZ: 'NARIZ', CENIT: 'CENIT', CATEDRAL: 'CATEDRAL', ANILLO: 'ANILLO' };
+const LENTOS = [['ESCALA', 20], ['FLANCO', 22], ['CATEDRAL', 18], ['NARIZ', 16], ['ANILLO', 16], ['FLANCO', 18], ['CENIT', 14]];
 const rot = (p, a) => [p[0] * Math.cos(a) - p[2] * Math.sin(a), p[1], p[0] * Math.sin(a) + p[2] * Math.cos(a)];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const suave = (x) => x * x * (3 - 2 * x);
@@ -13,6 +13,7 @@ export function camara(tipo, u, r0 = 12, s = 1) {
   // la cámara nunca se para: arranca suave (4 s) y sigue a velocidad constante; en planos largos satura sin frenazo
   const kr = (u < 4 ? u * u / 8 : u - 2) / 30, k = 1.4 * Math.tanh(kr / 1.4), g = (s % 2 ? 1 : -1);
   switch (tipo) {
+    case 'ESCALA': return { cp: rot([34 - 4 * k, 6 + 2 * k, -50 + 4 * k], g * 0.05 * k), ct: [-9, 1, 2], fov: 1.2 };   // por detrás y a contraluz: el velo entero como una bóveda, la Tierra un punto con su anillo
     case 'NARIZ': return { cp: rot([-Math.max(38, r0 * 3.2), 7 + 2 * k, -6], g * 0.12 * k), ct: [0, 0.5, 0], fov: 1.35 };
     case 'CENIT': return { cp: [-r0 * 0.4, 62 - 6 * k, 0.01 + 4 * k * g], ct: [-r0 * 0.4, 0, 0], fov: 1.25 };
     case 'CATEDRAL': return { cp: rot([7.5 - 1.2 * k, 2.2 + 0.6 * k, -5.5], g * 0.06 * k), ct: [-r0 * 0.6, 3.5 + 1.5 * k, 2.5], fov: 0.82 };
