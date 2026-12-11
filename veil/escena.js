@@ -41,12 +41,13 @@ vec3 tierra(vec3 p, vec3 rd){
   float tierraM = smoothstep(0.52, 0.6, fbm(n * 2.3 + 4.0));                       // masas de tierra (procedural, no cartográfico)
   vec2 g = vec2(lon * 18.0 / 3.14159, lat * 18.0 / 3.14159);                   // retícula cada 10°
   vec2 gf = abs(fract(g) - 0.5); float ret = smoothstep(0.03, 0.0, min(gf.x, gf.y)) * 0.25;
-  vec3 cel = floor(n * 120.0); float luz = step(0.83, h(cel)) * tierraM * (0.6 + 0.4 * h(cel + 3.0));
+  vec3 cel = floor(n * 170.0); float luz = step(0.8, h(cel)) * tierraM * (0.5 + 0.5 * h(cel + 3.0)) * (0.6 + 0.8 * fbm(n * 14.0));
   float red = smoothstep(0.012, 0.0, abs(fract(fbm(n * 9.0) * 7.0) - 0.5) - 0.48) * tierraM * 0.5;
   vec3 cian = vec3(0.0, 0.9, 1.0);
-  vec3 c = vec3(0.012, 0.013, 0.016) * (0.4 + 0.6 * max(dia, 0.0));
-  c += noche * (cian * (ret * 0.5 + red * 0.9) + vec3(1.0, 0.92, 0.8) * luz * 2.4);
-  float fr = pow(1.0 - abs(dot(n, -rd)), 3.0); c += vec3(0.55, 0.7, 1.0) * fr * 0.35 * (0.3 + 0.7 * max(dia, 0.0));
+  vec3 c = vec3(0.012, 0.013, 0.016) * (0.4 + 0.6 * max(dia, 0.0)) + vec3(0.07, 0.075, 0.08) * pow(max(dia, 0.0), 1.5) * (0.5 + 0.7 * tierraM);
+  c += vec3(1.0, 0.75, 0.5) * exp(-pow(dia / 0.05, 2.0)) * 0.05;                       // la línea del amanecer
+  c += noche * (cian * (ret * 0.5 + red * 0.9) + vec3(1.0, 0.86, 0.66) * luz * 3.6);
+  float fr = pow(1.0 - abs(dot(n, -rd)), 3.0); c += vec3(0.55, 0.75, 1.0) * fr * 0.5 * (0.15 + 0.85 * smoothstep(-0.2, 0.6, dia));
   float ov = exp(-pow((abs(lat) - 1.17) / 0.05, 2.0)) * (0.5 + n3(vec3(lon * 6.0, T * 0.4, 0.0)));       // óvalos de aurora (~67°)
   c += vec3(1.0, 0.96, 0.92) * ov * AUR * 2.4;
   return c;
@@ -59,16 +60,19 @@ void main(){
   // la Tierra corta el rayo
   float b = dot(CP, rd), cc = dot(CP, CP) - 1.0, disc = b * b - cc, tE = 1e9;
   if (disc > 0.0) { float tt = -b - sqrt(disc); if (tt > 0.0) tE = tt; }
-  float t1 = min(2.0 * length(CP) + 45.0, tE), dt = t1 / PASOS;
+  float cB = dot(CP, CP) - 62.0 * 62.0, dB = b * b - cB, t0 = 0.0, t1 = 0.0;
+  if (dB > 0.0) { t0 = max(0.0, -b - sqrt(dB)); t1 = min(-b + sqrt(dB), tE); }
+  float dt = max(t1 - t0, 0.0) / PASOS;
   vec3 acc = vec3(0); float tr = 1.0, jit = fract(h(vec3(gl_FragCoord.xy, 1.7)) + FR * 0.6180340);
   vec3 calido = vec3(1.0, 0.95, 0.88);
+  float contra = pow(max(dot(rd, vec3(-1, 0, 0)), 0.0), 5.0);                    // mirando hacia el Sol, el velo brilla a contraluz
   for (int i = 0; i < 260; i++){
     if (float(i) >= PASOS) break;
-    float t = (float(i) + jit) * dt; vec3 p = CP + rd * t;
+    float t = t0 + (float(i) + jit) * dt; vec3 p = CP + rd * t;
     float r = length(p), c = -p.x / max(r, 1e-4);
-    if (r > 70.0) continue;
     float rm = rmp(c), rb = rbs(c), side = 1.0 - c * c, ang = atan(p.z, p.y + 1e-5);
-    float kh = sin(p.x * 0.42 + T * 0.9 * f + 2.0 * sin(ang * 3.0)) * side * 1.6;
+    float kh = sin(p.x * 0.42 + T * 0.9 * f + 2.0 * sin(ang * 3.0)) * side * 1.6 * (1.0 + 0.8 * TEAR)
+             + TEAR * sin(p.x * 1.3 - T * 2.2 * f + 5.0 * sin(ang * 5.0 + p.x * 0.2)) * 0.9 * side;      // arrugas de tormenta
     float d0 = r - rm - kh, w = 0.13 + 0.16 * side;
     float velo = 0.0, borde = 0.0, funda = 0.0, choque = 0.0, grano = 0.0, chorro = 0.0;
     if (abs(d0) < 1.5 + 4.0 * w && c > -0.75) {                                   // solo cerca de la lámina se teje el velo
@@ -76,7 +80,9 @@ void main(){
       float sh = exp(-d * d / (w * w));
       if (sh > 0.002) {
         float rp = length(p.yz);
-        float fil = rid(vec3(rp * 0.16 - T * 0.25 * f, ang * 7.0, p.x * 0.05));  // hebras que nacen en la nariz y corren por los flancos (el flujo)
+        float fil = rid(vec3(rp * (0.16 + 0.1 * TEAR) - T * 0.25 * f, ang * (7.0 + 5.0 * TEAR), p.x * 0.05));  // hebras que nacen en la nariz y corren por los flancos (el flujo)
+        float eje = smoothstep(0.6, 5.0, rp);                                      // en el eje las hebras no convergen en un punto: se funden en un tejido
+        fil = mix(0.42 + 0.38 * fbm(vec3(p.y * 0.5, p.z * 0.5, p.x * 0.3 - T * 0.2 * f)), fil, eje);
         float pl = pow(fil, 7.0) * 9.0;                                           // pliegues: crestas finas y brillantes
         velo = sh * (pow(fil, 4.6) * 4.2 + pl) * smoothstep(-0.75, 0.25, c);
         if (TEAR > 0.01) {
@@ -92,15 +98,21 @@ void main(){
     if (abs(r - rb) < 1.8 && c > -0.2) choque = exp(-pow((r - rb) / 0.6, 2.0)) * 0.3 * smoothstep(-0.2, 0.9, c) * (0.5 + fbm(p * 0.3 + T * 0.1));
     if (r > rb) { vec3 gq = vec3(p.x - T * 6.0 * f, p.y, p.z) * vec3(0.16, 1.2, 1.2), gi = floor(gq), gf = fract(gq);
       grano = smoothstep(5.0, 18.0, t) * step(0.986 - 0.02 * clamp(DEN / 5., 0., 1.), h(gi)) * smoothstep(0.07, 0.0, length(gf.yz - 0.5)) * smoothstep(0.0, 0.5, gf.x) * smoothstep(1.0, 0.6, gf.x); }
-    if (TEAR > 0.01 && abs(p.x) < 1.5 && abs(p.z) < 1.5) chorro = TEAR * exp(-pow(abs(p.x) / 0.5, 2.0) - pow(abs(p.z) / 0.5, 2.0)) * step(1.0, abs(p.y)) * step(abs(p.y), rm * 0.95)
+    if (TEAR > 0.01 && abs(p.x) < 1.5 && abs(p.z) < 1.5) chorro = TEAR * exp(-pow(abs(p.x) / 0.28, 2.0) - pow(abs(p.z) / 0.28, 2.0)) * step(1.0, abs(p.y)) * step(abs(p.y), rm * 0.95)
                  * pow(fbm(vec3(p.x * 3.0, p.y * 0.6 - T * 3.0 * sign(p.y), p.z * 3.0)), 2.0) * 2.0;
     float cerca = smoothstep(1.5, 9.0, t);
-    vec3 e = calido * (velo * 1.6 * (0.35 + 0.65 * smoothstep(2.0, 10.0, t)) + (funda * 0.035 + choque * 0.05) * cerca + grano * 34.0 * smoothstep(-0.4, 0.6, c) + chorro * 14.0 + borde * 70.0);
+    float lit = 0.14 + 0.86 * smoothstep(-0.55, 0.85, c);                         // el Sol está en -x: la nariz recibe, la cola queda en sombra
+    vec3 colV = mix(vec3(0.42, 0.52, 0.66), calido, smoothstep(0.25, 0.85, lit)) * lit * (1.0 + 2.2 * contra);
+    vec3 e = colV * velo * 1.6 * (1.0 - 0.3 * TEAR) * (0.35 + 0.65 * smoothstep(2.0, 10.0, t))
+          + calido * ((funda * 0.03 + choque * 0.05) * cerca * lit + grano * 34.0 * smoothstep(-0.4, 0.6, c) + chorro * 5.0 + borde * 38.0);
     acc += tr * e * dt * 0.09;
     tr *= exp(-(velo * 0.55 + (funda + choque) * cerca + chorro) * dt * 0.03);
     if (tr < 0.01) break;
   }
   if (tE < 1e8) acc += tr * tierra(CP + rd * tE, rd);
+  float dm = length(cross(CP, rd)), dl = -b;
+  if (dl > 0.0 && dm > 1.0) { vec3 pc = CP + rd * dl; float sl = smoothstep(-0.3, 0.7, -pc.x / dm);
+    acc += tr * vec3(0.45, 0.75, 1.0) * exp(-(dm - 1.0) / 0.018) * (0.15 + 1.4 * sl) * 0.9; }
   if (any(isnan(acc)) || any(isinf(acc))) acc = vec3(0);
   o = vec4(min(acc, vec3(60.0)), 1);
 }`;
@@ -127,7 +139,7 @@ void main(){
   vb = b.y * (0.35 + 0.65 * sol);
   float fl = step(0.9985, fract(sin(a.w * 431.7 + a.z * 77.1 + floor(T * 0.7 + a.w * 9.0) * 3.3) * 9573.1));   // destello: el panel refleja el Sol
   vb += fl * 6.0 * sol;
-  gl_PointSize = sat > 0.5 ? clamp(30.0 / dist, 1.2, 5.0) * (0.7 + 0.4 * b.y) * (1.0 + fl * 1.5) : 1.4;
+  gl_PointSize = sat > 0.5 ? (k == 0.0 ? clamp(12.0 / dist, 0.9, 2.0) : clamp(30.0 / dist, 1.2, 5.0)) * (0.7 + 0.4 * b.y) * (1.0 + fl * 1.5) : 1.4;
 }`;
 const PFS = `#version 300 es
 precision highp float; in float vb; in float vo; in float vk; in float vt; out vec4 o; uniform float T, PA;
@@ -136,7 +148,7 @@ void main(){
   bool sat = (vt == 0.0 || vt == 2.0 || vt == 4.0);
   float fallo = vo > 0.5 ? step(0.55, fract(sin(vk + floor(T * 11.0) * 13.1) * 4375.5)) : 1.0;
   vec3 cian = vec3(0.0, 0.9, 1.0);
-  float a = (sat ? (0.7 + 0.9 * vb) : (vt == 1.0 ? 0.05 : vt == 3.0 ? 0.09 : 0.14)) * PA;
+  float a = (sat ? (0.7 + 0.9 * vb) * (vt == 0.0 ? 0.4 : 1.0) : (vt == 1.0 ? 0.014 : vt == 3.0 ? 0.06 : 0.16)) * PA;
   vec3 col = mix(cian, vec3(1.0), sat ? 0.22 : 0.0) * core * a * (vo > 0.5 ? 0.5 * fallo : 1.0);
   o = vec4(col, 0.0);
 }`;
