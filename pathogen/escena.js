@@ -57,21 +57,29 @@ vec3 haz(vec3 ro, vec3 rd, float tmax, vec2 c, float w, float gain, float hdec, 
   float w0 = w; w = max(w, tc * 0.9 / R.y); gain *= sqrt(w0 / w) * 1.6;
   float techo = caida < 0. ? 1e4 : 60. * (1. - caida / 2.2);      // al caer, el haz se derrumba hacia el suelo
   if (y > techo) return vec3(0);
-  float g = (w * w * 25.) / (w * w * 25. + d2) * 0.012 + exp(-d2 / (w * w));
-  return G * g * exp(-y / hdec) * gain;
+  float g = (w * w * 25.) / (w * w * 25. + d2) * 0.0025 + exp(-d2 / (w * w));
+  float sem = fract(c.x * 0.37 + c.y * 0.71);
+  float pq = pow(fract(y * 0.07 - T * (0.35 + 0.3 * sem) + sem * 7.), 18.) * 5.;   // paquetes de datos que suben
+  return vec3(0.8, 0.9, 1.0) * g * exp(-y / hdec) * gain * (1. + pq * exp(-d2 / (w * w)));
+}
+// dispersión de la luz de la herida en el aire (integral analítica de una luz puntual en niebla uniforme)
+float aura(vec3 ro, vec3 rd, float tmax, vec3 L){
+  vec3 d = L - ro; float s0 = dot(d, rd), h2 = max(dot(d, d) - s0 * s0, 0.04), h = sqrt(h2);
+  return (atan((tmax - s0) / h) - atan(-s0 / h)) / h;
 }
 vec3 haces(vec3 ro, vec3 rd, float tmax){
   vec3 a = vec3(0);
   for (int i = 0; i < ${MAXH}; i++){ if (i >= NB) break; vec4 b = BM[i];
     float cae = b.w >= 0. ? clamp(1. - b.w / 2.2, 0., 1.) : 1.;
-    a += haz(ro, rd, tmax, b.xy, 0.05, 0.32 * b.z * cae, 14. + 20. * b.z, b.w); }
+    a += haz(ro, rd, tmax, b.xy, 0.03, 0.34 * b.z * cae, 18. + 26. * b.z, b.w); }
   // el haz de la herida más reciente: más ancho, sube con la mordida
   float sube = clamp(HP.z / 0.6, 0., 1.);
   vec2 d = ro.xz - HP.xy; float aa = dot(rd.xz, rd.xz), bb = dot(d, rd.xz), tc = -bb / (aa + 1e-6);
   if (tc > 0. && tc < tmax && HP.w > 0.) { vec2 pp = d + rd.xz * tc; float d2 = dot(pp, pp), y = ro.y + rd.y * tc;
     if (y > -0.3 && y < 70. * sube) { float fall = exp(-y / 9.) * 0.85 + 0.15 * exp(-y / 40.);
       float flash = 1. + 4. * exp(-HP.z / 0.35);
-      a += G * (0.035 / (0.0016 + d2) * 0.02 + 0.6 * exp(-d2 / 0.0009)) * fall * 0.9 * flash * HP.w; } }
+      float pq = pow(fract(y * 0.11 - T * 0.9), 14.) * 3.5 + pow(fract(y * 0.043 - T * 0.45 + 0.3), 22.) * 5.;
+      a += G * (0.035 / (0.0016 + d2) * 0.02 + 0.6 * exp(-d2 / 0.0009) * (1. + pq)) * fall * 0.9 * flash * HP.w; } }
   return a;
 }
 // torres: cilindros verticales con tapa (intersección exacta)
@@ -89,7 +97,7 @@ void main(){
   vec2 q = (uv * R + JIT - 0.5 * R) / R.y;
   vec3 fw = normalize(CT - CP), rt = normalize(cross(vec3(0, 1, 0), fw)), up = cross(fw, rt);
   vec3 ro = CP, rd = normalize(fw * FOV + q.x * rt + q.y * up);
-  vec3 fogc = vec3(0.0016, 0.0022, 0.0026);
+  vec3 fogc = vec3(0.0009, 0.0012, 0.0015);
   vec3 tn; int tid; float tT = torre(ro, rd, tn, tid);
   // suelo: marcha sobre el campo de alturas, desde la losa y = 1,7
   float YM = 1.7, t = 0.05, tp = t; bool hit = false;
@@ -107,69 +115,88 @@ void main(){
   if (!hit && tid < 0) {
     float hz = exp(-abs(rd.y) * 14.); col = fogc * (0.6 + 0.8 * hz) + G * 0.0012 * hz; dist = 1e4;
     col += haces(ro, rd, 1e4);
+    if (HP.w > 0.) col += G * aura(ro, rd, 300., vec3(HP.x, 0.4, HP.y)) * 0.0022 * HP.w * (1. + 8. * exp(-HP.z / 0.5));
     o = vec4(col, min(dist, 3e4)); return;
   }
   bool esTorre = !hit || tT < t;
   if (esTorre) t = tT;
   vec3 p = ro + rd * t, n, v = -rd; dist = t;
-  float alb = 0.010 + 0.006 * vn(p.xz * 3.), rough = 0.16 + 0.1 * vn(p.xz * 1.3); bool enPlaca = false;
+  float alb = 0.010 + 0.006 * vn(p.xz * 3.), rough = mix(0.16 + 0.1 * vn(p.xz * 1.3), 0.55, smoothstep(4., 26., t)); bool enPlaca = false;
+  float ao = 1.;
   if (esTorre) { n = tn; alb = 0.008; rough = 0.3; }
   else {
     float e = max(0.004, 0.0024 * t);
     n = normalize(vec3(suelo(p.xz - vec2(e, 0)) - suelo(p.xz + vec2(e, 0)), 2. * e, suelo(p.xz - vec2(0, e)) - suelo(p.xz + vec2(0, e))));
-    float fade = 1. - smoothstep(6., 30., t), k = 7., a = 0.012 * fade, e2 = 0.01;
+    float fade = 1. - smoothstep(6., 30., t), k = 7., a = 0.007 * fade, e2 = 0.01;
     vec2 pk = vec2(p.x * k, p.z * k * 0.4);
     float b0 = fbm(pk), bx = fbm(pk + vec2(e2 * k, 0)), bz = fbm(pk + vec2(0, e2 * k * 0.4));
     n = normalize(n + vec3(-(bx - b0) / e2 * a, 0, -(bz - b0) / e2 * a));
+    { float h0 = suelo(p.xz), r = 0.22, oc = 0.;   // oclusión: cuánto sube la carne alrededor
+      oc += max(0., suelo(p.xz + vec2(r, 0)) - h0) + max(0., suelo(p.xz - vec2(r, 0)) - h0) + max(0., suelo(p.xz + vec2(0, r)) - h0) + max(0., suelo(p.xz - vec2(0, r)) - h0);
+      ao = clamp(1. - oc * 1.6, 0.15, 1.); }
     vec2 pq = abs(p.xz - PL.xy) - PL.zw; if (PLA > 0.5 && max(pq.x, pq.y) < 0.) { enPlaca = true; alb = 0.012; rough = 0.55 + 0.1 * vn(vec2(p.x * 40., p.z * 3.)); }
   }
   // emisión: lienzo HÉROE (alta resolución) si cae dentro; si no, el GLOBAL
   vec2 ug = vec2((p.x - GR.x) / GR.z, (GR.y - p.z) / GR.w), uh = vec2((p.x - HR.x) / HR.z, (HR.y - p.z) / HR.w);
   bool inH = all(greaterThan(uh, vec2(0.003))) && all(lessThan(uh, vec2(0.997)));
   vec3 eg = texture(EG, ug).rgb, eh = inH ? texture(EH, uh).rgb : eg;
-  float B = textureLod(EG, ug, 3.5).r * 1.1 + textureLod(EG, ug, 5.5).r * 1.6 + textureLod(EG, ug, 3.5).g * 0.4;
+  vec3 g35 = textureLod(EG, ug, 3.5).rgb, g55 = textureLod(EG, ug, 5.5).rgb;
+  float B = g35.r * 1.1 + g55.r * 1.6, BW = g35.g * 0.9 + g55.g * 1.2;
   if (inH) { float ed = smoothstep(0.003, 0.08, min(min(uh.x, uh.y), min(1. - uh.x, 1. - uh.y)));
-    B = mix(B, textureLod(EH, uh, 5.).r * 1.5 + textureLod(EH, uh, 7.).r * 2.2 + textureLod(EH, uh, 5.).g * 0.4, ed); }
-  float E = esTorre ? 0. : eh.r, S = esTorre ? 0. : eh.g; if (esTorre) B = 0.;
+    vec3 h5 = textureLod(EH, uh, 5.).rgb, h7 = textureLod(EH, uh, 7.).rgb;
+    B = mix(B, h5.r * 1.5 + h7.r * 2.2, ed); BW = mix(BW, h5.g * 1.2 + h7.g * 1.6, ed); }
+  float E = esTorre ? 0. : eh.r, S = esTorre ? 0. : eh.g; if (esTorre) { B = 0.; BW = 0.; }
   if (inH && !esTorre) E = max(E, eh.b * smoothstep(0.25, 0.6, PLH));   // la URL grabada, cuando la placa ha salido
   vec3 c = vec3(0);
   // luz principal fría a contraluz
   vec3 L = normalize(vec3(-0.35, 0.42, 1.0)), Lc = vec3(0.70, 0.82, 1.0);
   { float nl = max(0., dot(n, L)); vec3 hv = normalize(L + v); float nh = max(0., dot(n, hv)), nv = max(1e-3, dot(n, v));
     float sp = D_ggx(nh, rough * rough) * fres(max(0., dot(hv, v))) / (4. * nv + 0.05);
-    c += Lc * (alb * nl + sp * nl * (1. - 0.88 * smoothstep(7., 34., t))) * 0.45;
+    c += Lc * (alb * nl + sp * nl * (1. - 0.7 * smoothstep(7., 34., t))) * 0.45 * ao;
     float coat = D_ggx(nh, 0.035) * fres(max(0., dot(hv, v))) / (4. * nv + 0.05);
-    c += Lc * coat * nl * 0.22 * (enPlaca ? 0. : 1.) * (1. - smoothstep(8., 30., t)); }
+    c += Lc * coat * nl * 0.12 * ao * (enPlaca ? 0. : 1.) * (1. - smoothstep(6., 22., t)); }
   c += vec3(0.5, 0.6, 0.7) * alb * max(0., n.y) * 0.25;
   // la herida como luz verde (y el fogonazo de la mordida)
   if (HP.w > 0.) { vec3 dl = vec3(HP.x, -0.25, HP.y) - p; float d2 = dot(dl, dl) + 0.05; vec3 l = dl / sqrt(d2);
     float nl = max(0., dot(n, l)); vec3 hv = normalize(l + v); float nh = max(0., dot(n, hv)), nv = max(1e-3, dot(n, v));
     float sp = D_ggx(nh, rough * rough) * fres(max(0., dot(hv, v))) / (4. * nv + 0.05);
     float I = 14. / d2 * HP.w * (1. + 6. * exp(-HP.z / 0.4));
-    c += G * (alb * 2. + sp) * nl * I; }
+    c += G * (alb * 2. + sp) * nl * I * mix(ao, 1., 0.5);
+    c += vec3(0.85, 1.0, 0.9) * (alb * 4. + sp * 0.5) * max(0., n.y) * 2.5 * exp(-HP.z / 0.18) * HP.w; }   // el fogonazo blanco ilumina todo el campo
   // el brillo de las pistas sobre el tejido húmedo
-  { float fr = fres(max(0., dot(n, v))); c += G * B * (alb * 3. + fr * 0.35) * 0.35; }
+  const vec3 W = vec3(0.78, 0.88, 1.0);
+  { float fr = fres(max(0., dot(n, v))); c += (G * B + W * BW * 0.35) * (alb * 3. + fr * 0.35) * 0.35 * mix(ao, 1., 0.4); }
   // emisión de la infección y la cicatriz
   { float e = E * (1. + 0.25 * vn(p.xz * 9.));
     vec2 dq = p.xz - HP.xy; float r2 = dot(dq, dq);
     float core = exp(-r2 / 0.5) * HP.w * (1. + 3. * exp(-HP.z / 0.5));
     float onda = HP.z < 4. ? exp(-pow((sqrt(r2) - HP.z * 7.) / 0.25, 2.)) * exp(-HP.z / 1.1) * 2.5 : 0.;   // onda de choque de la mordida
-    float I = e * 2.4 + core * 30. + onda * (esTorre ? 0. : 1.);
+    float r = sqrt(r2), cerca = inH ? 1. : 0.;
+    float pulso = 0.55 + 1.9 * pow(0.5 + 0.5 * sin(r * 1.7 - T * 3.2), 8.) * cerca + (1. - cerca) * 0.45;   // la infección late hacia fuera
+    float frente = exp(-pow((r - HP.z * 1.35) / 0.5, 2.)) * step(HP.z, 30.) * 2.5 * cerca;                       // el frente que avanza
+    float I = e * 2.4 * (pulso + frente) + core * 30. + onda * (esTorre ? 0. : 1.);
     float wh = smoothstep(4., 22., I);
     c += (G * (1. - wh * 0.7) + vec3(0.85, 1.0, 0.9) * wh * 0.7) * I;
-    c += vec3(0.55, 0.62, 0.66) * S * 0.6; }
+    c += W * S * (0.9 + 0.5 * vn(p.xz * 6.)); }
   // torres: rendijas verticales de luz, franjas por planta y una corona
   if (esTorre) { vec4 tw = TW[tid]; vec2 dq = p.xz - tw.xy; float ang = atan(dq.y, dq.x);
     float gu = ang * tw.z / 0.55, gv = p.y / 1.6; vec2 ci = floor(vec2(gu, gv)), f = fract(vec2(gu, gv));
     float on = step(0.9, hh(ci.x * 13.1 + ci.y * 71.7 + float(tid) * 5.3)) * (0.6 + 0.4 * sin(T * 0.3 + ci.x * 1.7 + ci.y));
+    float col_ = floor(gu * 0.5), sube = step(0.82, hh(col_ * 3.7 + float(tid) * 9.1));
+    float asc = sube * pow(fract(p.y * 0.05 - T * (0.4 + 0.5 * hh(col_ + 2.)) + hh(col_)), 10.) * smoothstep(0.47, 0.5, fract(gu * 0.5)) * (1. - smoothstep(0.5, 0.53, fract(gu * 0.5)));
     float slit = smoothstep(0.42, 0.47, f.x) * (1. - smoothstep(0.53, 0.58, f.x)) * smoothstep(0.08, 0.2, f.y) * (1. - smoothstep(0.8, 0.92, f.y));
     float dy9 = abs(fract(p.y / 9. + 0.5) - 0.5) * 9., band = exp(-dy9 * dy9 / 0.003) * 0.3;
     float corona = smoothstep(0.35, 0.0, tw.w - p.y) * (n.y > 0.5 ? 0. : 1.) * 1.4;
     float fr = pow(1. - abs(dot(n, v)), 4.);
-    c += G * (on * slit * 1.8 + band + corona) + Lc * fr * 0.02; }
+    float costilla = smoothstep(0.85, 1., abs(sin(p.y * 1.2))) * 0.5;
+    float rim = pow(1. - abs(dot(n, v)), 3.) * max(0., dot(n, L) + 0.3);
+    c += W * (on * slit * 0.9 + band * 0.6 + corona * 0.7 + asc * 2.2) + Lc * (fr * 0.02 + costilla * 0.004 + rim * 0.09); }
   // niebla
   float f = exp(-t * 0.0105) * (0.55 + 0.45 * exp(-max(0., t - 60.) * 0.01));
-  c = c * f + fogc * (1. - f) + G * B * 0.0015 * (1. - f);
+  c = c * f + fogc * (1. - f) + (G * B + W * BW * 0.12) * 0.0016 * (1. - f);
+  float bruma = (1. - exp(-t * 0.03)) * exp(-max(p.y, 0.) * 1.2) * 0.35;
+  c += G * B * bruma * 0.03;
+  if (HP.w > 0.) c += G * aura(ro, rd, t, vec3(HP.x, 0.4, HP.y)) * 0.0022 * HP.w * (1. + 8. * exp(-HP.z / 0.5));
   c += haces(ro, rd, t);
   o = vec4(c, dist);
 }`;
@@ -203,14 +230,14 @@ void main(){ vec3 s = vec3(0); float w[7] = float[](0.2, 0.17, 0.12, 0.08, 0.05,
   for (int i = 1; i < 7; i++){ s += (texture(S, uv + DIR * float(i)).rgb + texture(S, uv - DIR * float(i)).rgb) * w[i]; } o = vec4(s, 1); }`;
 const FINAL = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
-uniform sampler2D S, B1, B2, TX; uniform vec2 R; uniform float SEED, TXA, FUN;
+uniform sampler2D S, B1, B2, B3, TX; uniform vec2 R; uniform float SEED, TXA, FUN;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + SEED) * 43758.5453); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0., 1.); }
 void main(){
   vec2 d = (uv - 0.5) * 0.0025;
   vec3 c = vec3(texture(S, uv + d).r, texture(S, uv).g, texture(S, uv - d).b);
   vec3 bl = texture(B1, uv).rgb, b2 = texture(B2, uv).rgb;
-  c += bl * 0.55 + b2 * 0.35;
+  c += bl * 0.55 + b2 * 0.35 + texture(B3, uv).rgb * vec3(0.5, 1.0, 0.7) * 0.22;
   c = max(c - 0.0025, 0.) * 1.05;
   c = aces(c);
   float r = length((uv - 0.5) * vec2(R.x / R.y, 1.0)); c *= 1.0 - 0.5 * smoothstep(0.3, 1.05, r);
@@ -273,7 +300,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   let W = w, H = h, F = {};
   function crea() {
     const sw = Math.max(64, Math.round(W * Q.px)), shh = Math.max(36, Math.round(H * Q.px));
-    F = { S: fbo(sw, shh), H0: fbo(sw, shh), H1: fbo(sw, shh), M: fbo(W, H), A: fbo(W >> 2, H >> 2), B: fbo(W >> 2, H >> 2), C: fbo(W >> 3, H >> 3), D: fbo(W >> 3, H >> 3), Sb: fbo(sw >> 2, shh >> 2), Sb2: fbo(sw >> 2, shh >> 2) };
+    F = { S: fbo(sw, shh), H0: fbo(sw, shh), H1: fbo(sw, shh), M: fbo(W, H), A: fbo(W >> 2, H >> 2), B: fbo(W >> 2, H >> 2), C: fbo(W >> 3, H >> 3), D: fbo(W >> 3, H >> 3), X1: fbo(W >> 3, H >> 3), X2: fbo(W >> 3, H >> 3), Sb: fbo(sw >> 2, shh >> 2), Sb2: fbo(sw >> 2, shh >> 2) };
     canvas.width = W; canvas.height = H; tc.width = W; tc.height = H; pintaTexto();
   }
   function pintaTexto() {
@@ -288,6 +315,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   // ---------------------------------------------------------------- las heridas
   const sitios = new Map();          // id → { x, z, T, born, down, url, … }
   let heroe = null, plH = { alto: -0.4 };
+  // el color es un evento: solo la herida más reciente es verde (canal R); el resto del cuerpo, blanco frío (canal G)
+  const tono = (s) => s === heroe && s.down == null ? ['R', 1] : s.down != null ? ['G', 0.22] : ['G', 0.46];
   const heroeReg = () => ({ x0: heroe.x - HEROE.dx, z1: heroe.z + HEROE.dz });
   function pintaHeroe() {             // rehace el lienzo de alta resolución alrededor de la herida más reciente
     xH.globalCompositeOperation = 'source-over'; xH.fillStyle = '#000'; xH.fillRect(0, 0, cH.width, cH.height);
@@ -295,9 +324,9 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     for (const s of sitios.values()) {
       if (Math.abs(s.x - heroe.x) > 32 || Math.abs(s.z - heroe.z) > 32) continue;
       const D = s === heroe ? s.D : s.T.max + 1;
-      mancha(xH, s.x, s.z, mH, s === heroe ? 1.6 : 0.6 * s.esc, 'R', s.down != null ? 0 : 1);
-      const kk = s === heroe ? 1 : 0.38; pinta(xH, s.T, s.x, s.z, mH, 0, D, 'R', kk);
-      if (s.down != null) { pinta(xH, s.T, s.x, s.z, mH, 0, s.T.max + 1, 'G', 0.8); }
+      const [cc, kk] = tono(s); mancha(xH, s.x, s.z, mH, s === heroe ? 1.6 : 0.6 * s.esc, cc, kk);
+      pinta(xH, s.T, s.x, s.z, mH, 0, D, cc, kk);
+
     }
     pintaPlaca(xH, heroe.x, heroe.z, mH, lineasPlaca(heroe));
     sucioH = true;
@@ -309,8 +338,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
       if (sitios.has(d.id)) continue;
       const s = { ...d, born: -1e3, D: 0, down: d.online ? null : -1e3 };
       s.T = d.T; s.esc = d.esc; sitios.set(d.id, s); s.D = s.T.max + 1;
-      mancha(xG, s.x, s.z, mG, 0.6 * s.esc, 'R', s.down != null ? 0 : 1);
-      pinta(xG, s.T, s.x, s.z, mG, 0, s.D, 'R', 0.42); if (s.down != null) pinta(xG, s.T, s.x, s.z, mG, 0, s.D, 'G', 0.7);
+      const [cc, kk] = tono(s); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk);
+      pinta(xG, s.T, s.x, s.z, mG, 0, s.D, cc, kk);
     }
     if (!heroe && lista.length) { heroe = sitios.get(lista[lista.length - 1].id); heroe.born = -1e3; pintaHeroe(); plH.alto = 0.62; }
     sucioG = true;
@@ -319,13 +348,14 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   function nueva(d, t) {
     if (sitios.has(d.id)) return;
     const s = { ...d, born: t, D: 0, down: null }; sitios.set(d.id, s);
+    if (heroe) { const h0 = heroe; heroe = null; const [cc, kk] = tono(h0); pinta(xG, h0.T, h0.x, h0.z, mG, 0, h0.D, cc, kk); mancha(xG, h0.x, h0.z, mG, 0.6 * h0.esc, cc, kk); }
     mancha(xG, s.x, s.z, mG, 0.6 * s.esc, 'R', 1);
     heroe = s; plH.alto = -0.4; pintaHeroe(); sucioG = true;
   }
   // caída: alguien tumbó la URL
   function cae(id, t) {
     const s = sitios.get(id); if (!s || s.down != null) return; s.down = t;
-    pinta(xG, s.T, s.x, s.z, mG, 0, s.T.max + 1, 'G'); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, 'G', 0.6); sucioG = true;
+    const [cc, kk] = tono(s); pinta(xG, s.T, s.x, s.z, mG, 0, s.T.max + 1, cc, kk); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk); sucioG = true;
     if (heroe && Math.abs(s.x - heroe.x) < 32 && Math.abs(s.z - heroe.z) < 32) pintaHeroe();
   }
   // poda: el cuerpo guarda las últimas ~160 heridas; las más viejas se borran y el lienzo se rehace
@@ -335,8 +365,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     for (const s of orden.slice(0, sitios.size - max)) if (s !== heroe) sitios.delete(s.id);
     xG.globalCompositeOperation = 'source-over'; xG.fillStyle = '#000'; xG.fillRect(0, 0, cG.width, cG.height);
     for (const s of sitios.values()) { const k = s === heroe ? 1 : 0.42;
-      mancha(xG, s.x, s.z, mG, 0.6 * s.esc, s.down != null ? 'G' : 'R', s.down != null ? 0.6 : 1);
-      pinta(xG, s.T, s.x, s.z, mG, 0, s.D, 'R', k); if (s.down != null) pinta(xG, s.T, s.x, s.z, mG, 0, s.T.max + 1, 'G', 0.7); }
+      const [cc, kk] = tono(s); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk);
+      pinta(xG, s.T, s.x, s.z, mG, 0, Math.min(s.D, s.T.max + 1), cc, kk); }
     sucioG = true; pintaHeroe(); return true;
   }
   function crece(t) {               // avanza el frente de las heridas que aún crecen
@@ -344,8 +374,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
       if (s.born < -100 || s.D > s.T.max) continue;
       const D1 = Math.min(s.T.max + 1, Math.max(0, (t - s.born) * VEL * (s === heroe ? 1 : 2)));
       if (D1 <= s.D) continue;
-      const kk = s === heroe ? 1 : 0.42; pinta(xG, s.T, s.x, s.z, mG, s.D, D1, 'R', kk); sucioG = true;
-      if (heroe && Math.abs(s.x - heroe.x) < 32 && Math.abs(s.z - heroe.z) < 32) { pinta(xH, s.T, s.x, s.z, mH, s.D, D1, 'R', kk); sucioH = true; if (s === heroe) pintaPlaca(xH, heroe.x, heroe.z, mH, lineasPlaca(heroe)); }
+      const [cc, kk] = tono(s); pinta(xG, s.T, s.x, s.z, mG, s.D, D1, cc, kk); sucioG = true;
+      if (heroe && Math.abs(s.x - heroe.x) < 32 && Math.abs(s.z - heroe.z) < 32) { pinta(xH, s.T, s.x, s.z, mH, s.D, D1, cc, kk); sucioH = true; if (s === heroe) pintaPlaca(xH, heroe.x, heroe.z, mH, lineasPlaca(heroe)); }
       s.D = D1;
     }
   }
@@ -405,7 +435,9 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     pase(P.umb, F.A, (p) => { tx(p, 'S', 0, F.M.t); gl.uniform1f(U(p, 'U'), 0.9); });
     bl(F.A, F.B, 1, 0); bl(F.B, F.A, 0, 1); bl(F.A, F.B, 2, 0); bl(F.B, F.A, 0, 2);
     bl(F.A, F.C, 2, 0); bl(F.C, F.D, 0, 2); bl(F.D, F.C, 4, 0); bl(F.C, F.D, 0, 4);
-    pase(P.fin, null, (p) => { tx(p, 'S', 0, F.M.t); tx(p, 'B1', 1, F.A.t); tx(p, 'B2', 2, F.D.t); tx(p, 'TX', 3, tex);
+    pase(P.umb, F.X1, (p) => { tx(p, 'S', 0, F.M.t); gl.uniform1f(U(p, 'U'), 7.0); });
+    bl(F.X1, F.X2, 3, 0); bl(F.X2, F.X1, 6, 0); bl(F.X1, F.X2, 10, 0);
+    pase(P.fin, null, (p) => { tx(p, 'S', 0, F.M.t); tx(p, 'B1', 1, F.A.t); tx(p, 'B2', 2, F.D.t); tx(p, 'TX', 3, tex); tx(p, 'B3', 4, F.X2.t);
       gl.uniform2f(U(p, 'R'), W, H); gl.uniform1f(U(p, 'SEED'), fijo ? 1 : (t * 7.13) % 97);
       gl.uniform1f(U(p, 'TXA'), c.texto === false ? 0 : 1); gl.uniform1f(U(p, 'FUN'), c.fundido == null ? 1 : c.fundido); });
   }

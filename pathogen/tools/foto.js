@@ -6,7 +6,7 @@ const path = require('path');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
   const p = await b.newPage({ viewport: { width: 400, height: 300 } });
   p.on('console', (m) => { if (m.type() === 'error') console.log('consola:', m.text().slice(0, 900)); });
-  await p.goto('http://localhost:8765/pathogen/tools/foto.html?' + q);
+  await p.goto('http://localhost:8765/pathogen/tools/foto.html?' + q, { waitUntil: 'commit', timeout: 600000 });
   await p.waitForFunction(() => document.title === 'LISTO' || document.title.startsWith('ERROR'), null, { timeout: 600000 });
   const t = await p.title(); if (t !== 'LISTO') { console.log(t); process.exit(1); }
   const data = await p.evaluate(() => document.getElementById('o').toDataURL('image/png'));

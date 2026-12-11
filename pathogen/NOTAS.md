@@ -13,6 +13,12 @@ Internet es un cuerpo. Cada URL de malware que se registra en URLhaus (abuse.ch)
 - La clave de abuse.ch **nunca** va en la pieza ni en el repo: la app la guarda cifrada (`safeStorage`) en el ordenador de sala. La web va en SIMULADO con valores inventados (rangos de documentación 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 y dominios .invalid) y lo dice en la línea de dato.
 - Audio: receta **P4TH0G3N v1** con la ficha `ref - Access to Arasaka` (98 BPM medio tiempo, pedal en La#, todo por debajo de ~2 kHz, sin ruido). Validación: `PX-G 0X62 · P4TH0G3N`.
 
+## v2 (11 dic 2026, tarde)
+- Toni: la v1 de la app no llegaba al nivel, ni en imagen ni en música; pidió algo apabullante y de museo.
+- Imagen: el color es un evento. Solo la herida más reciente es verde; el resto de infecciones y las cicatrices, blanco frío; los haces, líneas blancas finas con paquetes de datos que suben. Fogonazo blanco que ilumina el campo en la mordida, aura volumétrica de la herida, pulsos que recorren las pistas y frente brillante de la infección, oclusión en los surcos, brillos filtrados con la distancia, torres negras con canto frío y luz que sube, destello anamórfico.
+- Música: estructura en bloques de 24 compases (ATMÓSFERA 4 · BLOQUE A 8 · PASAJE 4 · BLOQUE B 8), siempre con pulso; 808 afinado que se desvía, hats tipo 909 muy bajos, coro de formantes y tape-stop en el pasaje, Reese troceado, ráfagas y stutters en el bloque B. La mordida salta al bloque con batería; la caída, un compás bajo el agua. Audio de validación `PX-G 0X62 · P4TH0G3N` v2 aprobado.
+- Reel 9:16 nuevo con la v2.
+
 ## Dato → pieza
 - URL nueva → MORDIDA: reverb invertida 1,7 s antes, cráter, fogonazo, onda de choque, haz que sube, esporas; la infección crece a 1,35 u/s; la placa sale de la carne con la URL. Director: HERIDA → PLACA → CENIT. Sonido: impacto, 808 que cae 5 semitonos, chapa granulada y la trama se enciende (~1 min).
 - URL viva → HAZ (hasta 44 a la vez + el de la herida principal).
