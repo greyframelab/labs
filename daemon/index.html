@@ -15,17 +15,27 @@ canvas#v{position:fixed;inset:0;width:100%;height:100%;display:block}
 #world i{font-style:normal;color:var(--ink)}
 #code{position:fixed;left:24px;bottom:22px;width:min(760px,calc(100% - 48px));font-size:11px;line-height:1.7;color:var(--dim);pointer-events:none;white-space:pre;overflow:hidden}
 #code .n{color:var(--ink)}#code .c{color:var(--cian)}#code .r{color:var(--rojo)}
-#keys{position:fixed;right:24px;bottom:22px;font-size:10px;line-height:1.9;letter-spacing:.14em;color:var(--dim);text-align:right;text-transform:uppercase}
+#keys{position:fixed;right:24px;top:72px;font-size:10px;line-height:1.9;letter-spacing:.14em;color:var(--dim);text-align:right;text-transform:uppercase;opacity:0;transition:opacity .4s;pointer-events:none;background:rgba(0,0,0,.85);padding:10px 12px;border:1px solid var(--line)}
+body.help #keys{opacity:1}
+#src{position:fixed;right:24px;bottom:22px;width:min(470px,38vw);font-size:10.5px;line-height:1.62;pointer-events:none;color:var(--dim)}
+#src .bar{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:rgba(242,240,234,.28);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+#src .bar b{font-weight:400;color:var(--dim)}#src .bar .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--cian);margin-right:7px;vertical-align:1px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.2}}
+#src pre{font:inherit;white-space:pre;overflow:hidden;height:calc(10.5px * 1.62 * 11);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%)}
+#src .ln{color:rgba(242,240,234,.16);display:inline-block;width:3.2em}
+#src .k{color:rgba(242,240,234,.42)}#src .s{color:var(--ink)}#src .num{color:rgba(0,229,255,.75)}#src .cm{color:rgba(242,240,234,.24)}
+#src .new{background:linear-gradient(90deg,rgba(0,229,255,.16),transparent 70%)}#src .new .s{color:var(--cian)}
+#src .cur{display:inline-block;width:6px;height:11px;background:var(--cian);vertical-align:-1px;animation:pulse 1s steps(1) infinite}
 #keys i{font-style:normal;color:var(--ink)}
 #credit{position:fixed;right:24px;top:44px;font-size:9px;letter-spacing:.2em;color:rgba(242,240,234,.22);text-transform:uppercase;pointer-events:none}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#000;cursor:pointer;z-index:5}
 #start div{text-align:center;letter-spacing:.32em;font-size:12px;text-transform:uppercase;color:var(--dim)}
 #start h1{font-weight:400;font-size:15px;letter-spacing:.5em;color:var(--ink);margin-bottom:22px}
-#pads{position:fixed;right:24px;bottom:22px;width:min(600px,46vw);display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:var(--line);border:1px solid var(--line);z-index:3}
-#pads button{background:#000;color:var(--dim);border:0;padding:12px 2px 10px;font:inherit;font-size:9px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;outline:none;transition:background .25s,color .25s}#pads button b{display:block;font-weight:400;color:var(--ink);font-size:11px;margin-bottom:5px}#pads button:hover{color:var(--ink)}#pads button:nth-child(-n+8){border-bottom:1px solid #222}
-#pads button:active,#pads button.hit{background:rgba(0,229,255,.18);color:var(--cian);transition:none}#pads button.hit b{color:var(--cian)}#keys{display:none}
-@media (max-width:760px),(pointer:coarse){#credit{display:none}#pads{left:0;right:0;bottom:0;width:auto;grid-template-columns:repeat(4,1fr)}#pads button{padding:11px 2px 9px}#code{bottom:196px;font-size:9px;max-height:92px}}
-body.clean #hud,body.clean #world,body.clean #credit,body.clean #code,body.clean #keys,body.clean #pads{display:none!important}
+#pads{position:fixed;left:0;right:0;bottom:0;display:none;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);z-index:3}
+#pads button{background:#000;color:var(--ink);border:0;padding:15px 4px;font:inherit;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+#pads button:active{color:var(--cian)}
+@media (max-width:760px),(pointer:coarse){#keys,#credit,#src{display:none}#pads{display:grid}#code{bottom:118px;font-size:9px;max-height:92px}}
+body.clean #hud,body.clean #world,body.clean #credit,body.clean #code,body.clean #keys,body.clean #src,body.clean #pads{display:none!important}
 </style>
 </head>
 <body>
@@ -37,12 +47,16 @@ body.clean #hud,body.clean #world,body.clean #credit,body.clean #code,body.clean
 <div id="keys">
 <i>1</i> noise · <i>2</i> glitch · <i>3</i> monolith · <i>N</i> saltar<br>
 <i>Q</i> stutter · <i>W</i> puerta · <i>E</i> tape-stop · <i>T</i> impacto<br>
-<i>J K L U I O P Y</i> golpes en vivo · <i>A Z</i> filtro · <i>espacio</i> pausa<br>DDJ-200 o teclado MIDI: se conecta solo
+<i>J K L U I O P Y</i> golpes en vivo · <i>A Z</i> filtro · <i>espacio</i> pausa<br><i>H</i> esta ayuda · DDJ-200 o teclado MIDI: se conecta solo
 </div>
-<div id="pads"><button data-k="1"><b>1</b>noise</button><button data-k="2"><b>2</b>glitch</button><button data-k="3"><b>3</b>monolith</button><button data-k="n"><b>N</b>saltar</button><button data-k="q"><b>Q</b>stutter</button><button data-k="w"><b>W</b>puerta</button><button data-k="e"><b>E</b>tape-stop</button><button data-k="t"><b>T</b>impacto</button><button data-k="j"><b>J</b>bombo</button><button data-k="k"><b>K</b>caja</button><button data-k="l"><b>L</b>hats</button><button data-k="u"><b>U</b>perc</button><button data-k="i"><b>I</b>metal</button><button data-k="o"><b>O</b>gong</button><button data-k="p"><b>P</b>timbal</button><button data-k="y"><b>Y</b>fx</button></div>
+<div id="src"><div class="bar"><span><span class="dot"></span><b>daemon.compose()</b></span><span id="srcmeta">live</span></div><pre id="srcpre"></pre></div>
+<div id="pads">
+<button data-k="1">noise</button><button data-k="2">glitch</button><button data-k="3">monolith</button><button data-k="n">saltar</button>
+<button data-k="q">stutter</button><button data-k="w">puerta</button><button data-k="e">tape-stop</button><button data-k="t">impacto</button>
+</div>
 <div id="start"><div><h1>VØID_LOOM · DAEMON</h1><span id="st">pulsa para arrancar</span></div></div>
 <script src="engine.js?v=8"></script>
-<script src="ddj.js?v=7"></script>
+<script src="ddj.js?v=8"></script>
 <script>
 'use strict';
 {
@@ -50,18 +64,43 @@ const lines = [], code = document.getElementById('code'), T0 = performance.now()
 let flash = 0;
 const LOG = DAEMON.onLog = (s, cls = '') => { const t = (performance.now() - T0) / 1000, ts = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   lines.push(`<span class="${cls}">${ts}  ${s.replace(/</g, '&lt;')}</span>`); while (lines.length > 6) lines.shift(); code.innerHTML = lines.join('\n'); if (cls === 'r' || cls === 'c') flash = 1; };
-DAEMON.onSection = s => { document.querySelector('#sec b').textContent = s.name; document.getElementById('meta').textContent = `  ${s.bpm} BPM · ${DAEMON.NOTE[s.root % 12]}`;
+DAEMON.onSection = s => { srcSection(s); document.querySelector('#sec b').textContent = s.name; document.getElementById('meta').textContent = `  ${s.bpm} BPM · ${DAEMON.NOTE[s.root % 12]}`;
   document.getElementById('world').innerHTML = ['noise', 'glitch', 'monolith'].map(w => w === s.world ? `<i>${w}</i>` : w).join('  ·  ') + `  —  ${s.part}`; };
 
+/* vista código: cada sonido que suena aparece como la llamada que lo dispara, en tiempo real */
+const SRC = [], srcpre = document.getElementById('srcpre'), srcmeta = document.getElementById('srcmeta'); let srcN = 0, srcDirty = false, srcLast = 0;
+const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const num = v => `<span class="num">${(+v).toFixed(Math.abs(v) < 10 ? 2 : 0).replace(/^0\./, '.')}</span>`;
+function srcPush(html, isNew = true) { srcN++; SRC.push({n: srcN, html, at: performance.now()}); while (SRC.length > 11) SRC.shift(); srcDirty = true; }
+function srcEvent(e) {
+  const now = performance.now(); if (now - srcLast < 45 && e.role === 'break') return; srcLast = now;
+  const id = e.id || (e.label || '').split(' · ').pop().replace(/\s*\(live\)|\s*×.*/g, '').toLowerCase().replace(/\s+/g, '_');
+  const args = [`t:<span class="num">${(DAEMON.ac ? DAEMON.ac.currentTime : 0).toFixed(3)}</span>`];
+  if (e.rate && Math.abs(e.rate - 1) > .01) args.push(`rate:${num(e.rate)}`);
+  if (e.off) args.push(`off:${num(e.off)}`);
+  args.push(`gain:${num(e.gain || 0)}`); if (e.lp) args.push(`lp:${num(e.lp)}`); if (e.hp) args.push(`hp:${num(e.hp)}`);
+  const fn = /live/.test(e.label || '') ? 'hit' : e.role === 'break' ? 'slice' : 'sp';
+  srcPush(`<span class="k">${fn}(</span><span class="s">'${esc(id)}'</span><span class="k">, {</span>${args.join('<span class="k">, </span>')}<span class="k">})</span>  <span class="cm">// ${esc(e.role)}</span>`);
+}
+function srcSection(s) {
+  srcmeta.textContent = `${s.world} · ${s.bpm} bpm`;
+  srcPush(`<span class="cm">// ── ${esc(s.name)} ──</span>`);
+  srcPush(`<span class="k">section = {</span>world:<span class="s">'${s.world}'</span>, part:<span class="s">'${esc(s.part)}'</span>, bpm:${num(s.bpm)}, bars:${num(s.bars)}, pedal:<span class="s">'${DAEMON.NOTE[s.root % 12]}'</span><span class="k">}</span>`);
+}
+function srcDraw(now) {
+  if (!srcDirty && !SRC.some(l => now - l.at < 260)) return; srcDirty = false;
+  srcpre.innerHTML = SRC.map((l, i) => `<span class="${now - l.at < 260 ? 'new' : ''}"><span class="ln">${String(l.n).padStart(4, '0')}</span>${l.html}${i === SRC.length - 1 ? ' <span class="cur"></span>' : ''}</span>`).join('\n');
+}
+
 /* pistas: cada instrumento es una fila con la forma de onda real del sonido que está tocando */
-const LANES = ['kick', 'snare', 'taiko', 'timp', 'hat', 'metal', 'gong', 'roll', 'bass', 'pad', 'strings', 'brass', 'seq', 'poly', 'texture', 'break', 'fx'];
+const LANES = ['kick', 'snare', 'taiko', 'timp', 'hat', 'metal', 'gong', 'roll', 'bass', 'pad', 'strings', 'brass', 'seq', 'poly', 'texture', 'break', 'impact', 'fx'];
 const lane = {}; for (const r of LANES) lane[r] = {label: '', t0: -1e9, dur: 0, gain: 0, peaks: null, hits: []};
-DAEMON.onEvent = e => { const l = lane[e.role] || lane.fx, now = performance.now();
+DAEMON.onEvent = e => { srcEvent(e); const l = lane[e.role] || lane.fx, now = performance.now();
   l.label = e.label; l.t0 = now; l.dur = Math.max(.08, e.dur) * 1000; l.gain = e.gain; l.peaks = e.id ? DAEMON.BANK.peaks[e.id] : null; l.hits.push(now); if (l.hits.length > 24) l.hits.shift(); };
 
 const CLEAN = new URLSearchParams(location.search).has('clean'); if (CLEAN) document.body.classList.add('clean');   // fotogramas sin texto
 const cv = document.getElementById('v'), cx = cv.getContext('2d'); let td;
-function frame() {
+function frame() { DAEMON.pump(); srcDraw(performance.now());
   requestAnimationFrame(frame); const lv = DAEMON.live; if (!lv) return;
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, now = performance.now(), mob = W < 760;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -100,10 +139,10 @@ document.getElementById('start').onclick = async () => {
   await DAEMON.start('bank/', (d, n) => { stEl.textContent = `cargando sonidos ${d}/${n}`; });
   document.getElementById('start').style.display = 'none'; started = true; if (REC) recorder();
   DDJ.start(DAEMON.act, names => { if (names.length) LOG('midi · ' + names.join(' / ')); }); };
-function key(k) { if (!started) return; const A = DAEMON.act; const pb = document.querySelector(`#pads button[data-k="${k.toLowerCase()}"]`); if (pb) { pb.classList.add('hit'); setTimeout(() => pb.classList.remove('hit'), 160); }
+function key(k) { if (!started) return; const A = DAEMON.act;
   switch (k.toLowerCase()) { case '1': A.world('noise'); break; case '2': A.world('glitch'); break; case '3': A.world('monolith'); break;
     case 'n': A.skip(); break; case 'q': A.stutter(); break; case 'e': A.tape(); break; case 't': A.impact(); break;
-    case 'w': DDJ.toggleGate(A); break; case 'j': A.hit('kick'); break; case 'k': A.hit('snare'); break; case 'l': A.hit('hat'); break; case 'u': A.hit('perc'); break; case 'i': A.hit('metal'); break; case 'o': A.hit('gong'); break; case 'p': A.hit('timp'); break; case 'y': A.hit('fx'); break; case 'a': filt = Math.min(20000, filt * 1.6); A.filter(filt); break; case 'z': filt = Math.max(250, filt / 1.6); A.filter(filt); break; case ' ': A.pause(); break; } }
+    case 'w': DDJ.toggleGate(A); break; case 'j': A.hit('kick'); break; case 'k': A.hit('snare'); break; case 'l': A.hit('hat'); break; case 'u': A.hit('perc'); break; case 'i': A.hit('metal'); break; case 'o': A.hit('gong'); break; case 'p': A.hit('timp'); break; case 'y': A.hit('fx'); break; case 'h': document.body.classList.toggle('help'); break; case 'a': filt = Math.min(20000, filt * 1.6); A.filter(filt); break; case 'z': filt = Math.max(250, filt / 1.6); A.filter(filt); break; case ' ': A.pause(); break; } }
 addEventListener('keydown', e => { if (e.key === ' ') e.preventDefault(); key(e.key); });
 document.querySelectorAll('#pads button').forEach(b => b.onclick = () => key(b.dataset.k));
 }

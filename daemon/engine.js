@@ -1,5 +1,5 @@
 /* =====================================================================
-   VØID_LOOM · DAEMON — motor v7
+   VØID_LOOM · DAEMON — motor v8
    Compone sin fin con un banco de sonidos reales: synths de Surge XT y
    orquesta/percusión de VSCO 2 CE (Versilian Studios). Cada sección se
    compone y renderiza por adelantado (OfflineAudioContext) con salas
@@ -21,7 +21,7 @@ const lowNote = r => { let m = r; while (hz(m) >= 80) m -= 12; while (hz(m) < 40
 const NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const euclid = (k, n, rot = 0) => Array.from({length: n}, (_, i) => ((i + rot) * k) % n < k);
 
-let ac = null, G = null, EV = null;            // contexto activo, buses del render, eventos para la vista
+let ac = null, G = null, EV = null, CUTS = [];   // CUTS: ventanas de silencio de la batería (cortes, dropouts)            // contexto activo, buses del render, eventos para la vista
 const BANK = {list: [], byId: {}, buf: {}, peaks: {}, roots: [38, 44], ready: false};
 
 /* ---------- utilidades ---------- */
@@ -58,6 +58,7 @@ function rateFor(pedal, root) { let d = pedal - root; while (d > 6) d -= 12; whi
 /* reproducir un sonido del banco dentro del render; registra el evento para la vista */
 function SP(id, t, o = {}) {
   const b = BANK.buf[id]; if (!b || t < 0) return;
+  if (CUTS.length && G && o.bus === G.drums && CUTS.some(([a, z]) => t >= a - .002 && t < z)) return;
   const rate = o.rate || 1, gain = o.gain ?? 1, dur = Math.min(o.dur ?? b.duration / rate, (b.duration - (o.off || 0)) / rate);
   const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
   const g = gN(0), fi = o.fadeIn ?? .004, fo = Math.min(o.fadeOut ?? .03, dur * .5);
@@ -65,8 +66,23 @@ function SP(id, t, o = {}) {
   let n = chain(s, g); if (o.lp) n = chain(n, bq('lowpass', o.lp, .7)); if (o.hp) n = chain(n, bq('highpass', o.hp, .7)); if (o.pan) n = chain(n, pan(o.pan));
   n.connect(o.bus || G.mix); if (o.send) { const sg = gN(o.sendAmt ?? .5); n.connect(sg); sg.connect(o.send); }
   s.start(t, o.off || 0, dur + .01);
-  if (EV) { const m = BANK.byId[id]; EV.push({t, id, role: o.lane || m.role, label: o.label || m.label + (Math.abs(rate - 1) > .01 ? ` ×${rate.toFixed(2)}` : ''), dur, gain}); }
+  if (EV) { const m = BANK.byId[id]; EV.push({t, id, role: o.lane || m.role, label: o.label || m.label + (Math.abs(rate - 1) > .01 ? ` ×${rate.toFixed(2)}` : ''), dur, gain, rate, off: o.off || 0, lp: o.lp, hp: o.hp}); }
 }
+/* ---- golpes de escena: impactos, sub drops, risers y redobles (Freesound CC0) ---- */
+const POOL = (role, fam) => BANK.list.filter(s => s.role === role && (!fam || s.fam === fam)).map(s => s.id);
+function IMPACT(t, g = .8, o = {}) { const p = POOL('impact'); if (!p.length) return; SP(pick(p), t, Object.assign({gain: g, bus: G.cine, send: G.hall, sendAmt: .35, lane: 'impact'}, o)); duck(t, .9); }
+function SUBDROP(t, g = .75) { const p = POOL('subdrop'); if (!p.length) return; SP(pick(p), t, {gain: g, lp: 700, lane: 'impact'}); }
+function RISER(end, g = .5, maxd = 8) { const p = POOL('riser'); if (!p.length) return; const id = pick(p), m = BANK.byId[id], d = Math.min(m.dur, maxd, end);
+  SP(id, end - d, {off: m.dur - d, dur: d, gain: g, fadeIn: Math.min(1.5, d * .4), fadeOut: .015, bus: G.cine, send: G.hall, sendAmt: .25, lane: 'fx'}); }
+function ROLL(end, g = .55) { const p = POOL('roll'); if (!p.length) return; const id = pick(p), d = BANK.byId[id].dur; SP(id, Math.max(0, end - d), {gain: g, bus: G.cine, send: G.plate, sendAmt: .2, fadeOut: .01, lane: 'roll'}); }
+/* entrada y salida de cada sección: la forma del set se nota en las costuras */
+function SEAMS(s, len, bar, log) {
+  if (s.dropIn) { IMPACT(0, .85); SUBDROP(0, .8); log(0, 'drop · impacto + sub'); }
+  if (s.outro === 'riser') { RISER(len, .5); log(Math.max(0, len - 6), 'riser → ' + s.nextWorld); }
+  if (s.outro === 'roll') { ROLL(len, .6); RISER(len, .35, 4); log(Math.max(0, len - 3), 'redoble → ' + s.nextWorld); }
+  if (s.outro === 'cut') { CUTS.push([len - bar / 2, len + 1]); log(len - bar / 2, 'corte · silencio antes de ' + s.nextWorld); }
+}
+
 /* bombo sintético grave bajo el bombo de orquesta (peso y pegada) */
 function sub(t, m, dur, vel = 1, slide = 0) {
   const f0 = hz(m), fs = f0 * Math.pow(2, slide / 12), o = ac.createOscillator(), g = gN(), sh = shaper(2.2), end = t + dur * 1.3 + .05;
@@ -144,6 +160,12 @@ const COMPOSE = {
       if (on('texture', b)) SP(pick(pal.tex), at(b), {rate: pick([.5, 1]), dur: d, gain: .25, fadeIn: 1, fadeOut: 1.5, pan: rr(-.5, .5), send: G.hall, sendAmt: .4, bus: G.cine});
     }
     if (s.impact) { SP(pick(ids('gong')), 0, {gain: .6, send: G.hall, bus: G.cine}); SP(pick(ids('timp')), 0, {gain: .9, bus: G.cine, send: G.hall}); SP(pick(pal.boom), 0, {gain: 1, bus: G.drums}); sub(0, lo, 1.6, .9, 7); log(0, 'impact · ' + BANK.byId[pal.boom[0]].label); }
+    if (s.part === 'breakdown') {
+      const mt = POOL('metal', 'fs').length ? POOL('metal', 'fs') : ids('metal');
+      for (let b = 1; b < s.bars; b += pick([1, 2])) SP(pick(mt), at(b, pick([0, 6, 10, 12])), {rate: pick([.5, .7, 1]), gain: .42, pan: rr(-.6, .6), bus: G.cine, send: G.hall, sendAmt: .65});
+      if (R() < .7) for (let b = s.bars - 2, k = 0; k < 2 * s.steps; k++) if (k % pick([2, 2, 3]) === 0) SP(pick(pal.taikos), at(b) + k * st, {gain: .1 + .5 * k / (2 * s.steps), pan: Math.sin(k) * .5, bus: G.cine, send: G.hall, sendAmt: .4});
+      SEAMS(s, s.bars * bar, bar, log); log(0, 'breakdown · sin batería · metales en sala'); return;
+    }
     if (s.part === 'intro') {
       for (let k = 0; k < s.bars * s.steps; k++) if (k % 3 === 0) SP(pick(pal.taikos), k * st, {gain: .2 + .6 * k / (s.bars * s.steps), pan: Math.sin(k) * .6, bus: G.cine, send: G.hall, sendAmt: .5});
       SP('troll0', Math.max(0, at(s.bars) - 9), {gain: .9, fadeIn: 6, bus: G.cine, send: G.hall}); log(0, `intro · taikos ${3}:16 → timpani roll`); return;
@@ -152,6 +174,8 @@ const COMPOSE = {
     log(0, `kit · ${kitLab([...pal.kick, pal.kGhost, ...pal.snare, pal.hat])} · ${kitLab(pal.pads)}`);
     for (let b = 0; b < s.bars; b++) {
       const deg = pal.bassMove[Math.floor(b / 2) % pal.bassMove.length], fill = b % 8 === 7;
+      if (on('drums', b) && b % 8 === 5 && R() < .55) { KICK(pick(pal.kick), at(b), .85, lo); SP(pick(POOL('metal', 'fs').length ? POOL('metal', 'fs') : ids('metal')), at(b, 8), {rate: pick([.7, 1]), gain: .45, bus: G.cine, send: G.hall, sendAmt: .5}); log(at(b), 'dropout · un golpe y metal'); continue; }
+      if (on('drums', b) && b % 4 === 3 && R() < .5) SP(pick(POOL('metal', 'fs').length ? POOL('metal', 'fs') : ids('metal')), at(b, 12), {rate: pick([1, .85]), gain: .3, pan: rr(-.5, .5), bus: G.cine, send: G.plate, sendAmt: .4});
       if (on('drums', b)) {
         for (const k of K[b % K.length]) { if (fill && k >= 8) continue; const g = k === 0 || k === 10 && K[b % K.length].length < 3; KICK(g ? pick(pal.kick) : pal.kGhost, at(b, k), g ? .85 : .55, lo + (k ? deg : 0), !g); }
         SP(pick(pal.snare), at(b, 8), vary({gain: .62, bus: G.drums})); if (R() < .6) SP(pick(pal.taikos), at(b, 8), vary({gain: .3, bus: G.drums}));
@@ -165,12 +189,21 @@ const COMPOSE = {
       if (pal.brk && on('drums', b) && b % 2 === 0 && b + 2 <= s.bars) BREAK(pal.brk, at(b), 2, bar * 2, {gain: .32, lp: 1400});
       if (on('metal', b) && b % 2) SP(pick(ids('metal')), at(b, pick([6, 11, 14])), {rate: pick([1, .5, 1.5]), gain: .3, pan: rr(-.7, .7), bus: G.cine, send: G.plate});
     }
+    SEAMS(s, s.bars * bar, bar, log);
   },
   /* ---------------- GLITCH / BREAKCORE ---------------- */
   glitch(s, log) {
     const st = stepDur(s), bar = s.steps * st, root = rootFor(s.root), rate = rateFor(s.root, root), lo = lowNote(s.root), pal = s.pal;
     const at = (b, k = 0) => b * bar + k * st;
-    const pat = pick(['K.HSK.KS.HK.S.KS', 'K..SK.K.S..KS.SH', 'K.KS..KHS.K..S.K', 'KH.S.KK.SH.K.S.S']);
+    const A = pick(['K.HSK.KS.HK.S.KS', 'K..SK.K.S..KS.SH', 'K.KS..KHS.K..S.K', 'KH.S.KK.SH.K.S.S', 'K.SKK..S.K.SK..S', 'K..K..S.K.K..S.H']);
+    const mut = p => { const a = p.split(''); for (let j = 0; j < 3; j++) { const i = ri(1, 15), k = ri(1, 15); [a[i], a[k]] = [a[k], a[i]]; } return a.join(''); };
+    const HALF = pick(['K.......S.......', 'K.....K.S.......', 'K..K....S...K...']);
+    const forms = {A, Ap: mut(A), App: mut(mut(A)), B: R() < .5 ? HALF : mut(pick(['K.HSK.KS.HK.S.KS', 'K.KS..KHS.K..S.K']))};
+    const form = pick(['A Ap B App', 'A A B Ap', 'A Ap A B', 'A B Ap B', 'A Ap App B']).split(' ');
+    const patAt = b => forms[form[Math.floor(b / 4) % form.length]];
+    const micro = POOL('fx', 'micro');
+    for (let b = 0; b < s.bars; b++) if (b >= pal.calmBars && R() < .14 * s.chaos) { const k0 = ri(2, 13), n = pick([1, 2, 3]); CUTS.push([at(b, k0), at(b, k0 + n)]); if (micro.length) SP(pick(micro), at(b, k0), {gain: .35, rate: pick([1, 1.5, .7]), pan: rr(-.7, .7), bus: G.cine}); }
+    log(0, `forma ${form.join(' ')}${forms.B === HALF ? ' · B a medio tiempo' : ''}`);
     const voice = (c, t, gain = 1, o = {}) => { if (c === 'K') KICK(pick(pal.bk), t, .9 * gain, lo, gain < .8, o);
       else if (c === 'S') SP(pick(pal.sn), t, vary(Object.assign({gain: .8 * gain, bus: G.drums}, o)));
       else if (c === 'H') SP(pal.hat, t, vary(Object.assign({gain: .3 * gain, bus: G.drums}, o), 1.3));
@@ -184,8 +217,9 @@ const COMPOSE = {
     }
     let ops = 0;
     for (let b = 0; b < s.bars; b++) for (let k = 0; k < s.steps; k++) {
-      const t = at(b, k), r = R(), calm = b < pal.calmBars; let c = pat[k % 16];
-      if (!calm && r < .3 * s.chaos) c = pat[pick(pal.hot)];
+      const pat = patAt(b), t = at(b, k), r = R(), calm = b < pal.calmBars; let c = pat[k % 16];
+      if (!calm && pat !== HALF && r < .3 * s.chaos) c = pat[pick(pal.hot)];
+      if (micro.length && c === '.' && R() < .1 * s.chaos) for (let j = 0; j < 3; j++) SP(pick(micro), t + j * st / 3, {gain: .22, rate: 1 + .2 * j, dur: st / 3, bus: G.drums, pan: rr(-.6, .6)});
       if (calm || r > .32 * s.chaos) { voice(c, t); if (c === '.') voice(pal.perc && R() < .18 ? 'P' : 'H', t, .4); continue; }
       ops++;
       if (r < .08 * s.chaos) { const n = pick([4, 8]), up = R() < .5, cc = c === '.' ? 'S' : c; for (let j = 0; j < n; j++) voice(cc, t + j * st / (n / 2), .5 + .5 * j / n, {rate: up ? 1 + .07 * j : Math.max(.5, 1.3 - .06 * j), dur: st / (n / 2) * .95}); }
@@ -198,6 +232,7 @@ const COMPOSE = {
     for (let b = 1; b < s.bars; b += 2) if (R() < .5) SP(pick(fams('fx', ['fs']).filter(x => BANK.byId[x].dur < 7)), at(b, pick([0, 8, 12])), {gain: .3, pan: rr(-.8, .8), dur: rr(.3, 1.6), fadeOut: .1, bus: G.cine, send: G.plate, sendAmt: .3});
     if (s.endStutter && R() < .6) { const rz = pick(['fx5', 'fx6']), d = BANK.byId[rz] ? BANK.byId[rz].dur : 0; if (d) SP(rz, Math.max(0, secLen(s) - d), {gain: .45, bus: G.cine, send: G.hall}); }
     if (s.endStutter) { const b = s.bars - 1; for (let j = 0, tt = at(b); j < 24; j++) { SP(pick(pal.sn), tt, {gain: .25 + .6 * j / 24, dur: .2, bus: G.drums}); tt += st * (1 - .7 * j / 24); } log(at(b), 'stutter → ' + s.nextWorld); }
+    if (!s.endStutter) SEAMS(s, secLen(s), bar, log); else if (s.dropIn) { IMPACT(0, .85); SUBDROP(0, .8); }
     log(0, `kit · ${kitLab([...pal.bk, ...pal.sn, pal.hat])}`);
     log(0, `break ${s.bpm} BPM · ${s.steps}/16 · caos ${s.chaos.toFixed(2)} · ${ops} ediciones`);
   },
@@ -212,7 +247,10 @@ const COMPOSE = {
     for (let k = 0, n = ri(3, 8); k < n; k++) SP(pick(ids('texture').filter(x => x.startsWith('grind'))), rr(1, len - 2), {rate: pick([.5, .7, .35]), gain: .3, pan: rr(-.8, .8), bus: G.cine, send: G.hall});
     if (R() < .5) SP(pick(['fx3', 'fx4', 'fx1']), rr(2, len * .6), {gain: .25, rate: pick([.5, .7]), pan: rr(-.6, .6), bus: G.cine, send: G.hall, sendAmt: .5});
     for (let t = rr(3, 6); t < len - 2; t += rr(4, 8)) { const id = pick(pal.kick); SP(id, t, vary({gain: .55 * (.6 + s.heat * .5), bus: G.drums, send: G.hall, sendAmt: .25, rate: pick([1, .85, .7])})); if (NEEDS_SUB(id)) sub(t, lo, 1.2, .4 + .3 * s.heat, pick([0, 4, 7])); else duck(t, .5); }
-    if (s.endRiser) { SP('troll0', Math.max(0, len - 9), {gain: .95, fadeIn: 6, bus: G.cine, send: G.hall}); log(len - 9, 'timpani roll → ' + s.nextWorld); }
+    if (s.heat > .45) for (let k = 0, n = ri(1, 2); k < n; k++) IMPACT(rr(3, len - 4), .45, {rate: pick([.5, .7]), send: G.hall, sendAmt: .8});
+    if (s.endRiser) { SP('troll0', Math.max(0, len - 9), {gain: .95, fadeIn: 6, bus: G.cine, send: G.hall}); log(len - 9, 'timpani roll → ' + s.nextWorld); RISER(len, .4); }
+    else SEAMS(s, len, 4 * stepDur(s) * 16, log);
+    if (s.dropIn && s.endRiser) { IMPACT(0, .6); SUBDROP(0, .6); }
     log(0, `masa · ${tex.length} texturas · calor ${s.heat.toFixed(2)}`);
   },
 };
@@ -222,7 +260,9 @@ const COMPOSE = {
    ===================================================================== */
 const WORDS = ['BR3ACH','H0LD','SPL1CE','DR1FT','N0D3','KERN3L','GH0ST','V01D','CRYPT','R00T','SH4RD','PULS3','D43M0N','N3XUS','STAT1C','F0RK','ZER0','H4SH','S1GNAL','V3CT0R','0VERR1DE','TH4W','SC0RCH','4SH','W1RE','BL4CK1CE'];
 const PEDALS = [37, 38, 39, 41, 43, 44, 46];
-const D = {world: null, arc: [], pedal: pick(PEDALS), force: null, count: 0};
+const D = {world: null, arc: [], pedal: pick(PEDALS), force: null, count: 0, ph: rr(0, 6.28), E: .3, nextE: null, lastOutro: null};
+const energyStep = () => { D.ph += rr(.45, .9); return Math.max(0, Math.min(1, .52 + .42 * Math.sin(D.ph) + rr(-.12, .12))); };
+const worldFor = (E, not) => { const w = E < .3 ? ['noise', 'noise', 'monolith'] : E > .72 ? ['glitch', 'monolith', 'glitch'] : ['glitch', 'monolith', 'noise']; const c = w.filter(x => x !== not); return pick(c.length ? c : w); };
 const cipher = bpm => `${String.fromCharCode(65 + Math.floor(R() * 26))}${pick('XKZRNV')}-${pick('0123456789ABCDEF')} 0X${Math.round(bpm).toString(16).toUpperCase()} · ${pick(WORDS)}`;
 function planWorld(w) {
   if (w === 'monolith') { const a = ['intro', 'groove', R() < .6 ? 'peak' : 'groove']; if (R() < .4) a.push('groove'); return a.map(p => ({world: w, part: p})); }
@@ -240,31 +280,38 @@ function layers(bars, part) { // entradas y salidas por compás
 }
 function nextSpec() {
   if (D.force) { D.arc = planWorld(D.force); D.force = null; }
-  if (!D.arc.length) D.arc = planWorld(D.count === 0 ? 'noise' : pick(['glitch', 'monolith']));
+  if (D.nextE === null) D.nextE = energyStep();
+  if (!D.arc.length) D.arc = planWorld(D.count === 0 ? 'noise' : worldFor(D.nextE, D.world));
   const p = D.arc.shift(), w = p.world, changed = w !== D.world;
-  if (!D.arc.length) D.arc = planWorld(pick(['noise', 'glitch', 'monolith'].filter(x => x !== w)));
+  const E = D.nextE; D.nextE = energyStep();
+  if (!D.arc.length) D.arc = planWorld(worldFor(D.nextE, w));
   if (changed || R() < .25) D.pedal = pick(PEDALS);
   const leaving = D.arc[0].world !== w, root = rootFor(D.pedal);
-  const s = {world: w, part: p.part, root: D.pedal, id: ++D.count, nextWorld: D.arc[0].world};
+  const s = {world: w, part: p.part, root: D.pedal, id: ++D.count, nextWorld: D.arc[0].world, energy: E};
+  const rising = D.nextE > E + .06 || leaving && D.arc[0].world !== 'noise';
+  s.outro = rising ? pick(['riser', 'roll', 'riser', 'cut']) : pick(['cut', 'riser', 'none', 'none']);
+  s.dropIn = D.count > 1 && E > .45 && ['riser', 'roll', 'cut'].includes(D.lastOutro); D.lastOutro = s.outro;
+  if (w === 'monolith' && p.part !== 'intro') s.part = p.part = E < .32 ? 'breakdown' : E > .76 ? 'peak' : p.part;
   const bk = pick(bases('bass')), taikos = shuffle(ids('taiko').filter(x => !x.startsWith('p_'))).slice(0, ri(2, 4)), one = (role, list) => pick(fams(role, list));
   const tex = shuffle(ids('texture').filter(x => x.startsWith('tex'))).slice(0, ri(3, 5));
   if (w === 'monolith') {
     Object.assign(s, {bpm: pick([86, 92, 108, 112, 117]), steps: 16, bars: p.part === 'intro' ? pick([4, 6]) : pick([8, 8, 12]), impact: p.part !== 'intro' && (changed || p.part === 'peak')});
     if (p.part === 'groove' && leaving) s.bars = 8;
-    const km = shuffle(fams('kick', ['orch', 'taiko', 'room', 'drk', 'punch', '808', 'fm', 'dist', 'bdr', 'hard'])), hopen = R() < .5;
+    const km = shuffle(fams('kick', ['orch', 'taiko', 'room', 'drk', 'punch', '808', 'fm', 'dist', 'bdr', 'hard', 'dm'])), hopen = R() < .5;
     s.pal = {bass: bk, pads: shuffle(bases('pad')).slice(0, ri(1, 3)), strCol: pick(['m', 'five', 'b2']), seq: pick(bases('seq')), polySyn: pick(bases('poly')), brass: shuffle(bases('brass')).slice(0, ri(1, 2)),
       kGhost: one('kick', ['tight', 'muted', 'fm', 'click', 'crush', 'drk']), snGhost: one('snare', ['snrs', 'rev', 'fm', 'gate']), hat: one('hat', ['909', 'fm', 'metal', 'tamb', 'crush', 'fmlo']), hatOpen: hopen ? one('hat', ['909o', 'tamb']) : null,
       boom: [one('kick', ['boom', 'orch', 'dist', 'bdr'])], brk: R() < .45 ? pick(ids('break')) : null,
       cols: shuffle(COLS).slice(0, ri(1, 3)), bassMove: pick([[0], [0, -2], [0, 1], [0, -2, 1, 0], [0, 5, 3, 0]]), taikos, tex, kick: km.slice(0, ri(1, 2)),
-      snare: shuffle(fams('snare', ['snr0', 'snr1', 'snr2', 'snr3', 'march', 'fat', 'metal', 'clap', 'gate', 'drs', 'fmlo', 'crush'])).slice(0, ri(1, 2)), polyCycle: pick([3, 5, 7]), hats: euclid(pick([7, 9, 11, 13]), 16, ri(0, 15)), swing: rr(0, .015),
+      snare: shuffle(fams('snare', ['snr0', 'snr1', 'snr2', 'snr3', 'march', 'fat', 'metal', 'clap', 'gate', 'drs', 'fmlo', 'crush', 'dm'])).slice(0, ri(1, 2)), polyCycle: pick([3, 5, 7]), hats: euclid(pick([7, 9, 11, 13]), 16, ri(0, 15)), swing: rr(0, .015),
       kicks: shuffle([[0, 7, 10], [0, 3, 10, 11], [0, 6, 9, 14], [0, 2, 10, 13], [0, 10], [0, 5, 7, 12]]).slice(0, 4)};
     s.pal.lay = layers(s.bars, p.part);
+    if (p.part === 'breakdown') { s.pal.lay.drums = new Set(); s.pal.lay.hats = new Set(); s.impact = false; s.bars = pick([6, 8]); s.pal.lay = Object.assign(layers(s.bars, 'groove'), {drums: new Set(), hats: new Set(), bass: new Set()}); }
   }
-  if (w === 'glitch') { Object.assign(s, {bpm: pick([168, 174, 180, 186, 190]), steps: pick([16, 16, 14]), bars: pick([12, 16, 16]), chaos: rr(.45, 1), endStutter: leaving});
-    s.pal = {bass: bk, under: pick(['trem', 'seq', 'tex']), seq: pick(bases('seq')), tex, bk: shuffle(fams('kick', ['bk', 'tight', 'crush', 'click', 'punch', 'hard', 'fm', 'muted', 'drk'])).slice(0, ri(1, 3)),
-      sn: shuffle(fams('snare', ['sn1', 'fm', 'crush', 'gate', 'clap', 'drs', 'metal', 'snr'])).slice(0, ri(1, 3)), hat: one('hat', ['fm', 'crush', '909', 'metal', 'fmlo']),
+  if (w === 'glitch') { Object.assign(s, {bpm: pick([168, 174, 180, 186, 190]), steps: pick([16, 16, 14]), bars: pick([12, 16, 16]), chaos: Math.max(.35, Math.min(1, .3 + .75 * E + rr(-.1, .1))), endStutter: leaving && R() < .5});
+    s.pal = {bass: bk, under: pick(['trem', 'seq', 'tex']), seq: pick(bases('seq')), tex, bk: shuffle(fams('kick', ['bk', 'tight', 'crush', 'click', 'punch', 'hard', 'fm', 'muted', 'drk', 'dm'])).slice(0, ri(1, 3)),
+      sn: shuffle(fams('snare', ['sn1', 'fm', 'crush', 'gate', 'clap', 'drs', 'metal', 'snr', 'dm'])).slice(0, ri(1, 3)), hat: one('hat', ['fm', 'crush', '909', 'metal', 'fmlo', 'dm']),
       brk: R() < .7 ? pick(ids('break')) : null, brkHp: R() < .5 ? 160 : undefined, perc: R() < .6 ? shuffle(ids('taiko').filter(x => x.startsWith('p_'))).slice(0, 2) : null, hot: [0, 3, 4, 7, 12, 15], calmBars: pick([0, 2, 2])}; }
-  if (w === 'noise') { Object.assign(s, {bpm: 60, steps: 16, bars: pick([5, 6, 8]), heat: rr(.2, 1), endRiser: leaving && R() < .8}); s.pal = {tex, kick: shuffle(fams('kick', ['boom', 'dist', 'orch', '808', 'taiko', 'bdr'])).slice(0, 2)}; }
+  if (w === 'noise') { Object.assign(s, {bpm: 60, steps: 16, bars: pick([5, 6, 8]), heat: Math.max(.15, Math.min(1, E + rr(-.15, .2))), endRiser: leaving && R() < .5}); s.pal = {tex, kick: shuffle(fams('kick', ['boom', 'dist', 'orch', '808', 'taiko', 'bdr', 'dm'])).slice(0, 2)}; }
   s.name = cipher(s.bpm); s.seed = (R() * 4294967296) >>> 0; D.world = w; return s;
 }
 
@@ -279,20 +326,44 @@ function limitBuffer(buf, ceil) {
 async function renderSection(s) {
   const t0 = performance.now(), events = [], vis = [];
   const len = secLen(s), tail = 5, oc = new OfflineAudioContext(2, Math.ceil((len + tail) * SR), SR);
-  const pA = ac, pG = G; ac = oc; G = buildGraph(); seed = s.seed; EV = vis;
-  try { COMPOSE[s.world](s, (t, txt) => events.push([t, txt])); } finally { ac = pA; G = pG; EV = null; }
+  const pA = ac, pG = G; ac = oc; G = buildGraph(); seed = s.seed; EV = vis; CUTS = [];
+  try { COMPOSE[s.world](s, (t, txt) => events.push([t, txt])); } finally { ac = pA; G = pG; EV = null; CUTS = []; }
+  for (let t = 1.5; t < len + tail - .5; t += 1.5) oc.suspend(t).then(() => setTimeout(() => oc.resume(), 12)).catch(() => {});
   const buf = await oc.startRendering();
-  const target = {monolith: .26, glitch: .28, noise: .17}[s.world]; let sum = 0, cnt = 0;   // la dinámica entre mundos como en la ficha
-  const n = Math.floor(len * SR); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i += 7) { sum += d[i] * d[i]; cnt++; } }
-  const g = Math.min(16, target / Math.sqrt(sum / cnt + 1e-12)); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; }
-  limitBuffer(buf, .84);
+  const target = {monolith: .26, glitch: .28, noise: .17}[s.world];   // la dinámica entre mundos como en la ficha
+  await masterInWorker(buf, len, target);
   return {s, buf, len, events, vis, ms: Math.round(performance.now() - t0)};
+}
+/* normalización por mundo + limitador, en un Worker: el hilo principal (vista y audio en vivo) no se para */
+let MW = null; const mwJobs = new Map(); let mwId = 0;
+function masterWorker() {
+  if (MW) return MW;
+  const src = `const SR=${SR};\n${limitBuffer.toString()}\nonmessage=e=>{const {id,L,R,n,target}=e.data;let sum=0,cnt=0;for(const d of [L,R])for(let i=0;i<n;i+=7){sum+=d[i]*d[i];cnt++;}
+const g=Math.min(16,target/Math.sqrt(sum/cnt+1e-12));for(const d of [L,R])for(let i=0;i<d.length;i++)d[i]*=g;
+const fake={length:L.length,getChannelData:c=>c?R:L};limitBuffer(fake,.84);postMessage({id,L,R},[L.buffer,R.buffer]);};`;
+  MW = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
+  MW.onmessage = e => { const j = mwJobs.get(e.data.id); mwJobs.delete(e.data.id); j(e.data); };
+  return MW;
+}
+function masterInWorker(buf, len, target) {
+  return new Promise(res => {
+    let w; try { w = masterWorker(); } catch (err) { w = null; }
+    const L = buf.getChannelData(0).slice(), R = buf.getChannelData(1).slice(), id = ++mwId;
+    if (!w) { const fake = {length: L.length, getChannelData: c => c ? R : L}; let sum = 0, cnt = 0; for (const d of [L, R]) for (let i = 0; i < Math.floor(len * SR); i += 7) { sum += d[i] * d[i]; cnt++; }
+      const g = Math.min(16, target / Math.sqrt(sum / cnt + 1e-12)); for (const d of [L, R]) for (let i = 0; i < d.length; i++) d[i] *= g; limitBuffer(fake, .84); buf.copyToChannel(L, 0); buf.copyToChannel(R, 1); return res(); }
+    mwJobs.set(id, d => { buf.copyToChannel(d.L, 0); buf.copyToChannel(d.R, 1); res(); });
+    w.postMessage({id, L, R, n: Math.floor(len * SR), target}, [L.buffer, R.buffer]);
+  });
 }
 
 /* =====================================================================
    DIRECTO
    ===================================================================== */
 let live = null, onLog = () => {}, onSection = () => {}, onEvent = () => {};
+const VQ = []; let vqi = 0;   // cola de eventos visuales, consumida por pump() desde requestAnimationFrame
+function pump() { if (!ac || !VQ.length) return; const now = ac.currentTime + .01; let n = 0;
+  while (vqi < VQ.length && VQ[vqi].at <= now) { if (now - VQ[vqi].at < .25 || n < 4) onEvent(VQ[vqi].e); vqi++; n++; }
+  if (vqi > 512) { VQ.splice(0, vqi); vqi = 0; } }
 const L = {gen: 0, cur: null, queue: [], rendering: null, boundary: 0, playing: false, timer: 0};
 function buildLive() {
   ac = new AudioContext({sampleRate: SR, latencyHint: 'playback'});
@@ -312,7 +383,7 @@ function play(sec, when) {
     onLog(`section ${s.world.toUpperCase()}·${s.part} "${s.name}"  ${s.bars}×${s.steps}/16  ${s.bpm} BPM  pedal ${NOTE[s.root % 12]}  (render ${sec.ms} ms)`, 'n');
     for (const [t, txt] of sec.events) setTimeout(() => onLog(txt), t * 1000);
   }, wait);
-  for (const e of sec.vis) { const ms = (when + e.t - ac.currentTime) * 1000; if (ms > -50 && ms < (sec.len + 2) * 1000) setTimeout(() => onEvent(e), Math.max(0, ms)); }
+  for (const e of sec.vis) VQ.push({at: when + e.t, e}); VQ.sort((a, b) => a.at - b.at);
 }
 function prepareNext() {
   if (L.rendering || L.queue.length >= 2) return L.rendering;
@@ -350,19 +421,19 @@ const act = {
     onLog('tape_stop', 'r'); onEvent({role: 'fx', label: 'FX · tape stop', dur: d, gain: 1}); },
   gate(on) { live.gateOn = on; onLog(`gate ${on ? 'ON' : 'OFF'}`, 'r'); },
   filter(v) { live.filt.frequency.setTargetAtTime(v, ac.currentTime, .15); onLog(`filter ${Math.round(v)} Hz`, 'c'); },
-  impact() { const t = ac.currentTime + .02; for (const [id, gg] of [[pick(ids('gong')), .5], [pick(ids('timp')), .8], [pick(fams('kick', ['boom', 'orch', 'dist', 'bdr'])), .9]]) { const s = ac.createBufferSource(); s.buffer = BANK.buf[id]; const g = gN(gg); chain(s, g, live.dry); s.start(t); onEvent({role: BANK.byId[id].role, label: BANK.byId[id].label, dur: 2, gain: gg}); }
+  impact() { const t = ac.currentTime + .02; for (const [id, gg] of [[pick(ids('gong')), .5], [pick(ids('timp')), .8], [pick(fams('kick', ['boom', 'orch', 'dist', 'bdr'])), .9], ...(POOL('impact').length ? [[pick(POOL('impact')), .7]] : [])]) { const s = ac.createBufferSource(); s.buffer = BANK.buf[id]; const g = gN(gg); chain(s, g, live.dry); s.start(t); onEvent({role: BANK.byId[id].role, label: BANK.byId[id].label, dur: 2, gain: gg}); }
     const b = ac.createBufferSource(); b.buffer = BANK.buf[`braam0_${rootFor(D.pedal)}`]; b.playbackRate.value = rateFor(D.pedal, rootFor(D.pedal)); const g = gN(.45); chain(b, g, live.dry); b.start(t); onEvent({role: 'brass', label: 'BRASS · braam I', dur: 4, gain: .45}); onLog('impact', 'r'); },
   /* golpes en directo con el kit de la sección que suena */
   hit(kind, vel = 1) { const c = L.cur, pal = c && c.s.pal || {}, t = ac.currentTime + .005;
     const pool = {kick: pal.kick || pal.bk || fams('kick', ['punch']), snare: pal.snare || pal.sn || fams('snare', ['clap']), hat: [pal.hat || pick(ids('hat'))], perc: pal.perc || pal.taikos || ids('taiko'),
-      metal: ids('metal'), gong: ids('gong'), fx: fams('fx', ['fs']).filter(x => BANK.byId[x].dur < 7), timp: ids('timp'), rev: ['s_rev']}[kind]; if (!pool || !pool.length) return;
+      metal: ids('metal'), imp: POOL('impact'), gong: ids('gong'), fx: fams('fx', ['fs']).filter(x => BANK.byId[x].dur < 7), timp: ids('timp'), rev: ['s_rev']}[kind]; if (!pool || !pool.length) return;
     const id = pick(pool), m = BANK.byId[id]; if (!m) return; const s = ac.createBufferSource(); s.buffer = BANK.buf[id]; s.playbackRate.value = 1 + rr(-.02, .02);
     const g = gN(({fx: .4, kick: .9, snare: .7, hat: .35, perc: .55, metal: .4, gong: .45, timp: .7, rev: .5})[kind] * vel); chain(s, g, live.dry); s.start(t);
-    onEvent({role: m.role, label: (m.label.includes(' · ') ? m.label : 'X · ' + m.label.toLowerCase()) + ' (live)', dur: Math.min(2, m.dur), gain: vel}); },
+    onEvent({id, role: m.role, label: (m.label.includes(' · ') ? m.label : 'X · ' + m.label.toLowerCase()) + ' (live)', dur: Math.min(2, m.dur), gain: vel}); },
   pause() { if (L.playing) { L.playing = false; ac.suspend(); onLog('pause'); } else { L.playing = true; ac.resume(); } },
 };
 setInterval(() => { if (!live || !live.gateOn || !L.cur) return; const st = 60 / L.cur.s.bpm / 4, now = ac.currentTime, k = Math.floor((now - L.cur.start) / st);
   const p = [1,1,0,1,1,0,1,1,0,1,1,0,1,1,0,1]; live.gate.gain.setTargetAtTime(p[k % 16] ? 1 : 0, now, .002); }, 15);
 
-return {start, act, BANK, get live() { return live; }, get ac() { return ac; }, set onLog(f) { onLog = f; }, set onSection(f) { onSection = f; }, set onEvent(f) { onEvent = f; }, NOTE};
+return {start, act, BANK, get live() { return live; }, get ac() { return ac; }, set onLog(f) { onLog = f; }, set onSection(f) { onSection = f; }, set onEvent(f) { onEvent = f; }, NOTE, pump};
 })();
