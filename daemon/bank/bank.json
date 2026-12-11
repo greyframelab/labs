@@ -1505,17 +1505,6 @@
 "v": 6
 },
 {
-"id": "seq7_38",
-"file": "seq7_38.mp3",
-"kind": "sus",
-"role": "seq",
-"label": "SEQ \u00b7 Seq 1234",
-"fam": "surge",
-"root": 38,
-"dur": 10.5,
-"v": 6
-},
-{
 "id": "seq8_38",
 "file": "seq8_38.mp3",
 "kind": "sus",
@@ -1719,17 +1708,6 @@
 "kind": "sus",
 "role": "seq",
 "label": "SEQ \u00b7 Staccato Mellow",
-"fam": "surge",
-"root": 44,
-"dur": 10.5,
-"v": 6
-},
-{
-"id": "seq7_44",
-"file": "seq7_44.mp3",
-"kind": "sus",
-"role": "seq",
-"label": "SEQ \u00b7 Seq 1234",
 "fam": "surge",
 "root": 44,
 "dur": 10.5,
