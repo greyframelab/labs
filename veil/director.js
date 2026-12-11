@@ -10,7 +10,8 @@ const suave = (x) => x * x * (3 - 2 * x);
 
 // cámara de cada plano en el instante u (s desde el corte); r0 = distancia actual del velo (RE)
 export function camara(tipo, u, r0 = 12, s = 1) {
-  const k = suave(Math.min(1, u / 30)), g = (s % 2 ? 1 : -1);
+  // la cámara nunca se para: arranca suave (4 s) y sigue a velocidad constante; en planos largos satura sin frenazo
+  const kr = (u < 4 ? u * u / 8 : u - 2) / 30, k = 1.4 * Math.tanh(kr / 1.4), g = (s % 2 ? 1 : -1);
   switch (tipo) {
     case 'NARIZ': return { cp: rot([-Math.max(38, r0 * 3.2), 7 + 2 * k, -6], g * 0.12 * k), ct: [0, 0.5, 0], fov: 1.35 };
     case 'CENIT': return { cp: [-r0 * 0.4, 62 - 6 * k, 0.01 + 4 * k * g], ct: [-r0 * 0.4, 0, 0], fov: 1.25 };

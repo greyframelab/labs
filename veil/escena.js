@@ -9,7 +9,8 @@
 //             Cuando el velo se comprime por dentro del anillo, los satélites quedan fuera, a la intemperie, y fallan.
 //   TIERRA    una esfera negra con la piel de la máquina en el lado de noche (retícula y luces), y óvalos de aurora en los polos
 // Unidades: radios terrestres (RE). El Sol está en −x, el norte en +y.
-export const CALIDAD = { ALTA: { px: 1.0, pasos: 210 }, MEDIA: { px: 0.75, pasos: 150 }, BAJA: { px: 0.5, pasos: 110 } };
+// pasos por rayo: en vivo la acumulación temporal suma pasadas con distinto desfase, así que bastan menos pasos por frame
+export const CALIDAD = { ALTA: { px: 1.0, pasos: 210, vivo: 132 }, MEDIA: { px: 0.75, pasos: 150, vivo: 100 }, BAJA: { px: 0.5, pasos: 110, vivo: 72 } };
 export const RE_KM = 6371, GEO = 6.62;
 export function velo({ v, n, bz }) {                 // estado físico a partir del dato
   const pd = 1.67e-6 * Math.max(n, 0.01) * v * v;    // presión dinámica (nPa)
@@ -29,7 +30,7 @@ float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * n
 float rid(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * (1.0 - abs(2.0 * n3(p) - 1.0)); p = p * 2.11 + vec3(5.1, 1.3, 7.7); a *= .5; } return s; }`;
 const ESCENA = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
-uniform vec2 R; uniform float T, R0, AL, SPD, DEN, TEAR, PASOS, AUR; uniform vec3 CP, CT; uniform float FOV;
+uniform vec2 R; uniform float T, R0, AL, SPD, DEN, TEAR, PASOS, AUR, FR; uniform vec3 CP, CT; uniform float FOV;
 ${COMUN}
 float rmp(float c){ return R0 * pow(2.0 / (1.0 + c), AL); }
 float rbs(float c){ return 1.32 * R0 * pow(2.0 / (1.0 + c), 0.86); }
@@ -59,7 +60,7 @@ void main(){
   float b = dot(CP, rd), cc = dot(CP, CP) - 1.0, disc = b * b - cc, tE = 1e9;
   if (disc > 0.0) { float tt = -b - sqrt(disc); if (tt > 0.0) tE = tt; }
   float t1 = min(2.0 * length(CP) + 45.0, tE), dt = t1 / PASOS;
-  vec3 acc = vec3(0); float tr = 1.0, jit = h(vec3(gl_FragCoord.xy, fract(T)));
+  vec3 acc = vec3(0); float tr = 1.0, jit = fract(h(vec3(gl_FragCoord.xy, 1.7)) + FR * 0.6180340);
   vec3 calido = vec3(1.0, 0.95, 0.88);
   for (int i = 0; i < 260; i++){
     if (float(i) >= PASOS) break;
@@ -68,25 +69,33 @@ void main(){
     if (r > 70.0) continue;
     float rm = rmp(c), rb = rbs(c), side = 1.0 - c * c, ang = atan(p.z, p.y + 1e-5);
     float kh = sin(p.x * 0.42 + T * 0.9 * f + 2.0 * sin(ang * 3.0)) * side * 1.6;
-    float d = r - rm - kh - (fbm(p * 0.18 + vec3(T * 0.06 * f, 0, 0)) - 0.5) * 3.0;
-    float w = 0.13 + 0.16 * side;
-    float rp = length(p.yz);
-    float fil = rid(vec3(rp * 0.16 - T * 0.25 * f, ang * 7.0, p.x * 0.05));    // hebras que nacen en la nariz y corren por los flancos (el flujo)
-    float sh = exp(-d * d / (w * w));
-    float pl = pow(fil, 7.0) * 9.0;                                                   // pliegues: crestas finas y brillantes
-    float velo = sh * (pow(fil, 4.6) * 4.2 + pl) * smoothstep(-0.75, 0.25, c);
-    float tn = fbm(p * 0.22 + T * 0.05);
-    float hueco = TEAR * smoothstep(0.55, 0.72, tn) * smoothstep(0.15, 0.8, c);
-    float borde = TEAR * exp(-pow((tn - 0.6) / 0.022, 2.0)) * smoothstep(0.15, 0.8, c) * exp(-d * d / (w * w * 5.0));
-    velo *= (1.0 - 0.96 * hueco) * (1.0 + 0.5 * clamp(DEN / 30.0, 0.0, 1.0)) * smoothstep(0.5, 4.0, t);
-    float funda = (r > rm && r < rb) ? pow(fbm(vec3(p.x * 0.35 - T * 0.5 * f, p.y * 0.35, p.z * 0.35)), 3.0) * 0.5 * (0.3 + 0.7 * clamp(DEN / 6.0, 0.08, 1.0)) * smoothstep(-0.6, 0.9, c) : 0.0;
-    float choque = exp(-pow((r - rb) / 0.6, 2.0)) * 0.3 * smoothstep(-0.2, 0.9, c) * (0.5 + fbm(p * 0.3 + T * 0.1));
-    vec3 gq = vec3(p.x - T * 6.0 * f, p.y, p.z) * vec3(0.16, 1.2, 1.2), gi = floor(gq), gf = fract(gq);
-    float grano = r > rb ? smoothstep(3.0, 12.0, t) * step(0.978 - 0.02 * clamp(DEN / 5., 0., 1.), h(gi)) * smoothstep(0.07, 0.0, length(gf.yz - 0.5)) * smoothstep(0.0, 0.5, gf.x) * smoothstep(1.0, 0.6, gf.x) : 0.0;
-    float chorro = TEAR * exp(-pow(abs(p.x) / 0.5, 2.0) - pow(abs(p.z) / 0.5, 2.0)) * step(1.0, abs(p.y)) * step(abs(p.y), rm * 0.95)
+    float d0 = r - rm - kh, w = 0.13 + 0.16 * side;
+    float velo = 0.0, borde = 0.0, funda = 0.0, choque = 0.0, grano = 0.0, chorro = 0.0;
+    if (abs(d0) < 1.5 + 4.0 * w && c > -0.75) {                                   // solo cerca de la lámina se teje el velo
+      float d = d0 - (fbm(p * 0.18 + vec3(T * 0.06 * f, 0, 0)) - 0.5) * 3.0;
+      float sh = exp(-d * d / (w * w));
+      if (sh > 0.002) {
+        float rp = length(p.yz);
+        float fil = rid(vec3(rp * 0.16 - T * 0.25 * f, ang * 7.0, p.x * 0.05));  // hebras que nacen en la nariz y corren por los flancos (el flujo)
+        float pl = pow(fil, 7.0) * 9.0;                                           // pliegues: crestas finas y brillantes
+        velo = sh * (pow(fil, 4.6) * 4.2 + pl) * smoothstep(-0.75, 0.25, c);
+        if (TEAR > 0.01) {
+          float tn = fbm(p * 0.22 + T * 0.05);
+          float hueco = TEAR * smoothstep(0.55, 0.72, tn) * smoothstep(0.15, 0.8, c);
+          borde = TEAR * exp(-pow((tn - 0.6) / 0.022, 2.0)) * smoothstep(0.15, 0.8, c) * exp(-d * d / (w * w * 5.0));
+          velo *= 1.0 - 0.96 * hueco;
+        }
+        velo *= (1.0 + 0.5 * clamp(DEN / 30.0, 0.0, 1.0)) * smoothstep(0.5, 4.0, t);
+      }
+    }
+    if (r > rm && r < rb && c > -0.6) funda = pow(fbm(vec3(p.x * 0.35 - T * 0.5 * f, p.y * 0.35, p.z * 0.35)), 3.0) * 0.5 * (0.3 + 0.7 * clamp(DEN / 6.0, 0.08, 1.0)) * smoothstep(-0.6, 0.9, c);
+    if (abs(r - rb) < 1.8 && c > -0.2) choque = exp(-pow((r - rb) / 0.6, 2.0)) * 0.3 * smoothstep(-0.2, 0.9, c) * (0.5 + fbm(p * 0.3 + T * 0.1));
+    if (r > rb) { vec3 gq = vec3(p.x - T * 6.0 * f, p.y, p.z) * vec3(0.16, 1.2, 1.2), gi = floor(gq), gf = fract(gq);
+      grano = smoothstep(5.0, 18.0, t) * step(0.986 - 0.02 * clamp(DEN / 5., 0., 1.), h(gi)) * smoothstep(0.07, 0.0, length(gf.yz - 0.5)) * smoothstep(0.0, 0.5, gf.x) * smoothstep(1.0, 0.6, gf.x); }
+    if (TEAR > 0.01 && abs(p.x) < 1.5 && abs(p.z) < 1.5) chorro = TEAR * exp(-pow(abs(p.x) / 0.5, 2.0) - pow(abs(p.z) / 0.5, 2.0)) * step(1.0, abs(p.y)) * step(abs(p.y), rm * 0.95)
                  * pow(fbm(vec3(p.x * 3.0, p.y * 0.6 - T * 3.0 * sign(p.y), p.z * 3.0)), 2.0) * 2.0;
     float cerca = smoothstep(1.5, 9.0, t);
-    vec3 e = calido * (velo * 1.6 * (0.35 + 0.65 * smoothstep(2.0, 10.0, t)) + (funda * 0.035 + choque * 0.05) * cerca + grano * 55.0 * smoothstep(-0.4, 0.6, c) + chorro * 14.0 + borde * 70.0);
+    vec3 e = calido * (velo * 1.6 * (0.35 + 0.65 * smoothstep(2.0, 10.0, t)) + (funda * 0.035 + choque * 0.05) * cerca + grano * 34.0 * smoothstep(-0.4, 0.6, c) + chorro * 14.0 + borde * 70.0);
     acc += tr * e * dt * 0.09;
     tr *= exp(-(velo * 0.55 + (funda + choque) * cerca + chorro) * dt * 0.03);
     if (tr < 0.01) break;
@@ -98,7 +107,7 @@ void main(){
 // halo de la máquina: satélites y trazas de órbita como puntos aditivos
 const PVS = `#version 300 es
 in vec4 a; in vec2 b;                     // a = (radio, inclinación, nodo, fase) · b = (tipo, brillo)
-uniform vec3 CP, CT; uniform float FOV, ASP, R0, AL, T, ESC;
+uniform vec3 CP, CT; uniform float FOV, ASP, R0, AL, T, ESC, PA;
 out float vb; out float vo; out float vk; out float vt;
 void main(){
   float k = b.x, w = (k < 1.5 ? 6.2832 / 5700.0 : k < 3.5 ? 6.2832 / 43080.0 : 6.2832 / 86164.0) * ESC;   // periodos reales (s)
@@ -121,18 +130,23 @@ void main(){
   gl_PointSize = sat > 0.5 ? clamp(30.0 / dist, 1.2, 5.0) * (0.7 + 0.4 * b.y) * (1.0 + fl * 1.5) : 1.4;
 }`;
 const PFS = `#version 300 es
-precision highp float; in float vb; in float vo; in float vk; in float vt; out vec4 o; uniform float T;
+precision highp float; in float vb; in float vo; in float vk; in float vt; out vec4 o; uniform float T, PA;
 void main(){
   vec2 c = gl_PointCoord - 0.5; float core = smoothstep(0.5, 0.0, length(c)); core *= core;
   bool sat = (vt == 0.0 || vt == 2.0 || vt == 4.0);
   float fallo = vo > 0.5 ? step(0.55, fract(sin(vk + floor(T * 11.0) * 13.1) * 4375.5)) : 1.0;
   vec3 cian = vec3(0.0, 0.9, 1.0);
-  float a = sat ? (0.7 + 0.9 * vb) : (vt == 1.0 ? 0.05 : vt == 3.0 ? 0.09 : 0.14);
+  float a = (sat ? (0.7 + 0.9 * vb) : (vt == 1.0 ? 0.05 : vt == 3.0 ? 0.09 : 0.14)) * PA;
   vec3 col = mix(cian, vec3(1.0), sat ? 0.22 : 0.0) * core * a * (vo > 0.5 ? 0.5 * fallo : 1.0);
   o = vec4(col, 0.0);
 }`;
 const COPIA = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S; void main(){ o = texture(S, uv); }`;
+// ACUMULA: mezcla el velo nuevo (dibujado a escala E del búfer) con la historia; A = peso del nuevo
+const ACUMULA = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S, H; uniform vec2 E; uniform float A;
+void main(){ vec3 n = texture(S, uv * E).rgb, p = texture(H, uv).rgb;
+  vec3 m = mix(p, n, A); o = vec4(m, 1); }`;
 const UMBRAL = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S; uniform float U;
 void main(){ vec3 c = texture(S, uv).rgb; float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(U, U * 2.5, l), 1); }`;
@@ -142,7 +156,7 @@ void main(){ vec3 s = vec3(0); float w[7] = float[](0.2, 0.17, 0.12, 0.08, 0.05,
   for (int i = 1; i < 7; i++){ s += (texture(S, uv + DIR * float(i)).rgb + texture(S, uv - DIR * float(i)).rgb) * w[i]; } o = vec4(s, 1); }`;
 const FINAL = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
-uniform sampler2D S, B1, B2, AN, TX; uniform vec2 R; uniform float SEED, GL, TXA;
+uniform sampler2D S, B1, B2, AN, TX; uniform vec2 R; uniform float SEED, GL, TXA, FUN;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + SEED) * 43758.5453); }
 void main(){
   vec2 u = uv;
@@ -152,11 +166,11 @@ void main(){
   vec2 d = (u - 0.5) * 0.0025;                                                   // aberración cromática radial, sutil
   vec3 c = vec3(texture(S, u + d).r, texture(S, u).g, texture(S, u - d).b);
   c += texture(B1, u).rgb * 0.55 + texture(B2, u).rgb * 0.45 + texture(AN, u).rgb * vec3(0.75, 0.95, 1.1) * 0.55;
-  c = 1.0 - exp(-c * 1.15);
+  c = max(c - 0.006, 0.0); c = 1.0 - exp(-c * 1.2); c = c * c * (2.15 - 1.15 * c);   // negro más hondo, luces que no se lavan
   float r = length((uv - 0.5) * vec2(R.x / R.y, 1.0)); c *= 1.0 - 0.45 * smoothstep(0.35, 1.1, r);
   float l = dot(c, vec3(0.33)); c += (h(uv * R) - 0.5) * 0.014 * (1.0 - l);
   vec4 tx = texture(TX, vec2(uv.x, 1.0 - uv.y)); c = mix(c, tx.rgb, tx.a * TXA);
-  o = vec4(pow(clamp(c, 0., 1.), vec3(1.0 / 1.05)), 1);
+  o = vec4(pow(clamp(c, 0., 1.), vec3(1.0 / 1.05)) * FUN, 1);
 }`;
 
 function lcg(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -178,18 +192,19 @@ function halo() {
   return { A: new Float32Array(A), B: new Float32Array(B), n: A.length / 4 };
 }
 
-export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0 } = {}) {
-  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+// fijo: render determinista (fotos y Reel): sin acumulación temporal ni resolución adaptable
+export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0, fijo = !!teselas } = {}) {
+  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: fijo, powerPreference: 'high-performance', desynchronized: false });
   if (!gl) throw new Error('sin WebGL2');
   gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float');
   const Q = CALIDAD[calidad] || CALIDAD.ALTA;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); p.u = {}; return p; };
   const U = (p, n) => (n in p.u ? p.u[n] : (p.u[n] = gl.getUniformLocation(p, n)));
-  const P = { esc: prog(VS, ESCENA), pts: prog(PVS, PFS), cop: prog(VS, COPIA), umb: prog(VS, UMBRAL), blur: prog(VS, BLUR), fin: prog(VS, FINAL) };
+  const P = { esc: prog(VS, ESCENA), pts: prog(PVS, PFS), cop: prog(VS, COPIA), acu: prog(VS, ACUMULA), umb: prog(VS, UMBRAL), blur: prog(VS, BLUR), fin: prog(VS, FINAL) };
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const vaoQ = gl.createVertexArray(); gl.bindVertexArray(vaoQ); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  for (const k of ['esc', 'cop', 'umb', 'blur', 'fin']) { gl.bindAttribLocation(P[k], 0, 'p'); gl.linkProgram(P[k]); P[k].u = {}; }
+  for (const k of ['esc', 'cop', 'acu', 'umb', 'blur', 'fin']) { gl.bindAttribLocation(P[k], 0, 'p'); gl.linkProgram(P[k]); P[k].u = {}; }
   const HL = halo(), vaoP = gl.createVertexArray(); gl.bindVertexArray(vaoP);
   gl.bindAttribLocation(P.pts, 0, 'a'); gl.bindAttribLocation(P.pts, 1, 'b'); gl.linkProgram(P.pts); P.pts.u = {};
   const ba = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ba); gl.bufferData(gl.ARRAY_BUFFER, HL.A, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
@@ -203,8 +218,10 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0 } = {}
   const tc = document.createElement('canvas'), tex = gl.createTexture(); let txa = 0, txaObj = 0;
   let W = w, H = h, F = {};
   function crea() {
-    const sw = Math.max(64, Math.round(W * Q.px)), shh = Math.max(36, Math.round(H * Q.px));
-    F = { S: fbo(sw, shh), M: fbo(W, H), A: fbo(W >> 2, H >> 2), B: fbo(W >> 2, H >> 2), C: fbo(W >> 3, H >> 3), D: fbo(W >> 3, H >> 3), E: fbo(W >> 2, H >> 2), G: fbo(W >> 2, H >> 2) };
+    // el velo es niebla: en vivo no necesita más de ~2,1 Mpx (pantallas retina y 4K se reescalan)
+    const tope = fijo ? 1 : Math.min(1, Math.sqrt(2.1e6 / (W * H * Q.px * Q.px)));
+    const sw = Math.max(64, Math.round(W * Q.px * tope)), shh = Math.max(36, Math.round(H * Q.px * tope));
+    F = { S: fbo(sw, shh), H0: fbo(sw, shh), H1: fbo(sw, shh), M: fbo(W, H), A: fbo(W >> 2, H >> 2), B: fbo(W >> 2, H >> 2), C: fbo(W >> 3, H >> 3), D: fbo(W >> 3, H >> 3), E: fbo(W >> 2, H >> 2), G: fbo(W >> 2, H >> 2) };
     canvas.width = W; canvas.height = H; tc.width = W; tc.height = H; pintaTexto(lineas);
   }
   let lineas = [];
@@ -242,20 +259,39 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0 } = {}
     gl.disable(gl.SCISSOR_TEST);
   }
   const tx = (p, n, i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U(p, n), i); };
+  // ritmo de frame: resolución adaptable (mantiene ~60 fps) y acumulación temporal (sin parpadeo de ruido)
+  let esc = 1, ema = 16.7, nF = 0, tReal = null, cpPrev = null, tCorte = -99, fr = 0, hist = 0;
   function frame(t, cam) {
     suaviza(t); const c = cam || { cp: [-38, 11, -44], ct: [-7, 0, 0], fov: 1.15 };
+    const ahoraMs = performance.now(), dReal = tReal == null ? 16.7 : Math.min(250, ahoraMs - tReal); tReal = ahoraMs;
+    if (!fijo) {
+      ema += (dReal - ema) * 0.08;
+      if (++nF % 12 === 0) { if (ema > 19.5) esc = Math.max(0.42, esc * 0.9); else if (ema < 14.5) esc = Math.min(1, esc * 1.04); }
+    }
+    // corte de cámara: si salta, la historia del velo funde hacia el plano nuevo (fundido, no salto)
+    const salto = cpPrev && Math.hypot(c.cp[0] - cpPrev[0], c.cp[1] - cpPrev[1], c.cp[2] - cpPrev[2]) > 1.5;
+    cpPrev = c.cp.slice(); if (salto) tCorte = t;
+    const desde = t - tCorte, seco = !!c.seco;
+    const dts = Math.max(0.004, dReal / 1000);
+    let A = fijo ? 1 : 1 - Math.exp(-dts / 0.045);
+    if (!fijo && !seco && desde < 0.9) A = Math.min(A, 1 - Math.exp(-dts / (0.06 + 0.3 * (1 - desde / 0.9))));
+    if (seco && desde < 0.05) A = 1;
+    const PA = fijo || seco ? 1 : Math.min(1, Math.max(0, (desde - 0.15) / 0.7));
+    const ew = Math.max(32, Math.round(F.S.w * esc)), eh = Math.max(18, Math.round(F.S.h * esc));
     gl.disable(gl.BLEND);
-    pase(P.esc, F.S, (p) => {
-      gl.uniform2f(U(p, 'R'), F.S.w, F.S.h); gl.uniform1f(U(p, 'T'), t); gl.uniform1f(U(p, 'R0'), st.r0); gl.uniform1f(U(p, 'AL'), st.al);
+    pase(P.esc, { f: F.S.f, w: ew, h: eh }, (p) => {
+      gl.uniform2f(U(p, 'R'), ew, eh); gl.uniform1f(U(p, 'FR'), fijo ? 0 : (fr = (fr + 1) % 4096)); gl.uniform1f(U(p, 'T'), t); gl.uniform1f(U(p, 'R0'), st.r0); gl.uniform1f(U(p, 'AL'), st.al);
       gl.uniform1f(U(p, 'SPD'), st.v); gl.uniform1f(U(p, 'DEN'), st.n); gl.uniform1f(U(p, 'TEAR'), st.tear); gl.uniform1f(U(p, 'AUR'), st.aur);
-      gl.uniform1f(U(p, 'PASOS'), Q.pasos); gl.uniform3fv(U(p, 'CP'), c.cp); gl.uniform3fv(U(p, 'CT'), c.ct); gl.uniform1f(U(p, 'FOV'), c.fov);
+      gl.uniform1f(U(p, 'PASOS'), fijo ? Q.pasos : Q.vivo); gl.uniform3fv(U(p, 'CP'), c.cp); gl.uniform3fv(U(p, 'CT'), c.ct); gl.uniform1f(U(p, 'FOV'), c.fov);
     }, teselas);
-    pase(P.cop, F.M, (p) => tx(p, 'S', 0, F.S.t));
+    const Hp = hist ? F.H1 : F.H0, Hn = hist ? F.H0 : F.H1; hist ^= 1;
+    pase(P.acu, Hn, (p) => { tx(p, 'S', 0, F.S.t); tx(p, 'H', 1, Hp.t); gl.uniform2f(U(p, 'E'), ew / F.S.w, eh / F.S.h); gl.uniform1f(U(p, 'A'), A); });
+    pase(P.cop, F.M, (p) => tx(p, 'S', 0, Hn.t));
     // la máquina
     gl.bindFramebuffer(gl.FRAMEBUFFER, F.M.f); gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     const pp = P.pts; gl.useProgram(pp);
     gl.uniform3fv(U(pp, 'CP'), c.cp); gl.uniform3fv(U(pp, 'CT'), c.ct); gl.uniform1f(U(pp, 'FOV'), c.fov); gl.uniform1f(U(pp, 'ASP'), W / H);
-    gl.uniform1f(U(pp, 'R0'), st.r0); gl.uniform1f(U(pp, 'AL'), st.al); gl.uniform1f(U(pp, 'T'), t); gl.uniform1f(U(pp, 'ESC'), c.esc || 1);
+    gl.uniform1f(U(pp, 'R0'), st.r0); gl.uniform1f(U(pp, 'AL'), st.al); gl.uniform1f(U(pp, 'T'), t); gl.uniform1f(U(pp, 'ESC'), c.esc || 1); gl.uniform1f(U(pp, 'PA'), PA);
     gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, 0, HL.n); gl.disable(gl.BLEND);
     // bloom en dos escalas y destello anamórfico (horizontal, frío)
     const bl = (src, dst, dx, dy) => pase(P.blur, dst, (p) => { tx(p, 'S', 0, src.t); gl.uniform2f(U(p, 'DIR'), dx / dst.w, dy / dst.h); });
@@ -264,14 +300,14 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0 } = {}
     pase(P.umb, F.E, (p) => { tx(p, 'S', 0, F.M.t); gl.uniform1f(U(p, 'U'), 0.9); });
     bl(F.E, F.G, 4, 0); bl(F.G, F.E, 9, 0); bl(F.E, F.G, 18, 0);
     const out = st.r0 < GEO ? Math.min(1, (GEO - st.r0) * 1.5) : 0;
-    txa += (1 - txa) * 0.05;
+    txa += (1 - txa) * (1 - Math.exp(-dts / 0.35));
     pase(P.fin, null, (p) => { tx(p, 'S', 0, F.M.t); tx(p, 'B1', 1, F.B.t); tx(p, 'B2', 2, F.D.t); tx(p, 'AN', 3, F.G.t); tx(p, 'TX', 4, tex);
-      gl.uniform2f(U(p, 'R'), W, H); gl.uniform1f(U(p, 'SEED'), (t * 7.13) % 97); gl.uniform1f(U(p, 'GL'), out); gl.uniform1f(U(p, 'TXA'), c.texto === false ? 0 : c.texto === 'fijo' ? 1 : txa); });
+      gl.uniform2f(U(p, 'R'), W, H); gl.uniform1f(U(p, 'SEED'), (t * 7.13) % 97); gl.uniform1f(U(p, 'GL'), out); gl.uniform1f(U(p, 'TXA'), c.texto === false ? 0 : c.texto === 'fijo' ? 1 : txa); gl.uniform1f(U(p, 'FUN'), c.fundido == null ? 1 : c.fundido); });
   }
   return {
     frame, estado, velo: () => ({ ...st }),
     resize(w2, h2) { W = w2; H = h2; crea(); },
-    info: () => ({ satelites: Math.round(HL.n), calidad }),
+    info: () => ({ satelites: Math.round(HL.n), calidad, escala: esc, ms: ema }),
     fin: () => { gl.finish(); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); },
   };
 }

@@ -2,18 +2,22 @@
 <canvas id="o"></canvas>
 <script type="module">
 // VØID_LOOM · VEIL — fotograma suelto (validación y portadas de la web).
-// ?w&h&t (s) &plano (FLANCO, NARIZ, CENIT, CATEDRAL, ANILLO) &u (s dentro del plano) &v&n&bz &ts&fuente &texto=0 &teselas=160
+// ?w&h&t (s) &plano (FLANCO, NARIZ, CENIT, CATEDRAL, ANILLO) &u (s dentro del plano) &v&n&bz &ts&fuente &texto=0 &teselas=160 &vivo=N (prueba el modo en vivo: N frames con acumulación) &desde=PLANO (corte desde otro plano a mitad)
 import { crearEscena } from '../escena.js';
 import { camara } from '../director.js';
 import { MUESTRA } from '../muestra.js';
 const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080);
 const base = Q.get('tormenta') !== null ? MUESTRA.tormenta : MUESTRA.hoy;
 const d = { v: +(Q.get('v') || base.v), n: +(Q.get('n') || base.n), bz: +(Q.get('bz') || base.bz), ts: Q.get('ts') || base.ts, fuente: Q.get('fuente') || base.fuente };
-const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', teselas: +(Q.get('teselas') || 0) });
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', teselas: +(Q.get('teselas') || 0), fijo: !Q.get('vivo') });
 E.estado(d);
 const cam = camara(Q.get('plano') || 'FLANCO', +(Q.get('u') || 0), E.velo().r0, +(Q.get('s') || 1));
 cam.texto = Q.get('texto') === '0' ? false : 'fijo';
 const t = +(Q.get('t') || 37);
-E.frame(t - 60, cam); E.frame(t, cam); E.fin();                     // dos pasadas: el estado suavizado llega a su valor
+E.frame(t - 60, cam);                                                // el estado suavizado llega a su valor
+const N = +(Q.get('vivo') || 0), cam0 = Q.get('desde') ? { ...camara(Q.get('desde'), 3, E.velo().r0, 1), texto: cam.texto } : cam;
+if (!N) E.frame(t, cam);
+for (let i = 0; i < N; i++) E.frame(t - (N - 1 - i) / 60, i < N / 2 ? cam0 : cam);
+E.fin();
 requestAnimationFrame(() => requestAnimationFrame(() => { document.title = 'LISTO'; }));
 </script></body></html>

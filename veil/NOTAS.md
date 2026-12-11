@@ -36,3 +36,11 @@ FLANCO · NARIZ · CENIT · CATEDRAL · ANILLO. Golpe → NARIZ → ANILLO → C
 - Probar en vivo con la app y en la web (desde el entorno de trabajo no se llega a NOAA; en la web depende de que NOAA permita CORS).
 - Rodar el Reel con GPU real (`node veil/tools/rueda.js "veil/pelicula.html?w=1080&h=1920" veil.mp4`): con render por software tarda horas.
 - Probar ALTA en el PC de sala. Texto curatorial y presentación propia.
+
+## Fluidez (dic 2026)
+- El velo se acumula en el tiempo: cada frame dibuja menos pasos con otro desfase y se mezcla con la historia (sin parpadeo de ruido).
+- Resolución adaptable: si el frame pasa de ~19 ms, el velo baja de resolución (hasta 0,42) y sube cuando sobra; el búfer del velo se limita a ~2,1 Mpx en retina y 4K.
+- El ruido caro solo se calcula cerca de la lámina, la funda y el choque.
+- Cortes de plano: fundido de ~0,9 s a través del velo y la máquina entra después; los golpes (racha, Bz al sur, tormenta) siguen siendo corte seco.
+- Cámara sin frenazos: arranca en 4 s y sigue a velocidad constante.
+- Fotos y Reel siguen en modo determinista (`fijo`). Prueba del modo en vivo: `tools/foto.html?…&vivo=40&desde=FLANCO`.
