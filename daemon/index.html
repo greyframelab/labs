@@ -93,14 +93,14 @@ function srcDraw(now) {
 }
 
 /* pistas: cada instrumento es una fila con la forma de onda real del sonido que está tocando */
-const LANES = ['kick', 'snare', 'taiko', 'timp', 'hat', 'metal', 'gong', 'roll', 'bass', 'pad', 'strings', 'brass', 'seq', 'poly', 'texture', 'break', 'fx'];
+const LANES = ['kick', 'snare', 'taiko', 'timp', 'hat', 'metal', 'gong', 'roll', 'bass', 'pad', 'strings', 'brass', 'seq', 'poly', 'texture', 'break', 'impact', 'fx'];
 const lane = {}; for (const r of LANES) lane[r] = {label: '', t0: -1e9, dur: 0, gain: 0, peaks: null, hits: []};
 DAEMON.onEvent = e => { srcEvent(e); const l = lane[e.role] || lane.fx, now = performance.now();
   l.label = e.label; l.t0 = now; l.dur = Math.max(.08, e.dur) * 1000; l.gain = e.gain; l.peaks = e.id ? DAEMON.BANK.peaks[e.id] : null; l.hits.push(now); if (l.hits.length > 24) l.hits.shift(); };
 
 const CLEAN = new URLSearchParams(location.search).has('clean'); if (CLEAN) document.body.classList.add('clean');   // fotogramas sin texto
 const cv = document.getElementById('v'), cx = cv.getContext('2d'); let td;
-function frame() { srcDraw(performance.now());
+function frame() { DAEMON.pump(); srcDraw(performance.now());
   requestAnimationFrame(frame); const lv = DAEMON.live; if (!lv) return;
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, now = performance.now(), mob = W < 760;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
