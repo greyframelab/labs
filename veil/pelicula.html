@@ -13,7 +13,7 @@ import { Motor } from './motor.js';
 import { MUESTRA } from './muestra.js';
 const Q = new URLSearchParams(location.search), W = VL_SIZE[0], H = VL_SIZE[1], SR = 48000;
 const T_TOR = 30, T_CALMA = 56, FIN = 68, DUR = FIN + VL.STING_DUR;
-const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', teselas: +(Q.get('teselas') || 0) });
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', teselas: +(Q.get('teselas') || 0), fijo: true });
 const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d');
 const HOY = MUESTRA.hoy, TOR = MUESTRA.tormenta;
 const datoEn = (s) => (s >= T_TOR && s < T_CALMA ? TOR : HOY);

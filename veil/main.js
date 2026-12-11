@@ -85,8 +85,8 @@ export async function consola() {
     }
     const plan = D.decide(t);
     if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); if (motor) motor.setPlano(plan.tipo, actx.currentTime); }
-    if (salidaAbierta && now - tPinta < 100) return; tPinta = now;
-    E.frame(t, camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s));
+    if (salidaAbierta && now - tPinta < 66) return;   // con la salida abierta, la vista previa va a 15 fps para dejar la GPU a la sala tPinta = now;
+    E.frame(t, { ...camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s), seco: !!plan.golpe });
   }
   requestAnimationFrame(bucle);
   setInterval(() => { const p = D.plan; if (p) ch.postMessage({ tipo: 'plan', plan: p, T0 }); }, 1000);
@@ -105,6 +105,6 @@ export async function salida() {
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
   function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
-    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s)); }
+    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, { ...camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s), seco: !!plan.golpe }); }
   requestAnimationFrame(bucle);
 }
