@@ -11,6 +11,19 @@ const ACTS=[
 ];
 
 const WORKS={
+ 'pathogen':{t:'PATHOGEN',acc:A.verde,img:'img/pathogen.jpg',open:'../pathogen/',rel:'pathogen-app-latest',src:'pathogen',live:true,
+  en:{kind:'Real-time data installation',line:'The internet is a body. Every malware address registered right now bites it.',score:'URLhaus (abuse.ch), live',
+   txt:['Every few seconds, a researcher somewhere in the world reports an address that is spreading malware. URLhaus, run by abuse.ch, collects them in an open database. The piece reads it every minute, and every new address bites the body: a crater opens, a flash, a shockwave, and the infection grows from the wound across the flesh as circuit traces.',
+    'The address itself is engraved on a plate implanted in the flesh, defanged so no one can use it. Every address that is still online raises a beam of light; the forest of beams behind the wound is the number of live infections at this moment. It is the only colour in the room.',
+    'When someone takes an address down, its beam collapses and the infection cools into a white scar. The infection and the cure happen at the same time, every minute, and almost no one sees them.'],
+   q:'The infection and the cure happen every minute, and almost no one sees them.',
+   spec:[['Score','URLhaus (abuse.ch), live: new malware addresses and takedowns, every minute'],['Image','A body of wet black cables; wounds, circuit-trace infection, a beam for every live address, scars for the fallen'],['Sound','Dark drones and broken drums synthesised live: every bite is an impact, every takedown a bar under water'],['Format','Projection, dark room, stereo · desktop app'],['Year','2026']]},
+  es:{kind:'Instalación de datos en tiempo real',line:'Internet es un cuerpo. Cada dirección de malware que se registra ahora mismo lo muerde.',score:'URLhaus (abuse.ch), en directo',
+   txt:['Cada pocos segundos, un investigador en algún lugar del mundo denuncia una dirección que reparte malware. URLhaus, de abuse.ch, las reúne en una base de datos abierta. La pieza la lee cada minuto, y cada dirección nueva muerde el cuerpo: se abre un cráter, un fogonazo, una onda de choque, y la infección crece desde la herida por la carne en pistas de circuito.',
+    'La dirección queda grabada en una placa implantada en la carne, desactivada para que nadie pueda usarla. Cada dirección que sigue en línea levanta un haz de luz; el bosque de haces detrás de la herida es el número de infecciones vivas en este momento. Es el único color de la sala.',
+    'Cuando alguien tumba una dirección, su haz se derrumba y la infección se enfría en una cicatriz blanca. La infección y la cura pasan a la vez, a cada minuto, y casi nadie las ve.'],
+   q:'La infección y la cura pasan a cada minuto, y casi nadie las ve.',
+   spec:[['Partitura','URLhaus (abuse.ch), en directo: direcciones de malware nuevas y caídas, cada minuto'],['Imagen','Un cuerpo de cables negros y húmedos; heridas, infección en pistas de circuito, un haz por cada dirección viva, cicatrices para las caídas'],['Sonido','Drones oscuros y bombos rotos sintetizados en vivo: cada mordida es un impacto, cada caída un compás bajo el agua'],['Formato','Proyección, sala oscura, estéreo · app de escritorio'],['Año','2026']]}},
  'veil':{t:'VEIL',acc:A.cian,img:'img/veil.jpg',open:'../veil/',rel:'veil-app-latest',src:'veil',live:true,
   en:{kind:'Real-time data installation',line:'The Earth lives inside a veil no one can see. The wind of the Sun is pushing it right now.',score:'Solar wind at L1, live',
    txt:['A satellite 1.5 million kilometres away, between us and the Sun, measures the solar wind every minute: its speed, its density, the direction of its magnetic field. The piece reads those numbers as they arrive and computes with them the real shape of the magnetosphere, the magnetic veil that shields the Earth.',
@@ -192,7 +205,7 @@ const WORKS={
    spec:[['Partitura','La propia serie: 18 piezas con sus partituras'],['Audio','Grabado · Síntesis (impermanencia) · Ambient NADIR'],['Formato','Instalación continua, sala oscura, proyección, estéreo · OJO opcional · app de escritorio, sin conexión'],['Año','2026']]}},
 };
 
-const GAL={"daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
+const GAL={"pathogen": 3, "daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
 const NEXT=[
  {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
@@ -204,7 +217,7 @@ const NEXT=[
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
- ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
+ ['2026-12-11','pathogen','PATHOGEN'], ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
  ['2026-11-28','semilla','SEMILLA'],['2026-11-28','murmullo','MURMULLO'],['2026-11-28','rostro','ROSTRO'],['2026-11-28','cortex','CÓRTEX'],
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];
@@ -212,6 +225,9 @@ const RELEASES=[
 
 /* EN LA SALA: lo que vive el público, obra por obra */
 const ROOM={
+ 'pathogen':{
+  en:{see:'A field of black, wet cables that stretches to the horizon, crossed by towers; green circuit traces grow over it from glowing wounds, and a forest of thin beams rises behind.',visit:'You watch the body being bitten in real time: a new wound, the address engraved on a plate, the infection spreading; and, now and then, a beam collapsing into a scar.',sound:'Dark drones that breathe while nothing happens; every bite is an impact and a falling note, and the body reacts with broken drums for a minute; every takedown sinks under water.',phys:'Dark room · large projection · stereo.',dig:'URLhaus (abuse.ch), live, read every minute · new malware addresses and takedowns · an automatic director chooses the shots.',uniq:'The infections of this minute, and the cures.'},
+  es:{see:'Un campo de cables negros y húmedos que llega al horizonte, con torres; sobre él crecen pistas de circuito verdes desde heridas que brillan, y detrás se levanta un bosque de haces finos.',visit:'Ves morder el cuerpo en tiempo real: una herida nueva, la dirección grabada en una placa, la infección que se extiende; y, de vez en cuando, un haz que se derrumba en cicatriz.',sound:'Drones oscuros que respiran mientras no pasa nada; cada mordida es un impacto y una nota que cae, y el cuerpo reacciona con bombos rotos durante un minuto; cada caída se hunde bajo el agua.',phys:'Sala oscura · gran proyección · estéreo.',dig:'URLhaus (abuse.ch), en directo, leído cada minuto · direcciones de malware nuevas y caídas · un director automático decide los planos.',uniq:'Las infecciones de este minuto, y las curas.'}},
  'veil':{
   en:{see:'A colossal translucent veil, folded like silk and lit by the Sun, holding back a rain of light; inside it, the dark Earth with its cities and a thin cyan ring of machines.',visit:'You stand inside the shield of the planet while the real wind of this minute pushes against it; when a storm comes, the veil tears and the machines are left outside.',sound:'Dark drones that breathe with the veil; the tempo is the speed of the wind, a grain of metal for every proton, an impact when the field turns south.',phys:'Dark room · large projection · stereo.',dig:'Solar wind at L1, live (NOAA SWPC) · the real shape of the magnetopause · an automatic director chooses the shots.',uniq:'The distance between us and the wind of the Sun, measured this minute.'},
   es:{see:'Un velo colosal y translúcido, plegado como seda y encendido por el Sol, que contiene una lluvia de luz; dentro, la Tierra oscura con sus ciudades y un anillo cian de máquinas.',visit:'Estás dentro del escudo del planeta mientras el viento real de este minuto lo empuja; cuando llega una tormenta, el velo se rasga y las máquinas quedan fuera.',sound:'Drones oscuros que respiran con el velo; el tempo es la velocidad del viento, un grano de metal por cada protón, un impacto cuando el campo gira al sur.',phys:'Sala oscura · gran proyección · estéreo.',dig:'Viento solar en L1, en directo (NOAA SWPC) · la forma real de la magnetopausa · un director automático decide los planos.',uniq:'La distancia entre nosotros y el viento del Sol, medida en este minuto.'}},
@@ -257,9 +273,9 @@ const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'P
 
 
 /* ESTRUCTURA: por estado */
-const INSTALL=['daemon','veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
+const INSTALL=['pathogen','daemon','veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
 const ALL=[...INSTALL,'live'];
-const ACTOF={'daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
+const ACTOF={'pathogen':'I','daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
  en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
  es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
