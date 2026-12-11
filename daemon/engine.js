@@ -65,7 +65,7 @@ function SP(id, t, o = {}) {
   let n = chain(s, g); if (o.lp) n = chain(n, bq('lowpass', o.lp, .7)); if (o.hp) n = chain(n, bq('highpass', o.hp, .7)); if (o.pan) n = chain(n, pan(o.pan));
   n.connect(o.bus || G.mix); if (o.send) { const sg = gN(o.sendAmt ?? .5); n.connect(sg); sg.connect(o.send); }
   s.start(t, o.off || 0, dur + .01);
-  if (EV) { const m = BANK.byId[id]; EV.push({t, id, role: o.lane || m.role, label: o.label || m.label + (Math.abs(rate - 1) > .01 ? ` ×${rate.toFixed(2)}` : ''), dur, gain}); }
+  if (EV) { const m = BANK.byId[id]; EV.push({t, id, role: o.lane || m.role, label: o.label || m.label + (Math.abs(rate - 1) > .01 ? ` ×${rate.toFixed(2)}` : ''), dur, gain, rate, off: o.off || 0, lp: o.lp, hp: o.hp}); }
 }
 /* bombo sintético grave bajo el bombo de orquesta (peso y pegada) */
 function sub(t, m, dur, vel = 1, slide = 0) {
@@ -358,7 +358,7 @@ const act = {
       metal: ids('metal'), gong: ids('gong'), fx: fams('fx', ['fs']).filter(x => BANK.byId[x].dur < 7), timp: ids('timp'), rev: ['s_rev']}[kind]; if (!pool || !pool.length) return;
     const id = pick(pool), m = BANK.byId[id]; if (!m) return; const s = ac.createBufferSource(); s.buffer = BANK.buf[id]; s.playbackRate.value = 1 + rr(-.02, .02);
     const g = gN(({fx: .4, kick: .9, snare: .7, hat: .35, perc: .55, metal: .4, gong: .45, timp: .7, rev: .5})[kind] * vel); chain(s, g, live.dry); s.start(t);
-    onEvent({role: m.role, label: (m.label.includes(' · ') ? m.label : 'X · ' + m.label.toLowerCase()) + ' (live)', dur: Math.min(2, m.dur), gain: vel}); },
+    onEvent({id, role: m.role, label: (m.label.includes(' · ') ? m.label : 'X · ' + m.label.toLowerCase()) + ' (live)', dur: Math.min(2, m.dur), gain: vel}); },
   pause() { if (L.playing) { L.playing = false; ac.suspend(); onLog('pause'); } else { L.playing = true; ac.resume(); } },
 };
 setInterval(() => { if (!live || !live.gateOn || !L.cur) return; const st = 60 / L.cur.s.bpm / 4, now = ac.currentTime, k = Math.floor((now - L.cur.start) / st);
