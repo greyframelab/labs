@@ -1,0 +1,144 @@
+// VØID_LOOM · PATHOGEN — consola y salida.
+// CONSOLA: lee URLhaus (abuse.ch), siembra el cuerpo, suelta las mordidas y las caídas, el director decide el plano,
+//          toca el sonido y dibuja la vista previa.
+// SALIDA:  recibe de la consola las heridas y el plan, y levanta el mismo cuerpo a pantalla completa.
+import { crearEscena } from './escena.js';
+import { crearDirector, camara, NOMBRE } from './director.js';
+import { crearDatos, aSitio } from './datos.js';
+import { desactiva } from './infeccion.js';
+import { Motor, BPM } from './motor.js';
+const ch = new BroadcastChannel('voidloom-pathogen'), $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const tamano = (el) => { const r = el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); return [Math.round(r.width * d), Math.round(r.height * d)]; };
+const CAL = () => { try { return localStorage.getItem('pathogen-calidad') || 'ALTA'; } catch (e) { return 'ALTA'; } };
+const ANTICIPO = 1.7;      // la reverb invertida de la mordida empieza antes que la imagen
+const camDe = (E, plan, t) => { const h = E.heroe(); return { ...camara(plan.tipo, t - plan.t0, h ? [h.x, h.z] : [1.8, 12.5], plan.s, plan.S) }; };
+const hhmm = (d) => { const p = (x) => String(x).padStart(2, '0'); return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`; };
+const crudo = (s) => ({ nueva: !!s.nueva, id: s.id, url: s.url, url_status: s.online === false || s.down != null ? 'offline' : 'online', threat: s.threat, tags: s.tags, date_added: s.fecha });
+
+export async function consola() {
+  const INST = Q.has('instalacion'), SIM = Q.has('simulado'), APP = location.protocol === 'pathogen:';
+  const t0c = performance.now(), crono = setInterval(() => { $('carga-s').textContent = Math.round((performance.now() - t0c) / 1000) + ' S'; }, 250);
+  const li = (i) => $('carga-l').children[i], PESO = [0.25, 0.5, 0.75, 0.95];
+  const paso = (i, txt, det, est = 'act') => { for (let j = 0; j < i; j++) if (!li(j).classList.contains('err')) li(j).className = 'ok'; li(i).className = est; if (det) li(i).querySelector('.d').textContent = det; $('carga-b').style.width = PESO[i] * 100 + '%'; $('carga-t').textContent = txt; };
+  try { if (!document.createElement('canvas').getContext('webgl2')) throw 0; } catch (e) { console.error('[MENSAJERO_GPU_FALLO]'); }
+  const T0 = Date.now() / 1000, ahora = () => Date.now() / 1000 - T0, arranque = new Date();
+
+  // 01 · el cuerpo
+  paso(0, 'LEVANTANDO EL CUERPO', 'GPU …');
+  await new Promise((r) => setTimeout(r, 50));
+  let [W, H] = tamano($('marco'));
+  const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: 'BAJA' });
+  li(0).querySelector('.d').textContent = 'VISTA PREVIA · BAJA';
+  const D = crearDirector();
+  if (Q.get('plano')) D.fuerza(Q.get('plano').toUpperCase(), 0);
+  let motor = null, actx = null, st = null;
+  const mordidas = [], caidas = [];
+  // 02 · la fuente
+  paso(1, 'ESCUCHANDO URLHAUS', SIM || !APP ? 'MUESTRA · SIMULADO' : 'ABUSE.CH …');
+  const DT = crearDatos({ simulado: SIM,
+    alSiembra: (l) => { E.siembra(l); ch.postMessage({ tipo: 'siembra', l: l.map(crudo) }); },
+    alNueva: (s) => mordidas.push(s),
+    alCae: (id) => caidas.push(id),
+    alEstado: (s) => { st = s; } });
+  await new Promise((r) => { const k = setInterval(() => { if (st && (st.lecturas || st.error)) { clearInterval(k); r(); } }, 200); setTimeout(() => { clearInterval(k); r(); }, 12000); });
+  const sim = st && st.simulado;
+  li(1).querySelector('.d').textContent = sim ? 'SIMULADO · VALORES INVENTADOS' : st && st.vivo ? 'EN VIVO · ' + st.conocidas + ' URLS' : st && st.sinClave ? 'FALTA LA AUTH-KEY' : 'SIN SEÑAL';
+  if (sim || !st || !st.vivo) li(1).className = 'err';
+  // 03 · las heridas
+  paso(2, 'ABRIENDO LAS HERIDAS', '…');
+  const inf = E.info(); li(2).querySelector('.d').textContent = inf.heridas + ' HERIDAS · ' + inf.vivas + ' VIVAS';
+  // 04 · los haces
+  paso(3, 'LEVANTANDO LOS HACES', '…'); E.frame(0, camara('HERIDA', 0)); li(3).querySelector('.d').textContent = Math.min(44, inf.vivas) + ' HACES';
+  li(3).className = 'ok'; $('carga-b').style.width = '100%'; $('carga-t').textContent = 'LISTO'; clearInterval(crono);
+  await new Promise((r) => setTimeout(r, 500)); $('carga').classList.add('fuera'); setTimeout(() => ($('carga').style.display = 'none'), 1000);
+  if (APP) $('clave-caja').style.display = '';
+
+  async function arrancar() {
+    $('arrancar').disabled = true; $('arrancar').textContent = 'EN MARCHA';
+    actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 }); await actx.resume();
+    motor = new Motor(actx, Date.now() & 0xffffff); motor.volumen(+$('vol').value); motor.arranca(actx.currentTime + 0.25);
+    $('e-son').textContent = 'EN MARCHA';
+    setInterval(() => motor.programa(actx.currentTime + 1.5), 300);
+    setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
+  }
+  $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
+  $('salida').onclick = () => window.open('salida.html', 'pathogen-salida', 'popup');
+  $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('pathogen-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad' }); };
+  $('clave-ok').onclick = async () => { const k = $('clave').value.trim(); if (!k) return; $('clave-ok').disabled = true; const ok = await DT.clave(k); $('clave').value = ''; $('clave-ok').disabled = false; $('clave-est').textContent = ok ? 'GUARDADA EN ESTE ORDENADOR' : 'NO SE PUDO GUARDAR'; };
+  let salidaAbierta = false;
+  const linea = () => {
+    const s = DT.st, h = E.heroe(), hace = h ? Math.max(0, Math.round(ahora() - h.born)) : null;
+    const l1 = s.simulado ? 'URLHAUS · SIMULATED  ·  ADDRESSES ARE INVENTED (RESERVED DOCUMENTATION RANGES)'
+      : `${s.vivo ? 'URLHAUS · ABUSE.CH' : 'OFFLINE · LAST READING'}  ·  ${s.ultima || '—'}  ·  ${s.online} ONLINE NOW  ·  ${s.caidas} TAKEN DOWN SINCE ${hhmm(arranque)}`;
+    const l2 = `EVERY BEAM IS A LIVE MALWARE ADDRESS  ·  THE NEWEST OPENED ${hace == null ? 'BEFORE THIS ROOM' : hace + ' S AGO'}`;
+    return [[l1, s.simulado || !s.vivo ? '#ffffff' : '#e8f5ec', 0.5], [l2, '#39ff6a', 0.8]];
+  };
+  ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') {
+    const h = E.heroe(); ch.postMessage({ tipo: 'estado', T0, l: E.sitios().filter((s) => s !== h).map(crudo), h: h ? crudo(h) : null, hb: h ? h.born : 0, caidas: E.sitios().filter((s) => s.down != null && s.down > -100).map((s) => [s.id, s.down]), linea: linea() });
+    if (D.plan) ch.postMessage({ tipo: 'plan', plan: D.plan, T0 }); salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
+  addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && document.activeElement !== $('clave')) document.documentElement.requestFullscreen?.(); });
+  addEventListener('resize', () => { [W, H] = tamano($('marco')); E.resize(W, H); });
+
+  setInterval(() => {
+    const s = DT.st, h = E.heroe();
+    $('e-fuente').textContent = s.simulado ? 'SIMULADO · VALORES INVENTADOS' : s.vivo ? s.fuente : s.sinClave ? 'FALTA LA AUTH-KEY' : 'SIN SEÑAL · ' + (s.error || '');
+    $('e-fuente').className = s.simulado || !s.vivo ? 'rojo' : 'vivo';
+    $('e-ult').textContent = s.ultima || '—'; $('e-vivas').textContent = s.online; $('e-caidas').textContent = s.caidas; $('e-nuevas').textContent = s.nuevas; $('e-lect').textContent = s.lecturas;
+    $('e-url').textContent = h ? desactiva(h.url) : '—'; $('e-cola').textContent = mordidas.length;
+    const p = D.plan; if (p) { $('e-plano').textContent = NOMBRE[p.tipo]; $('e-c').textContent = Math.max(0, Math.round(p.t0 + p.dur - ahora())) + ' S'; }
+    $('e-bpm').textContent = BPM + ' BPM';
+    const L = linea(); E.linea(L); ch.postMessage({ tipo: 'linea', L });
+    if (motor) motor.actividad(Math.min(1, s.online / 80), actx.currentTime);
+  }, 1000);
+  setInterval(() => { if (E.poda(160)) ch.postMessage({ tipo: 'poda' }); }, 300000);
+  if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1500); }
+
+  let planPrev = null, tPinta = 0; const pendientes = [];
+  function bucle(now) {
+    requestAnimationFrame(bucle); const t = ahora();
+    while (mordidas.length && !pendientes.length) {           // una mordida a la vez: el sonido empieza antes que la imagen
+      const s = mordidas.shift(), tv = t + ANTICIPO; pendientes.push([s, tv]);
+      if (motor) motor.mordida(actx.currentTime + ANTICIPO);
+      ch.postMessage({ tipo: 'nueva', u: crudo(s), tv });
+    }
+    if (pendientes.length && t >= pendientes[0][1]) { const [s, tv] = pendientes.shift(); E.nueva(s, tv); D.mordida(); }
+    while (caidas.length) { const id = caidas.shift(), s = E.sitio(id); E.cae(id, t); ch.postMessage({ tipo: 'cae', id, t });
+      if (s && s !== E.heroe()) D.caida([s.x, s.z]); if (motor) motor.caida(actx.currentTime + 0.05); }
+    const plan = D.decide(t);
+    if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); }
+    if (salidaAbierta && now - tPinta < 66) return;   // con la salida abierta, la vista previa va a 15 fps para dejar la GPU a la sala
+    tPinta = now;
+    E.frame(t, camDe(E, plan, t));
+  }
+  requestAnimationFrame(bucle);
+  setInterval(() => { const p = D.plan; if (p) ch.postMessage({ tipo: 'plan', plan: p, T0 }); }, 1000);
+  window.__pathogen = { E, D, DT, ahora };
+}
+
+export async function salida() {
+  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
+  let [W, H] = dims(), T0 = null, plan = null, listo = false;
+  const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
+  const pend = [];
+  ch.onmessage = (e) => { const m = e.data || {};
+    if (m.tipo === 'estado' && !listo) { listo = true; T0 = m.T0;
+      E.siembra(m.l.map((u) => aSitio(u, u.nueva))); if (m.h) E.nueva(aSitio(m.h, m.h.nueva), m.hb);
+      for (const [id, t] of m.caidas) E.cae(id, t); E.linea(m.linea); }
+    if (!listo) return;
+    if (m.tipo === 'siembra') E.siembra(m.l.map((u) => aSitio(u, u.nueva)));
+    if (m.tipo === 'nueva') pend.push([aSitio(m.u, true), m.tv]);
+    if (m.tipo === 'cae') E.cae(m.id, m.t);
+    if (m.tipo === 'linea') E.linea(m.L);
+    if (m.tipo === 'plan') plan = m.plan;
+    if (m.tipo === 'poda') E.poda(160);
+    if (m.tipo === 'calidad') location.reload(); };
+  ch.postMessage({ tipo: 'hola', nueva: true }); setInterval(() => { if (!listo) ch.postMessage({ tipo: 'hola' }); }, 2000);
+  addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
+  let visto = false;
+  function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
+    if (pend.length && t >= pend[0][1]) { const [s, tv] = pend.shift(); E.nueva(s, tv); }
+    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, camDe(E, plan, t)); }
+  requestAnimationFrame(bucle);
+  window.__salida = { E, get plan() { return plan; }, get T0() { return T0; } };
+}

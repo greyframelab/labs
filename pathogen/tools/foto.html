@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PATHOGEN · foto</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="o"></canvas>
+<script type="module">
+// fotograma suelto, determinista: ?plano=HERIDA&t=8&w=1600&h=900&calidad=ALTA&u=6 (u: segundos desde el corte)
+import { crearEscena } from '../escena.js';
+import { camara } from '../director.js';
+import { aSitio } from '../datos.js';
+import { muestra } from '../muestra.js';
+const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1600), H = +(Q.get('h') || 900), t = +(Q.get('t') || 8);
+try {
+  const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', fijo: true });
+  const M = muestra(110);
+  E.siembra(M.slice(0, 70).map((u) => aSitio(u)));
+  const n = aSitio({ ...M[80], url: 'http://203.0.113.47:52114/i', url_status: 'online' }, true);
+  E.nueva(n, 0);
+  const h = E.heroe(); const s = E.sitios().find((x) => x.down != null);
+  E.linea([['URLHAUS · ABUSE.CH  ·  11.12.2026  12:04 UTC  ·  64 ONLINE NOW  ·  3 TAKEN DOWN TODAY', '#e8f5ec', 0.5],
+           ['EVERY BEAM IS A LIVE MALWARE ADDRESS  ·  THE NEWEST OPENED 8 S AGO', '#39ff6a', 0.8]]);
+  const cam = camara(Q.get('plano') || 'HERIDA', +(Q.get('u') || 6), [h.x, h.z], 1, s ? [s.x, s.z] : null);
+  if (Q.has('sintexto')) cam.texto = false;
+  E.frame(t, cam); E.fin();
+  document.title = 'LISTO';
+} catch (e) { document.title = 'ERROR ' + e.message; console.error(e); }
+</script></body></html>
