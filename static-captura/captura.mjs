@@ -25,7 +25,8 @@ async function receptores() {
 }
 
 function rutas(url) {
-  const base = url.replace(/^http/, 'ws').replace(/\/$/, '');
+  let base = url.replace(/^http/, 'ws').replace(/\/$/, '');
+  if (!/:\d+$/.test(base)) base += ':8073';
   const ts = Date.now();
   return [`${base}/ws/kiwi/${ts}`, `${base}/kiwi/${ts}`];
 }
@@ -51,7 +52,7 @@ async function waterfall(rx) {
   ws.onmessage = ev => {
     const b = new Uint8Array(ev.data); const t = tag(b);
     if (t === 'W/F' && b.length >= 16 + 1024) filas.push({ t: Date.now(), d: b.slice(16, 16 + 1024) });
-    else if (t === 'MSG') { const m = msgText(b); if (/badp=1|too_busy|down|redirect/.test(m)) malo = m; }
+    else if (t === 'MSG') { const m = msgText(b); if (/\bbadp=1\b|\btoo_busy=[1-9]|\bdown=1|\binactivity_timeout|\bredirect=/.test(m)) malo = m; }
   };
   const s = m => ws.send(m);
   s('SET auth t=kiwi p=#'); s(`SET ident_user=${IDENT}`); s('SET zoom=0 start=0');
