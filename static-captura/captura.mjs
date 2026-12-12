@@ -14,7 +14,10 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 
 async function receptores() {
   const txt = await (await fetch('http://rx.linkfanel.net/kiwisdr_com.js')).text();
-  const arr = Function(txt.replace(/^\s*var\s+kiwisdr_com\s*=/, 'return ') )();
+  const i0 = txt.indexOf('['), i1 = txt.lastIndexOf(']');
+  let arr;
+  try { arr = Function('return ' + txt.slice(i0, i1 + 1))(); }
+  catch (e) { console.error('lista ilegible:', txt.slice(0, 300)); throw e; }
   const ok = arr.filter(r => r.offline !== 'yes' && r.status === 'active'
     && /^0-3\d{7}$/.test(r.bands || '') && (+r.users_max - +r.users) >= 2 && r.gps);
   for (let i = ok.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ok[i], ok[j]] = [ok[j], ok[i]]; }
