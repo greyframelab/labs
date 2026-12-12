@@ -6,7 +6,7 @@
 // Canal R = infección viva · canal G = cicatriz (la URL ya cayó: alguien la tumbó) · canal B = la URL grabada en la placa.
 export const GLOBAL = { x0: -64, z1: 160, sx: 128, sz: 160, W: 3072, H: 3840 };
 export const HEROE = { s: 20, W: 2048, dx: 11, dz: 9 };           // región: x ∈ [hx − 11, hx + 9], z ∈ [hz − 11, hz + 9]
-export const PLACA = { dx: -4.55, dz: -3.65, hw: 3.85, hd: 0.78 }; // la placa implantada, relativa a la herida
+export const PLACA = { dx: -4.55, dz: -3.75, hw: 3.85, hd: 1.0 }; // la placa implantada, relativa a la herida
 export const VEL = 1.35;                                            // unidades por segundo que avanza el frente de la infección
 
 export function lcg(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -108,12 +108,27 @@ export function placa(ctx, ox, oz, m, lineas) {
   ctx.fillStyle = '#000'; ctx.fillRect(px(x0 - 0.15), pz(z1 + 0.15), (x1 - x0 + 0.3) * m.k, (z1 - z0 + 0.3) * m.k);
   ctx.strokeStyle = 'rgb(0,0,255)'; ctx.lineWidth = 0.05 * m.k; ctx.lineCap = 'square';
   ctx.beginPath(); ctx.moveTo(px(0), pz(0)); ctx.lineTo(px(-0.9), pz(-1.4)); ctx.lineTo(px(-0.9), pz(PLACA.dz + 1.0)); ctx.lineTo(px(x0 + 0.2), pz(PLACA.dz + 1.0)); ctx.stroke();
-  const [l1, l2] = lineas, ancho = (x1 - x0 - 0.7) * m.k;
-  let f = 0.42 * m.k; ctx.font = `700 ${f}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`;
-  const w1 = ctx.measureText(l1).width; if (w1 > ancho) { f *= ancho / w1; ctx.font = `700 ${f}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`; }
-  ctx.fillStyle = 'rgb(0,0,255)'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(l1, px(x0 + 0.35), pz(PLACA.dz + 0.2));
-  let f2 = 0.2 * m.k; ctx.font = `700 ${f2}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`; ctx.fillStyle = 'rgb(0,0,150)';
-  const w2 = [...l2].reduce((a, ch) => a + ctx.measureText(ch).width + 0.03 * m.k, 0), e2 = Math.min(1, ancho / w2);
-  let cx = px(x0 + 0.35); for (const ch of l2) { ctx.fillText(ch, cx, pz(PLACA.dz - 0.45)); cx += (ctx.measureText(ch).width + 0.03 * m.k) * e2; }
+  // tres líneas: qué es (cabecera) · la dirección · su estado
+  const [l0, l1, l2] = lineas, ancho = (x1 - x0 - 0.7) * m.k, F = (px_) => `700 ${px_}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`;
+  const espaciado = (txt, f, y, col) => { ctx.font = F(f); ctx.fillStyle = col; const w = [...txt].reduce((a, ch) => a + ctx.measureText(ch).width + 0.035 * m.k, 0), e = Math.min(1, ancho / w);
+    let cx = px(x0 + 0.35); for (const ch of txt) { ctx.fillText(ch, cx, y); cx += (ctx.measureText(ch).width + 0.035 * m.k) * e; } };
+  ctx.textBaseline = 'alphabetic';
+  espaciado(l0, 0.21 * m.k, pz(PLACA.dz + 0.62), 'rgb(0,0,170)');
+  let f = 0.44 * m.k; ctx.font = F(f); const w1 = ctx.measureText(l1).width; if (w1 > ancho) { f *= ancho / w1; ctx.font = F(f); }
+  ctx.fillStyle = 'rgb(0,0,255)'; ctx.fillText(l1, px(x0 + 0.35), pz(PLACA.dz - 0.05));
+  espaciado(l2, 0.2 * m.k, pz(PLACA.dz - 0.62), 'rgb(0,0,150)');
+  ctx.fillStyle = 'rgb(0,0,120)'; ctx.fillRect(px(x0 + 0.35), pz(PLACA.dz + 0.42), ancho, Math.max(1, 0.02 * m.k));
+}
+
+// la dirección grabada junto a cada herida (blanco frío; las caídas dicen TAKEN DOWN)
+export function etiqueta(ctx, st, m, col = 'G', k = 1, talla = 0.5) {
+  const x = (st.x + 0.55 - m.x0) * m.k, y = (m.z1 - (st.z - 0.75)) * m.k, f = talla * m.k;
+  if (f < 5) return;
+  const u = desactiva(st.url), e = st.down != null ? 'TAKEN DOWN' : 'ONLINE' + (st.hora ? '  ·  ' + st.hora.replace(' UTC', '') + ' UTC' : '');
+  const F = (p) => `700 ${p}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`;
+  ctx.font = F(f); const w = Math.max(ctx.measureText(u).width, f * 0.6 * e.length * 0.62);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(x - f * 0.25, y - f * 1.05, w + f * 0.5, f * 2.05);
+  const c = (i) => col === 'R' ? `rgb(${Math.round(255 * i)},0,0)` : `rgb(0,${Math.round(255 * i)},0)`;
+  ctx.fillStyle = c(k); ctx.textBaseline = 'alphabetic'; ctx.fillText(u, x, y);
+  ctx.font = F(f * 0.58); ctx.fillStyle = c(k * 0.7); ctx.fillText(e, x, y + f * 0.78);
 }
