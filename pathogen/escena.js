@@ -6,7 +6,7 @@
 //   CICATRIZ cuando alguien tumba una URL, su haz se apaga y la infección se enfría en una cicatriz blanca.
 //   ESPORAS  la herida más reciente suelta esporas que suben por su haz.
 // Un solo acento: verde terminal (infección digital). Todo lo demás, negro y blanco frío.
-import { GLOBAL, HEROE, PLACA, VEL, TORRES, pinta, mancha, placa as pintaPlaca, desactiva } from './infeccion.js';
+import { GLOBAL, HEROE, PLACA, VEL, TORRES, pinta, mancha, placa as pintaPlaca, desactiva, etiqueta } from './infeccion.js';
 
 export const CALIDAD = { ALTA: { px: 1.0, pasos: 200 }, MEDIA: { px: 0.75, pasos: 150 }, BAJA: { px: 0.5, pasos: 110 } };
 export const MAXH = 64;
@@ -23,6 +23,7 @@ uniform vec4 HP;                // herida: x, z, edad de la mordida (s), apertur
 uniform vec4 PL; uniform float PLH, PLA;   // placa: centro x, z, semiancho, semifondo · altura · presencia
 uniform vec4 BM[${MAXH}]; uniform int NB;  // haces: x, z, intensidad, (edad de caída; < 0 si vive)
 uniform vec4 TW[8];             // torres: x, z, radio, altura
+uniform sampler2D CA;           // carteles de las torres: 8 celdas verticales (una por torre)
 const vec3 G = vec3(0.035, 1.0, 0.15);
 float hh(float x){ return fract(sin(x * 12.9898 + 4.1) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return texture(NZ, (i + f + 0.5) / 256.).r; }
@@ -190,6 +191,11 @@ void main(){
     float fr = pow(1. - abs(dot(n, v)), 4.);
     float costilla = smoothstep(0.85, 1., abs(sin(p.y * 1.2))) * 0.5;
     float rim = pow(1. - abs(dot(n, v)), 3.) * max(0., dot(n, L) + 0.3);
+    // la fachada que mira a la sala es una pantalla: el dato en grande
+    { float du = (ang + 1.5708) / 1.9, vy = (p.y - tw.w * 0.3) / (tw.w * 0.5);
+      if (abs(du) < 0.5 && vy > 0. && vy < 1. && n.y < 0.5) { vec3 cx = texture(CA, vec2((float(tid) + 0.5 + du) / 8., 1. - vy)).rgb;
+        float scan = 0.82 + 0.18 * sin(p.y * 40.);
+        c += (vec3(cx.r) * vec3(0.8, 0.9, 1.0) * 1.6 + vec3(0.035, 1.0, 0.15) * max(cx.g - cx.r, 0.) * 2.4) * scan; on = 0.; asc = 0.; } }
     c += W * (on * slit * 0.9 + band * 0.6 + corona * 0.7 + asc * 2.2) + Lc * (fr * 0.02 + costilla * 0.004 + rim * 0.09); }
   // niebla
   float f = exp(-t * 0.0105) * (0.55 + 0.45 * exp(-max(0., t - 60.) * 0.01));
@@ -295,6 +301,24 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   const tG = gl.createTexture(), tH = gl.createTexture();
   const sube = (t, c) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); texLin(t, true); };
   sube(tG, cG); sube(tH, cH); let sucioG = false, sucioH = false;
+  // carteles de las torres: 8 celdas de 256 × 512 (una por torre)
+  const cCA = document.createElement('canvas'); cCA.width = 2048; cCA.height = 512; const xCA = cCA.getContext('2d'), tCA = gl.createTexture();
+  function carteles(d) {
+    xCA.fillStyle = '#000'; xCA.fillRect(0, 0, 2048, 512);
+    const F = (px) => `700 ${px}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`;
+    const celda = (i, lineas) => { const x0 = i * 256; let y = 40;
+      for (const [txt, px, col, gap] of lineas) { xCA.font = F(px); xCA.fillStyle = col; let w = xCA.measureText(txt).width, k = Math.min(1, 228 / w);
+        xCA.save(); xCA.translate(x0 + 14, y + px * k); xCA.scale(k, k); xCA.fillText(txt, 0, 0); xCA.restore(); y += px * k + (gap || 10); } };
+    const n = String(d.vivas ?? '—'), c = String(d.caidas ?? 0), lst = d.ultimas || [];
+    const VIVAS = [[n, 120, '#fff', 18], ['LIVE', 34, '#fff'], ['MALWARE', 34, '#fff'], ['ADDRESSES', 34, '#fff', 30], ['ONLINE', 22, '#fff'], ['RIGHT NOW', 22, '#fff']];
+    const CAIDAS = [[c, 120, '#fff', 18], ['TAKEN', 34, '#fff'], ['DOWN', 34, '#fff', 30], ['BY PEOPLE', 22, '#fff'], ['SINCE ' + (d.desde || ''), 22, '#fff']];
+    const LISTA = [['NEWEST', 28, '#0f0'], ['BITES', 28, '#0f0', 24], ...lst.slice(0, 9).map((u, j) => [u.replace(/^hxxps?:\/\//, ''), 17, j === 0 ? '#0f0' : '#fff', 8])];
+    const FRASE = [['EVERY', 30, '#fff'], ['LIGHT', 30, '#fff'], ['IS AN', 30, '#fff'], ['ADDRESS', 30, '#fff'], ['THAT', 30, '#fff'], ['SPREADS', 30, '#fff'], ['MALWARE', 30, '#fff', 30], ['GREEN IS', 24, '#0f0'], ['THE NEWEST', 24, '#0f0']];
+    const FUENTE = [['URLHAUS', 40, '#fff'], ['ABUSE.CH', 32, '#fff', 30], ['LIVE', 26, '#fff'], ['EVERY', 26, '#fff'], ['MINUTE', 26, '#fff']];
+    [VIVAS, LISTA, CAIDAS, FRASE, VIVAS, FUENTE, LISTA, CAIDAS].forEach((l, i) => celda(i, l));
+    gl.bindTexture(gl.TEXTURE_2D, tCA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cCA); gl.generateMipmap(gl.TEXTURE_2D); texLin(tCA, true);
+  }
+  carteles({});
   // capa de texto: la línea de dato (testigo)
   const tc = document.createElement('canvas'), tex = gl.createTexture(); let lineas = [];
   let W = w, H = h, F = {};
@@ -305,8 +329,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   }
   function pintaTexto() {
     const x = tc.getContext('2d'); x.clearRect(0, 0, W, H); const s = H / 1440;
-    x.font = `${Math.max(9, Math.round(15 * s))}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`;
-    lineas.forEach(([str, col, a], i) => { x.fillStyle = col; x.globalAlpha = a; let cx = 120 * s; const y = H - (100 - 26 * i) * s;
+    x.font = `${Math.max(11, Math.round(21 * s))}px "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace`;
+    lineas.forEach(([str, col, a], i) => { x.fillStyle = col; x.globalAlpha = a; let cx = 120 * s; const y = H - (118 - 36 * i) * s;
       for (const ch of str) { x.fillText(ch, cx, y); cx += x.measureText(ch).width + 3.4 * s; } });
     gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); texLin(tex, false);
   }
@@ -326,12 +350,13 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
       const D = s === heroe ? s.D : s.T.max + 1;
       const [cc, kk] = tono(s); mancha(xH, s.x, s.z, mH, s === heroe ? 1.6 : 0.6 * s.esc, cc, kk);
       pinta(xH, s.T, s.x, s.z, mH, 0, D, cc, kk);
-
+      if (s !== heroe) etiqueta(xH, s, mH, 'G', s.down != null ? 0.45 : 0.85, 0.3);
     }
     pintaPlaca(xH, heroe.x, heroe.z, mH, lineasPlaca(heroe));
     sucioH = true;
   }
-  const lineasPlaca = (s) => [desactiva(s.url), [s.threat || 'MALWARE_DOWNLOAD', ...(s.tags || []).slice(0, 2), s.down != null ? 'TAKEN DOWN' : 'ONLINE', s.hora || ''].filter(Boolean).join('  ·  ').toUpperCase()];
+  const lineasPlaca = (s) => [(s.down != null ? 'MALWARE ADDRESS  ·  TAKEN DOWN' : 'NEW MALWARE ADDRESS  ·  REPORTED ' + (s.hora || 'NOW')).toUpperCase(), desactiva(s.url),
+    [s.down != null ? 'OFFLINE' : 'ONLINE NOW', ...(s.tags || []).slice(0, 2), 'SOURCE URLHAUS · ABUSE.CH'].filter(Boolean).join('  ·  ').toUpperCase()];
   // siembra: heridas que ya estaban (llegan ya crecidas, sin mordida)
   function siembra(lista) {
     for (const d of lista) {
@@ -339,7 +364,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
       const s = { ...d, born: -1e3, D: 0, down: d.online ? null : -1e3 };
       s.T = d.T; s.esc = d.esc; sitios.set(d.id, s); s.D = s.T.max + 1;
       const [cc, kk] = tono(s); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk);
-      pinta(xG, s.T, s.x, s.z, mG, 0, s.D, cc, kk);
+      pinta(xG, s.T, s.x, s.z, mG, 0, s.D, cc, kk); etiqueta(xG, s, mG, 'G', s.down != null ? 0.45 : 0.85, 0.55);
     }
     if (!heroe && lista.length) { heroe = sitios.get(lista[lista.length - 1].id); heroe.born = -1e3; pintaHeroe(); plH.alto = 0.62; }
     sucioG = true;
@@ -348,14 +373,14 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   function nueva(d, t) {
     if (sitios.has(d.id)) return;
     const s = { ...d, born: t, D: 0, down: null }; sitios.set(d.id, s);
-    if (heroe) { const h0 = heroe; heroe = null; const [cc, kk] = tono(h0); pinta(xG, h0.T, h0.x, h0.z, mG, 0, h0.D, cc, kk); mancha(xG, h0.x, h0.z, mG, 0.6 * h0.esc, cc, kk); }
+    if (heroe) { const h0 = heroe; heroe = null; const [cc, kk] = tono(h0); pinta(xG, h0.T, h0.x, h0.z, mG, 0, h0.D, cc, kk); mancha(xG, h0.x, h0.z, mG, 0.6 * h0.esc, cc, kk); etiqueta(xG, h0, mG, 'G', h0.down != null ? 0.45 : 0.85, 0.55); }
     mancha(xG, s.x, s.z, mG, 0.6 * s.esc, 'R', 1);
     heroe = s; plH.alto = -0.4; pintaHeroe(); sucioG = true;
   }
   // caída: alguien tumbó la URL
   function cae(id, t) {
     const s = sitios.get(id); if (!s || s.down != null) return; s.down = t;
-    const [cc, kk] = tono(s); pinta(xG, s.T, s.x, s.z, mG, 0, s.T.max + 1, cc, kk); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk); sucioG = true;
+    const [cc, kk] = tono(s); pinta(xG, s.T, s.x, s.z, mG, 0, s.T.max + 1, cc, kk); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk); if (s !== heroe) etiqueta(xG, s, mG, 'G', 0.45, 0.55); sucioG = true;
     if (heroe && Math.abs(s.x - heroe.x) < 32 && Math.abs(s.z - heroe.z) < 32) pintaHeroe();
   }
   // poda: el cuerpo guarda las últimas ~160 heridas; las más viejas se borran y el lienzo se rehace
@@ -366,7 +391,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     xG.globalCompositeOperation = 'source-over'; xG.fillStyle = '#000'; xG.fillRect(0, 0, cG.width, cG.height);
     for (const s of sitios.values()) { const k = s === heroe ? 1 : 0.42;
       const [cc, kk] = tono(s); mancha(xG, s.x, s.z, mG, 0.6 * s.esc, cc, kk);
-      pinta(xG, s.T, s.x, s.z, mG, 0, Math.min(s.D, s.T.max + 1), cc, kk); }
+      pinta(xG, s.T, s.x, s.z, mG, 0, Math.min(s.D, s.T.max + 1), cc, kk); if (s !== heroe) etiqueta(xG, s, mG, 'G', s.down != null ? 0.45 : 0.85, 0.55); }
     sucioG = true; pintaHeroe(); return true;
   }
   function crece(t) {               // avanza el frente de las heridas que aún crecen
@@ -407,7 +432,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
       gl.uniform4f(U(p, 'HP'), heroe ? heroe.x : 1e4, heroe ? heroe.z : 1e4, Math.max(0, edad), abre * hv);
       gl.uniform4f(U(p, 'PL'), heroe ? heroe.x + PLACA.dx : 1e4, heroe ? heroe.z + PLACA.dz : 1e4, PLACA.hw, PLACA.hd);
       gl.uniform1f(U(p, 'PLH'), plH.alto); gl.uniform1f(U(p, 'PLA'), heroe ? 1 : 0);
-      gl.uniform4fv(U(p, 'BM'), bm); gl.uniform1i(U(p, 'NB'), nb); gl.uniform4fv(U(p, 'TW'), tw);
+      gl.uniform4fv(U(p, 'BM'), bm); gl.uniform1i(U(p, 'NB'), nb); gl.uniform4fv(U(p, 'TW'), tw); tx(p, 'CA', 3, tCA);
     });
     // antialias: en vivo, acumulación temporal con desfase subpíxel (se reinicia en cada corte); en fijo, 8 pasadas
     const salto = cpPrev && Math.hypot(c.cp[0] - cpPrev[0], c.cp[1] - cpPrev[1], c.cp[2] - cpPrev[2]) > 1.0; cpPrev = c.cp.slice();
@@ -445,6 +470,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     frame, siembra, nueva, cae, poda,
     heroe: () => heroe, sitio: (id) => sitios.get(id), sitios: () => [...sitios.values()],
     linea(ls) { lineas = ls; pintaTexto(); },
+    carteles,
     resize(w2, h2) { W = w2; H = h2; crea(); },
     info: () => ({ heridas: sitios.size, vivas: [...sitios.values()].filter((s) => s.down == null).length, calidad }),
     fin: () => { gl.finish(); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); },

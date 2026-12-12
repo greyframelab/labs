@@ -3,7 +3,7 @@
 //          toca el sonido y dibuja la vista previa.
 // SALIDA:  recibe de la consola las heridas y el plan, y levanta el mismo cuerpo a pantalla completa.
 import { crearEscena } from './escena.js';
-import { crearDirector, camara, NOMBRE } from './director.js';
+import { crearDirector, camara, NOMBRE, frente } from './director.js';
 import { crearDatos, aSitio } from './datos.js';
 import { desactiva } from './infeccion.js';
 import { Motor, BPM } from './motor.js';
@@ -12,7 +12,8 @@ const Q = new URLSearchParams(location.search);
 const tamano = (el) => { const r = el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); return [Math.round(r.width * d), Math.round(r.height * d)]; };
 const CAL = () => { try { return localStorage.getItem('pathogen-calidad') || 'ALTA'; } catch (e) { return 'ALTA'; } };
 const ANTICIPO = 1.7;      // la reverb invertida de la mordida empieza antes que la imagen
-const camDe = (E, plan, t) => { const h = E.heroe(); return { ...camara(plan.tipo, t - plan.t0, h ? [h.x, h.z] : [1.8, 12.5], plan.s, plan.S) }; };
+const camDe = (E, plan, t) => { const h = E.heroe(); const S = plan.tipo === 'SEGUIR' && h ? frente(h, (t - plan.t0) / plan.dur) : plan.S;
+  return { ...camara(plan.tipo, t - plan.t0, h ? [h.x, h.z] : [1.8, 12.5], plan.s, S) }; };
 const hhmm = (d) => { const p = (x) => String(x).padStart(2, '0'); return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`; };
 const crudo = (s) => ({ nueva: !!s.nueva, id: s.id, url: s.url, url_status: s.online === false || s.down != null ? 'offline' : 'online', threat: s.threat, tags: s.tags, date_added: s.fecha });
 
@@ -66,13 +67,17 @@ export async function consola() {
   $('salida').onclick = () => window.open('salida.html', 'pathogen-salida', 'popup');
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('pathogen-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad' }); };
   $('clave-ok').onclick = async () => { const k = $('clave').value.trim(); if (!k) return; $('clave-ok').disabled = true; const ok = await DT.clave(k); $('clave').value = ''; $('clave-ok').disabled = false; $('clave-est').textContent = ok ? 'GUARDADA EN ESTE ORDENADOR' : 'NO SE PUDO GUARDAR'; };
-  let salidaAbierta = false;
+  let salidaAbierta = false, ultCaida = -99, cartelPrev = '';
   const linea = () => {
     const s = DT.st, h = E.heroe(), hace = h ? Math.max(0, Math.round(ahora() - h.born)) : null;
     const l1 = s.simulado ? 'URLHAUS · SIMULATED  ·  ADDRESSES ARE INVENTED (RESERVED DOCUMENTATION RANGES)'
       : `${s.vivo ? 'URLHAUS · ABUSE.CH' : 'OFFLINE · LAST READING'}  ·  ${s.ultima || '—'}  ·  ${s.online} ONLINE NOW  ·  ${s.caidas} TAKEN DOWN SINCE ${hhmm(arranque)}`;
-    const l2 = `EVERY BEAM IS A LIVE MALWARE ADDRESS  ·  THE NEWEST OPENED ${hace == null ? 'BEFORE THIS ROOM' : hace + ' S AGO'}`;
-    return [[l1, s.simulado || !s.vivo ? '#ffffff' : '#e8f5ec', 0.5], [l2, '#39ff6a', 0.8]];
+    const FR = ['THE INTERNET IS A BODY. EVERY FEW SECONDS, SOMEONE REPORTS AN ADDRESS THAT SPREADS MALWARE.',
+      'EVERY WHITE LIGHT IS ONE OF THOSE ADDRESSES, STILL ONLINE RIGHT NOW.',
+      `GREEN IS THE NEWEST BITE${hace == null ? '' : ': REPORTED ' + hace + ' S AGO'}. THE INFECTION SPREADS FROM THE WOUND.`,
+      'WHEN SOMEONE TAKES AN ADDRESS DOWN, ITS LIGHT FALLS AND A WHITE SCAR REMAINS.'];
+    const tr = ahora(), l2 = tr - ultCaida < 9 ? FR[3] : hace != null && hace < 12 ? FR[2] : FR[Math.floor(tr / 9) % FR.length];
+    return [[l2, '#39ff6a', 0.9], [l1, s.simulado || !s.vivo ? '#ffffff' : '#e8f5ec', 0.5]];
   };
   ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') {
     const h = E.heroe(); ch.postMessage({ tipo: 'estado', T0, l: E.sitios().filter((s) => s !== h).map(crudo), h: h ? crudo(h) : null, hb: h ? h.born : 0, caidas: E.sitios().filter((s) => s.down != null && s.down > -100).map((s) => [s.id, s.down]), linea: linea() });
@@ -89,6 +94,8 @@ export async function consola() {
     const p = D.plan; if (p) { $('e-plano').textContent = NOMBRE[p.tipo]; $('e-c').textContent = Math.max(0, Math.round(p.t0 + p.dur - ahora())) + ' S'; }
     $('e-bpm').textContent = BPM + ' BPM';
     const L = linea(); E.linea(L); ch.postMessage({ tipo: 'linea', L });
+    const CA = { vivas: s.online, caidas: s.caidas, desde: hhmm(arranque), ultimas: E.sitios().filter((x) => x.down == null).sort((a, b) => b.born - a.born || String(b.fecha).localeCompare(String(a.fecha))).slice(0, 9).map((x) => desactiva(x.url)) };
+    if (JSON.stringify(CA) !== cartelPrev) { cartelPrev = JSON.stringify(CA); E.carteles(CA); ch.postMessage({ tipo: 'carteles', CA }); }
     if (motor) motor.actividad(Math.min(1, s.online / 80), actx.currentTime);
   }, 1000);
   setInterval(() => { if (E.poda(160)) ch.postMessage({ tipo: 'poda' }); }, 300000);
@@ -103,7 +110,7 @@ export async function consola() {
       ch.postMessage({ tipo: 'nueva', u: crudo(s), tv });
     }
     if (pendientes.length && t >= pendientes[0][1]) { const [s, tv] = pendientes.shift(); E.nueva(s, tv); D.mordida(); }
-    while (caidas.length) { const id = caidas.shift(), s = E.sitio(id); E.cae(id, t); ch.postMessage({ tipo: 'cae', id, t });
+    while (caidas.length) { const id = caidas.shift(), s = E.sitio(id); E.cae(id, t); ultCaida = t; ch.postMessage({ tipo: 'cae', id, t });
       if (s && s !== E.heroe()) D.caida([s.x, s.z]); if (motor) motor.caida(actx.currentTime + 0.05); }
     const plan = D.decide(t);
     if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); }
@@ -130,6 +137,7 @@ export async function salida() {
     if (m.tipo === 'nueva') pend.push([aSitio(m.u, true), m.tv]);
     if (m.tipo === 'cae') E.cae(m.id, m.t);
     if (m.tipo === 'linea') E.linea(m.L);
+    if (m.tipo === 'carteles') E.carteles(m.CA);
     if (m.tipo === 'plan') plan = m.plan;
     if (m.tipo === 'poda') E.poda(160);
     if (m.tipo === 'calidad') location.reload(); };

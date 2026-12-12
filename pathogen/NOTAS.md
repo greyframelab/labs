@@ -19,6 +19,14 @@ Internet es un cuerpo. Cada URL de malware que se registra en URLhaus (abuse.ch)
 - Música: estructura en bloques de 24 compases (ATMÓSFERA 4 · BLOQUE A 8 · PASAJE 4 · BLOQUE B 8), siempre con pulso; 808 afinado que se desvía, hats tipo 909 muy bajos, coro de formantes y tape-stop en el pasaje, Reese troceado, ráfagas y stutters en el bloque B. La mordida salta al bloque con batería; la caída, un compás bajo el agua. Audio de validación `PX-G 0X62 · P4TH0G3N` v2 aprobado.
 - Reel 9:16 nuevo con la v2.
 
+## v3 (12 dic 2026): comprensión
+- Toni: no se acababa de entender qué es; pidió mejorar planos, visual y comprensión del público.
+- Las torres son pantallas dentro de la escena (como el neón de LEDGER): direcciones vivas, tumbadas desde el arranque, lista de las últimas mordidas (la más nueva en verde) y la frase "EVERY LIGHT IS AN ADDRESS THAT SPREADS MALWARE · GREEN IS THE NEWEST".
+- Cada infección lleva su dirección grabada junto a la herida (ONLINE y hora; TAKEN DOWN al caer).
+- Placa en tres líneas: NEW MALWARE ADDRESS · REPORTED hh:mm:ss UTC / la dirección / ONLINE NOW · etiquetas · SOURCE URLHAUS · ABUSE.CH.
+- Línea de sala más grande con frases que explican (cuerpo, luz blanca, verde, caída), según lo que acaba de pasar. El Reel sigue sin línea de texto.
+- Planos nuevos: SEGUIR (vuela tras el frente de la infección) y GRÚA (de la herida al cielo, revela las torres). Tras una mordida: HERIDA → PLACA → SEGUIR → GRÚA.
+
 ## Dato → pieza
 - URL nueva → MORDIDA: reverb invertida 1,7 s antes, cráter, fogonazo, onda de choque, haz que sube, esporas; la infección crece a 1,35 u/s; la placa sale de la carne con la URL. Director: HERIDA → PLACA → CENIT. Sonido: impacto, 808 que cae 5 semitonos, chapa granulada y la trama se enciende (~1 min).
 - URL viva → HAZ (hasta 44 a la vez + el de la herida principal).

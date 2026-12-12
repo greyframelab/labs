@@ -4,18 +4,18 @@
 <script src="void-loom-sting.js"></script>
 <script type="module">
 // Película determinista (fotogramas + sonido offline del mismo motor). La rueda: tools/rueda.js.
-// Guion (s): 0 el cuerpo respira · 1,5 MORDIDA (URL nueva) · HERIDA → PLACA → CENIT · 24 CAÍDA (una URL tumbada) → CICATRIZ · BOSQUE
+// Guion (s): 0 el cuerpo respira · 1,5 MORDIDA (URL nueva) · HERIDA → PLACA → SEGUIR → GRÚA · 35 CAÍDA (una URL tumbada) → CICATRIZ · BOSQUE
 // ?w=1920&h=1080&fps=30&pasadas=3 · los valores de la muestra son inventados (rangos reservados) y la línea de dato lo dice.
 // ?firma: Reel (9:16 con ?w=1080&h=1920): al final, la firma de VØID_LOOM en verde (5,5 s).
 import { crearEscena } from './escena.js';
-import { camara } from './director.js';
+import { camara, frente } from './director.js';
 import { aSitio } from './datos.js';
 import { muestra } from './muestra.js';
 const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080), FPS = +(Q.get('fps') || 30);
-const FIRMA = Q.has('firma'), FIN = 37;
-export const GUION = { dur: FIN + (FIRMA ? VL.STING_DUR : 0), fin: FIN, firma: FIRMA, mordida: 1.5, caida: 24 };
+const FIRMA = Q.has('firma'), FIN = 47;
+export const GUION = { dur: FIN + (FIRMA ? VL.STING_DUR : 0), fin: FIN, firma: FIRMA, mordida: 1.5, caida: 35 };
 const VERT = H > W, v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d');
-const PLANOS = [[0, 'HERIDA'], [9.5, 'PLACA'], [15.5, 'CENIT'], [23, 'CICATRIZ'], [29.5, 'BOSQUE']];
+const PLANOS = [[0, 'HERIDA'], [8.5, 'PLACA'], [15, 'SEGUIR'], [23, 'GRUA'], [34, 'CICATRIZ'], [40, 'BOSQUE']];
 const E = crearEscena({ canvas: document.getElementById('o'), w: VL_SIZE[0], h: VL_SIZE[1], calidad: 'ALTA', fijo: true, pasadas: +(Q.get('pasadas') || 3) });
 const M = muestra(110);
 E.siembra(M.slice(0, 70).map((u) => aSitio(u)));
@@ -30,10 +30,12 @@ window.render = (i) => {
   if (!caida && t >= GUION.caida) { E.cae(viva.id, GUION.caida); caida = true; }
   const h = E.heroe(); if (mordida || !hpos) hpos = [h.x, h.z];
   const hace = mordida ? Math.round(t - GUION.mordida) + ' S AGO' : 'BEFORE THIS ROOM';
-  if (i % FPS === 0) E.linea([['URLHAUS · SIMULATED  ·  ADDRESSES ARE INVENTED (RESERVED DOCUMENTATION RANGES)', '#ffffff', 0.5], ['EVERY BEAM IS A LIVE MALWARE ADDRESS  ·  THE NEWEST OPENED ' + hace, '#39ff6a', 0.8]]);
+  if (i % FPS === 0) E.linea([['URLHAUS · SIMULATED  ·  ADDRESSES ARE INVENTED (RESERVED DOCUMENTATION RANGES)', '#ffffff', 0.5], ['EVERY WHITE LIGHT IS A MALWARE ADDRESS STILL ONLINE  ·  GREEN IS THE NEWEST BITE, ' + hace, '#39ff6a', 0.8]]);
   let k = 0; for (let j = 0; j < PLANOS.length; j++) if (t >= PLANOS[j][0]) k = j;
   const [t0, tipo] = PLANOS[k], hp = tipo === 'HERIDA' && !mordida ? [nueva.x, nueva.z] : [E.heroe().x, E.heroe().z];
-  const cam = camara(tipo, t - t0, tipo === 'HERIDA' ? [nueva.x, nueva.z] : hp, 1, [viva.x, viva.z]);
+  if (i % FPS === 0) E.carteles({ vivas: 347 + (mordida ? 1 : 0) - (caida ? 1 : 0), caidas: 36 + (caida ? 1 : 0), desde: '10:00 UTC',
+    ultimas: E.sitios().filter((x) => x.down == null).sort((a, b) => b.born - a.born).slice(0, 9).map((x) => 'hxxp://' + x.url.replace(/^https?:\/\//, '')) });
+  const cam = camara(tipo, t - t0, tipo === 'HERIDA' ? [nueva.x, nueva.z] : hp, 1, tipo === 'SEGUIR' ? frente(E.heroe(), (t - t0) / 8) : [viva.x, viva.z]);
   if (Q.has('sintexto') || FIRMA) cam.texto = false;   // el Reel no lleva línea de dato (sin UI en los vídeos)
   if (VERT) { cam.fov *= 0.62; if (tipo === 'HERIDA') cam.ct[0] -= 3.4; }   // vertical: más ángulo y la placa dentro del cuadro
   cam.fundido = Math.min(1, t / 0.6, FIRMA ? 1 : (FIN - t) / 1.2);
