@@ -96,6 +96,19 @@ async function sesion(rx) {
   return { filas, dom, pcm, sr, rms };
 }
 
+function habla(pcm, sr) {
+  const w = Math.floor(sr * 0.02), env = [];
+  for (let i = 0; i + w <= pcm.length; i += w) { let a = 0; for (let j = 0; j < w; j++) a += Math.abs(pcm[i + j]); env.push(a / w); }
+  if (env.length < 100) return 0;
+  const m = env.reduce((a, b) => a + b, 0) / env.length; let v = 0; for (const e of env) v += (e - m) ** 2;
+  const cv = Math.sqrt(v / env.length) / (m + 1e-9);
+  // cuánta de esa variación cae entre 2 y 8 Hz (sílabas), frente a la lenta (desvanecimiento) y la rápida
+  const box = (n) => env.map((_, i) => { let a = 0, c = 0; for (let k = Math.max(0, i - n); k <= Math.min(env.length - 1, i + n); k++) { a += env[k]; c++; } return a / c; });
+  const lento = box(12), fino = box(1); let sil = 0, tot = 0;
+  for (let i = 0; i < env.length; i++) { sil += (fino[i] - lento[i]) ** 2; tot += (env[i] - m) ** 2; }
+  return +(cv * Math.sqrt(sil / (tot + 1e-9))).toFixed(3);
+}
+
 function wav(pcm, sr) {
   const b = Buffer.alloc(44 + pcm.length * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + pcm.length * 2, 4); b.write('WAVEfmt ', 8);
@@ -107,31 +120,37 @@ function wav(pcm, sr) {
 
 const lista = await receptores();
 log(`${lista.length} receptores con plazas libres`);
-let hecho = false;
+// se busca una voz: hasta 4 sesiones buenas; se queda la que más suena a habla
+let mejor = null, buenas = 0;
 for (const rx of lista.slice(0, 24)) {
+  if (buenas >= 4 || (mejor && mejor.score >= 0.3)) break;
   try {
     log('probando', rx.name.slice(0, 60), rx.url);
-    const { filas, dom, pcm, sr, rms } = await sesion(rx);
-    if (filas.length < 100) throw new Error('pocas filas: ' + filas.length);
-    if (pcm.length < sr * 10 || rms < 30) throw new Error('sin voz audible');      // sin voz no hay pieza: otro receptor
-    if (dom.db < 12) throw new Error(`voz demasiado débil (${dom.db.toFixed(1)} dB)`);
-    const sel = []; let next = filas[0].t;
-    for (const f of filas) if (f.t >= next) { sel.push(f.d); next += 125; }
-    const bin = Buffer.alloc(sel.length * 1024); sel.forEach((d, i) => bin.set(d, i * 1024));
-    writeFileSync(`${OUT}/wf.bin`, bin);
-    const keep = pcm.subarray(Math.max(0, pcm.length - sr * SEG_AU));
-    writeFileSync(`${OUT}/audio.wav`, wav(keep, sr));
-    const gps = (rx.gps || '').match(/-?[\d.]+/g) || [];
-    const meta = {
-      t_utc: new Date(filas[0].t).toISOString(), segundos: (filas.at(-1).t - filas[0].t) / 1000,
-      receptor: { nombre: rx.name, lugar: rx.loc, lat: +gps[0], lon: +gps[1], url: rx.url },
-      waterfall: { archivo: 'wf.bin', filas: sel.length, fps: 8, bins: 1024, mhz: [0, 30], db: [-110, -10], codigo: 'dB = valor - 255' },
-      dominante: { mhz: +dom.mhz.toFixed(4), db_sobre_suelo: +dom.db.toFixed(1) },
-      audio: { archivo: 'audio.wav', sr, modo: 'AM', khz: +(dom.mhz * 1000).toFixed(3), segundos: +(keep.length / sr).toFixed(1) },
-    };
-    writeFileSync(`${OUT}/latest.json`, JSON.stringify(meta, null, 2));
-    log('OK', JSON.stringify(meta.receptor), 'con voz');
-    hecho = true; break;
+    const r = await sesion(rx);
+    if (r.filas.length < 100) throw new Error('pocas filas: ' + r.filas.length);
+    if (r.pcm.length < r.sr * 10 || r.rms < 30) throw new Error('sin voz audible');
+    if (r.dom.db < 12) throw new Error(`voz demasiado débil (${r.dom.db.toFixed(1)} dB)`);
+    r.keep = r.pcm.subarray(Math.max(0, r.pcm.length - r.sr * SEG_AU)); r.score = habla(r.keep, r.sr); r.rx = rx; buenas++;
+    log(`habla ${r.score}`);
+    if (!mejor || r.score > mejor.score) mejor = r;
   } catch (e) { log('falló:', e.message); }
 }
-if (!hecho) { console.error('ningún receptor dio voz'); process.exit(1); }
+if (!mejor) { console.error('ningún receptor dio voz'); process.exit(1); }
+{
+  const { filas, dom, keep, sr, rx, score } = mejor;
+  const sel = []; let next = filas[0].t;
+  for (const f of filas) if (f.t >= next) { sel.push(f.d); next += 125; }
+  const bin = Buffer.alloc(sel.length * 1024); sel.forEach((d, i) => bin.set(d, i * 1024));
+  writeFileSync(`${OUT}/wf.bin`, bin);
+  writeFileSync(`${OUT}/audio.wav`, wav(keep, sr));
+  const gps = (rx.gps || '').match(/-?[\d.]+/g) || [];
+  const meta = {
+    t_utc: new Date(filas[0].t).toISOString(), segundos: (filas.at(-1).t - filas[0].t) / 1000,
+    receptor: { nombre: rx.name, lugar: rx.loc, lat: +gps[0], lon: +gps[1], url: rx.url },
+    waterfall: { archivo: 'wf.bin', filas: sel.length, fps: 8, bins: 1024, mhz: [0, 30], db: [-110, -10], codigo: 'dB = valor - 255' },
+    dominante: { mhz: +dom.mhz.toFixed(4), db_sobre_suelo: +dom.db.toFixed(1) },
+    audio: { archivo: 'audio.wav', sr, modo: 'AM', khz: +(dom.mhz * 1000).toFixed(3), segundos: +(keep.length / sr).toFixed(1), habla: score },
+  };
+  writeFileSync(`${OUT}/latest.json`, JSON.stringify(meta, null, 2));
+  log('OK', JSON.stringify(meta.receptor), 'habla', score);
+}

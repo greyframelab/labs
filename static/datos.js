@@ -67,7 +67,7 @@ export function crearDatos({ alFila, alEstado }) {
       for (let i = 0; i < N; i++) alFila(aFila(wf.subarray(i * NB, (i + 1) * NB)));
       st.filas = N;
       let k = 0, ka = 0; const t0 = performance.now();
-      if (au) { audio.sr = au.sr; pushAudio(au.x.subarray(0, Math.min(au.x.length, audio.x.length))); }
+      if (au) { audio.sr = au.sr; audio.todo = au.x; pushAudio(au.x.subarray(0, Math.min(au.x.length, audio.x.length))); }
       setInterval(() => {
         const objetivo = Math.floor(((performance.now() - t0) / 1000) * fps);
         while (k < objetivo) { const r = wf.subarray((k % N) * NB, (k % N + 1) * NB); alFila(aFila(r)); k++; st.filas++; }

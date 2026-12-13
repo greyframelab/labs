@@ -1,17 +1,17 @@
 name: VØID_LOOM · STATIC · captura real
 
-# Cada 20 minutos graba ~60 s de radio real de un KiwiSDR público y lo publica en la rama
-# static-datos (un solo commit, sin historial). La web lo lee desde raw.githubusercontent.com.
+# Graba ~60 s de radio real de un KiwiSDR público cada 20 minutos y lo publica en la rama static-datos
+# (un solo commit, sin historial). La web lo lee desde raw.githubusercontent.com.
+# GitHub no lanza los programados en este repo, así que la captura se mantiene sola: una ejecución larga
+# graba cada 20 min durante ~5 h 40 min y, al terminar, se relanza a sí misma (workflow_dispatch).
 on:
   schedule:
-    - cron: '7,27,47 * * * *'     # GitHub puede retrasar los programados; tres por hora mantienen la web al día
+    - cron: '7 */6 * * *'        # respaldo, por si GitHub algún día los lanza
   workflow_dispatch:
-  push:
-    branches: [noise-floor]
-    paths: ['static-captura/**', '.github/workflows/static-captura.yml']
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: static-captura
@@ -20,22 +20,33 @@ concurrency:
 jobs:
   captura:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Grabar
-        run: node static-captura/captura.mjs
+      - name: Grabar cada 20 min y publicar
         env:
-          SALIDA: salida
-      - name: Publicar en static-datos
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd salida
-          git init -q -b static-datos
-          git config user.name "void-loom-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git commit -q -m "STATIC · captura $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" static-datos
+          set +e
+          INICIO=$(date +%s)
+          while [ $(( $(date +%s) - INICIO )) -lt 20400 ]; do
+            T0=$(date +%s)
+            rm -rf salida
+            if SALIDA=salida node static-captura/captura.mjs; then
+              ( cd salida && git init -q -b static-datos && git config user.name "void-loom-bot" \
+                && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+                && git add . && git commit -q -m "STATIC · captura $(date -u +%FT%TZ)" \
+                && git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" static-datos ) && echo "publicada $(date -u +%T)"
+            fi
+            ESPERA=$(( 1200 - ( $(date +%s) - T0 ) )); [ $ESPERA -gt 0 ] && sleep $ESPERA
+          done
+      - name: Relanzar
+        if: always()
+        run: |
+          curl -s -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static-captura.yml/dispatches" -d '{"ref":"main"}'
+          echo relanzada
