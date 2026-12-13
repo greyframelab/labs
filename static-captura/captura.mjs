@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 
 const OUT = process.env.SALIDA || 'salida';
 const SEG_WF = Number(process.env.SEG_WF || 60);     // segundos de waterfall
-const SEG_AU = Number(process.env.SEG_AU || 30);     // segundos de audio
+const SEG_AU = Number(process.env.SEG_AU || 30);     // segundos de audio que se guardan (de los ~40 s tras sintonizar)
 const IDENT = 'VOID_LOOM-STATIC (1 captura/hora)';
 mkdirSync(OUT, { recursive: true });
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -43,66 +43,57 @@ function abrir(u) {
 const tag = b => String.fromCharCode(b[0], b[1], b[2]);
 const msgText = b => new TextDecoder().decode(b.subarray(4));
 
-// ---------- waterfall ----------
-async function waterfall(rx) {
-  let ws = null, ruta = null;
-  for (const r of rutas(rx.url)) { try { ws = await abrir(r + '/W/F'); ruta = r; break; } catch {} }
-  if (!ws) throw new Error('no conecta');
-  const filas = []; let malo = '';
-  ws.onmessage = ev => {
-    const b = new Uint8Array(ev.data); const t = tag(b);
-    if (t === 'W/F' && b.length >= 16 + 1024) filas.push({ t: Date.now(), d: b.slice(16, 16 + 1024) });
-    else if (t === 'MSG') { const m = msgText(b); if (/\bbadp=1\b|\btoo_busy=[1-9]|\bdown=1|\binactivity_timeout|\bredirect=/.test(m)) malo = m; }
-  };
-  const s = m => ws.send(m);
-  s('SET auth t=kiwi p=#'); s(`SET ident_user=${IDENT}`); s('SET zoom=0 start=0');
-  s('SET maxdb=-10 mindb=-110'); s('SET wf_speed=4'); s('SET wf_comp=0'); s('SET interp=13');
-  const t0 = Date.now(); let cerrado = false;
-  ws.onclose = () => { cerrado = true; };
-  while (Date.now() - t0 < SEG_WF * 1000 && !cerrado && !malo) { s('SET keepalive'); await espera(2500); }
-  try { ws.close(); } catch {}
-  if (malo) throw new Error('receptor: ' + malo);
-  log(`waterfall: ${filas.length} filas en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  return { filas, ruta };
-}
-
-// señal dominante: el bin más fuerte sobre su suelo local, entre 2 y 30 MHz
+// bandas de radiodifusión (AM): donde la señal más fuerte suele ser una voz o música, no un dato
+const BANDAS = [[0.53, 1.71], [2.3, 2.5], [3.2, 3.4], [3.9, 4.0], [4.75, 5.06], [5.9, 6.2], [7.2, 7.45], [9.4, 9.9], [11.6, 12.1], [13.57, 13.87], [15.1, 15.8], [17.48, 17.9], [18.9, 19.02], [21.45, 21.85], [25.67, 26.1]];
 function dominante(filas) {
   const N = 1024, media = new Float32Array(N);
   for (const f of filas) for (let i = 0; i < N; i++) media[i] += f.d[i] / filas.length;
   const sorted = Array.from(media).sort((a, b) => a - b); const suelo = sorted[Math.floor(N * 0.4)];
   let best = -1, bv = -1e9;
-  for (let i = Math.floor(2 / 30 * N); i < N - 2; i++) if (media[i] - suelo > bv) { bv = media[i] - suelo; best = i; }
+  for (const [lo, hi] of BANDAS) for (let i = Math.floor(lo / 30 * N); i <= Math.min(N - 1, Math.floor(hi / 30 * N)); i++) if (media[i] - suelo > bv) { bv = media[i] - suelo; best = i; }
   return { bin: best, mhz: (best + 0.5) * 30 / N, db: bv, suelo };
 }
 
-// ---------- audio AM de la señal dominante ----------
-async function audio(ruta, khz) {
-  const ws = await abrir(ruta + '/SND');
-  const trozos = []; let sr = 12000;
-  ws.onmessage = ev => {
-    const b = new Uint8Array(ev.data); const t = tag(b);
-    if (t === 'SND') {
-      const d = b.subarray(10); const n = d.length >> 1; const pcm = new Int16Array(n);
-      for (let i = 0; i < n; i++) pcm[i] = (d[2 * i] << 8 | d[2 * i + 1]) << 16 >> 16;   // big-endian
-      trozos.push(pcm);
-    } else if (t === 'MSG') {
-      const m = msgText(b); const r = m.match(/sample_rate=([\d.]+)/); if (r) sr = Math.round(+r[1]);
-      if (/audio_init|sample_rate/.test(m)) ws.send('SET AR OK in=12000 out=44100');
-    }
-  };
-  const s = m => ws.send(m);
-  s('SET auth t=kiwi p=#'); s(`SET ident_user=${IDENT}`); s('SET compression=0');
-  s(`SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`);
-  s('SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50'); s('SET squelch=0 max=0');
-  s('SET AR OK in=12000 out=44100');
-  const t0 = Date.now(); let cerrado = false; ws.onclose = () => { cerrado = true; };
-  while (Date.now() - t0 < SEG_AU * 1000 && !cerrado) { s('SET keepalive'); await espera(2500); }
-  try { ws.close(); } catch {}
-  const n = trozos.reduce((a, c) => a + c.length, 0); const out = new Int16Array(n);
-  let o = 0; for (const c of trozos) { out.set(c, o); o += c.length; }
-  log(`audio: ${(n / sr).toFixed(1)} s a ${sr} Hz`);
-  return { pcm: out, sr };
+// ---------- una sesión: waterfall y audio a la vez (mismo timestamp, como el cliente web de Kiwi) ----------
+async function sesion(rx) {
+  let wf = null, base = null; const ts = Date.now();
+  for (const r of rutas(rx.url)) { const rb = r.replace(/\/\d+$/, '/' + ts); try { wf = await abrir(rb + '/W/F'); base = rb; break; } catch {} }
+  if (!wf) throw new Error('no conecta');
+  const filas = []; let malo = '', cerradoW = false;
+  wf.onmessage = ev => { const b = new Uint8Array(ev.data); const t = tag(b);
+    if (t === 'W/F' && b.length >= 16 + 1024) filas.push({ t: Date.now(), d: b.slice(16, 16 + 1024) });
+    else if (t === 'MSG') { const m = msgText(b); if (/\bbadp=1\b|\btoo_busy=[1-9]|\bdown=1|\binactivity_timeout|\bredirect=/.test(m)) malo = m; } };
+  wf.onclose = () => { cerradoW = true; };
+  for (const m of ['SET auth t=kiwi p=#', `SET ident_user=${IDENT}`, 'SET zoom=0 start=0', 'SET maxdb=-10 mindb=-110', 'SET wf_speed=4', 'SET wf_comp=0', 'SET interp=13']) wf.send(m);
+  // audio: se abre enseguida en una frecuencia provisional y se resintoniza cuando se conoce la voz dominante
+  let au = null, sr = 12000, trozos = [], desde = Infinity, khz = 9420;
+  await espera(400);
+  try { au = await abrir(base + '/SND'); } catch (e) { log('audio no abre:', e.message); }
+  if (au) {
+    au.onmessage = ev => { const b = new Uint8Array(ev.data); const t = tag(b);
+      if (t === 'SND') { const d = b.subarray(10); const n = d.length >> 1; const pcm = new Int16Array(n);
+        for (let i = 0; i < n; i++) pcm[i] = (d[2 * i] << 8 | d[2 * i + 1]) << 16 >> 16; if (Date.now() >= desde) trozos.push(pcm); }
+      else if (t === 'MSG') { const m = msgText(b); const r = m.match(/sample_rate=([\d.]+)/); if (r) sr = Math.round(+r[1]);
+        if (/audio_init|sample_rate/.test(m)) { try { au.send('SET AR OK in=12000 out=44100'); } catch {} } } };
+    for (const m of ['SET auth t=kiwi p=#', `SET ident_user=${IDENT}`, 'SET compression=0', `SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`,
+      'SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50', 'SET squelch=0 max=0', 'SET AR OK in=12000 out=44100']) au.send(m);
+  }
+  const t0 = Date.now(); let dom = null;
+  while (Date.now() - t0 < SEG_WF * 1000 && !cerradoW && !malo) {
+    try { wf.send('SET keepalive'); au && au.send('SET keepalive'); } catch {}
+    if (!dom && Date.now() - t0 > 18000 && filas.length > 50) { dom = dominante(filas); khz = dom.mhz * 1000;
+      log(`dominante ${dom.mhz.toFixed(3)} MHz +${dom.db.toFixed(1)} dB · sintonizando`);
+      if (au) { try { au.send(`SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`); } catch {} desde = Date.now() + 1500; } }
+    await espera(2000);
+  }
+  for (const w of [wf, au]) try { w && w.close(); } catch {}
+  if (malo) throw new Error('receptor: ' + malo);
+  log(`waterfall: ${filas.length} filas en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  if (!dom) dom = dominante(filas);
+  const n = trozos.reduce((a, c) => a + c.length, 0), pcm = new Int16Array(n); let o = 0; for (const c of trozos) { pcm.set(c, o); o += c.length; }
+  let rms = 0; for (let i = 0; i < n; i++) rms += pcm[i] * pcm[i]; rms = Math.sqrt(rms / Math.max(1, n));
+  log(`audio: ${(n / sr).toFixed(1)} s a ${sr} Hz · rms ${rms.toFixed(0)}`);
+  return { filas, dom, pcm, sr, rms };
 }
 
 function wav(pcm, sr) {
@@ -117,32 +108,29 @@ function wav(pcm, sr) {
 const lista = await receptores();
 log(`${lista.length} receptores con plazas libres`);
 let hecho = false;
-for (const rx of lista.slice(0, 8)) {
+for (const rx of lista.slice(0, 10)) {
   try {
     log('probando', rx.name.slice(0, 60), rx.url);
-    const { filas, ruta } = await waterfall(rx);
+    const { filas, dom, pcm, sr, rms } = await sesion(rx);
     if (filas.length < 100) throw new Error('pocas filas: ' + filas.length);
-    const dom = dominante(filas);
-    log(`dominante ${dom.mhz.toFixed(3)} MHz +${dom.db.toFixed(1)} dB`);
-    let au = null;
-    try { au = await audio(ruta, dom.mhz * 1000); } catch (e) { log('audio falló:', e.message); }
-    // filas a 8 por segundo, como guarda la app
+    if (pcm.length < sr * 10 || rms < 30) throw new Error('sin voz audible');      // sin voz no hay pieza: otro receptor
     const sel = []; let next = filas[0].t;
     for (const f of filas) if (f.t >= next) { sel.push(f.d); next += 125; }
     const bin = Buffer.alloc(sel.length * 1024); sel.forEach((d, i) => bin.set(d, i * 1024));
     writeFileSync(`${OUT}/wf.bin`, bin);
-    if (au && au.pcm.length > au.sr) writeFileSync(`${OUT}/audio.wav`, wav(au.pcm, au.sr));
+    const keep = pcm.subarray(Math.max(0, pcm.length - sr * SEG_AU));
+    writeFileSync(`${OUT}/audio.wav`, wav(keep, sr));
     const gps = (rx.gps || '').match(/-?[\d.]+/g) || [];
     const meta = {
       t_utc: new Date(filas[0].t).toISOString(), segundos: (filas.at(-1).t - filas[0].t) / 1000,
       receptor: { nombre: rx.name, lugar: rx.loc, lat: +gps[0], lon: +gps[1], url: rx.url },
       waterfall: { archivo: 'wf.bin', filas: sel.length, fps: 8, bins: 1024, mhz: [0, 30], db: [-110, -10], codigo: 'dB = valor - 255' },
       dominante: { mhz: +dom.mhz.toFixed(4), db_sobre_suelo: +dom.db.toFixed(1) },
-      audio: au && au.pcm.length > au.sr ? { archivo: 'audio.wav', sr: au.sr, modo: 'AM', khz: +(dom.mhz * 1000).toFixed(3), segundos: +(au.pcm.length / au.sr).toFixed(1) } : null,
+      audio: { archivo: 'audio.wav', sr, modo: 'AM', khz: +(dom.mhz * 1000).toFixed(3), segundos: +(keep.length / sr).toFixed(1) },
     };
     writeFileSync(`${OUT}/latest.json`, JSON.stringify(meta, null, 2));
-    log('OK', JSON.stringify(meta.receptor), meta.audio ? 'con audio' : 'sin audio');
+    log('OK', JSON.stringify(meta.receptor), 'con voz');
     hecho = true; break;
   } catch (e) { log('falló:', e.message); }
 }
-if (!hecho) { console.error('ningún receptor respondió'); process.exit(1); }
+if (!hecho) { console.error('ningún receptor dio voz'); process.exit(1); }

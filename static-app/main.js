@@ -58,9 +58,10 @@ function conecta(rx, reintento = false) {
   cierra(); if (!rx) { K.error = 'SIN RECEPTOR LIBRE'; return; }
   if (!reintento) { K.rx = rx; K.desde = Date.now(); K.usados.add(rx.url); K.fallos = 0; }
   const host = rx.url.replace(/^http:\/\//, '').replace(/\/$/, '');
-  let ws; try { ws = new WebSocket(`ws://${host}${K.ruta}/${Date.now()}/W/F`); } catch (e) { return siguiente(); }
+  K.ts = Date.now(); let ws; try { ws = new WebSocket(`ws://${host}${K.ruta}/${K.ts}/W/F`); } catch (e) { return siguiente(); }
   ws.binaryType = 'arraybuffer'; K.ws = ws; K.error = 'CONECTANDO';
   ws.onopen = () => { for (const m of ['SET auth t=kiwi p=#', 'SET zoom=0 start=0', 'SET maxdb=-10 mindb=-110', 'SET wf_speed=4', 'SET wf_comp=0', 'SET interp=13', 'SET ident_user=VOID_LOOM_STATIC']) ws.send(m);
+    setTimeout(() => sintoniza(A.khz || 9420), 400);
     K.ka = setInterval(() => { try { ws.send('SET keepalive'); } catch (e) {} }, 5000); };
   ws.onmessage = (e) => { const b = Buffer.from(e.data);
     if (b.toString('latin1', 0, 3) === 'MSG') { const m = b.toString('utf8', 4);
@@ -83,7 +84,7 @@ function sintoniza(khz) {
   if (A.ws && A.ws.readyState === 1) { A.khz = khz; A.ws.send(`SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`); return; }
   cierraAu(); A.khz = khz;
   const host = K.rx.url.replace(/^http:\/\//, '').replace(/\/$/, '');
-  let ws; try { ws = new WebSocket(`ws://${host}${K.ruta}/${Date.now()}/SND`); } catch (e) { return; }
+  let ws; try { ws = new WebSocket(`ws://${host}${K.ruta}/${K.ts || Date.now()}/SND`); } catch (e) { return; }
   ws.binaryType = 'arraybuffer'; A.ws = ws;
   ws.onopen = () => { for (const m of ['SET auth t=kiwi p=#', 'SET ident_user=VOID_LOOM_STATIC', 'SET compression=0', `SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`,
     'SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50', 'SET squelch=0 max=0', 'SET AR OK in=12000 out=44100']) ws.send(m);
