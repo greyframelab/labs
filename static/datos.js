@@ -38,7 +38,7 @@ function wav16(ab) {
 export function crearDatos({ alFila, alEstado }) {
   const APP = location.protocol === 'static:';
   const st = { modo: APP ? 'VIVO' : 'GRABADO', vivo: false, receptor: null, filas: 0, cambios: 0, error: '', t_utc: null, muestra: false };
-  const audio = { x: new Float32Array(12000 * 8), sr: 12000, n: 0, w: 0 };       // anillo de ~8 s de la voz
+  const audio = { x: new Float32Array(12000 * 16), sr: 12000, n: 0, w: 0 };      // anillo de ~16 s de la voz
   const pushAudio = (y) => { for (let i = 0; i < y.length; i++) { audio.x[audio.w] = y[i]; audio.w = (audio.w + 1) % audio.x.length; } audio.n += y.length; };
   // 1 s de la voz más reciente (normalizado), para el muro
   const ventana = (seg = 1) => { const L = Math.min(audio.x.length, Math.floor(audio.sr * seg)), out = new Float32Array(L); let m = 1e-6, dc = 0;

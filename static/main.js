@@ -17,12 +17,13 @@ const coord = (st) => { const r = st.receptor || {}; if (!(isFinite(r.lat) && is
 function linea(st, dom, estado) {
   if (!st || !st.receptor) return 'TUNING …';
   const cuando = st.modo === 'GRABADO' ? `RECORDED ${hm(new Date(st.t_utc))} UTC` : `LIVE ${hm(new Date())} UTC`;
+  if (estado === 'ANTICIPA' && dom) return `TUNING IN  ·  ${dom.mhz.toFixed(3)} MHz  ·  ${lugar(st)}  ·  ${cuando}`;
   if (estado === 'EXTRACCION' && dom) return `ONE VOICE  ·  ${dom.mhz.toFixed(3)} MHz  ·  +${Math.round(dom.db)} dB  ·  ${lugar(st)}  ·  ${coord(st)}  ·  ${cuando}`;
   return `THE WHOLE AIR  ·  0–30 MHz  ·  ${lugar(st)}  ·  ${cuando}`;
 }
 const PERSONA = !Q.has('sin-persona'), PP = [-1.85, 0, 7.2];
 const CONPERSONA = new Set(['SALA', 'SUELO', 'CENIT']);
-function estadoEscena(D, t, dom, plan) { return { ext: D.ext(t), dom: dom ? dom.u : 0.39, persona: PERSONA && plan && CONPERSONA.has(plan.tipo), pp: PP }; }
+function estadoEscena(D, t, dom, plan) { return { ext: D.ext(t), ant: D.ant ? D.ant(t) : 0, dom: dom ? dom.u : 0.39, persona: PERSONA && plan && CONPERSONA.has(plan.tipo), pp: PP }; }
 const PLANO = (Q.get('plano') || '').toUpperCase();
 function camDe(plan, t, dom) { return camara(PLANO || plan.tipo, t - plan.t0, plan.dur, plan.s, dom ? dom.u : 0.4); }
 
@@ -38,7 +39,7 @@ export async function consola() {
   let [W, H] = tamano($('marco'));
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: 'BAJA' });
   li(0).querySelector('.d').textContent = 'VISTA PREVIA · BAJA';
-  const D = crearDirector({ seed: Date.now() & 0xffff });
+  const D = crearDirector({ seed: Date.now() & 0xffff, primera: Q.has('extraer') ? 8 : null });
   const DOM = crearDominante(64);
   let motor = null, actx = null, st = null, dom = null, cambio = false;
   const recientes = [];                    // últimas filas (para la salida)
@@ -82,7 +83,6 @@ export async function consola() {
     ch.postMessage({ tipo: 'plan', plan: D.plan, ex: D.ex, T0 }); salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
   addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
   addEventListener('resize', () => { [W, H] = tamano($('marco')); E.resize(W, H); });
-  if (Q.has('extraer')) D.arma(ahora() + 4);
 
   setInterval(() => {
     const s = DT.st;
@@ -92,31 +92,39 @@ export async function consola() {
     $('e-loc').textContent = lugar(s) || '—';
     $('e-filas').textContent = s.filas; $('e-camb').textContent = s.cambios;
     $('e-dom').textContent = dom && dom.bin > 0 ? `${dom.mhz.toFixed(3)} MHz · +${Math.round(dom.db)} dB` : '—';
-    $('e-est').textContent = D.estado === 'EXTRACCION' ? 'EXTRACCIÓN · UNA VOZ' : 'LÍNEA · TODO EL AIRE';
+    $('e-est').textContent = D.estado === 'EXTRACCION' ? 'EXTRACCIÓN · UNA VOZ' : D.armado ? 'SINTONIZANDO LA VOZ' : 'LÍNEA · TODO EL AIRE';
     if (D.plan) $('e-plano').textContent = NOMBRE[D.plan.tipo];
     $('e-c').textContent = D.estado === 'EXTRACCION' ? 'AHORA' : D.proxima ? Math.max(0, Math.round(D.proxima - ahora())) + ' S' : '—';
     $('e-bpm').textContent = BPM + ' BPM';
-    const L = linea(s, dom, D.estado); $('testigo').textContent = L; ch.postMessage({ tipo: 'linea', L });
+    const L = linea(s, dom, D.estado === 'LINEA' && D.armado ? 'ANTICIPA' : D.estado); $('testigo').textContent = L; ch.postMessage({ tipo: 'linea', L });
   }, 500);
   if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1500); }
 
   let planPrev = null, tPinta = 0, armado = false, sint = false, ultOnda = 0;
+  const vozDe = () => { const s = DT.st; if (s.modo === 'GRABADO' && s.audioKhz) { const b = Math.round((s.audioKhz / 1000 / 30) * NB - 0.5); const g = DOM.get();
+      return { bin: b, u: (b + 0.5) / NB, mhz: s.audioKhz / 1000, db: g.bin === b ? g.db : g.db * 0.8 }; } return DOM.get(); };
   function bucle(now) {
     requestAnimationFrame(bucle); const t = ahora();
     if (cambio) { cambio = false; D.pronto(t); }
-    // antes de cada extracción: se elige la voz, se sintoniza (app) y se ata al compás
+    // antes de cada extracción: se elige la voz, se sintoniza (app), se ata al compás y empieza la anticipación (6 s)
     if (D.estado === 'LINEA' && D.proxima != null) {
       const falta = D.proxima - t;
-      if (falta < 7 && !sint) { sint = true; dom = DOM.get(); if (dom.bin > 0) DT.sintonizar(dom.mhz * 1000); }
-      if (falta < 3.2 && !armado) { armado = true;
-        let t0 = D.proxima; if (motor) { const ta = motor.compasTras(aAc(t + 2.8)); motor.extraccion(ta, 4); t0 = deAc(ta); }
-        D.arma(t0); }
+      if (falta < 12 && !sint) { sint = true; dom = vozDe(); if (dom.bin > 0) DT.sintonizar(dom.mhz * 1000); }
+      if (falta < 6.6 && !armado) { armado = true; dom = vozDe();
+        let t0 = t + 6; if (motor) { const ta = motor.compasTras(aAc(t + 6)); t0 = deAc(ta);
+          motor.extraccion(ta, 4, DT.audio.n > DT.audio.sr ? { x: DT.ventana(12), sr: DT.audio.sr } : null); }
+        E.texto(`${(dom.mhz * 1000).toFixed(1)}kHz +${Math.round(dom.db)}dB ${coord(DT.st)} `);
+        D.arma(t0); ch.postMessage({ tipo: 'arma', t0, dom }); }
     } else if (D.estado === 'EXTRACCION') { armado = false; sint = false; }
     const plan = D.decide(t, BAR);
     if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, ex: D.ex, T0, dom }); }
     // la voz en el muro: su último segundo, siempre en movimiento
     const ext = D.ext(t);
-    if (ext > 0 && now - ultOnda > 70 && DT.audio.n > DT.audio.sr * 0.5) { ultOnda = now; const w = DT.ventana(1); E.onda(w);
+    if (ext > 0 && now - ultOnda > 70 && DT.audio.n > DT.audio.sr * 0.5) { ultOnda = now; let w;
+      const V = motor && motor.voz, ex = D.ex;
+      if (V && ex) { const p = Math.floor((V.off + Math.max(0, t - ex.t0)) * V.sr), L = V.sr, a = Math.max(0, Math.min(V.x.length - L, p - (L >> 1))); w = V.x.subarray(a, a + L); }
+      else w = DT.ventana(1);
+      E.onda(w);
       if (salidaAbierta) { const d = new Float32Array(4096); for (let i = 0; i < 4096; i++) d[i] = w[Math.floor((i * w.length) / 4096)]; ch.postMessage({ tipo: 'onda', w: d }); } }
     if (salidaAbierta && now - tPinta < 66) return;
     tPinta = now;
@@ -128,10 +136,10 @@ export async function consola() {
 
 export async function salida() {
   const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
-  let [W, H] = dims(), T0 = null, plan = null, ex = null, dom = null, listo = false;
+  let [W, H] = dims(), T0 = null, plan = null, ex = null, dom = null, listo = false, tA = null;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
   const ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
-  const D = { ext: (t) => { if (!ex || t < ex.t0) return 0; if (t < ex.t0 + 0.5) return ease((t - ex.t0) / 0.5); if (t < ex.t1) return 1; return Math.max(0, 1 - ease((t - ex.t1) / 0.9)); } };
+  const D = { ant: (t) => (tA != null && (!ex || ex.t0 < tA - 1) && t < tA ? ease(1 - (tA - t) / 6) : 0), ext: (t) => { if (!ex || t < ex.t0) return 0; if (t < ex.t0 + 0.5) return ease((t - ex.t0) / 0.5); if (t < ex.t1) return 1; return Math.max(0, 1 - ease((t - ex.t1) / 0.9)); } };
   ch.onmessage = (e) => { const m = e.data || {};
     if (m.tipo === 'estado' && !listo) { listo = true; T0 = m.T0; dom = m.dom; for (const f of m.filas) E.fila(f); if ($('testigo')) $('testigo').textContent = m.linea || ''; }
     if (!listo) return;
@@ -139,6 +147,7 @@ export async function salida() {
     if (m.tipo === 'onda') E.onda(m.w);
     if (m.tipo === 'linea' && $('testigo')) $('testigo').textContent = m.L;
     if (m.tipo === 'plan') { plan = m.plan; ex = m.ex; if (m.dom) dom = m.dom; }
+    if (m.tipo === 'arma') { tA = m.t0; dom = m.dom; }
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola' }); setInterval(() => { if (!listo) ch.postMessage({ tipo: 'hola' }); }, 2000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());

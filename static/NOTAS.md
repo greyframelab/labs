@@ -15,6 +15,8 @@
 - `director.js`: LÍNEA 40–80 s con planos SALA, MURO, SUELO, RASANTE, CENIT; EXTRACCIÓN de 4 compases (10 s) en FRENTE o SALA, atada al compás del motor. Cambio de receptor → extracción pronto. `?extraer` fuerza una; `?plano=MURO` fija un plano.
 - `motor.js`: "NF-L0 0X60 · N41R0B1", skill `void-loom-idm-quirurgico` (pulso 1/9, polimetría 11·7·5·13, re-secuenciado, bajo FM, drone Digital Domain, seco) con dos registros: LÍNEA (bajo, nunca se para, raíz larga) y EXTRACCIÓN (impacto, batería completa, FT8, bajo protagonista). La textura de datos son granos de 25 ms de la radio real.
 
-**Línea de testigo.** Única excepción a "sin rótulos": `THE WHOLE AIR · 0–30 MHz · <LUGAR> · LIVE/RECORDED <hora> UTC` y, en la extracción, `ONE VOICE · <MHz> · +<dB> · <LUGAR> · <coordenadas> · <hora>`.
+**v2 (13 dic 2026).** Shader al nivel de los frames (LED en puntos, trazo incandescente, glifos del dato, aire, destello anamórfico, desenfoque de cercanía, suelo que se apaga cerca). Coreografía: LÍNEA 25–40 s que empieza en SALA, ANTICIPACIÓN de 6 s (el trazo ámbar late a tempo y la cámara va a su frecuencia; dial FM en el sonido), la onda nace en el corte y se abre en 1,6 s, y se pliega en 1,2 s. La voz real suena entera en la extracción (puerta espectral en JS, banda 280–3200 Hz) y el muro dibuja exactamente lo que suena. En la web, la voz es la de la captura (su frecuencia manda el corte).
+
+**Línea de testigo.** Única excepción a "sin rótulos": `THE WHOLE AIR · 0–30 MHz · <LUGAR> · LIVE/RECORDED <hora> UTC`, en la anticipación `TUNING IN · <MHz> · <LUGAR>` y, en la extracción, `ONE VOICE · <MHz> · +<dB> · <LUGAR> · <coordenadas> · <hora>`.
 
 **Pendiente.** Probar la app en sala con internet (audio SND en directo); Reel de NOISE FLOOR; afinar la silueta.
