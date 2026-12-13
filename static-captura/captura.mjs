@@ -114,6 +114,7 @@ for (const rx of lista.slice(0, 10)) {
     const { filas, dom, pcm, sr, rms } = await sesion(rx);
     if (filas.length < 100) throw new Error('pocas filas: ' + filas.length);
     if (pcm.length < sr * 10 || rms < 30) throw new Error('sin voz audible');      // sin voz no hay pieza: otro receptor
+    if (dom.db < 12) throw new Error(`voz demasiado débil (${dom.db.toFixed(1)} dB)`);
     const sel = []; let next = filas[0].t;
     for (const f of filas) if (f.t >= next) { sel.push(f.d); next += 125; }
     const bin = Buffer.alloc(sel.length * 1024); sel.forEach((d, i) => bin.set(d, i * 1024));
