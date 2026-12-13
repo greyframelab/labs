@@ -45,11 +45,13 @@ export async function consola() {
   const DOM = crearDominante(64);
   let motor = null, actx = null, st = null, dom = null, cambio = false;
   const recientes = [];                    // últimas filas (para la salida)
+  let actPrev = 0;
   // 02 · el receptor
   paso(1, 'BUSCANDO EL AIRE', location.protocol === 'static:' ? 'KIWISDR · EN DIRECTO' : 'ÚLTIMA CAPTURA REAL');
   const DT = crearDatos({
     alFila: ({ e, media }) => { E.fila(e); DOM.añade(e); recientes.push(e); if (recientes.length > 512) recientes.shift();
-      let act = 0; for (let i = 0; i < NB; i++) if (e[i] > 48) act++; if (motor) motor.setDato({ dens: Math.min(1, act / 140) });
+      let act = 0; for (let i = 68; i < NB; i++) if (e[i] > 56) act++; const nuevos = Math.max(0, act - actPrev); actPrev = act;
+      if (motor) { motor.setDato({ dens: Math.min(1, act / 140), nuevos }); motor.setFila(e); }
       ch.postMessage({ tipo: 'fila', e }); },
     alEstado: (s, x) => { st = s; if (x && x.cambio) cambio = true; } });
   await new Promise((r) => { const k = setInterval(() => { if (st && (st.filas > 0 || st.error)) { clearInterval(k); r(); } }, 200); setTimeout(() => { clearInterval(k); r(); }, 15000); });
@@ -73,8 +75,9 @@ export async function consola() {
     await motor.cargar(base, (n, N) => { $('arrancar').textContent = `CARGANDO EL BANCO ${n}/${N}`; });
     $('arrancar').textContent = 'EN MARCHA'; motor.arranca(actx.currentTime + 0.25); $('e-son').textContent = 'EN MARCHA';
     setInterval(() => motor.programa(actx.currentTime + 0.6), 100);
+    // si el sonido arranca con una extracción ya armada, también suena su voz
+    if (D.armado && D.proxima != null && D.proxima - ahora() > 0.3) motor.extraccion(aAc(D.proxima), 4, DT.audio.n > DT.audio.sr ? { x: DT.ventana(12), sr: DT.audio.sr } : null);
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
-    setInterval(() => { const x = DT.audio; if (x.n > x.sr) motor.setRadio(DT.ventana(4), x.sr); }, 2500);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
   $('salida').onclick = () => window.open('salida.html', 'static-salida', 'popup');
