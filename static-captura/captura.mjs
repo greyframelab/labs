@@ -34,7 +34,7 @@ function rutas(url) {
 function abrir(u) {
   return new Promise((res, rej) => {
     const ws = new WebSocket(u); ws.binaryType = 'arraybuffer';
-    const t = setTimeout(() => { try { ws.close(); } catch {} rej(new Error('timeout')); }, 8000);
+    const t = setTimeout(() => { try { ws.close(); } catch {} rej(new Error('timeout')); }, 10000);
     ws.onopen = () => { clearTimeout(t); res(ws); };
     ws.onerror = () => { clearTimeout(t); rej(new Error('ws error')); };
   });
@@ -108,7 +108,7 @@ function wav(pcm, sr) {
 const lista = await receptores();
 log(`${lista.length} receptores con plazas libres`);
 let hecho = false;
-for (const rx of lista.slice(0, 10)) {
+for (const rx of lista.slice(0, 24)) {
   try {
     log('probando', rx.name.slice(0, 60), rx.url);
     const { filas, dom, pcm, sr, rms } = await sesion(rx);
