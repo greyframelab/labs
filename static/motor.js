@@ -12,10 +12,31 @@ const USO = ['k_tight', 'k_fm', 's_fmlo', 's_gate', 'h_fmlo', 'h_fm', 'mic1', 'm
 const euclid = (k, n, rot = 0) => Array.from({ length: n }, (_, i) => ((i + rot) * k) % n < k);
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+// puerta espectral: quita el soplido de onda corta y deja la voz (STFT 512, salto 128)
+function fft(re, im) { const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) { const a = (-2 * Math.PI) / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+      re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } } }
+export function limpiaVoz(x) {
+  const N = 512, H = 128, w = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+  const F = Math.max(1, Math.floor((x.length - N) / H)), mags = [], specs = [];
+  for (let f = 0; f < F; f++) { const re = new Float32Array(N), im = new Float32Array(N); for (let i = 0; i < N; i++) re[i] = x[f * H + i] * w[i]; fft(re, im);
+    const m = new Float32Array(N / 2 + 1); for (let k = 0; k <= N / 2; k++) m[k] = Math.hypot(re[k], im[k]); mags.push(m); specs.push([re, im]); }
+  const prof = new Float32Array(N / 2 + 1); for (let k = 0; k <= N / 2; k++) { const col = mags.map((m) => m[k]).sort((a, b) => a - b); prof[k] = col[Math.floor(col.length * 0.3)]; }
+  const out = new Float32Array(x.length), nrm = new Float32Array(x.length);
+  for (let f = 0; f < F; f++) { const [re, im] = specs[f];
+    for (let k = 0; k <= N / 2; k++) { const m = mags[f][k], g = Math.max(0.05, (m - 1.8 * prof[k]) / (m + 1e-9)); re[k] *= g; im[k] *= g; if (k > 0 && k < N / 2) { re[N - k] = re[k]; im[N - k] = -im[k]; } }
+    for (let i = 0; i < N; i++) im[i] = -im[i]; fft(re, im);
+    for (let i = 0; i < N; i++) { out[f * H + i] += (re[i] / N) * w[i]; nrm[f * H + i] += w[i] * w[i]; } }
+  let pk = 1e-6; for (let i = 0; i < out.length; i++) { out[i] /= Math.max(nrm[i], 1e-3); pk = Math.max(pk, Math.abs(out[i])); }
+  for (let i = 0; i < out.length; i++) out[i] /= pk; return out;
+}
+
 export class Motor {
   constructor(ac, seed = 1) {
     this.ac = ac; this.s = seed >>> 0; this.B = {}; this.paso = 0; this.t0 = 0; this.listo = false;
-    this.voz = 0; this.ex = null; this.radio = null;
+    this.dens = 0; this.ex = null; this.radio = null;
     const g = (v = 1) => { const x = ac.createGain(); x.gain.value = v; return x; };
     this.master = g(0.8);
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.12;
@@ -33,6 +54,11 @@ export class Motor {
     const h1 = ac.createBiquadFilter(); h1.type = 'highpass'; h1.frequency.value = 300; const l1 = ac.createBiquadFilter(); l1.type = 'lowpass'; l1.frequency.value = 2600;
     this.rad = g(1.5); this.rad.connect(h1); h1.connect(l1); l1.connect(this.mix);
     this.fx = g(0.9); this.fx.connect(this.mix);
+    // LA VOZ: la radio real, limpia y en su banda, se oye entera durante la extracción
+    const h2 = ac.createBiquadFilter(); h2.type = 'highpass'; h2.frequency.value = 280; const l2 = ac.createBiquadFilter(); l2.type = 'lowpass'; l2.frequency.value = 3200;
+    const vc = ac.createDynamicsCompressor(); vc.threshold.value = -24; vc.ratio.value = 4; vc.attack.value = 0.005; vc.release.value = 0.15;
+    this.vozBus = g(0.9); this.vozBus.connect(h2); h2.connect(l2); l2.connect(vc); vc.connect(this.duck);
+    this.voz = null;
     this.plate = ac.createConvolver(); const pg = g(0.07); this.plate.connect(pg); pg.connect(this.mix);
     this.prev = hz(50);
   }
@@ -47,12 +73,23 @@ export class Motor {
   volumen(v) { this.master.gain.setTargetAtTime(v, this.ac.currentTime, 0.05); }
   // la radio real más reciente (Float32 -1..1 a su frecuencia de muestreo): de ahí salen los granos
   setRadio(x, sr) { if (!x || x.length < sr * 0.5) return; const b = this.ac.createBuffer(1, x.length, Math.max(8000, Math.min(96000, sr))); b.getChannelData(0).set(x); this.radio = b; }
-  setDato(d) { this.voz = Math.max(0, Math.min(14, Math.round((d.dens || 0) * 14))); }
+  setDato(d) { this.dens = Math.max(0, Math.min(14, Math.round((d.dens || 0) * 14))); }
   // tiempo (reloj de audio) del primer compás que empieza después de t
   compasTras(t) { return this.t0 + Math.ceil((t - this.t0) / BAR - 1e-6) * BAR; }
   // programa una extracción de 'bars' compases que empieza en el compás t0 (reloj de audio)
-  extraccion(t0, bars = 4) {
+  extraccion(t0, bars = 4, vz = null) {
     const t1 = t0 + bars * BAR; this.ex = { t0, t1 };
+    // el dial: se sintoniza la voz durante la anticipación (FM limpia que barre y se fija)
+    { const ac = this.ac, ta = Math.max(ac.currentTime, t0 - 2.45), o = ac.createOscillator(), md = ac.createOscillator(), mg = ac.createGain(), gg = ac.createGain();
+      o.frequency.setValueAtTime(180, ta); o.frequency.setTargetAtTime(700, ta, 0.6); md.frequency.setValueAtTime(362, ta); md.frequency.setTargetAtTime(1407, ta, 0.6);
+      mg.gain.value = 300; md.connect(mg); mg.connect(o.frequency); gg.gain.setValueAtTime(0, ta); gg.gain.linearRampToValueAtTime(0.06, ta + 0.3); gg.gain.setValueAtTime(0.06, t0 - 0.4); gg.gain.linearRampToValueAtTime(0, t0);
+      o.connect(gg); gg.connect(this.fx); o.start(ta); md.start(ta); o.stop(t0 + 0.05); md.stop(t0 + 0.05); }
+    // la voz real, limpia: suena entera mientras ocupa el muro
+    if (vz && vz.x && vz.x.length > vz.sr) {
+      const x = limpiaVoz(vz.x), sr = Math.max(8000, Math.min(96000, vz.sr)), b = this.ac.createBuffer(1, x.length, sr); b.getChannelData(0).set(x);
+      const dur = Math.min(b.duration, t1 - t0 + 0.9), off = Math.max(0, b.duration - dur);
+      this.voz = { x, sr, t0, off }; this.play(null, t0, { buf: b, off, dur, gain: 0.95, fin: 0.03, fout: 0.9, bus: this.vozBus });
+    }
     this.play('rsr0', Math.max(this.ac.currentTime, t0 - 2.668), { gain: 0.3, lp: 3000, bus: this.fx });
     const dg = this.drnLvl.gain; dg.setValueAtTime(1.15, Math.max(this.ac.currentTime, t0 - 0.6)); dg.linearRampToValueAtTime(1.25, t0 - 0.05); dg.linearRampToValueAtTime(0.7, t0 + 0.2);
     dg.setValueAtTime(0.7, t1 - 0.3); dg.linearRampToValueAtTime(1.15, t1 + 0.8);
@@ -94,7 +131,7 @@ export class Motor {
   grano(t, off, gain, pan) { if (!this.radio) return; const L = 0.025, o = Math.max(0, Math.min(this.radio.duration - L, off));
     this.play(null, t, { buf: this.radio, off: o, dur: L, gain, pan, fin: 0.012, fout: 0.012, bus: this.rad }); }
   tocaPaso(s, t) {
-    const bar = Math.floor(s / 16), st = s % 16, ph = Math.floor(bar / 2), voz = this.voz;
+    const bar = Math.floor(s / 16), st = s % 16, ph = Math.floor(bar / 2), voz = this.dens;
     const E = !!(this.ex && t >= this.ex.t0 - 0.001 && t < this.ex.t1 - 0.001);
     const rot = ph + (voz % 3), cyc = (k, n, r) => euclid(k, n, r)[s % n], j = (sd = 0.0018) => (this.R() - 0.5) * 2 * sd;
     if (t - this.ultDrone > 20) { this.drone(t); this.ultDrone = t; }
