@@ -11,7 +11,7 @@ const ACTS=[
 ];
 
 const WORKS={
- 'static':{t:'STATIC',acc:A.ambar,img:'img/static.jpg',open:'../static/',rel:'static-app-latest',src:'static',live:true,
+ 'static':{t:'STATIC FLOOR',acc:A.ambar,img:'img/static.jpg',open:'../static/',rel:'static-app-latest',src:'static',live:true,
   en:{kind:'Real-time data installation',line:'The air is full of voices we cannot hear. This room listens to all of them, and lets you hear one.',score:'Public KiwiSDR receivers, live',
    txt:['All over the world, hundreds of radio receivers listen to the air between 0 and 30 MHz and share it openly. The piece listens to one of them. At eye level, from wall to wall, a single line holds the whole spectrum of this instant: 1024 frequencies at once, broadcasters, morse, radio amateurs, time signals, radar. The last minute of the air falls down the wall beneath it and crosses the floor towards you.',
     'In engineering, the noise floor is the level below which a signal can no longer be told apart from noise. Everything here sits on it: thousands of real voices, superimposed, that nobody hears whole.',
@@ -230,7 +230,7 @@ const NEXT=[
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
- ['2026-12-12','static','STATIC'], ['2026-12-11','pathogen','PATHOGEN'], ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
+ ['2026-12-13','static','STATIC FLOOR'], ['2026-12-11','pathogen','PATHOGEN'], ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
  ['2026-11-28','semilla','SEMILLA'],['2026-11-28','murmullo','MURMULLO'],['2026-11-28','rostro','ROSTRO'],['2026-11-28','cortex','CÓRTEX'],
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];

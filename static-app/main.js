@@ -1,4 +1,4 @@
-// VØID_LOOM · STATIC · app de escritorio
+// VØID_LOOM · STATIC FLOOR · app de escritorio
 // Envuelve static/ en una app para Windows y Mac:
 // · el espectro de radio llega en directo de receptores públicos KiwiSDR (lista pública de kiwisdr.com vía rx.linkfanel.net);
 //   la app se conecta por WebSocket al waterfall (solo lectura, una plaza) y la pieza lo recoge por el puente static://api/wf
@@ -133,11 +133,11 @@ function moveNext() {
   setFull(w, false); setTimeout(() => { w.setBounds(next.bounds); setFull(w, true); }, 150);
 }
 function createWindow() {
-  win = new BrowserWindow({ width: 1600, height: 960, minWidth: 1100, minHeight: 640, show: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } });
+  win = new BrowserWindow({ width: 1600, height: 960, minWidth: 1100, minHeight: 640, show: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC FLOOR', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/salida\.html/.test(url)) { const d = external() || displayOf(win);
-      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } }; }
+      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC FLOOR · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } }; }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -150,7 +150,7 @@ function createWindow() {
     if (gpu.i + 1 < ANGLES.length) { try { fs.writeFileSync(GPU_FILE, JSON.stringify({ i: gpu.i + 1 })); } catch (e) {} setTimeout(() => { app.relaunch(); app.exit(0); }, 2500); }
   });
   win.on('close', (e) => { if (quitting) return; e.preventDefault();
-    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · STATIC?', detail: 'Se paran la máquina y el sonido.' })
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · STATIC FLOOR?', detail: 'Se paran la máquina y el sonido.' })
       .then((r) => { if (r.response === 0) { quitting = true; app.quit(); } }); });
   win.on('closed', () => { win = null; });
 }
@@ -161,7 +161,7 @@ async function restartAsk(msg) {
 function buildMenu() {
   const mac = process.platform === 'darwin';
   const t = [
-    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · STATIC' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
+    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · STATIC FLOOR' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
     { label: 'Static', submenu: [
       { label: 'Modo instalación (arranca sola y abre la salida en el proyector)', type: 'checkbox', checked: cfg.instalacion, click: (m) => { cfg.instalacion = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo instalación activado' : 'Modo instalación desactivado'); } },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
@@ -175,7 +175,7 @@ function buildMenu() {
     ] },
     { label: 'Ver', submenu: [
       { label: 'Recargar', accelerator: 'CmdOrCtrl+Shift+R', click: async () => {
-        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar STATIC?', detail: 'La máquina y el sonido se cortan un momento.' });
+        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar STATIC FLOOR?', detail: 'La máquina y el sonido se cortan un momento.' });
         if (a.response === 0 && win) win.loadURL(pageURL()); } },
       { type: 'separator' },
       { label: 'Herramientas de desarrollo', accelerator: 'CmdOrCtrl+Alt+I', click: () => { const w = BrowserWindow.getFocusedWindow() || win; w && w.webContents.toggleDevTools(); } },

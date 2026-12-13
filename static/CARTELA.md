@@ -1,4 +1,4 @@
-# VØID_LOOM · STATIC — cartela de sala
+# VØID_LOOM · STATIC FLOOR — cartela de sala
 
 **ES**
 Cada segundo, el aire transporta miles de voces. Un receptor de radio, en algún lugar del mundo, las escucha todas a la vez: la línea a la altura de tus ojos es el espectro entero de este instante, y bajo tus pies cae su último minuto. De vez en cuando, la sala elige una sola voz, la más fuerte, y te deja oírla.

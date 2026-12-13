@@ -1,4 +1,4 @@
-# VØID_LOOM · STATIC — notas de trabajo (NOISE FLOOR)
+# VØID_LOOM · STATIC FLOOR — notas de trabajo (NOISE FLOOR)
 
 **Concepto.** El aire está lleno de voces que no oímos. A la altura de los ojos, una línea de pared a pared es el espectro entero de radio (0–30 MHz, 1024 frecuencias) que escucha un receptor real; su último minuto cae por el muro y cruza el suelo (estado LÍNEA). De vez en cuando la pieza extrae una sola voz, la más fuerte, y la amplía hasta llenar el muro con su forma de onda real y su sonido real en AM (estado EXTRACCIÓN); luego se hunde otra vez. Idea de Ikeda: frente a la totalidad del dato, solo percibimos un fragmento. Acento único: ámbar fósforo (la voz extraída). Sustituye a la versión del tambor (PR #202).
 

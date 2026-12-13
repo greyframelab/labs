@@ -1,4 +1,4 @@
-// VØID_LOOM · STATIC — NOISE FLOOR · consola y salida.
+// VØID_LOOM · STATIC FLOOR — NOISE FLOOR · consola y salida.
 // CONSOLA: escucha un receptor KiwiSDR (o la última captura real en la web), escribe cada fila del aire en la sala,
 //          el director decide el estado (LÍNEA / EXTRACCIÓN) y el plano, el motor toca y la vista previa se dibuja.
 // SALIDA:  recibe de la consola las filas, la onda y el plan, y levanta la misma sala a pantalla completa.

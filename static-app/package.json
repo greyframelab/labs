@@ -2,7 +2,7 @@
   "name": "voidloom-static",
   "productName": "VØID_LOOM STATIC",
   "version": "1.0.0",
-  "description": "VØID_LOOM · STATIC · el espectro de radio del planeta (0–30 MHz), en directo desde receptores públicos KiwiSDR, se graba en un tambor de precisión que gira a tempo; un peine de acero lo toca. Consola y salida al proyector.",
+  "description": "VØID_LOOM · STATIC FLOOR · el espectro de radio del planeta (0–30 MHz), en directo desde receptores públicos KiwiSDR, se graba en un tambor de precisión que gira a tempo; un peine de acero lo toca. Consola y salida al proyector.",
   "author": "VØID_LOOM",
   "license": "MIT",
   "main": "main.js",

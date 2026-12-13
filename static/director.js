@@ -1,4 +1,4 @@
-// VØID_LOOM · STATIC — NOISE FLOOR · el DIRECTOR: dos estados y sus planos.
+// VØID_LOOM · STATIC FLOOR — NOISE FLOOR · el DIRECTOR: dos estados y sus planos.
 //   LÍNEA       todo el aire a la vez (40–80 s). Planos lentos: SALA, MURO, SUELO, RASANTE, CENIT.
 //   EXTRACCIÓN  una sola voz llena el muro (4 compases). Planos: SALA o FRENTE (de cara a su frecuencia).
 // La extracción cae siempre en un compás: el sonido y la imagen la marcan en el mismo instante.

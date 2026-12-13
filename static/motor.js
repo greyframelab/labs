@@ -1,4 +1,4 @@
-// VØID_LOOM · STATIC — NOISE FLOOR · el SONIDO (Web Audio). "NF-L0 0X60 · N41R0B1"
+// VØID_LOOM · STATIC FLOOR — NOISE FLOOR · el SONIDO (Web Audio). "NF-L0 0X60 · N41R0B1"
 // Skill void-loom-idm-quirurgico (aprobada): golpes reales del banco de DAEMON, en seco, con lógica tipo Autechre.
 // Pulso en 1 y 9 + polimetría 11·7·5·13 que el aire rota cada dos compases; re-secuenciado en plantilla; bajo FM; drone.
 // La textura de datos son granos de 25 ms de la RADIO REAL que escucha el receptor.

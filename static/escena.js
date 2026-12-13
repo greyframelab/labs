@@ -1,4 +1,4 @@
-// VØID_LOOM · STATIC — NOISE FLOOR · la ESCENA (WebGL2, sin librerías).
+// VØID_LOOM · STATIC FLOOR — NOISE FLOOR · la ESCENA (WebGL2, sin librerías).
 // Una sala negra con un muro de 30 m. Todo lo que se ve es el aire real que escucha un receptor KiwiSDR:
 //   LÍNEA       a la altura de los ojos, el espectro entero (0–30 MHz, 1024 frecuencias) de este instante.
 //   CASCADA     el último minuto del aire cae por el muro bajo la línea y se extiende por el suelo hacia ti.

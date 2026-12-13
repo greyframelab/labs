@@ -1,9 +1,9 @@
-# VØID_LOOM · STATIC · genera la app de escritorio para Windows y Mac
+# VØID_LOOM · STATIC FLOOR · genera la app de escritorio para Windows y Mac
 # Se ejecuta al cambiar static/ o static-app/ en main, o a mano desde la pestaña Actions.
 # En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
 # Mete dentro todo el código y el banco de sonidos de DAEMON. Necesita internet para escuchar los receptores KiwiSDR en vivo.
 # Deja los ejecutables en la release "static-app-latest" del repo.
-name: VØID_LOOM · STATIC · app
+name: VØID_LOOM · STATIC FLOOR · app
 
 on:
   workflow_dispatch:
@@ -70,5 +70,5 @@ jobs:
           ls -la out
           gh release delete static-app-latest --cleanup-tag -y || true
           gh release create static-app-latest out/* --prerelease --target "$GITHUB_SHA" \
-            --title "VØID_LOOM · STATIC · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · STATIC para Windows y Mac: el espectro de radio del planeta (0–30 MHz), en directo desde receptores públicos KiwiSDR, se graba en un tambor de precisión que gira a tempo; cada señal real hace salir un pin de acero y un peine lo toca. Cada pocos minutos salta a otro receptor de otro lugar del mundo. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en static-app/README.md."
+            --title "VØID_LOOM · STATIC FLOOR · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · STATIC FLOOR para Windows y Mac: el espectro de radio del planeta (0–30 MHz), en directo desde receptores públicos KiwiSDR, se graba en un tambor de precisión que gira a tempo; cada señal real hace salir un pin de acero y un peine lo toca. Cada pocos minutos salta a otro receptor de otro lugar del mundo. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en static-app/README.md."

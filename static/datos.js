@@ -1,4 +1,4 @@
-// VØID_LOOM · STATIC — NOISE FLOOR · la FUENTE: el aire real (0–30 MHz) de receptores públicos KiwiSDR.
+// VØID_LOOM · STATIC FLOOR — NOISE FLOOR · la FUENTE: el aire real (0–30 MHz) de receptores públicos KiwiSDR.
 // APP  (static:)  en directo: el proceso principal escucha un receptor (waterfall + audio AM de la señal dominante)
 //                 y la pieza lo recoge por el puente static://api/wf y static://api/au.
 // WEB  (https)    real con retraso: cada hora una tarea de GitHub graba ~60 s de un receptor y los publica en la rama
