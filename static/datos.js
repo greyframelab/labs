@@ -50,6 +50,7 @@ export function crearDatos({ alFila, alEstado }) {
       let meta, wf, au;
       try {
         meta = await (await fetch(RAW + 'latest.json', { cache: 'no-store' })).json();
+        if (!meta.audio) throw new Error('captura sin voz');            // sin voz, la muestra guardada (que sí la tiene)
         wf = new Uint8Array(await (await fetch(RAW + 'wf.bin', { cache: 'no-store' })).arrayBuffer());
         au = meta.audio ? wav16(await (await fetch(RAW + 'audio.wav', { cache: 'no-store' })).arrayBuffer()) : null;
       } catch (e) {

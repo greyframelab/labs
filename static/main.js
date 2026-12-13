@@ -16,7 +16,9 @@ const coord = (st) => { const r = st.receptor || {}; if (!(isFinite(r.lat) && is
   return `${Math.abs(r.lat).toFixed(2)}${r.lat < 0 ? 'S' : 'N'} ${Math.abs(r.lon).toFixed(2)}${r.lon < 0 ? 'W' : 'E'}`; };
 function linea(st, dom, estado) {
   if (!st || !st.receptor) return 'TUNING …';
-  const cuando = st.modo === 'GRABADO' ? `RECORDED ${hm(new Date(st.t_utc))} UTC` : `LIVE ${hm(new Date())} UTC`;
+  const hace = st.t_utc ? Math.max(0, Math.round((Date.now() - new Date(st.t_utc)) / 60000)) : 0;
+  const edad = hace < 1 ? 'JUST NOW' : hace < 60 ? `${hace} MIN AGO` : `${Math.floor(hace / 60)} H ${hace % 60} MIN AGO`;
+  const cuando = st.modo === 'GRABADO' ? (st.muestra ? `RECORDED ${hm(new Date(st.t_utc))} UTC · 12 DEC 2026` : `RECORDED ${hm(new Date(st.t_utc))} UTC · ${edad}`) : `LIVE ${hm(new Date())} UTC`;
   if (estado === 'ANTICIPA' && dom) return `TUNING IN  ·  ${dom.mhz.toFixed(3)} MHz  ·  ${lugar(st)}  ·  ${cuando}`;
   if (estado === 'EXTRACCION' && dom) return `ONE VOICE  ·  ${dom.mhz.toFixed(3)} MHz  ·  +${Math.round(dom.db)} dB  ·  ${lugar(st)}  ·  ${coord(st)}  ·  ${cuando}`;
   return `THE WHOLE AIR  ·  0–30 MHz  ·  ${lugar(st)}  ·  ${cuando}`;

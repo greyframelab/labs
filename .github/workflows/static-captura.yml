@@ -1,10 +1,10 @@
 name: VØID_LOOM · STATIC · captura real
 
-# Cada hora graba ~60 s de radio real de un KiwiSDR público y lo publica en la rama
+# Cada 20 minutos graba ~60 s de radio real de un KiwiSDR público y lo publica en la rama
 # static-datos (un solo commit, sin historial). La web lo lee desde raw.githubusercontent.com.
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '7,27,47 * * * *'     # GitHub puede retrasar los programados; tres por hora mantienen la web al día
   workflow_dispatch:
   push:
     branches: [noise-floor]
