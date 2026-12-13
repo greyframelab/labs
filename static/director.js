@@ -1,5 +1,5 @@
 // VØID_LOOM · STATIC FLOOR — NOISE FLOOR · el DIRECTOR: dos estados y sus planos.
-//   LÍNEA       todo el aire a la vez (25–40 s), siempre empieza en SALA. Planos lentos: SALA, MURO, SUELO, RASANTE, CENIT.
+//   LÍNEA       todo el aire a la vez (20–30 s), siempre empieza en SALA. Planos lentos: SALA, MURO, SUELO, RASANTE, CENIT.
 //   ANTICIPACIÓN los 6 s antes: el trazo ámbar de la voz late y la cámara se acerca a su frecuencia.
 //   EXTRACCIÓN  una sola voz llena el muro (4 compases). Planos: SALA o FRENTE (de cara a su frecuencia).
 // La extracción cae siempre en un compás: el sonido y la imagen la marcan en el mismo instante.
@@ -50,7 +50,7 @@ export function crearDirector({ seed = 7, primera = null } = {}) {
         ex = { t0, t1: t0 + BARS * bar, n: n++ }; estado = 'EXTRACCION'; armado = false;
         return nuevo('FRENTE', t0, BARS * bar + 1.4, { ex: true });
       }
-      if (estado === 'EXTRACCION' && t >= ex.t1 + 1.4) { estado = 'LINEA'; proxEx = t + 25 + R() * 15; plan = null; salaHecha = false; }
+      if (estado === 'EXTRACCION' && t >= ex.t1 + 1.4) { estado = 'LINEA'; proxEx = t + 20 + R() * 10; plan = null; salaHecha = false; }
       if (armado && estado === 'LINEA' && (!plan || plan.tipo !== 'ANTICIPA')) return nuevo('ANTICIPA', t, Math.max(0.5, proxEx - t));
       if (plan && t < plan.t0 + plan.dur) return plan;
       if (!salaHecha) { salaHecha = true; return nuevo('SALA', t, Math.min(12, Math.max(4, (proxEx || t + 99) - t - 6))); }

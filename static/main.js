@@ -24,6 +24,18 @@ function linea(st, dom, estado) {
   return `THE WHOLE AIR  ·  0–30 MHz  ·  ${lugar(st)}  ·  ${cuando}`;
 }
 const PERSONA = !Q.has('sin-persona'), PP = [-1.85, 0, 7.2];
+// el tramo con más habla (modulación de sílabas) entre lo grabado; no repite el anterior
+let tramoPrev = -1;
+function mejorTramo(x, sr, dur) {
+  const L = Math.floor(dur * sr); if (x.length <= L) return x;
+  const w = Math.floor(sr * 0.02), env = []; for (let i = 0; i + w <= x.length; i += w) { let a = 0; for (let j = 0; j < w; j++) a += Math.abs(x[i + j]); env.push(a / w); }
+  const nW = Math.floor(L / w), cand = [];
+  for (let s0 = 0; s0 + nW <= env.length; s0 += 25) { let m = 0; for (let k = 0; k < nW; k++) m += env[s0 + k]; m /= nW; let v = 0, d = 0;
+    for (let k = 1; k < nW; k++) { v += (env[s0 + k] - m) ** 2; d += Math.abs(env[s0 + k] - env[s0 + k - 1]); }
+    cand.push({ s0, sc: (Math.sqrt(v / nW) / (m + 1e-9)) * (d / nW / (m + 1e-9)) }); }
+  cand.sort((a, b) => b.sc - a.sc); const top = cand.filter((c) => Math.abs(c.s0 - tramoPrev) > nW / 2).slice(0, 3); const c = top[Math.floor(Math.random() * top.length)] || cand[0];
+  tramoPrev = c.s0; return x.subarray(c.s0 * w, c.s0 * w + L);
+}
 const CONPERSONA = new Set(['SALA', 'SUELO', 'CENIT']);
 function estadoEscena(D, t, dom, plan) { return { ext: D.ext(t), ant: D.ant ? D.ant(t) : 0, dom: dom ? dom.u : 0.39, persona: PERSONA && plan && CONPERSONA.has(plan.tipo), pp: PP }; }
 const PLANO = (Q.get('plano') || '').toUpperCase();
@@ -41,7 +53,7 @@ export async function consola() {
   let [W, H] = tamano($('marco'));
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: 'BAJA' });
   li(0).querySelector('.d').textContent = 'VISTA PREVIA · BAJA';
-  const D = crearDirector({ seed: Date.now() & 0xffff, primera: Q.has('extraer') ? 8 : null });
+  const D = crearDirector({ seed: Date.now() & 0xffff, primera: Q.has('extraer') ? 8 : 10 });
   const DOM = crearDominante(64);
   let motor = null, actx = null, st = null, dom = null, cambio = false;
   const recientes = [];                    // últimas filas (para la salida)
@@ -76,7 +88,7 @@ export async function consola() {
     $('arrancar').textContent = 'EN MARCHA'; motor.arranca(actx.currentTime + 0.25); $('e-son').textContent = 'EN MARCHA';
     setInterval(() => motor.programa(actx.currentTime + 0.6), 100);
     // si el sonido arranca con una extracción ya armada, también suena su voz
-    if (D.armado && D.proxima != null && D.proxima - ahora() > 0.3) motor.extraccion(aAc(D.proxima), 4, DT.audio.n > DT.audio.sr ? { x: DT.ventana(12), sr: DT.audio.sr } : null);
+    if (D.armado && D.proxima != null && D.proxima - ahora() > 0.3) motor.extraccion(aAc(D.proxima), 4, vozPara());
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
@@ -106,6 +118,8 @@ export async function consola() {
   if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1500); }
 
   let planPrev = null, tPinta = 0, armado = false, sint = false, ultOnda = 0;
+  const vozPara = () => { const A = DT.audio; if (A.n < A.sr) return null; const dur = 4 * BAR + 0.9;
+    return { x: mejorTramo(A.todo || DT.ventana(16), A.sr, dur), sr: A.sr }; };
   const vozDe = () => { const s = DT.st; if (s.modo === 'GRABADO' && s.audioKhz) { const b = Math.round((s.audioKhz / 1000 / 30) * NB - 0.5); const g = DOM.get();
       return { bin: b, u: (b + 0.5) / NB, mhz: s.audioKhz / 1000, db: g.bin === b ? g.db : g.db * 0.8 }; } return DOM.get(); };
   function bucle(now) {
@@ -117,7 +131,7 @@ export async function consola() {
       if (falta < 12 && !sint) { sint = true; dom = vozDe(); if (dom.bin > 0) DT.sintonizar(dom.mhz * 1000); }
       if (falta < 6.6 && !armado) { armado = true; dom = vozDe();
         let t0 = t + 6; if (motor) { const ta = motor.compasTras(aAc(t + 6)); t0 = deAc(ta);
-          motor.extraccion(ta, 4, DT.audio.n > DT.audio.sr ? { x: DT.ventana(12), sr: DT.audio.sr } : null); }
+          motor.extraccion(ta, 4, vozPara()); }
         E.texto(`${(dom.mhz * 1000).toFixed(1)}kHz +${Math.round(dom.db)}dB ${coord(DT.st)} `);
         D.arma(t0); ch.postMessage({ tipo: 'arma', t0, dom }); }
     } else if (D.estado === 'EXTRACCION') { armado = false; sint = false; }
