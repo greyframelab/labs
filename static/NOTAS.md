@@ -1,22 +1,20 @@
-# VØID_LOOM · STATIC — notas de trabajo
+# VØID_LOOM · STATIC — notas de trabajo (NOISE FLOOR)
 
-**Concepto.** El espectro de radio del planeta (0–30 MHz), en directo, grabado en un tambor de precisión que gira a tempo y tocado por un peine de acero. Acento único: ámbar fósforo (la señal dominante del espectro en este instante).
+**Concepto.** El aire está lleno de voces que no oímos. A la altura de los ojos, una línea de pared a pared es el espectro entero de radio (0–30 MHz, 1024 frecuencias) que escucha un receptor real; su último minuto cae por el muro y cruza el suelo (estado LÍNEA). De vez en cuando la pieza extrae una sola voz, la más fuerte, y la amplía hasta llenar el muro con su forma de onda real y su sonido real en AM (estado EXTRACCIÓN); luego se hunde otra vez. Idea de Ikeda: frente a la totalidad del dato, solo percibimos un fragmento. Acento único: ámbar fósforo (la voz extraída). Sustituye a la versión del tambor (PR #202).
 
-**Dato.** Receptores públicos KiwiSDR (lista de kiwisdr.com, servida en `rx.linkfanel.net/kiwisdr_com.js`). Protocolo verificado el 12 dic 2026 desde un navegador real:
-- `ws://HOST/ws/kiwi/<timestamp>/W/F` (firmware antiguo: `/kiwi/<ts>/W/F`), mensajes `SET auth t=kiwi p=#`, `SET zoom=0 start=0`, `SET maxdb=-10 mindb=-110`, `SET wf_speed=4`, `SET wf_comp=0`, `SET interp=13` y `SET keepalive` cada pocos segundos.
-- Cada mensaje `W/F` trae 16 bytes de cabecera y 1024 bins (uint8, dB + 255) de 0 a 30 MHz, unas 23 filas por segundo.
-- Algunos receptores cortan la conexión de solo waterfall a los ~11 s: la app reconecta (hasta 4 veces) y, si no, salta a otro receptor. `badp=1` o `too_busy=1` → otro receptor.
-- Cortesía con los propietarios: una sola plaza, solo waterfall, `ident_user=VOID_LOOM_STATIC`, se eligen receptores con al menos dos plazas libres y se cambia de receptor cada 8 minutos.
+**Dato.** Receptores públicos KiwiSDR (lista en `rx.linkfanel.net/kiwisdr_com.js`).
+- Waterfall: `ws://HOST/ws/kiwi/<ts>/W/F` (firmware antiguo `/kiwi/…`), `SET auth t=kiwi p=#`, `zoom=0 start=0`, `maxdb=-10 mindb=-110`, `wf_speed=4`, `wf_comp=0`, `interp=13`, `keepalive`. Cada `W/F`: 16 bytes de cabecera + 1024 bins (uint8, dB + 255).
+- Audio: `…/SND`, `SET compression=0` (PCM 16 bits big-endian tras 10 bytes: "SND", flags, seq, S-meter), `SET mod=am low_cut=-4900 high_cut=4900 freq=<kHz>`, `SET agc=1 …`, `SET AR OK in=12000 out=44100` (también al recibir `audio_init`/`sample_rate`). Verificado el 12 dic 2026 desde GitHub Actions (TWR Kenya, Nairobi, 11,616 MHz).
+- Cortesía: `ident_user`, receptores con ≥ 2 plazas libres, una plaza de waterfall y una de audio, cambio de receptor cada 8 min.
+- **App**: en directo (main.js de static-app → `static://api/wf`, `/au`, `/sintoniza`). La pieza pide sintonizar la voz dominante 7 s antes de cada extracción.
+- **Web**: la última captura real. `.github/workflows/static-captura.yml` (cada hora, minuto 17) ejecuta `static-captura/captura.mjs`: 60 s de waterfall a 8 filas/s + 30 s de audio AM de la señal más fuerte (2–30 MHz), y lo publica forzado en la rama `static-datos` (`latest.json`, `wf.bin`, `audio.wav`). La web lo lee de raw.githubusercontent.com; si falla, usa `static/muestra/` (Nairobi, 12 dic 2026 21:54 UTC). La línea de testigo dice RECORDED + hora + lugar.
 
 **Partes.**
-- `escena.js`: tambor, pines, cabezal, peine, frentes de onda y plano ORIGEN en un solo shader (WebGL2, raymarching). Los pines viven en una textura anillo de 480 × 1800 (RG8: largo, ámbar).
-- `datos.js`: convierte cada fila del waterfall en pines (suelo de ruido por percentil 40, umbral +9 dB) y marca en ámbar la señal dominante (> 24 dB sobre el suelo). La web va en SIMULADO, con valores inventados, y lo dice en la línea de testigo.
-- `director.js`: planos ESCRITURA, PEINE, RASANTE, CENITAL, MÁQUINA, ONDA y ORIGEN. RAYO (salto de energía de banda ancha) → PEINE con fotograma en negativo y sacudida. CAMBIO DE RECEPTOR → ORIGEN → MÁQUINA. Una ONDA cada ~70 s.
-- `motor.js`: "ST-4T 0X60 · C0MB", IDM quirúrgico tipo Autechre con el banco de DAEMON (`daemon/bank`): pulso en 1 y 9, polimetría 11·7·5·13 que el dato rota, re-secuenciado en los finales de frase, bajo FM desde la densidad de voces bajo el peine, ráfagas en las ventanas reales de FT8 (UTC), DTMF para la señal dominante. Receta en la skill `void-loom-idm-quirurgico`.
-- El tambor gira una fila por semicorchea (96 BPM → 6,4 filas/s): lo que pasa por el peine es lo que suena. La cara visible tarda ~1 min en llenarse al arrancar.
+- `escena.js`: un solo shader (WebGL2) con la sala analítica: muro (x = −3 m, 30 × 6 m), suelo pulido con reflejo, línea a 1,6 m, cascada (anillo WF de 1024 × 512, dB sobre el suelo × 4), onda (WV de 2048 × 1, RG8: parte positiva y negativa, con mipmaps), corte ámbar, silueta de una persona para la escala (solo en SALA, SUELO y CENIT; `?sin-persona` la quita), bloom y tono que conserva el tono del color.
+- `datos.js`: filas → dB sobre el suelo (percentil 40), voz dominante (media de 64 filas, 2–30 MHz), anillo de audio de 8 s y ventana de 1 s para el muro.
+- `director.js`: LÍNEA 40–80 s con planos SALA, MURO, SUELO, RASANTE, CENIT; EXTRACCIÓN de 4 compases (10 s) en FRENTE o SALA, atada al compás del motor. Cambio de receptor → extracción pronto. `?extraer` fuerza una; `?plano=MURO` fija un plano.
+- `motor.js`: "NF-L0 0X60 · N41R0B1", skill `void-loom-idm-quirurgico` (pulso 1/9, polimetría 11·7·5·13, re-secuenciado, bajo FM, drone Digital Domain, seco) con dos registros: LÍNEA (bajo, nunca se para, raíz larga) y EXTRACCIÓN (impacto, batería completa, FT8, bajo protagonista). La textura de datos son granos de 25 ms de la radio real.
 
-**Línea de testigo.** Única excepción a "sin rótulos": `LISTENING FROM <LUGAR> · <MHz de la señal dominante> · <hora UTC>`, en inglés, abajo a la izquierda.
+**Línea de testigo.** Única excepción a "sin rótulos": `THE WHOLE AIR · 0–30 MHz · <LUGAR> · LIVE/RECORDED <hora> UTC` y, en la extracción, `ONE VOICE · <MHz> · +<dB> · <LUGAR> · <coordenadas> · <hora>`.
 
-**Reel.** Render offline en CPU (`/home/claude/static/drum.c` y `origen.c`, no versionados) a 720×1280 escalado a 1080×1920, 24 fps, más la firma (`tools/firma.html`, ámbar) y el audio de la misma partitura. El Reel no lleva línea de testigo (sin UI en los vídeos).
-
-**Pendiente.** Probar la app en sala con internet; ajustar el umbral de pines con datos reales de varios receptores; plano EJE (descartado de momento por iluminación).
+**Pendiente.** Probar la app en sala con internet (audio SND en directo); Reel de NOISE FLOOR; afinar la silueta.

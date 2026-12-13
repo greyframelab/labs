@@ -1,13 +1,12 @@
 # VØID_LOOM · STATIC — cartela de sala
 
 **ES**
-El aire está lleno de voces. Ahora mismo, un receptor de radio en algún lugar del mundo escucha todo lo que pasa entre 0 y 30 MHz, y esta máquina lo graba mientras lo oye. Cada señal real hace salir un pin de acero; un peine los toca al pasar. El ritmo lo escribe la radio del planeta.
+Cada segundo, el aire transporta miles de voces. Un receptor de radio, en algún lugar del mundo, las escucha todas a la vez: la línea a la altura de tus ojos es el espectro entero de este instante, y bajo tus pies cae su último minuto. De vez en cuando, la sala elige una sola voz, la más fuerte, y te deja oírla.
 
 **EN**
-The air is full of voices. Right now, a radio receiver somewhere in the world is listening to everything between 0 and 30 MHz, and this machine records it as it hears it. Every real signal pushes out a steel pin; a comb plays them as they pass. The rhythm is written by the radio of the planet.
+Every second, the air carries thousands of voices. A radio receiver, somewhere in the world, is listening to all of them at once: the line at your eye level is the whole spectrum of this instant, and its last minute falls beneath your feet. Every so often, the room chooses a single voice, the loudest, and lets you hear it.
 
 ---
 
 Ficha (opcional, en letra menor):
-Instalación audiovisual generativa en tiempo real, 2026. Datos: receptores públicos KiwiSDR, la red de radios definidas por software que sus propietarios comparten en abierto por todo el mundo, escuchados en directo; la máquina salta a un receptor distinto cada pocos minutos.
-El tambor gira a tempo: a lo largo del eje, la frecuencia; alrededor, el tiempo. Las emisoras son anillos continuos; los radioaficionados, racimos; los mensajes digitales FT8, bloques cada quince segundos; un rayo lejano, una fila de pines de punta a punta. El ámbar es la señal más fuerte del aire en este instante. La línea inferior dice desde dónde escucha la máquina, en qué frecuencia y a qué hora.
+Instalación audiovisual generativa en tiempo real, 2026. Datos: receptores públicos KiwiSDR, la red de radios definidas por software que sus propietarios comparten en abierto por todo el mundo, escuchados en directo (0–30 MHz, 1024 frecuencias), y el audio AM de la señal más fuerte. El suelo de ruido (*noise floor*) es el nivel por debajo del cual una señal ya no se distingue del ruido. El trazo ámbar marca la frecuencia de la voz extraída; la línea inferior dice cuál es, desde dónde se escucha y a qué hora.
