@@ -1,7 +1,9 @@
-// VØID_LOOM · STATIC · app de escritorio
+// VØID_LOOM · STATIC FLOOR · app de escritorio
 // Envuelve static/ en una app para Windows y Mac:
 // · el espectro de radio llega en directo de receptores públicos KiwiSDR (lista pública de kiwisdr.com vía rx.linkfanel.net);
 //   la app se conecta por WebSocket al waterfall (solo lectura, una plaza) y la pieza lo recoge por el puente static://api/wf
+// · NOISE FLOOR: además escucha en AM la voz más fuerte del aire (la frecuencia la pide la pieza) por el canal de audio
+//   del mismo receptor (una plaza más); la pieza la recoge por static://api/au
 // · cada pocos minutos salta a otro receptor de otro lugar del mundo; si un receptor corta o está lleno, prueba otro
 // · consola en la pantalla principal; SALIDA sola, a pantalla completa, en el proyector
 // · modo instalación: arranca sola, abre la salida en el proyector y no se cierra con Escape
@@ -51,7 +53,7 @@ function elige() {
   const otros = c.filter((r) => String(r.loc).split(',').pop().trim() !== prev); if (otros.length) c = otros;
   return c[Math.floor(Math.random() * c.length)] || null;
 }
-function cierra() { clearInterval(K.ka); if (K.ws) { try { K.ws.onclose = null; K.ws.close(); } catch (e) {} } K.ws = null; K.vivo = false; }
+function cierra() { cierraAu(); clearInterval(K.ka); if (K.ws) { try { K.ws.onclose = null; K.ws.close(); } catch (e) {} } K.ws = null; K.vivo = false; }
 function conecta(rx, reintento = false) {
   cierra(); if (!rx) { K.error = 'SIN RECEPTOR LIBRE'; return; }
   if (!reintento) { K.rx = rx; K.desde = Date.now(); K.usados.add(rx.url); K.fallos = 0; }
@@ -62,7 +64,7 @@ function conecta(rx, reintento = false) {
     K.ka = setInterval(() => { try { ws.send('SET keepalive'); } catch (e) {} }, 5000); };
   ws.onmessage = (e) => { const b = Buffer.from(e.data);
     if (b.toString('latin1', 0, 3) === 'MSG') { const m = b.toString('utf8', 4);
-      if (/badp=1|too_busy=1|down=1|redirect=/.test(m)) { K.error = 'RECEPTOR OCUPADO'; siguiente(); } return; }
+      if (/\bbadp=1\b|\btoo_busy=[1-9]|\bdown=1|\bredirect=/.test(m)) { K.error = 'RECEPTOR OCUPADO'; siguiente(); } return; }
     if (b.toString('latin1', 0, 3) !== 'W/F') return;
     const now = Date.now(); if (now - K.ultFila < 1000 / FPS) return; K.ultFila = now;
     K.vivo = true; K.error = ''; K.fallos = 0;
@@ -73,6 +75,29 @@ function conecta(rx, reintento = false) {
     if (++K.fallos <= 4) return setTimeout(() => conecta(K.rx, true), 1500);    // algunos receptores cortan cada pocos segundos: reconectar
     siguiente(); };
 }
+// ---------------------------------------------------------------- audio AM de la voz dominante
+const A = { ws: null, khz: 0, n: 0, trozos: [], sr: 12000, ka: null };
+function cierraAu() { clearInterval(A.ka); if (A.ws) { try { A.ws.onclose = null; A.ws.close(); } catch (e) {} } A.ws = null; }
+function sintoniza(khz) {
+  if (!K.rx || !(khz > 100)) return;
+  if (A.ws && A.ws.readyState === 1) { A.khz = khz; A.ws.send(`SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`); return; }
+  cierraAu(); A.khz = khz;
+  const host = K.rx.url.replace(/^http:\/\//, '').replace(/\/$/, '');
+  let ws; try { ws = new WebSocket(`ws://${host}${K.ruta}/${Date.now()}/SND`); } catch (e) { return; }
+  ws.binaryType = 'arraybuffer'; A.ws = ws;
+  ws.onopen = () => { for (const m of ['SET auth t=kiwi p=#', 'SET ident_user=VOID_LOOM_STATIC', 'SET compression=0', `SET mod=am low_cut=-4900 high_cut=4900 freq=${khz.toFixed(3)}`,
+    'SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50', 'SET squelch=0 max=0', 'SET AR OK in=12000 out=44100']) ws.send(m);
+    A.ka = setInterval(() => { try { ws.send('SET keepalive'); } catch (e) {} }, 5000); };
+  ws.onmessage = (e) => { const b = Buffer.from(e.data), tag = b.toString('latin1', 0, 3);
+    if (tag === 'MSG') { const m = b.toString('utf8', 4); const r = m.match(/sample_rate=([\d.]+)/); if (r) A.sr = Math.round(+r[1]);
+      if (/audio_init|sample_rate/.test(m)) { try { ws.send('SET AR OK in=12000 out=44100'); } catch (e2) {} } return; }
+    if (tag !== 'SND') return;
+    const d = b.subarray(10), n = d.length >> 1, out = Buffer.alloc(n * 2);
+    for (let i = 0; i < n; i++) out.writeInt16LE(d.readInt16BE(2 * i), 2 * i);       // el receptor manda big-endian
+    A.trozos.push(out.toString('base64')); A.n++; if (A.trozos.length > 200) A.trozos.splice(0, A.trozos.length - 200); };
+  ws.onerror = () => {};
+  ws.onclose = () => { A.ws = null; };
+}
 async function siguiente() { K.ruta = '/ws/kiwi'; if (!K.lista.length) await cargaLista(); conecta(elige()); }
 setInterval(() => { if (K.rx && Date.now() - K.desde > MIN_POR_RECEPTOR * 60000) siguiente(); }, 15000);
 setInterval(cargaLista, 30 * 60000);
@@ -81,6 +106,10 @@ function serveLocal(req) {
   const u = new URL(req.url);
   // static://api/wf?desde=N: las filas nuevas del waterfall (solo lectura) y el receptor que escucha
   if (u.host === 'api') {
+    const J = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    if (u.pathname === '/au') { const desde = +u.searchParams.get('desde') || 0, base = A.n - A.trozos.length;
+      return J({ n: A.n, sr: A.sr, khz: A.khz, trozos: A.trozos.slice(Math.max(0, desde - base)).slice(-40) }); }
+    if (u.pathname === '/sintoniza') { sintoniza(+u.searchParams.get('khz')); return J({ ok: true, khz: A.khz }); }
     if (u.pathname !== '/wf') return new Response('', { status: 404 });
     const desde = +u.searchParams.get('desde') || 0, base = K.n - K.filas.length;
     const filas = K.filas.slice(Math.max(0, desde - base)).slice(-60);
@@ -104,11 +133,11 @@ function moveNext() {
   setFull(w, false); setTimeout(() => { w.setBounds(next.bounds); setFull(w, true); }, 150);
 }
 function createWindow() {
-  win = new BrowserWindow({ width: 1600, height: 960, minWidth: 1100, minHeight: 640, show: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } });
+  win = new BrowserWindow({ width: 1600, height: 960, minWidth: 1100, minHeight: 640, show: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC FLOOR', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/salida\.html/.test(url)) { const d = external() || displayOf(win);
-      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } }; }
+      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · STATIC FLOOR · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } }; }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -121,7 +150,7 @@ function createWindow() {
     if (gpu.i + 1 < ANGLES.length) { try { fs.writeFileSync(GPU_FILE, JSON.stringify({ i: gpu.i + 1 })); } catch (e) {} setTimeout(() => { app.relaunch(); app.exit(0); }, 2500); }
   });
   win.on('close', (e) => { if (quitting) return; e.preventDefault();
-    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · STATIC?', detail: 'Se paran la máquina y el sonido.' })
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · STATIC FLOOR?', detail: 'Se paran la máquina y el sonido.' })
       .then((r) => { if (r.response === 0) { quitting = true; app.quit(); } }); });
   win.on('closed', () => { win = null; });
 }
@@ -132,7 +161,7 @@ async function restartAsk(msg) {
 function buildMenu() {
   const mac = process.platform === 'darwin';
   const t = [
-    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · STATIC' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
+    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · STATIC FLOOR' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
     { label: 'Static', submenu: [
       { label: 'Modo instalación (arranca sola y abre la salida en el proyector)', type: 'checkbox', checked: cfg.instalacion, click: (m) => { cfg.instalacion = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo instalación activado' : 'Modo instalación desactivado'); } },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
@@ -146,7 +175,7 @@ function buildMenu() {
     ] },
     { label: 'Ver', submenu: [
       { label: 'Recargar', accelerator: 'CmdOrCtrl+Shift+R', click: async () => {
-        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar STATIC?', detail: 'La máquina y el sonido se cortan un momento.' });
+        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar STATIC FLOOR?', detail: 'La máquina y el sonido se cortan un momento.' });
         if (a.response === 0 && win) win.loadURL(pageURL()); } },
       { type: 'separator' },
       { label: 'Herramientas de desarrollo', accelerator: 'CmdOrCtrl+Alt+I', click: () => { const w = BrowserWindow.getFocusedWindow() || win; w && w.webContents.toggleDevTools(); } },
