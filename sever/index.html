@@ -6,7 +6,7 @@
 <title>VØID_LOOM · SEVER</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#000;--ink:#F2F0EA;--dim:rgba(242,240,234,.42);--faint:rgba(242,240,234,.16);--line:rgba(242,240,234,.1);--red:#FF1A1A;--cian:#00E5FF}
+:root{--acc:#FF1A1A;--bg:#000;--ink:#F2F0EA;--dim:rgba(242,240,234,.42);--faint:rgba(242,240,234,.16);--line:rgba(242,240,234,.1);--red:#FF1A1A;--cian:#00E5FF}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html,body{background:var(--bg);color:var(--ink);font:12px/1.5 ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace}
 body{min-height:100vh;overflow-x:clip}
@@ -34,13 +34,25 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .bpm span{min-width:62px;text-align:center;letter-spacing:.12em}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.1</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.2</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
   <div class="bpm"><button id="bd" aria-label="Tempo down">−</button><span id="bpmv">165 BPM</span><button id="bu" aria-label="Tempo up">+</button></div>
  </div>
 </header>
+<style>
+#worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#worlds button{background:none;border:0;border-right:1px solid var(--line);min-height:52px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--dim);letter-spacing:.3em;font-size:11px;position:relative}
+#worlds button:last-child{border-right:0}
+#worlds button small{display:block;letter-spacing:.12em;font-size:9px;margin-top:3px;color:var(--faint);text-transform:uppercase}
+#worlds button.on{color:var(--ink)}
+#worlds button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--wc)}
+#worlds button.next::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;background:var(--wc);animation:nx 1s steps(2) infinite;right:60%}
+@keyframes nx{50%{opacity:.2}}
+@media(max-width:600px){#worlds button small{display:none}#worlds button{letter-spacing:.14em;font-size:10px;padding:8px}}
+</style>
+<nav id="worlds"></nav>
 
 <style>
 #stage{position:relative;height:clamp(300px,46vh,520px);border-bottom:1px solid var(--line)}
@@ -53,7 +65,7 @@ body.clean #stat{display:none}
 </style>
 <section id="stage">
  <canvas id="cv"></canvas>
- <div id="stat"><span>Break <b id="sBrk">—</b></span><span>Chunk <b id="sChk">—</b></span><span>Seed <b id="sSeed">—</b></span><span id="sScene">—</span></div>
+ <div id="stat"><span>Break <b id="sBrk">—</b></span><span>Chunk <b id="sChk">—</b></span><span>Seed <b id="sSeed">—</b></span><span>World <b id="sWorld">—</b></span><span>Chord <b id="sChord">—</b></span><span id="sScene">—</span></div>
  <button id="gate"><span><b>SEVER</b>tap to load the engine</span></button>
 </section>
 
@@ -61,7 +73,7 @@ body.clean #stat{display:none}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
 .pan{background:var(--bg);padding:16px 20px 20px}
 .pan h2{font-weight:400;font-size:10px;letter-spacing:.34em;color:var(--dim);margin-bottom:12px;display:flex;justify-content:space-between}
-.pan h2 i{font-style:normal;color:var(--red)}
+.pan h2 i{font-style:normal;color:var(--acc)}
 .row{display:grid;grid-template-columns:76px minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:36px}
 .row label{letter-spacing:.16em;text-transform:uppercase;font-size:10px;color:var(--dim)}
 .row output{text-align:right;font-size:11px}
@@ -74,7 +86,7 @@ input[type=range]::-moz-range-track{height:2px;background:linear-gradient(90deg,
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:18px;margin-top:-8px;background:var(--ink);border:0;border-radius:0}
 input[type=range]::-moz-range-thumb{width:10px;height:18px;background:var(--ink);border:0;border-radius:0}
 .rw{position:relative}
-.rw .mk{position:absolute;top:9px;width:2px;height:12px;background:var(--red);pointer-events:none;left:0;transform:translateX(-1px);opacity:0}
+.rw .mk{position:absolute;top:9px;width:2px;height:12px;background:var(--acc);pointer-events:none;left:0;transform:translateX(-1px);opacity:0}
 .rw.mod .mk{opacity:1}
 select{width:100%;background:#000;border:1px solid var(--faint);min-height:34px;padding:0 8px;font-size:16px}
 @media(min-width:700px){select{font-size:12px}}
@@ -97,113 +109,170 @@ footer{padding:14px 20px 28px;display:flex;flex-wrap:wrap;justify-content:space-
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#000;padding:10px 16px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 </style>
-<footer><span>VØID_LOOM · SEVER · break chop + fracture + modulation</span><span>Keys: space play · A auto · H hold · R reseed · E export</span></footer>
+<footer><span>VØID_LOOM · SEVER · break chop + fracture + modulation</span><span>Keys: space play · A auto · 1–4 world · H hold · R reseed · E export</span></footer>
 <div id="toast"></div>
 
 <script>
 {
 // =====================================================================
-// SEVER · VØID_LOOM — prototype engine
-// break slices re-sequenced in chunks that repeat and mutate,
-// glitch processor (FRACTURE), modulation matrix, FM bass + drone,
-// infinite autoplay, live MIDI out and .mid export.
+// SEVER · VØID_LOOM — v0.2
+// Four worlds (FRACTURE · LATTICE · MONOLITH · VOID), each with its own
+// breaks, kit, bass, drones, lead and harmony. Break slices re-sequenced in
+// chunks that repeat and mutate; FRACTURE glitch processor; modulation
+// matrix; chord progressions that move bass, drones and lead together;
+// infinite autoplay that arranges sections, builds, breakdowns and drops.
+// Live MIDI out and .mid export.
 // =====================================================================
 
 const $ = id => document.getElementById(id);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const pick = (a, r = Math.random()) => a[Math.floor(r * a.length) % a.length];
+const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- material
 const BREAKS = [
-  { id: 'brk2', n: 'LKP-1' }, { id: 'brk4', n: 'ERY-2' }, { id: 'brk0', n: 'SPZ-0' },
-  { id: 'brk7', n: 'SCH-7' }, { id: 'brk11', n: 'SRG-B' }, { id: 'brk14', n: 'KTK-E' }, { id: 'brk17', n: 'HTC-H' }
-];
-const HITS = ['k_tight', 'k_fm', 'h_fmlo', 'h_fm', 'mic1', 'mt0', 'mt1', 'mt6', 'imp1', 'metal0', 'metal1', 'metal2', 'metal3', 'metal4', 'metal5', 'rsr0', 'pad2sus_38', 'pad8five_38'];
-const SCALES = { minor: [0, 3, 5, 7, 10, 12], phryg: [0, 1, 3, 7, 8, 12], dorian: [0, 2, 3, 7, 9, 12], fifths: [0, 7, 12, 5, 10, 15] };
+  ['brk2', 'LKP-1'], ['brk3', 'LKP-2'], ['brk4', 'ERY-2'], ['brk5', 'ERY-3'], ['brk0', 'SPZ-0'], ['brk1', 'SPZ-1'],
+  ['brk7', 'SCH-7'], ['brk8', 'SCH-8'], ['brk11', 'SRG-B'], ['brk14', 'KTK-E'], ['brk15', 'KTK-F'], ['brk17', 'HTC-H'],
+  ['brk6', 'DVR-6'], ['brk10', 'CBX-A'], ['brk12', 'DJE-C'], ['brk13', 'DJE-D'], ['brk16', 'MXN-G']
+].map(([id, n]) => ({ id, n }));
+const BI = id => BREAKS.findIndex(b => b.id === id);
+
+// Each world: material + the ranges the autoplay moves inside.
+const WORLDS = {
+  FRACTURE: {
+    sub: 'breakcore', col: '#FF1A1A', bpm: [160, 176], brk: ['brk2', 'brk3', 'brk4', 'brk5', 'brk0', 'brk1', 'brk14', 'brk15'],
+    r: { chaos: [.3, .8], roll: [.2, .65], rev: [.05, .3], pitch: [0, .3], less: [0, .15], stut: [.25, .75], tape: [.05, .2], crush: [0, .22], cut: [.7, 1], gate: [0, .2] },
+    brkLvl: 1, stride: 1, kick: ['k_tight', 'k_hard'], kit: 'break', bass: 'reese', reese: ['bass12_38', 'bass16_38'],
+    drones: [['pad0m_38', .5, .5], ['pad2sus_38', .5, .35]], tex: ['tex23', .5], lead: 'stab', stab: ['poly4_38', 'poly0_38'],
+    prog: [[0, 'i'], [8, 'VI'], [3, 'III'], [10, 'VII']], cbars: 2, scale: 'minor'
+  },
+  LATTICE: {
+    sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], brk: ['brk11', 'brk7', 'brk8', 'brk17', 'brk16'],
+    r: { chaos: [.35, .75], roll: [.1, .45], rev: [.05, .25], pitch: [.05, .3], less: [.2, .5], stut: [.15, .55], tape: [0, .12], crush: [.05, .4], cut: [.55, .9], gate: [0, .3] },
+    brkLvl: .55, stride: 1, kick: ['k_tight', 'k_fm'], kit: 'idm', bass: 'fm',
+    drones: [['pad2sus_38', .5, .5], ['pad8five_38', .5, .3]], tex: ['tex12', .35, 'grain'], lead: 'bell',
+    prog: [[0, 'i'], [5, 'iv'], [8, 'VI'], [7, 'v']], cbars: 2, scale: 'dorian'
+  },
+  MONOLITH: {
+    sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], brk: ['brk6', 'brk10', 'brk12', 'brk13', 'brk11'],
+    r: { chaos: [.1, .45], roll: [.05, .3], rev: [.05, .35], pitch: [.1, .45], less: [.1, .3], stut: [.1, .45], tape: [.1, .3], crush: [.1, .45], cut: [.5, .85], gate: [0, .15] },
+    brkLvl: .85, stride: 2, kick: ['k_boom', 'k_dist'], kit: 'heavy', bass: 'reese', reese: ['bass14_38', 'bass18_38'],
+    drones: [['trem_38', .5, .45], ['strm_38', .5, .35], ['pad4m_38', .5, .3]], tex: ['tex19', .45], lead: 'braam', stab: ['braam0_38', 'braam2_38'],
+    prog: [[0, 'i'], [1, 'II'], [0, 'i'], [8, 'VI']], cbars: 4, scale: 'phryg'
+  },
+  VOID: {
+    sub: 'drone · dub', col: '#8A2BFF', bpm: [78, 96], brk: ['brk7', 'brk17', 'brk11', 'brk16'],
+    r: { chaos: [.3, .7], roll: [0, .25], rev: [.2, .55], pitch: [.1, .4], less: [.55, .8], stut: [.1, .4], tape: [.1, .35], crush: [.15, .5], cut: [.3, .6], gate: [0, .1] },
+    brkLvl: .4, stride: 1, kick: ['k_fm', 'k_tight'], kit: 'void', bass: 'sub',
+    drones: [['pad1m_38', .5, .45], ['pad5sus_38', .5, .4], ['pad6five_38', 1, .22]], tex: ['tex15', .5], lead: 'bell',
+    prog: [[0, 'i'], [3, 'III'], [8, 'VI'], [5, 'iv']], cbars: 4, scale: 'minor'
+  }
+};
+const WN = Object.keys(WORLDS);
+const HITS = ['k_tight', 'k_fm', 'k_hard', 'k_dist', 'k_boom', 's_fmlo', 's_gate', 's_fat', 'snr0', 's_crush', 'h_fmlo', 'h_fm', 'h_crush', 'h_909o', 'mic1', 'mic3', 'fx1',
+  'mt0', 'mt1', 'mt2', 'mt4', 'mt6', 'imp1', 'imp3', 'imp6', 'gong0', 'sub0', 'sub1', 'rsr0', 'rsr1', 'rsr4', 'taiko0', 'timp0', 'bdr0',
+  'metal0', 'metal1', 'metal2', 'metal3', 'metal4', 'metal5', 'tex36'];
+const TONAL = ['pad0m_38', 'pad1m_38', 'pad2sus_38', 'pad4m_38', 'pad5sus_38', 'pad6five_38', 'pad8five_38', 'strm_38', 'trem_38',
+  'bass12_38', 'bass14_38', 'bass16_38', 'bass18_38', 'poly0_38', 'poly4_38', 'braam0_38', 'braam2_38'];
+const TEX = ['tex12', 'tex15', 'tex19', 'tex23'];
+const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], phryg: [0, 1, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], fifths: [0, 7, 12, 5, 10, 3, 15] };
 const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 // ---------------------------------------------------------------- parameters
-// p: base values (what the sliders hold). eff(): base + modulation.
 const P = {
-  brk: 0, chaos: .38, roll: .26, rev: .12, pitch: .1, less: .08, chunk: 2, rep: 2,
-  stut: .32, tape: .1, crush: .14, cut: .92, reso: .18, gate: 0,
-  rA: 8, rB: 2, kick: .55, bass: .6, drone: .35, tick: .25, hit: .5, root: 2, scale: 'minor',
-  mem: 8, vol: .7
+  world: 'FRACTURE', brk: 0, chaos: .4, roll: .3, rev: .12, pitch: .1, less: .06, chunk: 2, rep: 2,
+  stut: .35, tape: .1, crush: .12, cut: .92, reso: .18, gate: 0,
+  rA: 8, rB: 2, brkLvl: .9, kick: .55, tick: .3, hit: .55, bass: .6, drone: .45, tex: .35, lead: .45,
+  root: 2, scale: 'minor', mem: 8, vol: .7
 };
 const MODT = ['chaos', 'roll', 'stut', 'crush', 'cut'];
 const MODS = ['A', 'B', 'RND'];
 const M = { A: { cut: .5 }, B: { roll: .5 }, RND: { chaos: 1, stut: .5 } };
-let mv = { A: 0, B: 0, RND: 0 };
+const mv = { A: 0, B: 0, RND: 0 };
 const eff = k => {
   let v = P[k];
   if (MODT.includes(k)) for (const s of MODS) v += (M[s][k] || 0) * mv[s] * .45;
   return clamp(v);
 };
+const W = () => WORLDS[P.world];
 
 // ---------------------------------------------------------------- random
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let seed = (Math.random() * 1e6) | 0;
 const euclid = (k, n, r = 0) => Array.from({ length: n }, (_, i) => ((((i + r) % n) + n) % n * k) % n < k ? 1 : 0);
+const EU = {}; const eu = (k, n, r = 0) => EU[k + '/' + n + '/' + r] || (EU[k + '/' + n + '/' + r] = euclid(k, n, r));
 
 // ---------------------------------------------------------------- audio graph
-let ctx = null, buf = {}, rev = {}, peaks = {}, G = {}, fx = null, loaded = false;
+let ctx = null, fx = null, loaded = false;
+const buf = {}, rev = {}, peaks = {}, G = {};
 
 async function boot() {
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive', sampleRate: 48000 });
-  const files = [...BREAKS.map(b => b.id), ...HITS];
+  const files = [...BREAKS.map(b => b.id), ...HITS, ...TONAL, ...TEX];
   let done = 0;
-  const gateTxt = $('gate').querySelector('span');
-  await Promise.all(files.map(async id => {
-    const ab = await (await fetch('snd/' + id + '.mp3')).arrayBuffer();
-    buf[id] = await ctx.decodeAudioData(ab);
-    gateTxt.innerHTML = '<b>SEVER</b>loading ' + (++done) + ' / ' + files.length;
-  }));
-  try { const ab = await (await fetch('snd/ir_plate.wav')).arrayBuffer(); buf.ir = await ctx.decodeAudioData(ab); } catch (e) {}
-  for (const b of BREAKS) { rev[b.id] = reverse(buf[b.id]); peaks[b.id] = mkPeaks(buf[b.id], 1024); }
+  const txt = $('gate').querySelector('span');
+  const load = async id => {
+    try { buf[id] = await ctx.decodeAudioData(await (await fetch('snd/' + id + '.mp3')).arrayBuffer()); } catch (e) {}
+    txt.innerHTML = '<b>SEVER</b>loading ' + (++done) + ' / ' + files.length;
+  };
+  for (let i = 0; i < files.length; i += 8) await Promise.all(files.slice(i, i + 8).map(load));
+  try { buf.ir = await ctx.decodeAudioData(await (await fetch('snd/ir_plate.wav')).arrayBuffer()); } catch (e) {}
+  for (const b of BREAKS) if (buf[b.id]) { rev[b.id] = reverse(buf[b.id]); peaks[b.id] = mkPeaks(buf[b.id], 1024); }
 
-  // master
-  G.master = ctx.createGain(); G.master.gain.value = P.vol;
+  const C = () => ctx.createGain();
+  G.master = C(); G.master.gain.value = P.vol;
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .12;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 10500;
-  G.mix = ctx.createGain(); G.mix.gain.value = .5;
+  comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .15;
   const lim = ctx.createDynamicsCompressor();
   lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 9500;
+  G.mix = C(); G.mix.gain.value = .5;
   G.mix.connect(lp); lp.connect(comp); comp.connect(G.master); G.master.connect(lim); lim.connect(ctx.destination);
 
-  // drum bus → FRACTURE → filter → gate → out (+ parallel drive)
-  G.drum = ctx.createGain();
-  try { await ctx.audioWorklet.addModule('fracture.js'); fx = new AudioWorkletNode(ctx, 'fracture', { outputChannelCount: [2] }); }
-  catch (e) { fx = null; }
+  // reverbs: short plate for drums/hits, long space for drones/lead (built from the plate)
+  G.plate = ctx.createConvolver(); if (buf.ir) G.plate.buffer = buf.ir; G.plate.connect(G.mix);
+  G.space = ctx.createConvolver(); G.space.buffer = spaceIR(4.5); const sg = C(); sg.gain.value = .55; G.space.connect(sg); sg.connect(G.mix);
+
+  // drums → FRACTURE → filter → gate → out (+ parallel drive)
+  G.drum = C(); G.brk = C(); G.brk.gain.value = P.brkLvl; G.brk.connect(G.drum);
+  try { await ctx.audioWorklet.addModule('fracture.js'); fx = new AudioWorkletNode(ctx, 'fracture', { outputChannelCount: [2] }); } catch (e) { fx = null; }
   G.filt = ctx.createBiquadFilter(); G.filt.type = 'lowpass'; G.filt.frequency.value = 16000;
-  G.gate = ctx.createGain();
-  G.drumOut = ctx.createGain(); G.drumOut.gain.value = .9;
+  G.gate = C(); G.drumOut = C(); G.drumOut.gain.value = .9;
   if (fx) { G.drum.connect(fx); fx.connect(G.filt); } else G.drum.connect(G.filt);
   G.filt.connect(G.gate); G.gate.connect(G.drumOut); G.drumOut.connect(G.mix);
-  const drv = ctx.createWaveShaper(); const c = new Float32Array(1024);
-  for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 511.5 - 1) * 3);
-  drv.curve = c;
+  const drv = ctx.createWaveShaper(), cv = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * 3);
+  drv.curve = cv;
   const dhp = ctx.createBiquadFilter(); dhp.type = 'highpass'; dhp.frequency.value = 200;
-  const dg = ctx.createGain(); dg.gain.value = .22;
+  const dg = C(); dg.gain.value = .2;
   G.gate.connect(drv); drv.connect(dhp); dhp.connect(dg); dg.connect(G.mix);
-  if (buf.ir) {
-    G.plate = ctx.createConvolver(); G.plate.buffer = buf.ir;
-    G.sendD = ctx.createGain(); G.sendD.gain.value = .06;
-    G.sendH = ctx.createGain(); G.sendH.gain.value = .14;
-    G.gate.connect(G.sendD); G.sendD.connect(G.plate);
-    G.hitBus = ctx.createGain(); G.hitBus.connect(G.mix); G.hitBus.connect(G.sendH); G.sendH.connect(G.plate);
-    G.plate.connect(G.mix);
-  } else { G.hitBus = ctx.createGain(); G.hitBus.connect(G.mix); }
+  const sD = C(); sD.gain.value = .06; G.gate.connect(sD); sD.connect(G.plate);
 
-  // low end, ducked by the kick
-  G.duck = ctx.createGain(); G.duck.connect(G.mix);
-  G.bass = ctx.createGain(); G.bass.gain.value = P.bass * .9;
-  const blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 1400;
+  // hits (impacts, metals, stabs) dry + plate + space
+  G.hit = C(); G.hit.connect(G.mix);
+  const sH = C(); sH.gain.value = .14; G.hit.connect(sH); sH.connect(G.plate);
+  const sH2 = C(); sH2.gain.value = .18; G.hit.connect(sH2); sH2.connect(G.space);
+
+  // low end + pads, ducked by the pulse
+  G.duck = C(); G.duck.connect(G.mix);
+  G.bass = C(); G.bass.gain.value = P.bass;
+  const blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 1500; G.bassLp = blp;
   G.bass.connect(blp); blp.connect(G.duck);
-  G.drone = ctx.createGain(); G.drone.gain.value = P.drone * .8; G.drone.connect(G.duck);
+  G.drone = C(); G.drone.gain.value = 0; G.drone.connect(G.duck);
+  const sDr = C(); sDr.gain.value = .35; G.drone.connect(sDr); sDr.connect(G.space);
+  G.tex = C(); G.tex.gain.value = 0; G.tex.connect(G.duck);
+  const sTx = C(); sTx.gain.value = .3; G.tex.connect(sTx); sTx.connect(G.space);
+  G.lead = C(); G.lead.gain.value = P.lead; G.lead.connect(G.mix);
+  const sL = C(); sL.gain.value = .42; G.lead.connect(sL); sL.connect(G.space);
   loaded = true;
   window.__sever = { ctx, G, P };
 }
 
+function spaceIR(sec) {
+  const n = Math.floor(48000 * sec), b = ctx.createBuffer(2, n, 48000);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * .35; d[i] = lp * Math.pow(1 - i / n, 2.6) * (i < 480 ? i / 480 : 1); } }
+  return b;
+}
 function reverse(b) {
   const r = ctx.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
   for (let c = 0; c < b.numberOfChannels; c++) { const s = b.getChannelData(c), d = r.getChannelData(c); for (let i = 0, n = s.length; i < n; i++) d[i] = s[n - 1 - i]; }
@@ -219,267 +288,429 @@ function mkPeaks(b, n) {
 
 // ---------------------------------------------------------------- voices
 function hit(id, t, o = {}) {
-  const b = buf[id]; if (!b) return;
-  const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = o.rate || 1;
-  const g = ctx.createGain(); const v = o.gain ?? 1; const dur = o.dur || b.duration;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .002);
-  g.gain.setValueAtTime(v, t + Math.max(.003, dur - .006)); g.gain.linearRampToValueAtTime(0, t + dur);
+  const b = o.rev ? rev[id] : buf[id]; if (!b || t < ctx.currentTime - .05) return null;
+  const s = ctx.createBufferSource(); s.buffer = b;
+  const rate = o.rate || 1; s.playbackRate.setValueAtTime(rate, t);
+  if (o.glideFrom) { s.playbackRate.setValueAtTime(o.glideFrom, t); s.playbackRate.setTargetAtTime(rate, t, .03); }
+  const g = ctx.createGain(), v = o.gain ?? 1, off = o.off || 0;
+  const dur = Math.min(o.dur || 99, (b.duration - off) / rate);
+  const fin = Math.min(o.fin || .002, dur / 2), fout = Math.min(o.fout || .006, dur / 2);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + fin);
+  g.gain.setValueAtTime(v, t + Math.max(fin + .001, dur - fout)); g.gain.linearRampToValueAtTime(0, t + dur);
   let node = g;
   if (o.lpf) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lpf; g.connect(f); node = f; }
+  if (o.hpf) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = o.hpf; node.connect(f); node = f; }
   if (o.pan) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; node.connect(p); node = p; }
   s.connect(g); node.connect(o.bus || G.drum);
-  s.start(t, o.off || 0, dur + .01); s.stop(t + dur + .02);
+  s.start(t, off); s.stop(t + dur + .02);
+  return g;
 }
-
+const sliceCount = () => 64;
 function slice(bid, idx, t, dur, o = {}) {
-  const b = o.rev ? rev[bid] : buf[bid], n = sliceCount(bid), sl = b.duration / n;
+  const b = buf[bid]; if (!b) return;
+  const n = sliceCount(), sl = b.duration / n;
   const off = o.rev ? b.duration - (idx + 1) * sl : idx * sl;
-  const len = Math.min(dur, sl * 1.6 / (o.rate || 1));
-  const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = o.rate || 1;
-  const g = ctx.createGain(), v = o.gain ?? 1;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .0015);
-  g.gain.setValueAtTime(v, t + Math.max(.003, len - .004)); g.gain.linearRampToValueAtTime(0, t + len);
-  s.connect(g); g.connect(G.drum); s.start(t, Math.max(0, off), len + .01); s.stop(t + len + .02);
+  hit(bid, t, { rev: o.rev, rate: o.rate, gain: o.gain, off: Math.max(0, off), dur: Math.min(dur, sl * 1.6 / (o.rate || 1)), fin: .0015, fout: .004, bus: G.brk });
 }
-const sliceCount = bid => bid === 'brk9' ? 16 : 64;
 
-function subKick(t, v) {
+function subKick(t, v, f1 = 43) {
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(43, t + .07);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .003); g.gain.exponentialRampToValueAtTime(.0008, t + .42);
-  o.connect(g); g.connect(G.mix); o.start(t); o.stop(t + .45);
-  // sidechain on bass + drone
-  G.duck.gain.cancelScheduledValues(t); G.duck.gain.setValueAtTime(1 - .45 * clamp(v * 1.6), t); G.duck.gain.setTargetAtTime(1, t + .01, .04);
+  o.frequency.setValueAtTime(f1 * 3, t); o.frequency.exponentialRampToValueAtTime(f1, t + .07);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .003); g.gain.exponentialRampToValueAtTime(.0008, t + .45);
+  o.connect(g); g.connect(G.mix); o.start(t); o.stop(t + .5);
+  duck(t, v);
+}
+function duck(t, v) { G.duck.gain.cancelScheduledValues(t); G.duck.gain.setValueAtTime(1 - .45 * clamp(v * 1.6), t); G.duck.gain.setTargetAtTime(1, t + .01, .045); }
+
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let lastF = 0, lastRate = 0;
+function bassNote(t, midi, len, vel) {
+  const mode = W().bass, f = mtof(midi);
+  if (mode === 'fm') {
+    const c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), h = ctx.createOscillator(), hg = ctx.createGain(), a = ctx.createGain();
+    const from = lastF || f;
+    const bv = chunk.bv, rt = bv.ratio;
+    c.frequency.setValueAtTime(from, t); c.frequency.setTargetAtTime(f, t, .025);
+    m.frequency.setValueAtTime(from * rt, t); m.frequency.setTargetAtTime(f * rt, t, .025);
+    h.frequency.setValueAtTime(from * 2, t); h.frequency.setTargetAtTime(f * 2, t, .025);
+    mg.gain.setValueAtTime(bv.idx * f, t); mg.gain.exponentialRampToValueAtTime(.3 * f, t + Math.max(.03, len));
+    hg.gain.value = .16;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .55, t + .004);
+    a.gain.setValueAtTime(vel * .55, t + len); a.gain.linearRampToValueAtTime(0, t + len + .03);
+    m.connect(mg); mg.connect(c.frequency); c.connect(a); h.connect(hg); hg.connect(a); a.connect(G.bass);
+    for (const o of [c, m, h]) { o.start(t); o.stop(t + len + .05); }
+  } else if (mode === 'reese') {
+    const id = chunk.bv.reese, rate = f / mtof(38);
+    hit(id, t, { bus: G.bass, rate, glideFrom: lastRate && Math.abs(lastRate / rate - 1) < .6 ? lastRate : 0, gain: vel * .5, dur: len + .04, fin: .006, fout: .03, off: .05 });
+    lastRate = rate;
+  } else { // sub: sine + a touch of 2nd harmonic, slow attack
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain(), a = ctx.createGain();
+    o.frequency.setValueAtTime(lastF || f, t); o.frequency.setTargetAtTime(f, t, .05);
+    o2.frequency.setValueAtTime(f * 2, t); g2.gain.value = .12;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .7, t + .04);
+    a.gain.setValueAtTime(vel * .7, t + len); a.gain.linearRampToValueAtTime(0, t + len + .25);
+    o.connect(a); o2.connect(g2); g2.connect(a); a.connect(G.bass);
+    for (const x of [o, o2]) { x.start(t); x.stop(t + len + .3); }
+  }
+  lastF = f;
 }
 
-let lastF = 0;
-function fmBass(t, f, len, vel) {
-  const c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), h = ctx.createOscillator(), hg = ctx.createGain(), a = ctx.createGain();
-  const from = lastF || f; lastF = f;
-  for (const o of [c, m]) { o.frequency.setValueAtTime(from, t); o.frequency.setTargetAtTime(f, t, .025); }
-  h.frequency.setValueAtTime(from * 2, t); h.frequency.setTargetAtTime(f * 2, t, .025);
-  mg.gain.setValueAtTime(2.8 * f, t); mg.gain.exponentialRampToValueAtTime(.4 * f, t + Math.max(.03, len));
-  hg.gain.value = .16;
-  a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .55, t + .004);
-  a.gain.setValueAtTime(vel * .55, t + len); a.gain.linearRampToValueAtTime(0, t + len + .03);
-  m.connect(mg); mg.connect(c.frequency); c.connect(a); h.connect(hg); hg.connect(a); a.connect(G.bass);
-  for (const o of [c, m, h]) { o.start(t); o.stop(t + len + .05); }
+function bell(t, midi, len, vel, pan = 0) {
+  const f = mtof(midi), c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), a = ctx.createGain(), p = ctx.createStereoPanner();
+  c.frequency.value = f; m.frequency.value = f * 3.5;
+  mg.gain.setValueAtTime(f * 4, t); mg.gain.exponentialRampToValueAtTime(f * .05, t + len * .7);
+  a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .16, t + .003); a.gain.exponentialRampToValueAtTime(.0005, t + len);
+  p.pan.value = pan;
+  m.connect(mg); mg.connect(c.frequency); c.connect(a); a.connect(p); p.connect(G.lead);
+  c.start(t); m.start(t); c.stop(t + len + .05); m.stop(t + len + .05);
 }
 
-let droneT = 0;
-function droneTick(now) {
-  if (!playing || now < droneT - 1) return;
-  const t = Math.max(now + .05, droneT);
-  const r = .5 * Math.pow(2, (P.root - 2) / 12);
-  [[-.9, 1.004, 0], [.9, .996, .37]].forEach(([pan, det, d]) => hit('pad2sus_38', t + d, { bus: G.drone, rate: r * det, pan, dur: 22, gain: .55, off: 1.5 }));
-  hit('pad8five_38', t, { bus: G.drone, rate: r, dur: 22, gain: .3, off: 1 });
-  // slow crossfade: each layer fades over its own 22 s; overlap every 12 s
-  droneT = t + 12;
+// ---------------------------------------------------------------- harmony + drones
+let chord = 0, chordSemi = 0, droneLayer = null, texLayer = null, droneT = 0, grainT = 0;
+const tonalRate = (semi, oct) => oct * Math.pow(2, semi / 12); // banks are rooted on D (38)
+const rootSemi = () => P.root - 2 + chordSemi; // relative to D
+
+function setChord(t, i) {
+  const w = W(); chord = i % w.prog.length; chordSemi = w.prog[chord][0];
+  const maj = [1, 3, 8, 10].includes(chordSemi) || (w.scale === 'dorian' && chordSemi === 5);
+  if (chordSemi > 6) chordSemi -= 12;
+  // crossfade the drone layer to the new chord
+  if (droneLayer) { const old = droneLayer; old.gain.setTargetAtTime(0, t, 1.1); setTimeout(() => old.disconnect(), Math.max(0, (t - ctx.currentTime + 8) * 1000)); }
+  droneLayer = ctx.createGain(); droneLayer.gain.setValueAtTime(0, t); droneLayer.gain.setTargetAtTime(1, t, .9); droneLayer.connect(G.drone);
+  droneT = t; spawnDrones(t);
+  const midi = 36 + P.root + chordSemi;
+  const notes = [0, maj ? 4 : 3, 7].map(x => midi + 12 + x);
+  for (const n of notes) note(4, n, .6, t, w.cbars * 16 * stepDur() * .98, curS, w.cbars * 16);
+  $('sChord').textContent = ROOTS[(P.root + chordSemi + 12) % 12] + ' · ' + w.prog[chord][1];
+}
+function spawnDrones(t) {
+  if (!droneLayer || P.drone <= 0) return;
+  for (const [id, oct, lv] of W().drones) {
+    const r = tonalRate(rootSemi(), oct);
+    hit(id, t, { bus: droneLayer, rate: r * 1.003, pan: -.8, gain: lv, dur: 11, fin: 2.5, fout: 3, off: .8 });
+    hit(id, t + .29, { bus: droneLayer, rate: r * .997, pan: .8, gain: lv, dur: 11, fin: 2.5, fout: 3, off: 1.3 });
+  }
+}
+function setTex(t) {
+  if (texLayer) { const old = texLayer; old.gain.setTargetAtTime(0, t, 1.5); setTimeout(() => old.disconnect(), 9000); }
+  texLayer = ctx.createGain(); texLayer.gain.setValueAtTime(0, t); texLayer.gain.setTargetAtTime(1, t, 1.5); texLayer.connect(G.tex);
+  grainT = t;
+}
+function texTick(now) {
+  const [id, lv, mode] = W().tex;
+  if (!texLayer || !buf[id]) return;
+  if (mode === 'grain') {
+    while (grainT < now + .15) { // 25 ms grains, sparse, scattered
+      if (Math.random() < .55) hit(id, grainT, { bus: texLayer, off: Math.random() * 11, dur: .025 + Math.random() * .04, gain: lv * 1.4, pan: Math.random() * 1.6 - .8, rate: pick([1, 1, 2, .5]), fin: .004, fout: .01 });
+      grainT += stepDur() / 2;
+    }
+  } else if (now > grainT - 1) {
+    hit(id, Math.max(now + .05, grainT), { bus: texLayer, gain: lv, dur: 11, fin: 2.5, fout: 3, off: .5, pan: Math.random() - .5 });
+    grainT = Math.max(now + .05, grainT) + 8;
+  }
 }
 
 // ---------------------------------------------------------------- chunk: the pattern memory
-// Every step stores fixed random numbers. Decisions compare them with the (modulated) parameters
-// at play time: with fixed knobs a chunk repeats exactly; moving a knob or a modulator
-// makes it evolve without losing its shape.
+// Each step stores fixed random numbers; decisions compare them with the (modulated)
+// parameters at play time. Fixed knobs → the chunk repeats exactly. Moving knobs or
+// modulators → it evolves without losing its shape. Mutation keeps ~half the steps.
 let chunk = null, chunkStart = 0, chunkRep = 0, chunkNo = 0, hold = false;
 function newChunk(keep) {
-  const R = rng(seed + chunkNo * 7919), bars = P.chunk, n = bars * 16;
-  const fresh = () => ({ c: R(), s: R(), s2: R(), r: R(), rs: R(), rv: R(), p: R(), pv: R(), l: R(), st: R(), sl: R(), sl2: R(), tp: R(), g: R(), g2: R(), v: R() });
+  const R = rng(seed + chunkNo * 7919), bars = P.chunk, n = bars * 16, w = W();
+  const fresh = () => ({ c: R(), s: R(), s2: R(), r: R(), rs: R(), rv: R(), p: R(), pv: R(), l: R(), st: R(), sl: R(), sl2: R(), tp: R(), g: R(), g2: R(), v: R(), k: R(), ld: R() });
   const steps = [];
-  for (let i = 0; i < n; i++) {
-    const old = keep && keep.steps[i % keep.steps.length];
-    steps.push(old && R() < .55 ? old : fresh());
-  }
-  // FM bass line: euclid 7/16 rotating each bar, scale walk
-  const bass = [];
-  let deg = 0;
-  for (let b = 0; b < bars; b++) {
-    const pat = euclid(7, 16, (b * 3 + chunkNo) % 16);
-    for (let i = 0; i < 16; i++) {
-      if (!pat[i]) { bass.push(null); continue; }
-      deg = clamp(deg + [-2, -1, 0, 1, 1, 2][(R() * 6) | 0], 0, 5) | 0;
-      bass.push({ deg, len: (i % 4 === 0 || R() < .3) ? 1.6 : .8, oct: R() < .12 ? 12 : 0, v: .7 + R() * .3 });
+  for (let i = 0; i < n; i++) { const old = keep && keep.steps[i % keep.steps.length]; steps.push(old && R() < .55 ? old : fresh()); }
+  // bass line per world
+  // bass: a new sound and a new rhythm family per chunk
+  const FAM = { FRACTURE: ['eu5', 'off', 'long', 'sync', 'roll'], LATTICE: ['eu7', 'eu5', 'sync', 'roll', 'acid'], MONOLITH: ['heavy', 'long', 'sync'], VOID: ['drone', 'drone', 'pulse'] }[P.world];
+  const bv = { fam: pick(FAM, R()), ratio: pick([1, 1, 2, .5, 1.5, 3], R()), idx: 1.5 + R() * 3.5, reese: pick(['bass12_38', 'bass14_38', 'bass16_38', 'bass18_38'], R()), cut: 500 + R() * 2200, oct: R() < .3 ? -12 : 0 };
+  const bass = []; let deg = 0;
+  for (let b = 0; b < bars; b++) for (let i = 0; i < 16; i++) {
+    let on = 0, len = 1; const rot = (b * 3 + chunkNo) % 16;
+    switch (bv.fam) {
+      case 'eu7': on = eu(7, 16, rot)[i]; len = (i % 4 === 0 || R() < .3) ? 1.6 : .8; break;
+      case 'eu5': on = eu(5, 16, rot)[i] || i === 0; len = [1.2, 2.5, 3.5][(R() * 3) | 0]; break;
+      case 'off': on = i % 4 === 2 || i === 0; len = 1.4; break;
+      case 'sync': on = [0, 3, 6, 10, 13].includes(i); len = [2.5, 2.5, 3.5, 2.5, 2.5][[0, 3, 6, 10, 13].indexOf(i)] || 2; break;
+      case 'roll': on = i === 0 || i === 7 || (i >= 12 && R() < .8); len = i >= 12 ? .7 : 3; break;
+      case 'acid': on = R() < .55 || i % 4 === 0; len = R() < .25 ? 1.8 : .6; break;
+      case 'heavy': on = i === 0 || i === 10 || (i === 7 && R() < .4); len = i === 0 ? 7 : 4; break;
+      case 'long': on = i === 0 || (i === 8 && b % 2); len = i === 0 ? 8 : 6; break;
+      case 'pulse': on = i % 8 === 0; len = 6; break;
+      default: on = i === 0 && b % 2 === 0; len = 28;
     }
+    if (!on) { bass.push(null); continue; }
+    deg = i === 0 && b % 2 === 0 ? 0 : clamp(deg + [-2, -1, 0, 1, 1, 2][(R() * 6) | 0], -2, 4) | 0;
+    bass.push({ deg: bv.fam === 'acid' && R() < .3 ? deg + 7 : deg, len, oct: (w.bass === 'fm' && R() < .12 ? 12 : 0) + bv.oct * (w.bass === 'fm' ? 0 : 1) * 0, v: .65 + R() * .35 });
   }
-  const rot = { tick: (R() * 5) | 0, k: (R() * 11) | 0 };
-  chunk = { bars, n, steps, bass, rot, impact: R() < .55 };
+  // lead: euclid cells over chord tones
+  const lead = [];
+  for (let i = 0; i < n; i++) {
+    let on = 0;
+    if (w.lead === 'bell') on = P.world === 'VOID' ? eu(3, 16, chunkNo % 16)[i % 16] && R() < .7 : eu(5, 13, chunkNo % 13)[(chunkStart + i) % 13] && R() < .75;
+    lead.push(on ? { d: [0, 2, 4, 6, 7, 9][(R() * 6) | 0], o: R() < .3 ? 12 : 0, v: .5 + R() * .5, len: P.world === 'VOID' ? 2.5 + R() * 3 : .6 + R() * 1.2 } : null);
+  }
+  if (G.bassLp) G.bassLp.frequency.setTargetAtTime(bv.cut, ctx.currentTime, .3);
+  chunk = { bars, n, steps, bass, bv, lead, rot: { tick: (R() * 5) | 0, k: (R() * 11) | 0, b: (R() * 7) | 0 }, impact: R() < .55 };
 }
 
 // ---------------------------------------------------------------- MIDI: live out + memory
-let midiOut = null, midiAcc = null;
+let midiOut = null, midiAcc = null, curS = 0;
 const mem = []; // {s: abs 16th, ch, note, vel, len}
 function note(ch, n, vel, t, lenSec, s16, len16) {
-  mem.push({ s: s16, ch, note: n, vel: Math.round(clamp(vel) * 126) + 1, len: len16 });
+  n = Math.max(0, Math.min(127, Math.round(n)));
+  const v = Math.round(clamp(vel) * 126) + 1;
+  mem.push({ s: s16, ch, note: n, vel: v, len: len16 });
   if (midiOut) {
     const at = performance.now() + (t - ctx.currentTime) * 1000;
-    try { midiOut.send([0x90 | ch, n, Math.round(clamp(vel) * 126) + 1], at); midiOut.send([0x80 | ch, n, 0], at + lenSec * 1000); } catch (e) {}
+    try { midiOut.send([0x90 | ch, n, v], at); midiOut.send([0x80 | ch, n, 0], at + lenSec * 1000); } catch (e) {}
   }
 }
 
 // ---------------------------------------------------------------- transport
-let playing = false, step = 0, nextT = 0, timer = null;
+let playing = false, step = 0, nextT = 0, timer = null, bpm = 168;
 const stepDur = () => 60 / bpm / 4;
-let bpm = 165;
+const vis = { cells: [], lastSlice: -1, lastT: 0, ev: [] };
+let barNo = 0, pendingWorld = null;
 
 function schedule() {
   const now = ctx.currentTime;
-  while (nextT < now + .12) { playStep(step, nextT); nextT += stepDur(); step++; }
-  droneTick(now);
+  while (nextT < now + .12) { curS = step; playStep(step, nextT); nextT += stepDur(); step++; }
+  if (P.drone > 0 && now > droneT + 7.5) { droneT = now + .05; spawnDrones(droneT); }
+  if (P.tex > 0) texTick(now);
 }
 
-const vis = { cells: [], lastSlice: -1, lastT: 0, ev: [], scene: '' };
+function barTick(t, s) {
+  barNo++;
+  if (auto) arranger(t, s);
+  if (pendingWorld) { applyWorld(pendingWorld, t, s, true); pendingWorld = null; }
+  const w = W();
+  if (barNo % w.cbars === 0) { setChord(t, Math.floor(barNo / w.cbars)); chordHits(t, s); }
+}
 
 function playStep(s, t) {
   const sd = stepDur();
-  const k = s - chunkStart;
+  if (s % 16 === 0) barTick(t, s);
+  let k = s - chunkStart;
   if (k >= chunk.n) {
-    chunkStart = s; chunkRep++;
+    chunkStart = s; chunkRep++; k = 0;
     if (auto) director();
     if (!hold && chunkRep >= P.rep) { chunkRep = 0; chunkNo++; newChunk(chunk); seedUI(); }
-    return playStep(s, t);
   }
-  const bar = Math.floor(k / 16), i16 = k % 16, st = chunk.steps[k];
-  const bid = BREAKS[P.brk].id, nS = sliceCount(bid), srcBars = nS / 16;
-  // modulators
-  const tb = s / 16; // bars
+  const w = W(), bar = Math.floor(k / 16), i16 = k % 16, st = chunk.steps[k];
+  const bid = BREAKS[P.brk].id, nS = sliceCount(), srcBars = nS / 16;
+  const tb = s / 16;
   mv.A = Math.sin(tb / P.rA * Math.PI * 2);
   mv.B = 1 - 2 * Math.abs(((tb / P.rB) % 1) * 2 - 1);
   mv.RND += ((st.v * 2 - 1) - mv.RND) * .08;
-
   const chaos = eff('chaos'), roll = eff('roll'), stut = eff('stut'), crush = eff('crush'), cut = eff('cut');
+  const mute = scene === 'breakdown' || scene === 'void';
 
-  // FRACTURE continuous params
   if (fx) {
     fx.parameters.get('crush').setTargetAtTime(clamp(crush * 1.8), t, .01);
     fx.parameters.get('bits').setTargetAtTime(16 - crush * 12, t, .01);
     fx.parameters.get('down').setTargetAtTime(1 + crush * crush * 28, t, .01);
   }
-  G.filt.frequency.setTargetAtTime(110 * Math.pow(2, cut * 7.3), t, .02);
+  const cf = 110 * Math.pow(2, (scene === 'build' ? cut * (.55 + .45 * buildPos()) : cut) * 7.3);
+  G.filt.frequency.setTargetAtTime(cf, t, .02);
   G.filt.Q.setTargetAtTime(.7 + P.reso * 14, t, .02);
-  // gate: trance-gate at 1/32
-  const gt = P.gate;
-  G.gate.gain.setValueAtTime(gt > 0 && st.g < gt * .55 && i16 % 4 ? .05 : 1, t);
-  G.gate.gain.setValueAtTime(gt > 0 && st.g2 < gt * .55 ? .05 : 1, t + sd / 2);
+  G.gate.gain.setValueAtTime(P.gate > 0 && st.g < P.gate * .55 && i16 % 4 ? .05 : 1, t);
+  G.gate.gain.setValueAtTime(P.gate > 0 && st.g2 < P.gate * .55 ? .05 : 1, t + sd / 2);
 
   // ---------- CHOP
   const cell = { idx: -1, rev: false, sub: 1, rate: 1 };
-  const mute = scene === 'breakdown';
-  if (!mute && !(i16 && st.l < P.less * .7)) {
+  const strideOK = w.stride === 1 || i16 % w.stride === 0 || st.r < roll * .3;
+  if (!mute && strideOK && !(i16 && st.l < P.less * .8)) {
     let idx = ((Math.floor(s / 16) % srcBars) * 16 + i16) % nS;
-    if (st.c < chaos) {
-      let pos = Math.floor(st.s * 16); if (st.s2 < .5) pos -= pos % 2;
-      idx = (Math.floor(st.s2 * srcBars) * 16 + pos) % nS;
-    }
+    if (w.stride === 2) idx = ((Math.floor(s / 32) % srcBars) * 16 + (i16 >> 1)) % nS; // half-time: walk the break at half speed
+    if (st.c < chaos) { let pos = Math.floor(st.s * 16); if (st.s2 < .5) pos -= pos % 2; idx = (Math.floor(st.s2 * srcBars) * 16 + pos) % nS; }
     const r = st.p < P.pitch * .8 ? [.5, .749, .667, 1.335, 2][(st.pv * 5) | 0] : 1;
     const rv = st.rv < P.rev * .8;
     let sub = 1;
-    if (st.r < roll * .7) sub = st.rs < .55 ? 2 : st.rs < .85 ? 4 : 3;
+    if (st.r < roll * .7) sub = st.rs < .5 ? 2 : st.rs < .8 ? 4 : st.rs < .93 ? 3 : 6;
+    const span = w.stride === 2 && sub === 1 ? sd * 2 : sd;
     for (let j = 0; j < sub; j++) {
       const tt = t + j * sd / sub, drift = sub > 1 ? Math.pow(st.rs > .7 ? 1.05 : .94, j) : 1;
-      const g = (.8 + st.v * .2) * Math.pow(.84, j);
-      slice(bid, idx, tt, sd / sub * 1.02, { rev: rv, rate: r * drift, gain: g });
-      note(0, 36 + idx, g, tt, sd / sub * .9, s + j / sub, 1 / sub);
+      const g = (.8 + st.v * .2) * Math.pow(.86, j);
+      slice(bid, idx, tt, span / sub * 1.02, { rev: rv, rate: r * drift, gain: g });
+      note(0, 36 + idx, g, tt, span / sub * .9, s + j / sub, span / sd / sub);
     }
     Object.assign(cell, { idx, rev: rv, sub, rate: r });
     vis.lastSlice = idx; vis.lastT = t;
   }
   vis.cells[k] = cell;
 
-  // ---------- FRACTURE events (worklet)
+  // ---------- FRACTURE events
   if (fx && !mute) {
-    const last = bar === chunk.bars - 1, pen = bar === chunk.bars - 2 || (chunk.bars === 1);
+    const last = bar === chunk.bars - 1, pen = bar === chunk.bars - 2 || chunk.bars === 1;
     if (last && i16 === 12 && stut > .18 && st.st < .5 + stut * .5) {
       fx.port.postMessage({ type: 'repeat', at: t, len: sd / 2, dur: sd * 4, drift: .94, decay: .88 }); vis.ev.push({ t, k: 'resq' });
     } else if (pen && i16 === 14 && stut > .3 && st.st < stut) {
       fx.port.postMessage({ type: 'repeat', at: t, len: sd / 4, dur: sd * 2, drift: 1.05, decay: .96 }); vis.ev.push({ t, k: 'roll' });
     } else if (i16 % 2 === 0 && st.st < stut * .16) {
-      const L = [sd / 2, sd / 4, sd, sd / 8, sd / 3][(st.sl * 5) | 0];
-      const type = st.sl2 > .88 ? 'rev' : 'repeat';
+      const L = [sd / 2, sd / 4, sd, sd / 8, sd / 3][(st.sl * 5) | 0], type = st.sl2 > .88 ? 'rev' : 'repeat';
       fx.port.postMessage({ type, at: t, len: L, dur: sd * [2, 3, 4][(st.sl2 * 3) | 0], drift: st.sl2 < .4 ? 1 : st.sl2 < .7 ? .95 : 1.04, decay: .93 });
       vis.ev.push({ t, k: type });
     }
-    if (i16 % 4 === 2 && st.tp < P.tape * .22) {
-      fx.port.postMessage({ type: 'tape', at: t, dur: sd * (2 + ((st.sl * 3) | 0)) }); vis.ev.push({ t, k: 'tape' });
-    }
+    if (i16 % 4 === 2 && st.tp < P.tape * .22) { fx.port.postMessage({ type: 'tape', at: t, dur: sd * (2 + ((st.sl * 3) | 0)) }); vis.ev.push({ t, k: 'tape' }); }
   }
 
-  // ---------- pulse kick (1 and 9) + polymetric ticks
-  if (P.kick > 0 && (i16 === 0 || i16 === 8 || (euclid(4, 11, chunk.rot.k)[s % 11] && st.v < .25)) && !(mute && i16 === 8)) {
-    const v = i16 % 8 === 0 ? 1 : .6;
-    hit('k_tight', t, { gain: P.kick * .85 * v, dur: .22 });
-    subKick(t, P.kick * .55 * v);
-    note(2, 36, v, t, .1, s, 1);
-  }
-  if (P.tick > 0 && euclid(3, 5, chunk.rot.tick)[s % 5]) {
-    const v = P.tick * (.5 + st.v * .5);
-    hit('h_fmlo', t + (st.s - .5) * .003, { gain: v, dur: .04, pan: (st.s2 - .5) * .7 });
-    if (s % 3 === 0) hit('h_fmlo', t + sd / 2, { gain: v * .6, dur: .03 });
-    note(2, 42, v / P.tick, t, .04, s, .5);
-  }
-  if (P.tick > 0 && euclid(5, 13, 3)[s % 13]) hit('mic1', t + sd / 2, { gain: P.tick * .5, dur: .03, pan: .4 - st.g * .8 });
+  // ---------- kits
+  kit(w, s, t, i16, st, sd, mute);
 
   // ---------- impacts at chunk birth
-  if (k === 0 && chunkRep === 0 && chunk.impact && P.hit > 0 && chunkNo > 0) impact(t, s);
+  if (k === 0 && chunkRep === 0 && chunk.impact && P.hit > 0 && chunkNo > 0 && !mute) impact(t, s, .6);
 
-  // ---------- FM bass
+  // ---------- bass
   const bn = chunk.bass[k];
   if (bn && P.bass > 0 && scene !== 'thin') {
-    const sc = SCALES[P.scale], midi = 36 + P.root + sc[bn.deg] + bn.oct;
-    const f = 440 * Math.pow(2, (midi - 69) / 12), len = sd * bn.len;
-    fmBass(t, f, len, bn.v);
+    const sc = SCALES[w.scale], deg = bn.deg, oc = Math.floor(deg / 7), dg = ((deg % 7) + 7) % 7;
+    const midi = 36 + P.root + chordSemi + sc[dg] + oc * 12 + bn.oct, len = sd * bn.len;
+    bassNote(t, midi > 52 ? midi - 12 : midi, len, bn.v);
     note(1, midi, bn.v, t, len, s, bn.len);
   }
-  // keep memory to 32 bars
+  // ---------- lead
+  const ln = chunk.lead[k];
+  if (ln && P.lead > 0 && w.lead === 'bell' && scene !== 'breakdown' || (ln && scene === 'void')) {
+    const sc = SCALES[w.scale], midi = 72 + P.root + chordSemi + sc[ln.d % 7] + (ln.d >= 7 ? 12 : 0) + ln.o - (P.world === 'VOID' ? 12 : 0);
+    bell(t, midi, ln.len, ln.v, (st.s - .5) * 1.4);
+    note(3, midi, ln.v, t, ln.len, s, ln.len / sd);
+  }
   while (mem.length && mem[0].s < s - 32 * 16) mem.shift();
 }
 
-function impact(t, s) {
-  const r = Math.pow(2, (P.root - 2) / 12);
-  hit('mt6', t, { bus: G.hitBus, gain: P.hit * .7, rate: r, dur: 2.4 });
-  hit('imp1', t, { bus: G.hitBus, gain: P.hit * .55, dur: 2.8 });
+function kit(w, s, t, i16, st, sd, mute) {
+  const pulse = P.kick, tk = P.tick;
+  if (w.kit === 'break' || w.kit === 'idm') {
+    if (pulse > 0 && (i16 === 0 || i16 === 8 || (eu(4, 11, chunk.rot.k)[s % 11] && st.k < .3)) && !(mute && i16 === 8)) {
+      const v = i16 % 8 === 0 ? 1 : .6;
+      hit(w.kick[0], t, { gain: pulse * .85 * v, dur: .22 });
+      if (w.kit === 'idm') hit(w.kick[1], t, { gain: pulse * .4 * v, dur: .3, lpf: 1800 });
+      subKick(t, pulse * .55 * v); note(2, 36, v, t, .1, s, 1);
+    }
+    if (w.kit === 'idm' && tk > 0 && !mute) { // body 2 of 7 + gated hits on 5 and 13
+      if (eu(2, 7, chunk.rot.b)[s % 7] && st.k > .3) { hit('s_fmlo', t + (st.s - .5) * .003, { gain: tk * 1.4, dur: .09, pan: (st.s2 - .5) * .5 }); note(2, 38, .8, t, .08, s, 1); }
+      if (i16 === 4 || i16 === 12) { hit('s_gate', t, { gain: tk * 1.2, dur: .07 }); note(2, 40, .7, t, .07, s, 1); }
+      if (s % 13 === 12 && st.g < .4) for (let j = 0; j < 8; j++) hit('h_fm', t + j * sd / 4, { gain: tk * .25 * (1 + j / 8), rate: 1.2 - j * .04, dur: .03, pan: .5 }); // FT8 burst
+    }
+    if (tk > 0 && eu(3, 5, chunk.rot.tick)[s % 5]) {
+      const v = tk * (.5 + st.v * .5), id = w.kit === 'break' ? 'h_crush' : 'h_fmlo';
+      hit(id, t + (st.s - .5) * .003, { gain: v * (w.kit === 'break' ? .5 : 1), dur: .04, pan: (st.s2 - .5) * .7 });
+      if (s % 3 === 0) hit(id, t + sd / 2, { gain: v * .5, dur: .03 });
+      note(2, 42, v / tk, t, .04, s, .5);
+    }
+    if (tk > 0 && eu(5, 13, 3)[s % 13]) hit('mic1', t + sd / 2, { gain: tk * .5, dur: .03, pan: .4 - st.g * .8 });
+  } else if (w.kit === 'heavy') {
+    if (pulse > 0 && (i16 === 0 || (i16 === 10 && st.k < .5) || (i16 === 6 && st.k < .15))) {
+      const v = i16 === 0 ? 1 : .7;
+      hit('k_boom', t, { gain: pulse * .8 * v, dur: .9 }); hit('k_dist', t, { gain: pulse * .35 * v, dur: .3, lpf: 3000 });
+      subKick(t, pulse * .6 * v, 38); note(2, 36, v, t, .2, s, 2);
+    }
+    if (!mute && tk > 0 && i16 === 8) { hit('s_fat', t, { gain: tk * 1.6, dur: .55 }); hit('snr0', t, { gain: tk * .9, dur: .4 }); note(2, 38, 1, t, .3, s, 2); }
+    if (!mute && tk > 0 && i16 === 15 && st.g < .25) hit('s_fat', t, { gain: tk * .6, dur: .3, rev: false, rate: 1.2 });
+    if (!mute && tk > 0 && i16 % 4 === 2 && st.v < .5) hit('h_909o', t, { gain: tk * .35, dur: .25, pan: .3, hpf: 3000 });
+    if (tk > 0 && i16 === 0 && barNo % 2 === 0) { hit('taiko0', t + sd * 6, { bus: G.hit, gain: tk * 1.1, dur: 1.1, pan: -.4 }); note(2, 45, .8, t + sd * 6, .3, s + 6, 2); }
+  } else { // void: sparse metal and sigil percussion, soft pulse
+    if (pulse > 0 && i16 === 0 && barNo % 2 === 0) { subKick(t, pulse * .5, 36); hit('k_fm', t, { gain: pulse * .3, dur: .3, lpf: 900 }); note(2, 36, .6, t, .2, s, 2); }
+    if (tk > 0 && eu(3, 11, chunk.rot.k)[s % 11] && st.g < .35) {
+      const r = tonalRate(rootSemi(), pick([1, 1.5, 2, 1.335], st.v));
+      hit(pick(['metal0', 'metal2', 'metal4', 'mt2'], st.s), t, { bus: G.hit, gain: tk * .35, rate: r, dur: .9, pan: st.s2 * 1.6 - .8 });
+      note(2, 56, .5, t, .3, s, 2);
+    }
+    if (tk > 0 && i16 === 6 && st.k < .3) hit('tex36', t, { bus: G.hit, gain: tk * .6, off: (st.v * 10), dur: .25, pan: -.3 });
+  }
+}
+
+function chordHits(t, s) {
+  const w = W(); if (P.lead <= 0 || scene === 'void') return;
+  if (w.lead === 'stab' || w.lead === 'braam') {
+    if (w.lead === 'stab' && Math.random() < .6) {
+      const r = tonalRate(rootSemi(), 1), id = pick(w.stab);
+      [0, 3].forEach(d => { if (d && Math.random() < .5) return; hit(id, t + d * stepDur(), { bus: G.hit, rate: r, gain: P.lead * .45 * (d ? .6 : 1), dur: stepDur() * 1.6, fout: .03, pan: d ? .5 : -.2 }); });
+    }
+    if (w.lead === 'braam') { hit(pick(w.stab), t, { bus: G.hit, rate: tonalRate(rootSemi(), .5), gain: P.lead * .55, dur: 3.5, fout: 1.2 }); if (P.hit > 0) hit('timp0', t, { bus: G.hit, rate: tonalRate(rootSemi(), 1), gain: P.hit * .6, dur: 2.4 }); }
+    note(3, 60 + P.root + chordSemi, .9, t, stepDur() * 2, s, 2);
+  }
+}
+
+function impact(t, s, amt = 1) {
+  const r = tonalRate(rootSemi(), 1), w = P.world;
+  if (w === 'VOID') { hit('gong0', t, { bus: G.hit, gain: P.hit * .5 * amt, rate: r * .5, dur: 6, fout: 2 }); }
+  else if (w === 'MONOLITH') { hit('imp6', t, { bus: G.hit, gain: P.hit * .6 * amt, dur: 5, fout: 1.5 }); hit('sub1', t, { bus: G.hit, gain: P.hit * .5 * amt, dur: 4 }); }
+  else { hit('mt6', t, { bus: G.hit, gain: P.hit * .7 * amt, rate: r, dur: 2.4 }); hit('imp1', t, { bus: G.hit, gain: P.hit * .5 * amt, dur: 2.8 }); }
   const n = 3 + ((Math.random() * 3) | 0);
-  for (let j = 0; j < n; j++) hit('metal' + ((j * 2 + chunkNo) % 6), t + j * stepDur() / 2, { bus: G.hitBus, gain: P.hit * .3 * Math.pow(.8, j), rate: r * [1, 1.335, 1.5, 2][j % 4], pan: -.8 + 1.6 * j / n, dur: .7 });
-  if (fx) fx.port.postMessage({ type: 'repeat', at: t + stepDur() * 4, len: stepDur() / 2, dur: stepDur() * 3, drift: .9, decay: .85 });
+  for (let j = 0; j < n; j++) hit('metal' + ((j * 2 + chunkNo) % 6), t + j * stepDur() / 2, { bus: G.hit, gain: P.hit * .28 * amt * Math.pow(.8, j), rate: r * [1, 1.335, 1.5, 2][j % 4], pan: -.8 + 1.6 * j / n, dur: .7 });
+  if (fx && w !== 'VOID') fx.port.postMessage({ type: 'repeat', at: t + stepDur() * 4, len: stepDur() / 2, dur: stepDur() * 3, drift: .9, decay: .85 });
   note(2, 49, 1, t, .3, s, 2);
   vis.ev.push({ t, k: 'impact' });
 }
 
-// ---------------------------------------------------------------- AUTO: infinite random director
-let auto = false, scene = '', sceneLeft = 0;
-const walk = (k, a, lo, hi) => setP(k, clamp(P[k] + (Math.random() * 2 - 1) * a, lo, hi));
+// ---------------------------------------------------------------- worlds
+function applyWorld(name, t, s, transition) {
+  const w = WORLDS[name]; P.world = name;
+  P.scale = w.scale;
+  const mid = k => { const [a, b] = w.r[k]; return a + (b - a) * (.35 + Math.random() * .3); };
+  for (const k in w.r) P[k] = mid(k);
+  P.brk = BI(pick(w.brk)); P.brkLvl = w.brkLvl;
+  if (G.brk) G.brk.gain.setTargetAtTime(P.brkLvl, t || ctx.currentTime, .05);
+  setBpm(Math.round(lerp(w.bpm[0], w.bpm[1], Math.random()) / 2) * 2);
+  document.documentElement.style.setProperty('--acc', w.col);
+  if (ctx && t) {
+    lastF = 0; lastRate = 0; chunkNo++; chunkRep = 0; newChunk(null); chunkStart = s;
+    barNo = 0; setTex(t); // barTick sets chord 0 right after
+    if (transition) impact(t, s, 1);
+  }
+  worldsUI(); syncUI();
+}
+
+// ---------------------------------------------------------------- AUTO: arranger + director
+// Sections of 16–32 bars per world: intro (thin) → body → build (filter opens, riser) → drop.
+// Inside a section, the director walks every parameter inside the world's ranges.
+let auto = false, scene = '', sceneLeft = 0, sec = { len: 24, bar: 0, next: null, riser: false };
+const buildPos = () => clamp((sec.bar - (sec.len - 4)) / 4);
+function arranger(t, s) {
+  sec.bar++;
+  if (sec.bar === sec.len - 4) { scene = 'build'; vis.scene = scene; }
+  if (sec.bar === sec.len - 2 && !sec.riser) {
+    sec.riser = true;
+    const d = stepDur() * 32, id = d > 5 ? 'rsr4' : 'rsr1', bd = buf[id] ? buf[id].duration : d;
+    hit(id, t + Math.max(0, d - bd), { bus: G.hit, gain: P.hit * .55, off: Math.max(0, bd - d), dur: d, fin: .5 });
+    hit('rsr0', t + d - buf.rsr0.duration, { bus: G.hit, gain: P.hit * .4 });
+  }
+  if (sec.bar >= sec.len) {
+    const others = WN.filter(n => n !== P.world);
+    const next = Math.random() < .25 ? P.world : pick(others);
+    sec = { len: pick([16, 24, 24, 32]), bar: 0, riser: false };
+    scene = next === 'VOID' ? '' : (Math.random() < .3 ? 'thin' : ''); sceneLeft = 1;
+    pendingWorld = next; // applied in barTick right after
+  }
+  if (sec.bar === Math.floor(sec.len / 2) && Math.random() < .3 && P.world !== 'VOID') { scene = 'breakdown'; sceneLeft = 1; }
+}
+const walk = (k, a) => { const [lo, hi] = W().r[k] || [0, 1]; P[k] = clamp(P[k] + (Math.random() * 2 - 1) * a, lo, hi); };
 function director() {
-  if (scene && --sceneLeft > 0) return;
-  if (scene === 'breakdown') { scene = 'drop'; sceneLeft = 1; setP('cut', .95); }
-  else scene = '';
-  walk('chaos', .16, .12, .85); walk('roll', .14, .05, .7); walk('rev', .1, 0, .4); walk('pitch', .1, 0, .4);
-  walk('stut', .16, .05, .8); walk('crush', .12, 0, .55); walk('cut', .14, .5, 1); walk('less', .08, 0, .3);
-  walk('reso', .1, 0, .5); walk('gate', .1, 0, .35);
-  const x = Math.random();
-  if (!scene && x < .14) { scene = 'breakdown'; sceneLeft = 1; setP('cut', .55); }
-  else if (!scene && x < .24) { scene = 'thin'; sceneLeft = 1; }
+  if (scene === 'build') return;
+  if (scene && --sceneLeft >= 0) return;
+  if (scene === 'breakdown') impact(nextT, step, .8);
+  scene = '';
+  for (const k of ['chaos', 'roll', 'rev', 'pitch', 'less', 'stut', 'tape', 'crush', 'cut', 'gate']) walk(k, .14);
   if (Math.random() < .35) { seed = (Math.random() * 1e6) | 0; chunkRep = P.rep; }
-  if (Math.random() < .22) setP('brk', (Math.random() * BREAKS.length) | 0);
-  if (Math.random() < .12) setP('chunk', [1, 2, 2, 4][(Math.random() * 4) | 0]);
-  if (Math.random() < .1) setBpm([140, 150, 160, 165, 170, 174][(Math.random() * 6) | 0]);
-  if (Math.random() < .15) for (const s of MODS) for (const t of MODT) if (Math.random() < .2) M[s][t] = [0, .5, 1, -.5][(Math.random() * 4) | 0];
-  buildMatrix();
-  vis.scene = scene;
+  if (Math.random() < .25) P.brk = BI(pick(W().brk));
+  if (Math.random() < .15) P.chunk = pick([1, 2, 2, 4]);
+  if (Math.random() < .15) for (const s of MODS) for (const t of MODT) if (Math.random() < .2) M[s][t] = pick([0, .5, 1, -.5]);
+  buildMatrix(); syncUI();
 }
 
 // ---------------------------------------------------------------- .mid export
 function vlq(n) { const b = [n & 127]; while ((n >>= 7)) b.unshift((n & 127) | 128); return b; }
 function exportMid() {
   if (!mem.length) { toast('Nothing played yet'); return; }
-  const endS = mem[mem.length - 1].s, from = Math.max(0, Math.floor((endS - P.mem * 16) / 16) * 16 + 16);
-  const evs = mem.filter(e => e.s >= from), PPQ = 96, T = 24; // 24 ticks per 16th
+  const endS = Math.max(...mem.map(e => e.s)), from = Math.max(0, Math.floor((endS - P.mem * 16) / 16) * 16 + 16);
+  const evs = mem.filter(e => e.s >= from), PPQ = 96, T = 24;
   const trk = (name, ch) => {
     const list = [];
-    for (const e of evs) if (e.ch === ch) {
-      const on = Math.round((e.s - from) * T), off = on + Math.max(2, Math.round(e.len * T * .92));
-      list.push([on, 1, e.note, e.vel], [off, 0, e.note, 0]);
-    }
+    for (const e of evs) if (e.ch === ch) { const on = Math.round((e.s - from) * T), off = on + Math.max(2, Math.round(e.len * T * .92)); list.push([on, 1, e.note, e.vel], [off, 0, e.note, 0]); }
     list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const d = [0, 0xFF, 0x03, ...vlq(name.length), ...[...name].map(c => c.charCodeAt(0))];
+    const d = [0, 0xFF, 0x03, ...vlq(name.length), ...[...name].map(c => c.charCodeAt(0) & 127)];
     let last = 0;
     for (const [t, on, n, v] of list) { d.push(...vlq(t - last), (on ? 0x90 : 0x80) | ch, n, v); last = t; }
     d.push(0, 0xFF, 0x2F, 0);
@@ -487,10 +718,10 @@ function exportMid() {
   };
   const us = Math.round(60e6 / bpm);
   const t0 = [0, 0xFF, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255, 0, 0xFF, 0x58, 4, 4, 2, 24, 8, 0, 0xFF, 0x2F, 0];
-  const tracks = [t0, trk('SEVER CHOP (Simpler slice C1+)', 0), trk('SEVER BASS', 1), trk('SEVER PERC', 2)];
+  const tracks = [t0, trk('SEVER CHOP (Simpler slice C1+)', 0), trk('SEVER BASS', 1), trk('SEVER PERC', 2), trk('SEVER LEAD', 3), trk('SEVER CHORDS', 4)];
   const out = [0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tracks.length, PPQ >> 8, PPQ & 255];
   for (const t of tracks) out.push(0x4D, 0x54, 0x72, 0x6B, t.length >>> 24 & 255, t.length >> 16 & 255, t.length >> 8 & 255, t.length & 255, ...t);
-  const name = 'SEVER_' + BREAKS[P.brk].n + '_' + seed.toString(16).toUpperCase() + '_' + bpm + 'bpm.mid';
+  const name = 'SEVER_' + P.world + '_' + BREAKS[P.brk].n + '_' + seed.toString(16).toUpperCase() + '_' + bpm + 'bpm.mid';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: 'audio/midi' }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -500,38 +731,38 @@ function exportMid() {
 
 // ---------------------------------------------------------------- UI
 const DEF = [
-  ['CHOP', 'break', [['brk', 'Break', 'sel'], ['chaos', 'Chaos'], ['roll', 'Roll'], ['rev', 'Reverse'], ['pitch', 'Pitch'], ['less', 'Less'], ['chunk', 'Chunk', 'seg', [1, 2, 4], 'bar'], ['rep', 'Repeat', 'seg', [1, 2, 4, 8], 'x']]],
+  ['CHOP', 'break', [['brk', 'Break', 'sel'], ['chaos', 'Chaos'], ['roll', 'Roll'], ['rev', 'Reverse'], ['pitch', 'Pitch'], ['less', 'Less'], ['brkLvl', 'Level'], ['chunk', 'Chunk', 'seg', [1, 2, 4], 'bar'], ['rep', 'Repeat', 'seg', [1, 2, 4, 8], 'x']]],
   ['FRACTURE', 'glitch', [['stut', 'Stutter'], ['tape', 'Tape'], ['crush', 'Crush'], ['cut', 'Cutoff'], ['reso', 'Reso'], ['gate', 'Gate']]],
   ['MODULATION', 'sum', [['rA', 'LFO A', 'seg', [2, 4, 8, 16], 'bar'], ['rB', 'LFO B', 'seg', [1, 2, 4, 8], 'bar'], ['mx']]],
-  ['LOW', 'body', [['kick', 'Pulse'], ['bass', 'FM bass'], ['drone', 'Drone'], ['tick', 'Ticks'], ['hit', 'Impacts'], ['root', 'Root', 'root'], ['scale', 'Scale', 'segs', ['minor', 'phryg', 'dorian', 'fifths']]]],
+  ['MUSIC', 'harmony', [['bass', 'Bass'], ['drone', 'Drones'], ['tex', 'Texture'], ['lead', 'Lead'], ['root', 'Root', 'root'], ['scale', 'Scale', 'segs', ['minor', 'phryg', 'dorian']]]],
+  ['KIT', 'pulse', [['kick', 'Pulse'], ['tick', 'Kit'], ['hit', 'Impacts']]],
   ['MEMORY · MIDI', 'out', [['mem', 'Bars', 'seg', [4, 8, 16, 32], ''], ['midi'], ['vol', 'Volume']]]
 ];
-
-function rowRange(k, lab) {
-  return `<div class="row"><label for="i-${k}">${lab}</label><div class="rw" id="w-${k}"><input type="range" id="i-${k}" min="0" max="1" step="0.001" value="${P[k]}"><i class="mk"></i></div><output id="o-${k}"></output></div>`;
-}
-function rowSeg(k, lab, opts, suf) {
-  return `<div class="row r2"><label>${lab}</label><div class="seg" id="g-${k}">${opts.map(o => `<button data-k="${k}" data-v="${o}">${o}${suf || ''}</button>`).join('')}</div></div>`;
-}
+const WIDE = 5;
+function rowRange(k, lab) { return `<div class="row"><label for="i-${k}">${lab}</label><div class="rw" id="w-${k}"><input type="range" id="i-${k}" min="0" max="1" step="0.001" value="${P[k]}"><i class="mk"></i></div><output id="o-${k}"></output></div>`; }
+function rowSeg(k, lab, opts, suf) { return `<div class="row r2"><label>${lab}</label><div class="seg" id="g-${k}">${opts.map(o => `<button data-k="${k}" data-v="${o}">${o}${suf || ''}</button>`).join('')}</div></div>`; }
 function render() {
-  $('panels').innerHTML = DEF.map(([t, sub, rows], pi) => `<section class="pan${pi === 4 ? ' wide' : ''}"><h2>${t}<i>${sub}</i></h2>${pi === 4 ? '<div class="wg"><div>' : ''}${rows.map(r => {
+  $('panels').innerHTML = DEF.map(([t, sub, rows], pi) => `<section class="pan${pi === WIDE ? ' wide' : ''}"><h2>${t}<i>${sub}</i></h2>${pi === WIDE ? '<div class="wg"><div>' : ''}${rows.map(r => {
     const [k, lab, type, opts, suf] = r;
-    if (k === 'mx') return `<div class="mx" id="mx"></div><p class="note">Each cell sends a modulator to a parameter: tap to cycle · + ++ − ·. The red mark on each slider is the value you hear.</p>`;
+    if (k === 'mx') return `<div class="mx" id="mx"></div><p class="note">Each cell sends a modulator to a parameter: tap to cycle · + ++ −. The mark on each slider is the value you hear.</p>`;
     if (k === 'midi') return `<div class="row r2"><label for="i-midi">MIDI out</label><select id="i-midi"><option value="">Enable MIDI…</option></select></div>
       <div class="acts"><button class="btn" id="hold">Hold</button><button class="btn" id="reseed">Reseed</button><button class="btn" id="export">Export .mid</button></div>
-      <p class="note">Ch 1 · break slices from C1 (load the same break in Simpler › Slice) · Ch 2 · FM bass · Ch 3 · pulse C1, ticks F#1, impacts C#2. Export saves the last bars as a 4-track .mid.</p>`;
+      <p class="note">Ch 1 · break slices from C1 (load the same break in Simpler › Slice) · Ch 2 · bass · Ch 3 · kit (C1 pulse, D1 body, E1 gate, F#1 ticks, A1 toms, G#2 metals, C#2 impacts) · Ch 4 · lead · Ch 5 · chords. Export saves the last bars as a 6-track .mid.</p>`;
     if (type === 'sel') return `<div class="row r2"><label for="i-brk">${lab}</label><select id="i-brk">${BREAKS.map((b, i) => `<option value="${i}">${b.n}</option>`).join('')}</select></div>`;
     if (type === 'root') return `<div class="row r2"><label for="i-root">${lab}</label><select id="i-root">${ROOTS.map((r, i) => `<option value="${i}">${r}</option>`).join('')}</select></div>`;
-    if (type === 'seg') return rowSeg(k, lab, opts, suf);
-    if (type === 'segs') return rowSeg(k, lab, opts, '');
+    if (type === 'seg' || type === 'segs') return rowSeg(k, lab, opts, suf || '');
     return rowRange(k, lab);
-  }).join(pi === 4 ? '</div><div>' : '')}${pi === 4 ? '</div></div>' : ''}</section>`).join('');
+  }).join(pi === WIDE ? '</div><div>' : '')}${pi === WIDE ? '</div></div>' : ''}</section>`).join('');
   buildMatrix(); syncUI();
+}
+function worldsUI() {
+  $('worlds').innerHTML = WN.map(n => `<button data-w="${n}" class="${n === P.world ? 'on' : ''}${n === pendingWorld ? ' next' : ''}" style="--wc:${WORLDS[n].col}">${n}<small>${WORLDS[n].sub}</small></button>`).join('');
+  $('sWorld').textContent = P.world;
 }
 function buildMatrix() {
   const mx = $('mx'); if (!mx) return;
   const sym = d => d === 0 ? '·' : d === .5 ? '+' : d === 1 ? '++' : '−';
-  mx.innerHTML = '<div></div>' + MODT.map(t => `<div>${{ chaos: 'chaos', roll: 'roll', stut: 'stut', crush: 'crush', cut: 'cut' }[t]}</div>`).join('') +
+  mx.innerHTML = '<div></div>' + MODT.map(t => `<div>${t}</div>`).join('') +
     MODS.map(s => `<div>${s}</div>` + MODT.map(t => { const d = M[s][t] || 0; return `<button class="cell ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}" data-s="${s}" data-t="${t}" data-d="${d}" aria-label="${s} to ${t}">${sym(d)}</button>`; }).join('')).join('');
 }
 function syncUI() {
@@ -544,24 +775,23 @@ function syncUI() {
   $('hold') && $('hold').classList.toggle('on', hold);
   seedUI();
 }
-function seedUI() {
-  $('sBrk').textContent = BREAKS[P.brk].n;
-  $('sSeed').textContent = seed.toString(16).toUpperCase();
-}
+function seedUI() { $('sBrk').textContent = BREAKS[P.brk].n; $('sSeed').textContent = seed.toString(16).toUpperCase(); }
 function setP(k, v) {
   P[k] = v; syncUI();
   if (!loaded) return;
-  if (k === 'bass') G.bass.gain.setTargetAtTime(v * .9, ctx.currentTime, .05);
-  if (k === 'drone') G.drone.gain.setTargetAtTime(v * .8, ctx.currentTime, .3);
-  if (k === 'vol') G.master.gain.setTargetAtTime(v, ctx.currentTime, .05);
+  const now = ctx.currentTime;
+  if (k === 'bass') G.bass.gain.setTargetAtTime(v, now, .05);
+  if (k === 'drone' && playing) G.drone.gain.setTargetAtTime(v * .8, now, .3);
+  if (k === 'tex' && playing) G.tex.gain.setTargetAtTime(v * .9, now, .3);
+  if (k === 'lead') G.lead.gain.setTargetAtTime(v, now, .05);
+  if (k === 'brkLvl') G.brk.gain.setTargetAtTime(v, now, .05);
+  if (k === 'vol') G.master.gain.setTargetAtTime(v, now, .05);
+  if (k === 'root' && playing) setChord(nextT, chord);
   if (k === 'chunk' && playing) { chunkRep = 0; newChunk(chunk); chunkStart = Math.ceil(step / 16) * 16; }
 }
 function setBpm(v) { bpm = Math.round(clamp(v, 60, 240)); $('bpmv').textContent = bpm + ' BPM'; }
 
-$('panels').addEventListener('input', e => {
-  const k = e.target.id.slice(2);
-  if (e.target.type === 'range') setP(k, +e.target.value);
-});
+$('panels').addEventListener('input', e => { if (e.target.type === 'range') setP(e.target.id.slice(2), +e.target.value); });
 $('panels').addEventListener('change', e => {
   if (e.target.id === 'i-brk') setP('brk', +e.target.value);
   if (e.target.id === 'i-root') setP('root', +e.target.value);
@@ -569,21 +799,21 @@ $('panels').addEventListener('change', e => {
 });
 $('panels').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.k) { const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; setP(b.dataset.k, v); }
-  if (b.classList.contains('cell')) {
-    const order = [0, .5, 1, -.5], d = +b.dataset.d, nx = order[(order.indexOf(d) + 1) % 4];
-    M[b.dataset.s][b.dataset.t] = nx; buildMatrix();
-  }
+  if (b.dataset.k) setP(b.dataset.k, isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v);
+  if (b.classList.contains('cell')) { const order = [0, .5, 1, -.5], d = +b.dataset.d; M[b.dataset.s][b.dataset.t] = order[(order.indexOf(d) + 1) % 4]; buildMatrix(); }
   if (b.id === 'hold') { hold = !hold; b.classList.toggle('on', hold); toast(hold ? 'Hold · the chunk loops' : 'Hold off · mutating again'); }
   if (b.id === 'reseed') reseed();
   if (b.id === 'export') exportMid();
 });
-$('i-midi') || 0;
-document.addEventListener('focusin', e => { if (e.target.id === 'i-midi' && !midiAcc) initMidi(); });
+$('worlds').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (!playing) { applyWorld(b.dataset.w); return; }
+  pendingWorld = b.dataset.w; sec = { len: pick([16, 24, 32]), bar: 0, riser: false }; worldsUI(); toast(b.dataset.w + ' · next bar');
+});
 document.addEventListener('pointerdown', e => { if (e.target.id === 'i-midi' && !midiAcc) initMidi(); });
+document.addEventListener('focusin', e => { if (e.target.id === 'i-midi' && !midiAcc) initMidi(); });
 
 function reseed() { seed = (Math.random() * 1e6) | 0; chunkRep = 0; chunkNo++; newChunk(null); seedUI(); toast('New seed ' + seed.toString(16).toUpperCase()); }
-
 async function initMidi() {
   const sel = $('i-midi');
   if (!navigator.requestMIDIAccess) { sel.innerHTML = '<option>MIDI not available here</option>'; return; }
@@ -594,7 +824,6 @@ async function initMidi() {
   } catch (e) { sel.innerHTML = '<option>MIDI blocked</option>'; }
 }
 function pickMidi(id) { midiOut = id && midiAcc ? midiAcc.outputs.get(id) : null; toast(midiOut ? 'MIDI → ' + midiOut.name : 'MIDI off'); }
-
 let tt = 0;
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 
@@ -602,21 +831,27 @@ async function start() {
   if (!loaded) { $('gate').disabled = true; await boot(); $('gate').remove(); }
   if (ctx.state !== 'running') await ctx.resume();
   if (!chunk) newChunk(null);
-  playing = true; step = Math.ceil(step / 16) * 16; chunkStart = step; chunkRep = 0; nextT = ctx.currentTime + .08; droneT = 0; lastF = 0;
+  playing = true; step = Math.ceil(step / 16) * 16; chunkStart = step; chunkRep = 0; nextT = ctx.currentTime + .08; lastF = 0; lastRate = 0;
+  barNo = -1; sec = { len: pick([16, 24]), bar: 0, riser: false };
+  G.drone.gain.setTargetAtTime(P.drone * .8, ctx.currentTime, .6);
+  G.tex.gain.setTargetAtTime(P.tex * .9, ctx.currentTime, .8);
+  setTex(ctx.currentTime + .05);
   timer = setInterval(schedule, 25);
   $('play').classList.add('on'); $('play').textContent = 'Stop';
 }
 function stop() {
   playing = false; clearInterval(timer);
   if (fx) fx.port.postMessage({ type: 'clear' });
-  G.drone.gain.setTargetAtTime(0, ctx.currentTime, .4);
-  const old = G.drone; setTimeout(() => old.disconnect(), 1500);
-  G.drone = ctx.createGain(); G.drone.gain.value = 0; G.drone.connect(G.duck);
+  const now = ctx.currentTime;
+  for (const g of [G.drone, G.tex]) g.gain.setTargetAtTime(0, now, .4);
+  if (droneLayer) { const o = droneLayer; setTimeout(() => o.disconnect(), 3000); droneLayer = null; }
+  if (texLayer) { const o = texLayer; setTimeout(() => o.disconnect(), 3000); texLayer = null; }
+  scene = ''; pendingWorld = null; worldsUI();
   $('play').classList.remove('on'); $('play').textContent = 'Play';
 }
-$('play').onclick = () => playing ? stop() : start().then(() => G.drone.gain.setTargetAtTime(P.drone * .8, ctx.currentTime, .5));
-$('gate').onclick = () => start().then(() => G.drone.gain.setTargetAtTime(P.drone * .8, ctx.currentTime, .5));
-$('auto').onclick = () => { auto = !auto; $('auto').classList.toggle('on', auto); toast(auto ? 'Auto · infinite random' : 'Auto off'); if (auto && !playing) $('play').click(); };
+$('play').onclick = () => playing ? stop() : start();
+$('gate').onclick = () => start();
+$('auto').onclick = () => { auto = !auto; $('auto').classList.toggle('on', auto); toast(auto ? 'Auto · infinite arrangement' : 'Auto off'); if (auto && !playing) start(); };
 $('bd').onclick = () => setBpm(bpm - 1);
 $('bu').onclick = () => setBpm(bpm + 1);
 document.addEventListener('keydown', e => {
@@ -627,85 +862,73 @@ document.addEventListener('keydown', e => {
   else if (k === 'h' && $('hold')) $('hold').click();
   else if (k === 'r') reseed();
   else if (k === 'e') exportMid();
+  else if ('1234'.includes(k) && k) $('worlds').children[+k - 1].click();
 });
 
 // ---------------------------------------------------------------- visual
-const cv = $('cv'), g2 = cv.getContext('2d');
-let W = 0, H = 0, DPR = 1;
-function size() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; g2.setTransform(DPR, 0, 0, DPR, 0, 0); }
-const ro = new ResizeObserver(size); ro.observe(cv);
 const CLEAN = location.search.includes('clean');
 if (CLEAN) document.body.classList.add('clean');
-const RED = '#FF1A1A', INK = 'rgba(242,240,234,', CIAN = '#00E5FF';
+const cv = $('cv'), g2 = cv.getContext('2d');
+let Wd = 0, H = 0, DPR = 1;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); Wd = cv.clientWidth; H = cv.clientHeight; cv.width = Wd * DPR; cv.height = H * DPR; g2.setTransform(DPR, 0, 0, DPR, 0, 0); }
+const ro = new ResizeObserver(size); ro.observe(cv);
+const INK = 'rgba(242,240,234,', CIAN = '#00E5FF';
 const hist = { A: [], B: [], RND: [] };
 
 function draw() {
   requestAnimationFrame(draw);
-  if (!W) return;
-  g2.clearRect(0, 0, W, H);
-  const pad = 20, x0 = pad, w = W - pad * 2;
-  const bid = BREAKS[P.brk].id, pk = peaks[bid];
-  const now = ctx ? ctx.currentTime : 0;
-  // --- source strip: the break and its slices
+  if (!Wd) return;
+  g2.clearRect(0, 0, Wd, H);
+  const ACC = W().col, pad = 20, x0 = pad, w = Wd - pad * 2;
+  const bid = BREAKS[P.brk].id, pk = peaks[bid], now = ctx ? ctx.currentTime : 0, nS = sliceCount();
   const y0 = 18, h0 = H * .22;
-  g2.fillStyle = INK + '.28)';
   if (pk) {
+    g2.fillStyle = INK + '.28)';
     for (let i = 0; i < pk.length; i++) { const x = x0 + i / pk.length * w, a = pk[i] * h0 * .48; g2.fillRect(x, y0 + h0 / 2 - a, Math.max(1, w / pk.length - .4), a * 2); }
-    const nS = sliceCount(bid);
     for (let i = 0; i <= nS; i++) { g2.fillStyle = INK + (i % 16 ? '.07)' : '.25)'); g2.fillRect(x0 + i / nS * w, y0 - 4, 1, h0 + 8); }
-    if (vis.lastSlice >= 0) {
-      const age = now - vis.lastT, a = clamp(1 - age * 4);
-      g2.fillStyle = `rgba(255,26,26,${.25 + a * .55})`;
-      g2.fillRect(x0 + vis.lastSlice / nS * w, y0 - 4, w / nS, h0 + 8);
-    }
+    if (vis.lastSlice >= 0) { const a = clamp(1 - (now - vis.lastT) * 4); g2.globalAlpha = .3 + a * .6; g2.fillStyle = ACC; g2.fillRect(x0 + vis.lastSlice / nS * w, y0 - 4, w / nS, h0 + 8); g2.globalAlpha = 1; }
   }
-  // --- the rebuilt break: one cell per step of the current chunk bar
   const y1 = y0 + h0 + 26, h1 = H * .3;
   if (chunk && pk) {
-    const nS = sliceCount(bid), cur = playing ? Math.max(0, step - chunkStart - Math.round((nextT - now) / stepDur())) : -1;
+    const cur = playing ? Math.max(0, step - chunkStart - Math.round((nextT - now) / stepDur())) : -1;
     const barStart = Math.floor(Math.max(0, cur) / 16) * 16, cw = w / 16;
     for (let i = 0; i < 16; i++) {
       const c = vis.cells[barStart + i], x = x0 + i * cw, on = barStart + i === cur;
-      g2.strokeStyle = on ? RED : INK + '.1)'; g2.lineWidth = 1; g2.strokeRect(x + .5, y1 + .5, cw - 2, h1);
+      g2.strokeStyle = on ? ACC : INK + '.1)'; g2.lineWidth = 1; g2.strokeRect(x + .5, y1 + .5, cw - 2, h1);
       if (!c || c.idx < 0) continue;
       const seg = pk.length / nS, s0 = c.idx * seg;
       for (let j = 0; j < c.sub; j++) {
         const sx = x + j * (cw - 2) / c.sub, sw = (cw - 2) / c.sub;
-        g2.fillStyle = on ? RED : c.rate !== 1 ? CIAN : INK + (c.sub > 1 ? '.55)' : '.8)');
-        const N = Math.max(4, Math.floor(sw / 2));
+        g2.fillStyle = on ? ACC : c.rate !== 1 ? CIAN : INK + (c.sub > 1 ? '.55)' : '.8)');
+        const N = Math.max(3, Math.floor(sw / 2));
         for (let q = 0; q < N; q++) {
-          let pi = Math.floor(s0 + q / N * seg); if (c.rev) pi = Math.floor(s0 + (1 - q / N) * seg);
-          const a = (pk[pi] || 0) * h1 * .44 * Math.pow(.84, j);
+          const pi = Math.floor(s0 + (c.rev ? 1 - q / N : q / N) * seg), a = (pk[pi] || 0) * h1 * .44 * Math.pow(.86, j);
           g2.fillRect(sx + q / N * sw + 1, y1 + h1 / 2 - a, Math.max(1, sw / N - .6), a * 2);
         }
       }
     }
-    // chunk progress
     const prog = clamp(cur / chunk.n), rp = (chunkRep + prog) / Math.max(1, P.rep);
     g2.fillStyle = INK + '.12)'; g2.fillRect(x0, y1 + h1 + 10, w, 2);
-    g2.fillStyle = hold ? CIAN : RED; g2.fillRect(x0, y1 + h1 + 10, w * (hold ? prog : clamp(rp)), 2);
+    g2.fillStyle = hold ? CIAN : ACC; g2.fillRect(x0, y1 + h1 + 10, w * (hold ? prog : clamp(rp)), 2);
     $('sChk').textContent = (chunkNo + 1) + ' · ' + chunk.bars + ' bar · ' + (hold ? 'hold' : (chunkRep + 1) + '/' + P.rep);
-    $('sScene').textContent = auto ? 'auto' + (scene ? ' · ' + scene : '') : (hold ? 'hold' : 'manual');
+    $('sScene').textContent = auto ? 'auto · ' + (scene || 'body') + ' · ' + sec.bar + '/' + sec.len : (hold ? 'hold' : 'manual');
   }
-  // --- modulation scopes + fracture events
   const y2 = y1 + h1 + 30, h2 = Math.max(24, H - y2 - 40);
   if (playing) for (const s of MODS) { hist[s].push(mv[s]); if (hist[s].length > 240) hist[s].shift(); }
-  [['A', INK + '.55)'], ['B', INK + '.3)'], ['RND', RED]].forEach(([s, col]) => {
+  [['A', INK + '.55)'], ['B', INK + '.3)'], ['RND', ACC]].forEach(([s, col]) => {
     const hs = hist[s]; if (hs.length < 2) return;
     g2.strokeStyle = col; g2.lineWidth = 1; g2.beginPath();
     hs.forEach((v, i) => { const x = x0 + (i / 239) * w * .82, y = y2 + h2 / 2 - v * h2 * .45; i ? g2.lineTo(x, y) : g2.moveTo(x, y); });
     g2.stroke();
   });
-  // events, travelling right to left
   vis.ev = vis.ev.filter(e => now - e.t < 4);
   for (const e of vis.ev) {
     const age = now - e.t; if (age < 0) continue;
     const xx = x0 + w * (.86 + .14 * (1 - age / 4));
-    g2.fillStyle = e.k === 'impact' ? RED : e.k === 'tape' ? CIAN : INK + '.7)';
+    g2.fillStyle = e.k === 'impact' ? ACC : e.k === 'tape' ? CIAN : INK + '.7)';
     g2.fillRect(xx, y2 + (e.k === 'impact' ? 0 : h2 * .3), 2, e.k === 'impact' ? h2 : h2 * .4);
-    if (age < .25 && !CLEAN) { g2.font = '9px ui-monospace,Menlo,monospace'; g2.fillText(e.k.toUpperCase(), Math.min(xx + 5, W - 60), y2 + 8); }
+    if (age < .25 && !CLEAN) { g2.font = '9px ui-monospace,Menlo,monospace'; g2.fillText(e.k.toUpperCase(), Math.min(xx + 5, Wd - 60), y2 + 8); }
   }
-  // slider markers: what you actually hear
   for (const k of MODT) {
     const wrap = $('w-' + k); if (!wrap) continue;
     const modded = MODS.some(s => M[s][k]);
@@ -714,7 +937,7 @@ function draw() {
   }
 }
 
-render(); setBpm(bpm); seedUI(); requestAnimationFrame(draw);
+render(); applyWorld('FRACTURE'); seedUI(); requestAnimationFrame(draw);
 }
 </script>
 </body>

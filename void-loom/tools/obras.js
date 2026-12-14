@@ -21,9 +21,12 @@ for(const id of ALL){
   const dir=path.join(ROOT,'obras',id); fs.mkdirSync(dir,{recursive:true});
   fs.writeFileSync(path.join(dir,'index.html'),tpl.split('@@ID@@').join(id).split('@@T@@').join(w.t).split('@@D@@').join(escA(w.en.line)));
 }
+// productos que no van en la web de artista (decisión de Toni, 14 dic 2026)
+const NO_WEB=['sever'];
 // cada app de escritorio del repo (.github/workflows/<x>-app.yml) tiene que tener su obra en la web
 const WF=path.join(ROOT,'..','.github','workflows');
 if(fs.existsSync(WF)) for(const f of fs.readdirSync(WF)){ const m=f.match(/^(.+)-app\.ya?ml$/); if(!m) continue;
+  if(NO_WEB.includes(m[1])) continue;
   const tag=`${m[1]}-app-latest`; if(!Object.values(WORKS).some(w=>w.rel===tag)) errs.push(`la app ${tag} (${f}) no está en la web: añade la obra (void-loom/NUEVA_OBRA.md)`); }
 // páginas de obras que ya no están en ALL
 for(const d of fs.readdirSync(path.join(ROOT,'obras'))) if(!ALL.includes(d)) errs.push(`obras/${d}/ sobra: no está en ALL`);

@@ -5,9 +5,10 @@ La pieza `sever/` empaquetada para Windows y Mac (Electron). Motor de mutación 
 - **Trocea un break** en 16 trozos por compás y los reordena en bloques (*chunks*) que se repiten y luego mutan: rolls a 1/32 y 1/64, trozos al revés, cambios de tono, huecos.
 - **FRACTURE** rompe la salida: stutter de búfer, tape-stop, reverse, crush, filtro y gate.
 - **Modulación**: dos LFO y un aleatorio, con una matriz que los suma a chaos, roll, stutter, crush y cutoff.
-- **Suena solo**: breaks, pulso, ticks polimétricos, bajo FM, drone e impactos del banco de VØID_LOOM.
-- **Auto**: autoplay aleatorio infinito (escenas, breakdowns, cambios de break, de semilla y de tempo).
-- **MIDI**: salida en directo (canal 1 trozos desde C1 para Simpler › Slice, canal 2 bajo, canal 3 percusión) y **Export .mid** de los últimos compases.
+- **Cuatro mundos** (teclas 1–4): FRACTURE (breakcore), LATTICE (IDM polimétrico), MONOLITH (half-time pesado) y VOID (drones y dub). Cada uno tiene sus breaks, su kit, su bajo (FM, reese o sub, con sonido y ritmo nuevos en cada bloque), sus drones, su textura, su lead y su progresión de acordes.
+- **Suena solo**: breaks, kit, bajo, drones que cambian con los acordes, texturas, lead (campanas FM, stabs o braams) e impactos del banco de VØID_LOOM.
+- **Auto**: arreglo infinito por secciones de 16–32 compases: cuerpo, breakdown, build con riser y drop con impacto, cambiando de mundo, break, semilla y tempo.
+- **MIDI**: salida en directo (canal 1 trozos desde C1 para Simpler › Slice, canal 2 bajo, canal 3 kit, canal 4 lead, canal 5 acordes) y **Export .mid** de los últimos compases.
 - **Teclas**: espacio play · A auto · H hold · R nueva semilla · E exportar.
 
 ## Con Ableton
