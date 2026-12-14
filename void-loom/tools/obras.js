@@ -21,8 +21,8 @@ for(const id of ALL){
   const dir=path.join(ROOT,'obras',id); fs.mkdirSync(dir,{recursive:true});
   fs.writeFileSync(path.join(dir,'index.html'),tpl.split('@@ID@@').join(id).split('@@T@@').join(w.t).split('@@D@@').join(escA(w.en.line)));
 }
-// productos que no van en la web de artista (decisión de Toni, 14 dic 2026)
-const NO_WEB=['sever'];
+// apps que no van en la web de artista (ninguna por ahora)
+const NO_WEB=[];
 // cada app de escritorio del repo (.github/workflows/<x>-app.yml) tiene que tener su obra en la web
 const WF=path.join(ROOT,'..','.github','workflows');
 if(fs.existsSync(WF)) for(const f of fs.readdirSync(WF)){ const m=f.match(/^(.+)-app\.ya?ml$/); if(!m) continue;
