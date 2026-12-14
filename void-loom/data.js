@@ -190,19 +190,6 @@ const WORKS={
    q:'Cada pieza existe una sola vez.',
    spec:[['Partitura','Una palabra dicha (o el silencio de la sala, en automático); la palabra nunca se guarda'],['Modos','Automático · Público (voz) · Manual'],['Imagen','Raymarching en la GPU: ocho familias de forma, cuatro materiales'],['Formato','Proyección, sala oscura, micrófono, estéreo · app de escritorio'],['Año','2026']]}},
 
- 'sever':{t:'SEVER',acc:A.rojo,img:'img/sever.jpg',open:'../sever/',rel:'sever-app-latest',src:'sever',
-  en:{kind:'Instrument for breaks · MIDI',line:'Real drum breaks cut into slices, rebuilt in chunks that repeat, mutate and break.',score:'Chunks that repeat and mutate · a sum of modulations',
-   txt:['SEVER cuts real drum breaks into sixteen slices per bar and plays them back in a new order. It works in chunks: a pattern of one, two or four bars repeats, so the ear can hold on to it, and then mutates, keeping part of what it was. Rolls at 1/32 and 1/64, reversed slices, pitch jumps and gaps appear and disappear inside each chunk.',
-    'On top of the chop, FRACTURE breaks the result: buffer stutters, tape stops, reversed grabs, crushed bits, a filter and a gate. Two LFOs and a random source are summed through a matrix into chaos, rolls, stutter, crush and cutoff, so the randomness itself has a shape over time.',
-    'It plays on its own, with a pulse, polymetric ticks, an FM bass, a drone and metal impacts, and in AUTO it never stops: it changes scenes, breaks, seeds and tempo forever. In the studio it sends every slice by MIDI, ready for a sampler in slice mode, and exports the last bars as a .mid file.'],
-   q:'Randomness with a shape.',
-   spec:[['Score','Chunks of 1, 2 or 4 bars that repeat and mutate · 2 LFOs + random, summed through a matrix'],['Sound','Breaks from Freesound (CC0) · pulse, ticks, metals and drones from the VØID_LOOM bank · FM bass synthesised live'],['Performance','Plays alone (AUTO) or by hand · MIDI out: slices from C1, bass, percussion · .mid export'],['Format','Desktop app for Windows and Mac, offline · browser · plugin in development'],['Year','2026']]},
-  es:{kind:'Instrumento para breaks · MIDI',line:'Breaks de batería reales troceados y reconstruidos en bloques que se repiten, mutan y se rompen.',score:'Bloques que se repiten y mutan · una suma de modulaciones',
-   txt:['SEVER trocea breaks de batería reales en dieciséis trozos por compás y los toca en otro orden. Trabaja por bloques: un patrón de uno, dos o cuatro compases se repite para que el oído se agarre a él, y luego muta, conservando parte de lo que era. Dentro de cada bloque aparecen y desaparecen rolls a 1/32 y 1/64, trozos al revés, saltos de tono y huecos.',
-    'Encima del troceado, FRACTURE rompe el resultado: stutters del búfer, paradas de cinta, trozos al revés, bits triturados, un filtro y una puerta. Dos LFO y una fuente aleatoria se suman en una matriz hacia chaos, rolls, stutter, crush y cutoff, así que el propio azar tiene forma en el tiempo.',
-    'Suena solo, con un pulso, ticks polimétricos, un bajo FM, un drone e impactos metálicos, y en AUTO no se detiene nunca: cambia de escena, de break, de semilla y de tempo sin fin. En el estudio manda cada trozo por MIDI, listo para un sampler en modo slice, y exporta los últimos compases como archivo .mid.'],
-   q:'Azar con forma.',
-   spec:[['Partitura','Bloques de 1, 2 o 4 compases que se repiten y mutan · 2 LFO + aleatorio, sumados en una matriz'],['Sonido','Breaks de Freesound (CC0) · pulso, ticks, metales y drones del banco de VØID_LOOM · bajo FM sintetizado en vivo'],['Directo','Suena solo (AUTO) o a mano · salida MIDI: trozos desde C1, bajo y percusión · exportación a .mid'],['Formato','App de escritorio para Windows y Mac, sin conexión · navegador · plugin en desarrollo'],['Año','2026']]}},
  'daemon':{t:'DAEMON',acc:A.cian,img:'img/daemon.jpg',open:'../daemon/',rel:'daemon-app-latest',src:'daemon',
   en:{kind:'Generative instrument for live performance',line:'A machine that composes without end. A performer can play on top of it, or leave it alone.',score:'Its own rules, rewritten every section',
    txt:['DAEMON composes music forever, in real time. It moves between three worlds: NOISE, a slow mass of drones and textures; GLITCH, broken breakcore at full speed; MONOLITH, heavy, cinematic and without melody. Each section is written and rendered a few seconds before you hear it, and is never repeated.',
@@ -231,7 +218,7 @@ const WORKS={
    spec:[['Partitura','La propia serie: 18 piezas con sus partituras'],['Audio','Grabado · Síntesis (impermanencia) · Ambient NADIR'],['Formato','Instalación continua, sala oscura, proyección, estéreo · OJO opcional · app de escritorio, sin conexión'],['Año','2026']]}},
 };
 
-const GAL={"sever": 3, "static": 3, "pathogen": 3, "daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
+const GAL={"static": 3, "pathogen": 3, "daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
 const NEXT=[
  {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
@@ -243,7 +230,7 @@ const NEXT=[
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
- ['2026-12-14','sever','SEVER'], ['2026-12-13','static','STATIC FLOOR'], ['2026-12-11','pathogen','PATHOGEN'], ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
+ ['2026-12-13','static','STATIC FLOOR'], ['2026-12-11','pathogen','PATHOGEN'], ['2026-12-06','daemon','DAEMON'], ['2026-12-06','veil','VEIL'], ['2026-12-05','ledger','LEDGER'], ['2026-12-04','unvisited','UNVISITED'], ['2026-12-04','unreachable','UNREACHABLE'],['2026-11-29','overhead','OVERHEAD'],['2026-11-28','the-listener','THE LISTENER'],
  ['2026-11-28','semilla','SEMILLA'],['2026-11-28','murmullo','MURMULLO'],['2026-11-28','rostro','ROSTRO'],['2026-11-28','cortex','CÓRTEX'],
  ['2026-11-20','ojo','OJO'],['2026-11-16','live','VØID_LOOM LIVE'],
 ];
@@ -251,9 +238,6 @@ const RELEASES=[
 
 /* EN LA SALA: lo que vive el público, obra por obra */
 const ROOM={
- 'sever':{
-  en:{see:'A break laid out as a strip of light, and below it the same break rebuilt slice by slice: every cell is the piece of drum that is sounding, cut, reversed or repeated.',visit:'You hear a drummer that never existed playing a pattern that holds for a few bars and then breaks into another.',sound:'Real breaks chopped and rolled at IDM speed, glitched by stutters and tape stops, over a pulse, an FM bass and a dark drone.',phys:'Studio, club or dark room · projection · stereo · optional MIDI to a DAW.',dig:'Re-sequenced live, chunk by chunk · runs alone in AUTO or played by hand.',uniq:'Every chunk is a break that only exists once.'},
-  es:{see:'Un break tendido como una tira de luz y, debajo, el mismo break reconstruido trozo a trozo: cada celda es el fragmento de batería que suena, cortado, invertido o repetido.',visit:'Oyes a un batería que nunca existió tocando un patrón que aguanta unos compases y luego se rompe en otro.',sound:'Breaks reales troceados y en rolls a velocidad IDM, rotos por stutters y paradas de cinta, sobre un pulso, un bajo FM y un drone oscuro.',phys:'Estudio, club o sala oscura · proyección · estéreo · MIDI opcional a un DAW.',dig:'Re-secuenciado en vivo, bloque a bloque · funciona solo en AUTO o tocado a mano.',uniq:'Cada bloque es un break que solo existe una vez.'}},
  'static':{
   en:{see:'A black room with a 30-metre wall. At eye level, a white line runs from end to end; beneath it, a minute of fine grains falls down the wall and across the floor. Then a single amber voice rises and fills the wall.',visit:'You stand on the last minute of the air of a real place. When a voice is extracted, its waveform and its sound take the room, and a line tells you its frequency and where on Earth it is being heard.',sound:'The air sounds: pure low tones that breathe with the real stations, a cold drone and dry pulses. A dial tunes in, the air steps back, and a real voice from somewhere on Earth is heard alone.',phys:'Dark room · large projection · stereo.',dig:'Public KiwiSDR receivers, live · the 0–30 MHz waterfall and the AM audio of the loudest signal · an automatic director chooses the moment and the shots.',uniq:'The voices in the air of this minute, from this place, one at a time.'},
   es:{see:'Una sala negra con un muro de 30 metros. A la altura de los ojos, una línea blanca lo recorre de punta a punta; debajo, un minuto de granos finos cae por el muro y cruza el suelo. De pronto, una sola voz ámbar se levanta y llena el muro.',visit:'Estás de pie sobre el último minuto del aire de un lugar real. Cuando se extrae una voz, su forma de onda y su sonido ocupan la sala, y una línea te dice su frecuencia y desde dónde de la Tierra se está escuchando.',sound:'Suena el aire: tonos puros y graves que respiran con las emisoras reales, un drone frío y pulsos secos. Un dial sintoniza, el aire se retira y se oye sola una voz real de algún lugar de la Tierra.',phys:'Sala oscura · gran proyección · estéreo.',dig:'Receptores públicos KiwiSDR, en directo · el waterfall de 0–30 MHz y el audio AM de la señal más fuerte · un director automático decide el momento y los planos.',uniq:'Las voces del aire de este minuto, desde este lugar, de una en una.'}},
@@ -305,9 +289,9 @@ const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'P
 
 
 /* ESTRUCTURA: por estado */
-const INSTALL=['sever','static','pathogen','daemon','veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
+const INSTALL=['static','pathogen','daemon','veil','ledger','unvisited','unreachable','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
 const ALL=[...INSTALL,'live'];
-const ACTOF={'sever':'IV','static':'I','pathogen':'I','daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
+const ACTOF={'static':'I','pathogen':'I','daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
  en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
  es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
