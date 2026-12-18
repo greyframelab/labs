@@ -1,0 +1,74 @@
+# VØID_LOOM · EVENT HORIZON · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar event-horizon/ o event-horizon-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro todo el código. Necesita internet para las seis fuentes en directo; sin red deja caer la muestra real guardada (MEMORIA) y lo dice.
+# Deja los ejecutables en la release "event-horizon-app-latest" del repo.
+name: VØID_LOOM · EVENT HORIZON · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['event-horizon/**', 'event-horizon-app/**', '.github/workflows/event-horizon-app.yml']
+  pull_request:
+    paths: ['event-horizon/**', 'event-horizon-app/**', '.github/workflows/event-horizon-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: event-horizon-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: event-horizon-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: event-horizon-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-event-horizon-${{ matrix.target }}
+          path: |
+            event-horizon-app/dist/*.exe
+            event-horizon-app/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release event-horizon-app-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release delete event-horizon-app-latest --cleanup-tag -y || true
+          gh release create event-horizon-app-latest out/* --prerelease --target "$GITHUB_SHA" \
+            --title "VØID_LOOM · EVENT HORIZON · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · EVENT HORIZON para Windows y Mac: un agujero negro se traga en directo lo que internet hace ahora mismo. Seis fuentes abiertas y sin claves (Wikipedia, Bitcoin, certificados TLS, rutas BGP, Bluesky, USGS): cada evento entra como texto por el borde del disco y cae en espiral; fuera se lee, luego es hexadecimal, binario y al final un hilo. La luz se curva con las geodésicas reales de Schwarzschild. Al minarse un bloque de Bitcoin (o con un sismo M ≥ 6) sale el chorro rojo con su hash. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en event-horizon-app/README.md."

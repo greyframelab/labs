@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><title>…</title></head>
+<body style="margin:0;background:#000"><canvas id="o"></canvas>
+<script type="module">
+// VØID_LOOM · EVENT HORIZON — fotogramas sueltos deterministas con la muestra real (para validar y para la web)
+// foto.html?plano=GENERAL&t=150&w=1600&h=900&spp=4&jet=2.5&sala=1&u=8   (jet: s desde el impacto; u: s dentro del plano)
+import { crearEscena } from '../escena.js';
+import { crearEscritor, fase } from '../carriles.js';
+import { camara } from '../director.js';
+import { MUESTRA } from '../muestra.js';
+import { chorro, flash, pintaSala } from '../main.js';
+const Q = new URLSearchParams(location.search), n = (k, d) => (Q.has(k) ? +Q.get(k) : d);
+const W = n('w', 1280), H = n('h', 720), T = n('t', 150), SPP = n('spp', 4), J = Q.has('jet') ? +Q.get('jet') : -1;
+try {
+  await Promise.all(['300', '400', '600'].map((w) => document.fonts.load(`${w} 40px "JetBrains Mono"`)));
+  const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', fijo: true }); E.pintor(pintaSala);
+  const ESC = crearEscritor({ aplica: (r, p, b) => E.escribe(r, p, b) }); let k = 0;
+  for (let t = 0; t <= T; t += 0.1) { for (let i = 0; i < 1; i++) ESC.entra({ ...MUESTRA.eventos[k++ % MUESTRA.eventos.length] }); ESC.paso(t); }
+  const bits = []; for (const c of MUESTRA.bloque.hash.replace(/^0+/, '').padEnd(64, '0')) { const v = parseInt(c, 16); for (let q = 3; q >= 0; q--) bits.push((v >> q) & 1); }
+  const hb = new Uint32Array(8); bits.forEach((b, i) => { if (b) hb[i >> 5] |= 1 << (31 - (i & 31)); });
+  if (n('sala', 0)) E.sala({ vivas: [], memoria: false, simulado: true, ritmo: 0, utc: '—', chorro: J >= 0 ? { tipo: 'bloque', ...MUESTRA.bloque, memoria: true } : null });
+  const cam = camara(Q.get('plano') || 'GENERAL', n('u', 8), 1, W / H);
+  for (let s = 0; s < SPP; s++) {
+    const jit = [((s % 2) + 0.5) - 1, (Math.floor(s / 2) % 2 + 0.5) - 1].map((v, i) => v + (s >= 4 ? (Math.sin(s * 7.1 + i) * 0.4) : 0));
+    E.frame(T, cam, { phi: fase(T), jet: J >= 0 ? chorro(J) : 0, jt: Math.max(0, J), hb, expo: J >= 0 ? flash(J) : 1, acumula: 1 / (s + 1), jit, texto: !!n('sala', 0) });
+    E.fin();
+  }
+  document.title = 'LISTO';
+} catch (e) { document.title = 'ERROR ' + e.message; console.error(e); }
+</script></body></html>
