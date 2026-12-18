@@ -36,7 +36,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .en input{width:120px}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.4</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
@@ -160,34 +160,34 @@ const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 // ---------------------------------------------------------------- worlds
 // brk: which breaks belong · kick/snare/hat: how the world scores the bank · r: ranges energy moves in
 const WORLDS = {
-  FRACTURE: { tw: [.05, .25, .75, .35], sub: 'breakcore', col: '#FF1A1A', bpm: [164, 176], swing: 0, ghost: .25, fill: .5,
+  FRACTURE: { tw: [.05, .25, 0.83, 0.17], sub: 'breakcore', col: '#FF1A1A', bpm: [164, 176], swing: 0, ghost: .25, fill: .5,
     brk: b => b.bpm >= 120 || /^brk[0-5]$|brk1[45]/.test(b.id), vari: 1,
     kick: k => k.cen / 6000 - Math.abs(k.decay - .22), snare: k => k.cen / 5000 - Math.abs(k.decay - .2), hat: k => -k.decay,
-    r: { chaos: [.3, .85], roll: [.15, .7], rev: [.05, .3], pitch: [0, .3], less: [0, .15], stut: [.2, .8], tape: [.05, .22], crush: [0, .25], cut: [.65, 1], gate: [0, .2] },
+    r: { chaos: [0.3, 0.64], roll: [0.15, 0.45], rev: [0.05, 0.3], pitch: [0, 0.15], less: [0, 0.15], stut: [0.11, 0.44], tape: [0.03, 0.11], crush: [0, 0.09], cut: [0.65, 1], gate: [0, 0.1] },
     stride: 1, kit: 'break', bass: ['reese', 'sample', 'reese'], drones: [['pad0m_38', .5, .4], ['pad2sus_38', .5, .3]], air: d => d.cen > 250, lead: 'stab', stab: ['poly4_38', 'poly0_38'],
     prog: [[0, 'i'], [8, 'VI'], [3, 'III'], [10, 'VII']], cbars: 2, scale: 'minor' },
-  JUNGLE: { tw: [.05, .3, .8, .2], sub: 'rolling breaks', col: '#00FF9C', bpm: [168, 174], swing: .06, ghost: .55, fill: .6,
+  JUNGLE: { tw: [.05, .3, 0.88, 0.10], sub: 'rolling breaks', col: '#00FF9C', bpm: [168, 174], swing: .06, ghost: .55, fill: .6,
     brk: b => /jungle|dnb|break|170|157|180/i.test(b.name || '') || /^brk[0-5]$/.test(b.id), vari: 1,
     kick: k => k.low - Math.abs(k.decay - .18), snare: k => k.cen / 4000 - Math.abs(k.decay - .25), hat: k => -k.decay,
-    r: { chaos: [.25, .7], roll: [.2, .6], rev: [.02, .2], pitch: [0, .25], less: [0, .12], stut: [.15, .55], tape: [.04, .18], crush: [0, .18], cut: [.7, 1], gate: [0, .1] },
+    r: { chaos: [0.25, 0.52], roll: [0.2, 0.39], rev: [0.02, 0.2], pitch: [0, 0.12], less: [0, 0.12], stut: [0.08, 0.3], tape: [0.02, 0.09], crush: [0, 0.06], cut: [0.7, 1], gate: [0, 0.05] },
     stride: 1, kit: 'jungle', bass: ['sub', 'reese', 'sub'], drones: [['pad2sus_38', .5, .35], ['strm_38', .5, .25]], air: d => d.cen < 400, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [3, 'III'], [8, 'VI']], cbars: 4, scale: 'aeol5' },
-  LATTICE: { tw: [.15, .35, .6, .3], sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], swing: .12, ghost: .3, fill: .35,
+  LATTICE: { tw: [.15, .35, 0.66, 0.15], sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], swing: .12, ghost: .3, fill: .35,
     brk: b => /glitch|idm|weird|plastic|minimal|electro|tape|crunch/i.test(b.name || '') || (b.bpm >= 90 && b.bpm <= 126), vari: 0,
     kick: k => -k.decay * 2 + k.cen / 9000, snare: k => -k.decay, hat: k => -k.decay,
-    r: { chaos: [.35, .8], roll: [.1, .5], rev: [.05, .25], pitch: [.05, .3], less: [.2, .5], stut: [.15, .6], tape: [0, .12], crush: [.05, .4], cut: [.55, .92], gate: [0, .3] },
+    r: { chaos: [0.35, 0.6], roll: [0.1, 0.33], rev: [0.05, 0.25], pitch: [0.05, 0.15], less: [0.2, 0.5], stut: [0.08, 0.33], tape: [0, 0.06], crush: [0.02, 0.14], cut: [0.55, 0.92], gate: [0, 0.15] },
     stride: 1, kit: 'idm', bass: ['fm', 'acid', 'fm'], drones: [['pad2sus_38', .5, .4], ['pad8five_38', .5, .25]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [8, 'VI'], [7, 'v']], cbars: 2, scale: 'dorian' },
-  MONOLITH: { tw: [.3, .6, .4, .1], sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], swing: .05, ghost: .15, fill: .4,
+  MONOLITH: { tw: [.3, .6, 0.44, 0.05], sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], swing: .05, ghost: .15, fill: .4,
     brk: b => b.bpm <= 105 || /big|heavy|slow|crunch|hard/i.test(b.name || ''), vari: 1,
     kick: k => k.low * 2 + k.decay, snare: k => k.decay + k.low, hat: k => -k.cen / 9000,
-    r: { chaos: [.1, .45], roll: [.05, .3], rev: [.05, .35], pitch: [.1, .45], less: [.1, .3], stut: [.1, .45], tape: [.1, .3], crush: [.1, .4], cut: [.5, .85], gate: [0, .15] },
+    r: { chaos: [0.1, 0.34], roll: [0.05, 0.2], rev: [0.05, 0.35], pitch: [0.1, 0.23], less: [0.1, 0.3], stut: [0.06, 0.25], tape: [0.05, 0.15], crush: [0.03, 0.14], cut: [0.5, 0.85], gate: [0, 0.07] },
     stride: 2, kit: 'heavy', bass: ['reese', 'sample', 'sub'], drones: [['trem_38', .5, .4], ['strm_38', .5, .3], ['pad4m_38', .5, .25]], air: d => d.cen < 350, lead: 'braam', stab: ['braam0_38', 'braam2_38'],
     prog: [[0, 'i'], [1, 'II'], [0, 'i'], [8, 'VI']], cbars: 4, scale: 'phryg' },
-  VOID: { tw: [.25, .45, .45, .12], sub: 'dark broken breaks', col: '#8A2BFF', bpm: [84, 100], swing: .04, ghost: .2, fill: .3,
+  VOID: { tw: [.25, .45, 0.50, 0.06], sub: 'dark broken breaks', col: '#8A2BFF', bpm: [84, 100], swing: .04, ghost: .2, fill: .3,
     brk: b => b.bpm <= 125, vari: 1,
     kick: k => -k.cen / 3000, snare: k => -k.cen / 4000, hat: k => -k.cen / 9000,
-    r: { chaos: [.3, .75], roll: [.05, .4], rev: [.15, .5], pitch: [.1, .4], less: [.1, .4], stut: [.15, .55], tape: [.1, .35], crush: [.05, .35], cut: [.45, .8], gate: [0, .1] },
+    r: { chaos: [0.3, 0.56], roll: [0.05, 0.26], rev: [0.15, 0.5], pitch: [0.1, 0.2], less: [0.1, 0.4], stut: [0.08, 0.3], tape: [0.05, 0.17], crush: [0.02, 0.12], cut: [0.45, 0.8], gate: [0, 0.05] },
     stride: 1, kit: 'break', bass: ['sub', 'fm'], drones: [['pad1m_38', .5, .3], ['pad5sus_38', .5, .25], ['pad6five_38', 1, .15]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [3, 'III'], [8, 'VI'], [5, 'iv']], cbars: 4, scale: 'minor' }
 };
@@ -195,10 +195,10 @@ const WN = Object.keys(WORLDS);
 
 // ---------------------------------------------------------------- parameters
 const P = {
-  world: 'FRACTURE', brk: 0, brk2: 0, tone: .25, t4: .05, t8: .25, t16: .75, t32: .35, layer: .18, velR: .35, delay: .12, len: .92, lenR: .25, liv: .45, chaos: .4, roll: .3, rev: .12, pitch: .1, less: .06, chunk: 2, rep: 2,
+  world: 'FRACTURE', brk: 0, brk2: 0, tone: .12, t4: .05, t8: .25, t16: .8, t32: .15, layer: .1, velR: .2, delay: .05, len: .95, lenR: .15, liv: .3, chaos: .4, roll: .3, rev: .12, pitch: .1, less: .06, chunk: 2, rep: 4,
   stut: .35, tape: .1, crush: .12, cut: .92, reso: .18, gate: 0,
-  rA: 8, rB: 2, brkLvl: .9, kick: .5, tick: .22, ghost: .45, swing: .5, hit: .55,
-  bass: .55, drone: .3, air: .25, pad: .18, lead: .35, root: 2, scale: 'minor', energy: .6, mem: 8, vol: .7
+  rA: 8, rB: 2, brkLvl: .9, kick: .42, tick: .2, ghost: .35, swing: .5, hit: .55,
+  bass: .5, drone: .25, air: .2, pad: .16, lead: .3, root: 2, scale: 'minor', energy: .6, mem: 8, vol: .7
 };
 const MODT = ['chaos', 'roll', 'stut', 'crush', 'cut'];
 const MODS = ['A', 'B', 'RND'];
@@ -267,31 +267,33 @@ function graph() {
   const C = () => ctx.createGain();
   G.master = C(); G.master.gain.value = P.vol;
   const sat = ctx.createWaveShaper(), sc = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; sc[i] = Math.tanh(x * 1.4) / Math.tanh(1.4); }
+  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; sc[i] = Math.tanh(x * 1.05) / Math.tanh(1.05); }
   sat.curve = sc; sat.oversample = '2x';
   const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -14; glue.knee.value = 10; glue.ratio.value = 2.5; glue.attack.value = .01; glue.release.value = .2;
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .0008; lim.release.value = .06;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 13000;
-  const hs = ctx.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 7000; hs.gain.value = -2.5;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 12500;
+  const hs = ctx.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 8000; hs.gain.value = -3;
   G.mix = C(); G.mix.gain.value = .48;
   G.an = ctx.createAnalyser(); G.an.fftSize = 2048; G.an.smoothingTimeConstant = 0;
   G.mix.connect(sat); sat.connect(glue); glue.connect(hs); hs.connect(lp); lp.connect(G.master); G.master.connect(lim); lim.connect(ctx.destination); lim.connect(G.an);
   G.plate = ctx.createConvolver(); if (buf.ir) G.plate.buffer = buf.ir; G.plate.connect(G.mix);
   G.space = ctx.createConvolver(); G.space.buffer = spaceIR(5.5); const sg = C(); sg.gain.value = .5; G.space.connect(sg); sg.connect(G.mix);
 
-  G.drum = C(); G.brk = C(); G.brk.gain.value = P.brkLvl; G.brk.connect(G.drum);
+  G.drum = C(); G.brk = C(); G.brk.gain.value = P.brkLvl;
+  const bhs = ctx.createBiquadFilter(); bhs.type = 'highpass'; bhs.frequency.value = 45; const bmid = ctx.createBiquadFilter(); bmid.type = 'peaking'; bmid.frequency.value = 320; bmid.Q.value = .9; bmid.gain.value = -2.5;
+  G.brk.connect(bhs); bhs.connect(bmid); bmid.connect(G.drum);
   G.kit = C(); G.kit.gain.value = .9; G.kit.connect(G.drum);
   G.filt = ctx.createBiquadFilter(); G.filt.type = 'lowpass'; G.filt.frequency.value = 16000;
   G.gate = C(); G.drumOut = C(); G.drumOut.gain.value = .9;
   G.fxIn = G.drum;
   G.filt.connect(G.gate); G.gate.connect(G.drumOut); G.drumOut.connect(G.mix);
   const pc = ctx.createDynamicsCompressor(); pc.threshold.value = -32; pc.knee.value = 4; pc.ratio.value = 8; pc.attack.value = .004; pc.release.value = .09;
-  const pg = C(); pg.gain.value = .55; G.gate.connect(pc); pc.connect(pg); pg.connect(G.mix);
+  const pg = C(); pg.gain.value = .32; G.gate.connect(pc); pc.connect(pg); pg.connect(G.mix);
   const drv = ctx.createWaveShaper(), cv = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * 3);
   drv.curve = cv;
   const dhp = ctx.createBiquadFilter(); dhp.type = 'highpass'; dhp.frequency.value = 220;
-  const dg = C(); dg.gain.value = .18;
+  const dg = C(); dg.gain.value = .06;
   G.gate.connect(drv); drv.connect(dhp); dhp.connect(dg); dg.connect(G.mix);
   const sD = C(); sD.gain.value = .07; G.gate.connect(sD); sD.connect(G.plate);
   G.hit = C(); G.hit.connect(G.mix);
@@ -373,9 +375,9 @@ function slice(b, k, t, dur, o = {}) {
   k = ((k % gr.steps) + gr.steps) % gr.steps;
   const rate = o.rate || 1, L = Math.min(dur, gr.len[k] / rate + .004);
   const off = o.rev ? Math.max(0, B.duration - gr.off[k] - gr.len[k]) : gr.off[k];
-  const g = hit(b.id, t, { rev: o.rev, rate, gain: (o.gain ?? 1) * (.7 + .3 * gr.hit[k]), off, dur: L, fin: .0012, fout: Math.min(.012, L / 3), bus: G.brk, pan: o.pan, hpf: o.hpf, lpf: o.lpf });
+  const g = hit(b.id, t, { rev: o.rev, rate, gain: (o.gain ?? 1) * (.7 + .3 * gr.hit[k]), off, dur: L, fin: .0015, fout: Math.min(.018, L / 3), bus: G.brk, pan: o.pan, hpf: o.hpf, lpf: o.lpf });
   if (o.layer || !g) return;
-  if (choke && choke.t < t) { try { choke.g.gain.cancelAndHoldAtTime(t); } catch (e) { choke.g.gain.cancelScheduledValues(t); } choke.g.gain.setTargetAtTime(0, t, .0012); }
+  if (choke && choke.t < t) { try { choke.g.gain.cancelAndHoldAtTime(t); } catch (e) { choke.g.gain.cancelScheduledValues(t); } choke.g.gain.setTargetAtTime(0, t, .003); }
   choke = { g, t };
 }
 let choke = null;
@@ -386,7 +388,7 @@ function subKick(t, v, f1 = 43) {
   o.connect(g); g.connect(G.mix); o.start(t); o.stop(t + .5);
   duck(t, v);
 }
-function duck(t, v) { G.duck.gain.cancelScheduledValues(t); G.duck.gain.setValueAtTime(1 - .5 * clamp(v * 1.6), t); G.duck.gain.setTargetAtTime(1, t + .01, .05); }
+function duck(t, v) { G.duck.gain.cancelScheduledValues(t); G.duck.gain.setValueAtTime(1 - .6 * clamp(v * 1.8), t); G.duck.gain.setTargetAtTime(1, t + .01, .05); }
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 let lastF = 0, lastRate = 0;
@@ -665,14 +667,14 @@ function playStep(s, t0) {
     let idx = w.stride === 2 ? ((Math.floor(s / 32) % bars) * 16 + (i16 >> 1)) % nS : ((Math.floor(s / 16) % bars) * 16 + i16 + (e.f ? 1 : 0)) % nS;
     if (q.c < chaos) { let pos = Math.floor(q.s * 16); if (q.s2 < .5) pos -= pos % 2; idx = (Math.floor(q.s2 * bars) * 16 + pos) % nS; }
     const vr = w.vari ? clamp(bpm / (bB.bpm * (w.stride === 2 ? .5 : 1)), .82, 1.22) : 1;
-    const pr = q.p < P.pitch * .8 ? [.5, .749, .667, 1.335, 2][(q.pv * 5) | 0] : 1, r = vr * pr;
+    const pr = q.p < P.pitch * .8 ? [.749, .891, 1.122, 1.335, .5][Math.min(4, (q.pv * 4.6) | 0)] : 1, r = vr * pr;
     const rv = q.rv < P.rev * .8;
     const slot = e.len * sd, gate = clamp(P.len * (1 - P.lenR * q.lr)), te = t + e.f * sd + (q.dl < P.delay ? q.dl * sd * .5 : 0);
     let sub = 1;
     if (q.r < roll * .7 && e.len <= 2) sub = q.rs < .5 ? 2 : q.rs < .8 ? 4 : q.rs < .93 ? 3 : 6;
     const vel = (1 - P.velR * q.vr) * (i16 % 4 === 0 && !e.f ? 1 : .9);
     for (let j = 0; j < sub; j++) {
-      const tt = te + j * slot / sub, drift = sub > 1 ? Math.pow(q.rs > .7 ? 1.05 : .94, j) : 1, g = vel * Math.pow(.86, j);
+      const tt = te + j * slot / sub, drift = sub > 1 ? Math.pow(q.rs > .7 ? 1.025 : .975, j) : 1, g = vel * Math.pow(.88, j);
       const tone = q.sl < P.tone * .5 ? (q.sl2 < .5 ? { hpf: 600 + q.sl2 * 5000 } : { lpf: 500 + q.sl2 * 2500 }) : {};
       slice(bB, idx, tt, Math.max(.025, slot / sub * gate), { rev: rv, rate: r * drift, gain: g * (tone.hpf ? 1.25 : 1), pan: sub > 1 ? (j % 2 ? .28 : -.28) * Math.min(1, j) : 0, ...tone });
       note(0, 36 + idx, g, tt, slot / sub * gate * .95, s + e.f + j * e.len / sub, e.len / sub * gate);
@@ -681,7 +683,7 @@ function playStep(s, t0) {
     const b2 = BREAKS[P.brk2];
     if (b2 && b2.grid && q.ly < P.layer && true) {
       const i2 = Math.floor(q.ls * b2.grid.steps);
-      slice(b2, i2, te, Math.max(.03, slot * gate), { rate: (w.vari ? clamp(bpm / b2.bpm, .82, 1.22) : 1) * (q.ls < .3 ? pr : 1), gain: vel * .62, layer: 1, pan: (q.ls - .5) * .8 });
+      slice(b2, i2, te, Math.max(.03, slot * gate), { rate: (w.vari ? clamp(bpm / b2.bpm, .82, 1.22) : 1) * (q.ls < .3 ? pr : 1), gain: vel * .45, layer: 1, pan: (q.ls - .5) * .8 });
       note(0, 36 + i2, vel * .6, te, slot * gate * .9, s + e.f, e.len * gate);
       ev.push('+layer ' + b2.n + '[' + i2 + ']');
     }
@@ -697,12 +699,12 @@ function playStep(s, t0) {
     let fxe = null;
     if (last && i16 === 12 && stut > .18 && st.st < .5 + stut * .5) { fxe = { type: 'repeat', at: t, len: sd / 2, dur: sd * 4, drift: .94, decay: .88 }; ev.push('fx resequence 1/32×8 ↓'); }
     else if (pen && i16 === 14 && stut > .3 && st.st < stut) { fxe = { type: 'repeat', at: t, len: sd / 4, dur: sd * 2, drift: 1.05, decay: .96 }; ev.push('fx roll 1/64 ↑'); }
-    else if (i16 % 2 === 0 && st.st < stut * .16) {
+    else if (i16 % 4 === 0 && st.st < stut * .1) {
       const L = [sd / 2, sd / 4, sd, sd / 8, sd / 3][(st.sl * 5) | 0], type = st.sl2 > .88 ? 'rev' : 'repeat';
       fxe = { type, at: t, len: L, dur: sd * [2, 3, 4][(st.sl2 * 3) | 0], drift: st.sl2 < .4 ? 1 : st.sl2 < .7 ? .95 : 1.04, decay: .93 }; ev.push('fx ' + type + ' ' + (L / sd).toFixed(2));
     }
     if (fxe) { fx.port.postMessage(fxe); vis.ev.push({ t, k: fxe.type }); }
-    if (i16 % 4 === 2 && st.tp < P.tape * .22) { fx.port.postMessage({ type: 'tape', at: t, dur: sd * (2 + ((st.sl * 3) | 0)) }); vis.ev.push({ t, k: 'tape' }); ev.push('fx tape-stop'); }
+    if (i16 % 8 === 6 && st.tp < P.tape * .15) { fx.port.postMessage({ type: 'tape', at: t, dur: sd * (2 + ((st.sl * 3) | 0)) }); vis.ev.push({ t, k: 'tape' }); ev.push('fx tape-stop'); }
   }
 
   kitStep(w, s, t, i16, st, sd, mute, bar, ev);
@@ -844,7 +846,7 @@ function curve(b, L) { // intro rise, body breathing, optional breakdown, build,
   if (b < 4) return .35 + b * .08;
   if (sec.bd >= 0 && b >= sec.bd && b < sec.bd + 4) return .15;
   if (b >= L - 4) return .7 + (b - (L - 4)) * .09;
-  return .62 + .12 * Math.sin(b / 3) + (Math.random() - .5) * .06;
+  return .5 + .1 * Math.sin(b / 3) + (Math.random() - .5) * .05;
 }
 function arranger(t, s) {
   sec.bar++;
