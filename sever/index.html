@@ -36,7 +36,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .en input{width:120px}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.3</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.4</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
@@ -59,29 +59,32 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 <nav id="worlds"></nav>
 
 <style>
-#stage{position:relative;height:clamp(300px,46vh,520px);border-bottom:1px solid var(--line)}
+#stage{height:clamp(360px,58vh,660px);border-bottom:1px solid var(--line)}
+#wave{position:relative;height:100%}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
 #stat{position:absolute;left:20px;bottom:12px;right:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);pointer-events:none}
 #stat b{font-weight:400;color:var(--ink)}
-body.clean #stat,body.clean #code{display:none}
-#code{position:absolute;right:20px;top:14px;width:min(470px,calc(100% - 40px));max-height:calc(100% - 60px);overflow:hidden;background:rgba(0,0,0,.78);border:1px solid var(--line);padding:10px 12px;font-size:10.5px;line-height:1.55;pointer-events:none;white-space:pre;color:var(--dim)}
-#code.off{display:none}
+body.clean #stat{display:none}
+#code{overflow:hidden;font-size:10.5px;line-height:1.65;white-space:pre;color:var(--dim);min-width:0;columns:2 520px;column-gap:40px}
+body.nocode .pan.code{display:none}
+.pan.code,.pan.wide{grid-column:1/-1}
+#codeH{break-inside:avoid}
 #codeH{color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
 #code .k{color:var(--acc)}#code .c{color:var(--cian)}#code .w{color:var(--ink)}
-@media(max-width:700px){#code{font-size:9px;width:calc(100% - 40px);top:auto;bottom:40px;max-height:42%}}
+@media(max-width:700px){#code{font-size:9.5px}}
 #gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.72);cursor:pointer;letter-spacing:.32em;font-size:11px;text-transform:uppercase;color:var(--dim);border:0;width:100%}
 #gate b{display:block;font-weight:400;color:var(--ink);font-size:13px;letter-spacing:.5em;margin-bottom:10px}
 </style>
 <section id="stage">
- <canvas id="cv"></canvas>
- <div id="code" aria-live="off"><div id="codeH"></div><div id="codeL"></div></div>
+ <div id="wave"><canvas id="cv"></canvas>
  <div id="stat"><span>Break <b id="sBrk">—</b></span><span>Chunk <b id="sChk">—</b></span><span>Seed <b id="sSeed">—</b></span><span>World <b id="sWorld">—</b></span><span>Chord <b id="sChord">—</b></span><span id="sScene">—</span></div>
- <button id="gate"><span><b>SEVER</b>tap to load the engine</span></button>
+ <button id="gate"><span><b>SEVER</b>tap to load the engine</span></button></div>
 </section>
 
 <style>
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
-.pan{background:var(--bg);padding:16px 20px 20px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0;background:var(--bg);border-bottom:1px solid var(--line)}
+.pan{background:var(--bg);padding:16px 20px 20px;box-shadow:inset -1px -1px 0 var(--line)}
 .pan h2{font-weight:400;font-size:10px;letter-spacing:.34em;color:var(--dim);margin-bottom:12px;display:flex;justify-content:space-between}
 .pan h2 i{font-style:normal;color:var(--acc)}
 .row{display:grid;grid-template-columns:76px minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:36px}
@@ -119,7 +122,7 @@ footer{padding:14px 20px 28px;display:flex;flex-wrap:wrap;justify-content:space-
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#000;padding:10px 16px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 </style>
-<footer><span>VØID_LOOM · SEVER · break chop + fracture + modulation</span><span>Keys: space play · A auto · 1–6 world · C code · H hold · R reseed · E export</span></footer>
+<footer><span>VØID_LOOM · SEVER · break chop + fracture + modulation</span><span>Keys: space play · A auto · 1–5 world · C code · H hold · R reseed · E export</span></footer>
 <div id="toast"></div>
 
 <script>
@@ -157,51 +160,45 @@ const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 // ---------------------------------------------------------------- worlds
 // brk: which breaks belong · kick/snare/hat: how the world scores the bank · r: ranges energy moves in
 const WORLDS = {
-  FRACTURE: { sub: 'breakcore', col: '#FF1A1A', bpm: [164, 176], swing: 0, ghost: .25, fill: .5,
+  FRACTURE: { tw: [.05, .25, .75, .35], sub: 'breakcore', col: '#FF1A1A', bpm: [164, 176], swing: 0, ghost: .25, fill: .5,
     brk: b => b.bpm >= 120 || /^brk[0-5]$|brk1[45]/.test(b.id), vari: 1,
     kick: k => k.cen / 6000 - Math.abs(k.decay - .22), snare: k => k.cen / 5000 - Math.abs(k.decay - .2), hat: k => -k.decay,
     r: { chaos: [.3, .85], roll: [.15, .7], rev: [.05, .3], pitch: [0, .3], less: [0, .15], stut: [.2, .8], tape: [.05, .22], crush: [0, .25], cut: [.65, 1], gate: [0, .2] },
     stride: 1, kit: 'break', bass: ['reese', 'sample', 'reese'], drones: [['pad0m_38', .5, .4], ['pad2sus_38', .5, .3]], air: d => d.cen > 250, lead: 'stab', stab: ['poly4_38', 'poly0_38'],
     prog: [[0, 'i'], [8, 'VI'], [3, 'III'], [10, 'VII']], cbars: 2, scale: 'minor' },
-  JUNGLE: { sub: 'amen-less jungle', col: '#00FF9C', bpm: [168, 174], swing: .06, ghost: .55, fill: .6,
+  JUNGLE: { tw: [.05, .3, .8, .2], sub: 'rolling breaks', col: '#00FF9C', bpm: [168, 174], swing: .06, ghost: .55, fill: .6,
     brk: b => /jungle|dnb|break|170|157|180/i.test(b.name || '') || /^brk[0-5]$/.test(b.id), vari: 1,
     kick: k => k.low - Math.abs(k.decay - .18), snare: k => k.cen / 4000 - Math.abs(k.decay - .25), hat: k => -k.decay,
     r: { chaos: [.25, .7], roll: [.2, .6], rev: [.02, .2], pitch: [0, .25], less: [0, .12], stut: [.15, .55], tape: [.04, .18], crush: [0, .18], cut: [.7, 1], gate: [0, .1] },
     stride: 1, kit: 'jungle', bass: ['sub', 'reese', 'sub'], drones: [['pad2sus_38', .5, .35], ['strm_38', .5, .25]], air: d => d.cen < 400, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [3, 'III'], [8, 'VI']], cbars: 4, scale: 'aeol5' },
-  LATTICE: { sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], swing: .12, ghost: .3, fill: .35,
+  LATTICE: { tw: [.15, .35, .6, .3], sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], swing: .12, ghost: .3, fill: .35,
     brk: b => /glitch|idm|weird|plastic|minimal|electro|tape|crunch/i.test(b.name || '') || (b.bpm >= 90 && b.bpm <= 126), vari: 0,
     kick: k => -k.decay * 2 + k.cen / 9000, snare: k => -k.decay, hat: k => -k.decay,
     r: { chaos: [.35, .8], roll: [.1, .5], rev: [.05, .25], pitch: [.05, .3], less: [.2, .5], stut: [.15, .6], tape: [0, .12], crush: [.05, .4], cut: [.55, .92], gate: [0, .3] },
     stride: 1, kit: 'idm', bass: ['fm', 'acid', 'fm'], drones: [['pad2sus_38', .5, .4], ['pad8five_38', .5, .25]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [8, 'VI'], [7, 'v']], cbars: 2, scale: 'dorian' },
-  MONOLITH: { sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], swing: .05, ghost: .15, fill: .4,
+  MONOLITH: { tw: [.3, .6, .4, .1], sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], swing: .05, ghost: .15, fill: .4,
     brk: b => b.bpm <= 105 || /big|heavy|slow|crunch|hard/i.test(b.name || ''), vari: 1,
     kick: k => k.low * 2 + k.decay, snare: k => k.decay + k.low, hat: k => -k.cen / 9000,
     r: { chaos: [.1, .45], roll: [.05, .3], rev: [.05, .35], pitch: [.1, .45], less: [.1, .3], stut: [.1, .45], tape: [.1, .3], crush: [.1, .4], cut: [.5, .85], gate: [0, .15] },
     stride: 2, kit: 'heavy', bass: ['reese', 'sample', 'sub'], drones: [['trem_38', .5, .4], ['strm_38', .5, .3], ['pad4m_38', .5, .25]], air: d => d.cen < 350, lead: 'braam', stab: ['braam0_38', 'braam2_38'],
     prog: [[0, 'i'], [1, 'II'], [0, 'i'], [8, 'VI']], cbars: 4, scale: 'phryg' },
-  DRIFT: { sub: 'broken techno', col: '#C6FF00', bpm: [124, 134], swing: .1, ghost: .2, fill: .3,
-    brk: b => b.bpm >= 110 && b.bpm <= 140, vari: 1,
-    kick: k => k.low - Math.abs(k.decay - .35), snare: k => -Math.abs(k.decay - .15), hat: k => -k.decay,
-    r: { chaos: [.15, .55], roll: [.05, .35], rev: [.02, .2], pitch: [0, .2], less: [.25, .6], stut: [.1, .5], tape: [0, .12], crush: [0, .3], cut: [.45, .9], gate: [.05, .4] },
-    stride: 1, kit: 'four', bass: ['acid', 'fm', 'acid'], drones: [['pad8five_38', .5, .3], ['pad5sus_38', .5, .25]], air: d => d.cen > 200, lead: 'pluck',
-    prog: [[0, 'i'], [0, 'i'], [10, 'VII'], [8, 'VI']], cbars: 4, scale: 'dorian' },
-  VOID: { sub: 'drone · dub', col: '#8A2BFF', bpm: [78, 96], swing: 0, ghost: .1, fill: .15,
-    brk: b => b.bpm <= 120, vari: 0,
+  VOID: { tw: [.25, .45, .45, .12], sub: 'dark broken breaks', col: '#8A2BFF', bpm: [84, 100], swing: .04, ghost: .2, fill: .3,
+    brk: b => b.bpm <= 125, vari: 1,
     kick: k => -k.cen / 3000, snare: k => -k.cen / 4000, hat: k => -k.cen / 9000,
-    r: { chaos: [.3, .7], roll: [0, .25], rev: [.2, .55], pitch: [.1, .4], less: [.55, .8], stut: [.1, .4], tape: [.1, .35], crush: [.15, .5], cut: [.3, .6], gate: [0, .1] },
-    stride: 1, kit: 'void', bass: ['sub'], drones: [['pad1m_38', .5, .4], ['pad5sus_38', .5, .35], ['pad6five_38', 1, .2]], air: d => true, lead: 'bell',
+    r: { chaos: [.3, .75], roll: [.05, .4], rev: [.15, .5], pitch: [.1, .4], less: [.1, .4], stut: [.15, .55], tape: [.1, .35], crush: [.05, .35], cut: [.45, .8], gate: [0, .1] },
+    stride: 1, kit: 'break', bass: ['sub', 'fm'], drones: [['pad1m_38', .5, .3], ['pad5sus_38', .5, .25], ['pad6five_38', 1, .15]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [3, 'III'], [8, 'VI'], [5, 'iv']], cbars: 4, scale: 'minor' }
 };
 const WN = Object.keys(WORLDS);
 
 // ---------------------------------------------------------------- parameters
 const P = {
-  world: 'FRACTURE', brk: 0, chaos: .4, roll: .3, rev: .12, pitch: .1, less: .06, chunk: 2, rep: 2,
+  world: 'FRACTURE', brk: 0, brk2: 0, tone: .25, t4: .05, t8: .25, t16: .75, t32: .35, layer: .18, velR: .35, delay: .12, len: .92, lenR: .25, liv: .45, chaos: .4, roll: .3, rev: .12, pitch: .1, less: .06, chunk: 2, rep: 2,
   stut: .35, tape: .1, crush: .12, cut: .92, reso: .18, gate: 0,
-  rA: 8, rB: 2, brkLvl: .9, kick: .55, tick: .35, ghost: .5, swing: .5, hit: .55,
-  bass: .6, drone: .4, air: .35, pad: .35, lead: .45, root: 2, scale: 'minor', energy: .6, mem: 8, vol: .7
+  rA: 8, rB: 2, brkLvl: .9, kick: .5, tick: .22, ghost: .45, swing: .5, hit: .55,
+  bass: .55, drone: .3, air: .25, pad: .18, lead: .35, root: 2, scale: 'minor', energy: .6, mem: 8, vol: .7
 };
 const MODT = ['chaos', 'roll', 'stut', 'crush', 'cut'];
 const MODS = ['A', 'B', 'RND'];
@@ -277,7 +274,8 @@ function graph() {
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 13000;
   const hs = ctx.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 7000; hs.gain.value = -2.5;
   G.mix = C(); G.mix.gain.value = .48;
-  G.mix.connect(sat); sat.connect(glue); glue.connect(hs); hs.connect(lp); lp.connect(G.master); G.master.connect(lim); lim.connect(ctx.destination);
+  G.an = ctx.createAnalyser(); G.an.fftSize = 2048; G.an.smoothingTimeConstant = 0;
+  G.mix.connect(sat); sat.connect(glue); glue.connect(hs); hs.connect(lp); lp.connect(G.master); G.master.connect(lim); lim.connect(ctx.destination); lim.connect(G.an);
   G.plate = ctx.createConvolver(); if (buf.ir) G.plate.buffer = buf.ir; G.plate.connect(G.mix);
   G.space = ctx.createConvolver(); G.space.buffer = spaceIR(5.5); const sg = C(); sg.gain.value = .5; G.space.connect(sg); sg.connect(G.mix);
 
@@ -287,6 +285,8 @@ function graph() {
   G.gate = C(); G.drumOut = C(); G.drumOut.gain.value = .9;
   G.fxIn = G.drum;
   G.filt.connect(G.gate); G.gate.connect(G.drumOut); G.drumOut.connect(G.mix);
+  const pc = ctx.createDynamicsCompressor(); pc.threshold.value = -32; pc.knee.value = 4; pc.ratio.value = 8; pc.attack.value = .004; pc.release.value = .09;
+  const pg = C(); pg.gain.value = .55; G.gate.connect(pc); pc.connect(pg); pg.connect(G.mix);
   const drv = ctx.createWaveShaper(), cv = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 511.5 - 1) * 3);
   drv.curve = cv;
@@ -373,8 +373,12 @@ function slice(b, k, t, dur, o = {}) {
   k = ((k % gr.steps) + gr.steps) % gr.steps;
   const rate = o.rate || 1, L = Math.min(dur, gr.len[k] / rate + .004);
   const off = o.rev ? Math.max(0, B.duration - gr.off[k] - gr.len[k]) : gr.off[k];
-  hit(b.id, t, { rev: o.rev, rate, gain: (o.gain ?? 1) * (.7 + .3 * gr.hit[k]), off, dur: L, fin: .0012, fout: Math.min(.012, L / 3), bus: G.brk });
+  const g = hit(b.id, t, { rev: o.rev, rate, gain: (o.gain ?? 1) * (.7 + .3 * gr.hit[k]), off, dur: L, fin: .0012, fout: Math.min(.012, L / 3), bus: G.brk, pan: o.pan, hpf: o.hpf, lpf: o.lpf });
+  if (o.layer || !g) return;
+  if (choke && choke.t < t) { try { choke.g.gain.cancelAndHoldAtTime(t); } catch (e) { choke.g.gain.cancelScheduledValues(t); } choke.g.gain.setTargetAtTime(0, t, .0012); }
+  choke = { g, t };
 }
+let choke = null;
 function subKick(t, v, f1 = 43) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(f1 * 3, t); o.frequency.exponentialRampToValueAtTime(f1, t + .07);
@@ -423,7 +427,7 @@ function bassNote(t, midi, len, vel) {
   } else { // sub
     const o = osc('sine', from, t), o2 = osc('triangle', f * 2, t), g2 = ctx.createGain(), a = ctx.createGain();
     o.frequency.setTargetAtTime(f, t, .05); g2.gain.value = .08;
-    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .75, t + .03); a.gain.setValueAtTime(vel * .75, t + len); a.gain.linearRampToValueAtTime(0, t + len + .25);
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .45, t + .03); a.gain.setValueAtTime(vel * .45, t + len); a.gain.linearRampToValueAtTime(0, t + len + .25);
     o.connect(a); o2.connect(g2); g2.connect(a); a.connect(G.bass);
     for (const x of [o, o2]) { x.start(t); x.stop(t + len + .3); }
   }
@@ -471,7 +475,7 @@ function setChord(t, i) {
   droneT = t;
   voicing = lead(voicing.length === 3 ? [...voicing, voicing[2] + 3] : voicing, chordTones(chordSemi, maj));
   const len = w.cbars * 16 * stepDur();
-  if (P.pad > 0 && energy > .2) padChord(t, voicing, len);
+  if (P.pad > 0 && energy > .35 && padTone.on) padChord(t, voicing, len);
   for (const n of voicing) note(4, n, .55, t, len * .98, curS, w.cbars * 16);
   code.chord = ROOTS[(P.root + chordSemi + 24) % 12] + ' ' + w.prog[chord][1];
 }
@@ -479,7 +483,7 @@ function padChord(t, notes, len) {
   for (const n of notes) {
     const f = mtof(n), a = ctx.createGain();
     a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.05, t + 1.4); a.gain.setValueAtTime(.05, t + Math.max(1.5, len - .2)); a.gain.linearRampToValueAtTime(0, t + len + 2.2);
-    [-7, 7].forEach(c => { const o = osc('sawtooth', f, t); o.detune.value = c + (Math.random() * 4 - 2); o.connect(a); o.start(t); o.stop(t + len + 2.4); });
+    [-1, 1].forEach(c => { const o = osc(padTone.wave, f, t); o.detune.value = c * padTone.det + (Math.random() * 4 - 2); o.connect(a); o.start(t); o.stop(t + len + 2.4); });
     a.connect(G.pad);
   }
   G.padLp.frequency.setTargetAtTime(900 + energy * 2400, t, 1.5);
@@ -489,7 +493,8 @@ const air = { id: null, pos: .3, t: 0 };
 function grains(now) {
   const end = now + .15, w = W();
   if (P.drone > 0 && droneLayer) while (droneT < end) {
-    const [id, oct, lv] = pick(w.drones), b = buf[id];
+    if (!droneSet.length) { droneT = end; break; }
+    const [id, oct, lv] = pick(droneSet), b = buf[id];
     if (b) hit(id, droneT, { bus: droneLayer, rate: tonalRate(rootSemi(), oct) * (1 + (Math.random() - .5) * .006), off: 1 + Math.random() * (b.duration * .55), dur: .35 + Math.random() * .55, gain: lv * 1.1, pan: Math.random() * 1.8 - .9, hann: 1 });
     droneT += .07 + (1 - energy) * .05;
   }
@@ -516,10 +521,10 @@ function transform(m, R) {
 }
 function newChunk(keep) {
   const R = rng(seed + chunkNo * 7919), bars = P.chunk, n = bars * 16, w = W();
-  const fresh = () => ({ c: R(), s: R(), s2: R(), r: R(), rs: R(), rv: R(), p: R(), pv: R(), l: R(), st: R(), sl: R(), sl2: R(), tp: R(), g: R(), g2: R(), v: R(), k: R(), gh: R() });
+  const fresh = () => ({ c: R(), s: R(), s2: R(), r: R(), rs: R(), rv: R(), p: R(), pv: R(), l: R(), st: R(), sl: R(), sl2: R(), tp: R(), g: R(), g2: R(), v: R(), k: R(), gh: R(), ly: R(), ls: R(), vr: R(), dl: R(), lr: R() });
   const steps = [];
-  for (let i = 0; i < n; i++) { const old = keep && keep.steps[i % keep.steps.length]; steps.push(old && R() < .55 ? old : fresh()); }
-  const FAM = { FRACTURE: ['eu5', 'off', 'long', 'sync', 'roll'], JUNGLE: ['jung', 'jung', 'long', 'sync'], LATTICE: ['eu7', 'eu5', 'sync', 'roll', 'acid'], MONOLITH: ['heavy', 'long', 'sync'], DRIFT: ['acid', 'acid', 'off', 'eu7'], VOID: ['drone', 'drone', 'pulse'] }[P.world];
+  for (let i = 0; i < n; i++) { const old = keep && keep.steps[i % keep.steps.length]; steps.push(old && R() > P.liv ? old : fresh()); }
+  const FAM = { FRACTURE: ['eu5', 'off', 'long', 'sync', 'roll'], JUNGLE: ['jung', 'jung', 'long', 'sync'], LATTICE: ['eu7', 'eu5', 'sync', 'roll', 'acid'], MONOLITH: ['heavy', 'long', 'sync'], VOID: ['drone', 'drone', 'pulse'] }[P.world];
   const bv = { fam: pick(FAM, R()), mode: pick(w.bass, R()), ratio: pick([1, 1, 2, .5, 1.5, 3], R()), idx: 1.5 + R() * 3.5, cut: 350 + R() * 1400, width: .6 + R() * .9, wave: pick(['sawtooth', 'square'], R()), res: R(), sample: pick(pools[P.world].bass.length ? pools[P.world].bass : ['x'], R()) };
   let bass = []; let deg = 0;
   const reuse = motif[P.world] && R() < .45;
@@ -549,12 +554,27 @@ function newChunk(keep) {
   for (let i = 0; i < n; i++) {
     let on = 0;
     if (w.lead === 'bell') on = P.world === 'VOID' ? eu(3, 16, chunkNo % 16)[i % 16] && R() < .7 : eu(5, 13, chunkNo % 13)[(chunkStart + i) % 13] && R() < .7;
-    if (w.lead === 'pluck') on = eu(3, 8, chunkNo % 8)[i % 8] && R() < .75;
     lead.push(on ? { d: [0, 2, 4, 6, 7, 9][(R() * 6) | 0], o: R() < .3 ? 12 : 0, v: .5 + R() * .5, len: P.world === 'VOID' ? 2.5 + R() * 3 : .5 + R() * 1.2 } : null);
   }
   if (G.bassLp) G.bassLp.frequency.setTargetAtTime(bv.mode === 'acid' ? 6000 : 900 + bv.cut, ctx.currentTime, .3);
-  chunk = { bars, n, steps, bass, bv, lead, rot: { tick: (R() * 5) | 0, k: (R() * 11) | 0, b: (R() * 7) | 0 }, impact: R() < .55, reuse };
+  chunk = { bars, n, steps, bass, bv, lead, tseed: keep && R() > P.liv ? keep.tseed : (R() * 1e9) | 0, rot: { tick: (R() * 5) | 0, k: (R() * 11) | 0, b: (R() * 7) | 0 }, impact: R() < .55, reuse };
   code.bass = bv.mode + (bv.mode === 'fm' ? ' r' + bv.ratio + ' i' + bv.idx.toFixed(1) : bv.mode === 'sample' ? ' ' + bv.sample : bv.mode === 'acid' ? ' ' + bv.wave.slice(0, 3) + ' q' + bv.res.toFixed(2) : '') + ' · ' + bv.fam + (reuse ? ' · motif↺' : '');
+}
+
+// TIME (as in TATAT): the chunk is cut into notes of 1/4, 1/8, 1/16 or 1/32 by weight.
+// Same seed, same knobs → same rhythm; move a weight and the rhythm re-forms around it.
+function timeline() {
+  const key = [chunk.tseed, chunk.n, P.t4, P.t8, P.t16, P.t32].join();
+  if (chunk.tkey === key) return chunk.tl;
+  const R = rng(chunk.tseed), wt = [P.t4, P.t8, P.t16, P.t32], L = [4, 2, 1, .5], tot = wt.reduce((a, b) => a + b, 0) || 1, tl = [];
+  let pos = 0;
+  while (pos < chunk.n) {
+    let r = R() * tot, i = 0; while (i < 3 && r > wt[i]) { r -= wt[i]; i++; }
+    let len = L[i]; if (len >= 2 && pos % 1) len = .5;       // keep long notes on the grid
+    if (len === 4 && pos % 2) len = 2;
+    (tl[Math.floor(pos)] = tl[Math.floor(pos)] || []).push({ f: pos % 1, len }); pos += len;
+  }
+  chunk.tkey = key; chunk.tl = tl; return tl;
 }
 
 // ---------------------------------------------------------------- kits per section
@@ -578,7 +598,7 @@ function note(ch, n, vel, t, lenSec, s16, len16) {
 // ---------------------------------------------------------------- transport (clock in a Worker)
 let playing = false, step = 0, nextT = 0, bpm = 168, bpmTarget = 168, worker = null, timer = null;
 const stepDur = () => 60 / bpm / 4;
-const vis = { cells: [], lastSlice: -1, lastT: 0, ev: [] };
+const vis = { cells: [], lastSlice: -1, lastT: 0, ev: [], trail: [] };
 let barNo = 0, pendingWorld = null, energy = .6;
 function startClock() {
   try {
@@ -635,29 +655,40 @@ function playStep(s, t0) {
   G.gate.gain.setValueAtTime(P.gate > 0 && st.g < P.gate * .55 && i16 % 4 ? .05 : 1, t);
   G.gate.gain.setValueAtTime(P.gate > 0 && st.g2 < P.gate * .55 ? .05 : 1, t + sd / 2);
 
-  // ---------- CHOP on real transients
+  // ---------- CHOP: notes from the TIME timeline, slices on real transients, one voice (choke)
   const cell = { idx: -1, rev: false, sub: 1, rate: 1 };
-  const strideOK = w.stride === 1 || i16 % w.stride === 0 || st.r < roll * .3;
-  if (gr && !mute && strideOK && !(i16 && st.l < P.less * .8)) {
+  const evs = gr && !mute ? (timeline()[k] || []) : [];
+  evs.forEach((e, ei) => {
+    const q = ei ? chunk.steps[(k + 7) % chunk.n] : st;               // a second note in the step gets its own dice
+    if ((i16 || e.f) && q.l < P.less * .8) return;
     const nS = gr.steps, bars = nS / 16;
-    let idx = w.stride === 2 ? ((Math.floor(s / 32) % bars) * 16 + (i16 >> 1)) % nS : ((Math.floor(s / 16) % bars) * 16 + i16) % nS;
-    if (st.c < chaos) { let pos = Math.floor(st.s * 16); if (st.s2 < .5) pos -= pos % 2; idx = (Math.floor(st.s2 * bars) * 16 + pos) % nS; }
+    let idx = w.stride === 2 ? ((Math.floor(s / 32) % bars) * 16 + (i16 >> 1)) % nS : ((Math.floor(s / 16) % bars) * 16 + i16 + (e.f ? 1 : 0)) % nS;
+    if (q.c < chaos) { let pos = Math.floor(q.s * 16); if (q.s2 < .5) pos -= pos % 2; idx = (Math.floor(q.s2 * bars) * 16 + pos) % nS; }
     const vr = w.vari ? clamp(bpm / (bB.bpm * (w.stride === 2 ? .5 : 1)), .82, 1.22) : 1;
-    const pr = st.p < P.pitch * .8 ? [.5, .749, .667, 1.335, 2][(st.pv * 5) | 0] : 1, r = vr * pr;
-    const rv = st.rv < P.rev * .8;
+    const pr = q.p < P.pitch * .8 ? [.5, .749, .667, 1.335, 2][(q.pv * 5) | 0] : 1, r = vr * pr;
+    const rv = q.rv < P.rev * .8;
+    const slot = e.len * sd, gate = clamp(P.len * (1 - P.lenR * q.lr)), te = t + e.f * sd + (q.dl < P.delay ? q.dl * sd * .5 : 0);
     let sub = 1;
-    if (st.r < roll * .7) sub = st.rs < .5 ? 2 : st.rs < .8 ? 4 : st.rs < .93 ? 3 : 6;
-    const span = w.stride === 2 && sub === 1 ? sd * 2 : sd;
+    if (q.r < roll * .7 && e.len <= 2) sub = q.rs < .5 ? 2 : q.rs < .8 ? 4 : q.rs < .93 ? 3 : 6;
+    const vel = (1 - P.velR * q.vr) * (i16 % 4 === 0 && !e.f ? 1 : .9);
     for (let j = 0; j < sub; j++) {
-      const tt = t + j * sd / sub, drift = sub > 1 ? Math.pow(st.rs > .7 ? 1.05 : .94, j) : 1;
-      const g = (.8 + st.v * .2) * Math.pow(.86, j);
-      slice(bB, idx, tt, span / sub * 1.02, { rev: rv, rate: r * drift, gain: g });
-      note(0, 36 + idx, g, tt, span / sub * .9, s + j / sub, span / sd / sub);
+      const tt = te + j * slot / sub, drift = sub > 1 ? Math.pow(q.rs > .7 ? 1.05 : .94, j) : 1, g = vel * Math.pow(.86, j);
+      const tone = q.sl < P.tone * .5 ? (q.sl2 < .5 ? { hpf: 600 + q.sl2 * 5000 } : { lpf: 500 + q.sl2 * 2500 }) : {};
+      slice(bB, idx, tt, Math.max(.025, slot / sub * gate), { rev: rv, rate: r * drift, gain: g * (tone.hpf ? 1.25 : 1), pan: sub > 1 ? (j % 2 ? .28 : -.28) * Math.min(1, j) : 0, ...tone });
+      note(0, 36 + idx, g, tt, slot / sub * gate * .95, s + e.f + j * e.len / sub, e.len / sub * gate);
     }
-    Object.assign(cell, { idx, rev: rv, sub, rate: pr });
-    vis.lastSlice = idx; vis.lastT = t;
-    ev.push('chop ' + bB.n + '[' + idx + ']' + (rv ? '↺' : '') + (sub > 1 ? ' ×' + sub : '') + (pr !== 1 ? ' p' + pr.toFixed(2) : ''));
-  }
+    // BICHORD: a second slice from the other break, on top
+    const b2 = BREAKS[P.brk2];
+    if (b2 && b2.grid && q.ly < P.layer && true) {
+      const i2 = Math.floor(q.ls * b2.grid.steps);
+      slice(b2, i2, te, Math.max(.03, slot * gate), { rate: (w.vari ? clamp(bpm / b2.bpm, .82, 1.22) : 1) * (q.ls < .3 ? pr : 1), gain: vel * .62, layer: 1, pan: (q.ls - .5) * .8 });
+      note(0, 36 + i2, vel * .6, te, slot * gate * .9, s + e.f, e.len * gate);
+      ev.push('+layer ' + b2.n + '[' + i2 + ']');
+    }
+    Object.assign(cell, { idx, rev: rv, sub: sub * (e.len < 1 ? 2 : 1), rate: pr });
+    vis.lastSlice = idx; vis.lastT = te; vis.trail.push({ id: bB.id, idx, t: te, sub }); if (vis.trail.length > 48) vis.trail.shift();
+    ev.push('chop ' + bB.n + '[' + idx + '] 1/' + (16 / e.len) + (rv ? ' ↺' : '') + (sub > 1 ? ' ×' + sub : '') + (pr !== 1 ? ' p' + pr.toFixed(2) : ''));
+  });
   vis.cells[k] = cell;
 
   // ---------- FRACTURE events
@@ -688,9 +719,9 @@ function playStep(s, t0) {
     ev.push('bass ' + ROOTS[midi % 12] + (Math.floor(midi / 12) - 1) + ' ' + bn.len);
   }
   const ln = chunk.lead[k];
-  if (ln && P.lead > 0 && (w.lead === 'bell' || w.lead === 'pluck') && scene !== 'breakdown' && energy > .3) {
+  if (ln && P.lead > 0 && w.lead === 'bell' && scene !== 'breakdown' && energy > .3) {
     const sc = SCALES[w.scale], midi = 60 + P.root + chordSemi + sc[ln.d % 7] + (ln.d >= 7 ? 12 : 0) + ln.o - (P.world === 'VOID' ? 12 : 0);
-    (w.lead === 'pluck' ? pluck : bell)(t, midi, ln.len, ln.v, (st.s - .5) * 1.4);
+    bell(t, midi, ln.len, ln.v, (st.s - .5) * 1.4);
     note(3, midi, ln.v, t, ln.len, s, ln.len / sd);
     ev.push(w.lead + ' ' + ROOTS[midi % 12] + (Math.floor(midi / 12) - 1));
   }
@@ -727,16 +758,9 @@ function kitStep(w, s, t, i16, st, sd, mute, bar, ev) {
     if (!mute && gh > 0 && i16 % 4 === 3 && st.gh < gh * .5) hit(S, t, { gain: tk * .3, dur: .1 });
     if (!mute && tk > 0 && i16 % 4 === 2 && st.v < .5) hh(.6, .2);
     if (tk > 0 && i16 === 0 && barNo % 2 === 0) hit('taiko0', t + sd * 6, { bus: G.hit, gain: tk * 1.1, dur: 1.1, pan: -.4 });
-  } else if (w.kit === 'four') {
-    const drop = st.k < .12 && i16 % 4 === 0 && i16;
-    if (pulse > 0 && i16 % 4 === 0 && !drop && !(mute && i16)) kk(1, false);
-    if (!mute && tk > 0 && i16 % 4 === 2) hh(.8 + st.v * .2, .09);
-    if (!mute && tk > 0 && (i16 === 4 || i16 === 12) && st.g < .8) { sn(.85, .25); ev.push('clap'); }
-    if (!mute && tk > 0 && eu(3, 8, chunk.rot.b)[s % 8]) hit(PC, t, { gain: tk * .5, dur: .1, pan: (st.s - .5) });
-    if (!mute && gh > 0 && st.gh < gh * .35) hh(.3, .03);
   } else { // void
     if (pulse > 0 && i16 === 0 && barNo % 2 === 0) { subKick(t, pulse * .5, 36); hit(K, t, { gain: pulse * .3, dur: .4, lpf: 900 }); note(2, 36, .6, t, .2, s, 2); }
-    if (tk > 0 && eu(3, 11, chunk.rot.k)[s % 11] && st.g < .35) {
+    if (tk > 0 && eu(3, 11, chunk.rot.k)[s % 11] && st.g < .18) {
       hit(pick(['metal0', 'metal2', 'metal4', 'mt2'], st.s), t, { bus: G.hit, gain: tk * .35, rate: tonalRate(rootSemi(), pick([1, 1.5, 2, 1.335], st.v)), dur: .9, pan: st.s2 * 1.6 - .8 });
       note(2, 56, .5, t, .3, s, 2); ev.push('metal');
     }
@@ -774,17 +798,28 @@ function applyWorld(name, t, s, transition) {
   const br = pools[name] ? pools[name].brk.filter(id => buf[id]) : [];
   const pickB = br.length ? pick(br) : null;
   if (pickB) P.brk = BREAKS.findIndex(b => b.id === pickB);
+  const b2 = br.filter(id => id !== pickB); if (b2.length) P.brk2 = (id0 => BREAKS.findIndex(b => b.id === id0))(pick(b2));
+  [P.t4, P.t8, P.t16, P.t32] = w.tw;
   bpmTarget = Math.round(lerp(w.bpm[0], w.bpm[1], Math.random()) / 2) * 2;
   if (!playing) { bpm = bpmTarget; }
   setBpmUI();
   document.documentElement.style.setProperty('--acc', w.col);
   if (ctx && t) {
     lastF = 0; lastRate = 0; chunkNo++; chunkRep = 0; newChunk(null); chunkStart = s;
-    barNo = 0; newKit(); newAir(t);
+    barNo = 0; newKit(); newAir(t); newDrones();
     if (transition) impact(t, s, 1);
   }
   shapeByEnergy(true);
   worldsUI(); brkUI(); syncUI();
+}
+// drones change every section: a pad or two from the whole bank, sometimes none
+let droneSet = [], padTone = { wave: 'sawtooth', det: 7, on: 1 };
+const PADS = ['pad0m_38', 'pad1m_38', 'pad2sus_38', 'pad4m_38', 'pad5sus_38', 'pad6five_38', 'pad8five_38', 'strm_38', 'trem_38'];
+function newDrones(silent) {
+  const w = W(), n = Math.random() < .5 ? 1 : 2;
+  droneSet = silent ? [] : Array.from({ length: n }, (_, i) => i === 0 && Math.random() < .5 ? pick(w.drones) : [pick(PADS), pick([.5, .5, 1]), .3 + Math.random() * .15]);
+  padTone = { wave: pick(['sawtooth', 'triangle', 'square', 'sawtooth']), det: 3 + Math.random() * 12, on: Math.random() < .55 };
+  code.drone = droneSet.length ? droneSet.map(d => d[0].replace('_38', '') + (d[1] < 1 ? '↓' : '')).join(' + ') + ' · pad ' + (padTone.on ? padTone.wave.slice(0, 3) : 'off') : 'off (breaks only)';
 }
 function newAir(t) {
   const a = pools[P.world].air.filter(id => buf[id]);
@@ -798,6 +833,7 @@ function shapeByEnergy(force) {
   const w = W(), E = energy;
   const tgt = k => { const [lo, hi] = w.r[k]; return k === 'less' ? hi - (hi - lo) * E : lo + (hi - lo) * clamp(E * .9 + .05); };
   for (const k in w.r) P[k] = force ? tgt(k) : P[k] + (tgt(k) - P[k]) * .35 + (Math.random() - .5) * .04;
+  P.t32 = clamp(w.tw[3] * (.3 + E * 1.3)); P.t4 = clamp(w.tw[0] * (1.6 - E)); P.t16 = clamp(w.tw[2] * (.7 + E * .5));
   energyMoved = false; syncUI();
 }
 
@@ -826,33 +862,36 @@ function arranger(t, s) {
   if (sec.bar >= sec.len) {
     pendingWorld = sec.next || pickNext();
     sec = { len: pick([16, 24, 24, 32]), bar: 0, riser: false, bd: Math.random() < .45 ? 8 + ((Math.random() * 6) | 0) : -1 };
+    newDrones(Math.random() < .3);
   }
 }
 function pickNext() { return Math.random() < .2 ? P.world : pick(WN.filter(n => n !== P.world)); }
 function director() {
   if (scene === 'build') return;
   if (Math.random() < .35) { seed = (Math.random() * 1e6) | 0; chunkRep = P.rep; }
-  if (Math.random() < .2) { const br = pools[P.world].brk.filter(id => buf[id]); if (br.length) P.brk = BREAKS.findIndex(b => b.id === pick(br)); brkUI(); }
+  if (Math.random() < .2) { const br = pools[P.world].brk.filter(id => buf[id]); if (br.length) P.brk = (id0 => BREAKS.findIndex(b => b.id === id0))(pick(br)); brkUI(); }
   if (Math.random() < .15) P.chunk = pick([1, 2, 2, 4]);
   if (Math.random() < .25) newKit();
   if (Math.random() < .15) newAir(ctx.currentTime);
+  if (Math.random() < .12) newDrones(Math.random() < .25);
+  if (Math.random() < .2) { const br = pools[P.world].brk.filter(id => buf[id]); if (br.length) P.brk2 = (id0 => BREAKS.findIndex(b => b.id === id0))(pick(br)); brkUI(); }
   if (Math.random() < .12) for (const s of MODS) for (const t of MODT) if (Math.random() < .2) M[s][t] = pick([0, .5, 1, -.5]);
   buildMatrix();
 }
 
 // ---------------------------------------------------------------- live code window
 const code = {
-  lines: [], bass: '', kit: '', chord: '', air: '',
-  log(l) { this.lines.push(l); if (this.lines.length > 9) this.lines.shift(); this.dirty = 1; },
+  lines: [], bass: '', kit: '', chord: '', air: '', drone: '',
+  log(l) { this.lines.push(l); if (this.lines.length > 7) this.lines.shift(); this.dirty = 1; },
   head() {
     const w = W();
     this.h = `<span class="w">world</span> <span class="k">${P.world}</span>  ${Math.round(bpm)} bpm · ${ROOTS[P.root]} ${w.scale} · swing ${(w.swing * P.swing * 2).toFixed(2)}\n` +
       `<span class="w">arr  </span> ${auto ? 'sec ' + sec.bar + '/' + sec.len + ' · ' + (scene || 'body') : 'manual'} · E <span class="k">${energy.toFixed(2)}</span> · chord <span class="c">${this.chord}</span>\n` +
       `<span class="w">break</span> ${BREAKS[P.brk] ? BREAKS[P.brk].n + ' ' + Math.round(BREAKS[P.brk].bpm) + 'bpm' : '—'} · chunk ${chunkNo + 1} ${P.chunk}bar ${hold ? 'hold' : (chunkRep + 1) + '/' + P.rep}\n` +
-      `<span class="w">kit  </span> ${this.kit}\n<span class="w">bass </span> ${this.bass}\n<span class="w">air  </span> ${this.air}`;
+      `<span class="w">time </span> 1/4 ${P.t4.toFixed(2)} · 1/8 ${P.t8.toFixed(2)} · 1/16 ${P.t16.toFixed(2)} · 1/32 ${P.t32.toFixed(2)} · liv ${P.liv.toFixed(2)}\n<span class="w">layer</span> ${BREAKS[P.brk2] ? BREAKS[P.brk2].n : '—'} · bichord ${P.layer.toFixed(2)}\n<span class="w">kit  </span> ${this.kit}\n<span class="w">bass </span> ${this.bass}\n<span class="w">drone</span> ${this.drone || '—'} · air ${this.air}`;
     this.dirty = 1;
   },
-  render() { if (!this.dirty) return; this.dirty = 0; $('codeH').innerHTML = this.h || ''; $('codeL').textContent = this.lines.join('\n'); }
+  render() { if (!this.dirty || !$('codeH')) return; this.dirty = 0; $('codeH').innerHTML = this.h || ''; $('codeL').textContent = this.lines.join('\n'); }
 };
 
 // ---------------------------------------------------------------- .mid export
@@ -899,21 +938,25 @@ function onMidiIn(e) {
 
 // ---------------------------------------------------------------- UI
 const DEF = [
-  ['CHOP', 'break', [['brk', 'Break', 'sel'], ['chaos', 'Chaos'], ['roll', 'Roll'], ['rev', 'Reverse'], ['pitch', 'Pitch'], ['less', 'Less'], ['brkLvl', 'Level'], ['chunk', 'Chunk', 'seg', [1, 2, 4], 'bar'], ['rep', 'Repeat', 'seg', [1, 2, 4, 8], 'x']]],
-  ['FRACTURE', 'glitch', [['stut', 'Stutter'], ['tape', 'Tape'], ['crush', 'Crush'], ['cut', 'Cutoff'], ['reso', 'Reso'], ['gate', 'Gate']]],
+  ['CHOP', 'break', [['brk', 'Break', 'sel'], ['brk2', 'Layer', 'sel2'], ['chaos', 'Chaos'], ['roll', 'Roll'], ['rev', 'Reverse'], ['pitch', 'Pitch'], ['less', 'Less'], ['brkLvl', 'Level']]],
+  ['TIME', 'process', [['t4', '1/4'], ['t8', '1/8'], ['t16', '1/16'], ['t32', '1/32'], ['layer', 'Bichord'], ['velR', 'Velocity'], ['delay', 'Delay'], ['len', 'Length'], ['lenR', 'Len rand'], ['liv', 'Liv / mem'], ['chunk', 'Chunk', 'seg', [1, 2, 4], 'bar'], ['rep', 'Repeat', 'seg', [1, 2, 4, 8], 'x']]],
+  ['FRACTURE', 'glitch', [['tone', 'Tone'], ['stut', 'Stutter'], ['tape', 'Tape'], ['crush', 'Crush'], ['cut', 'Cutoff'], ['reso', 'Reso'], ['gate', 'Gate']]],
   ['MODULATION', 'sum', [['rA', 'LFO A', 'seg', [2, 4, 8, 16], 'bar'], ['rB', 'LFO B', 'seg', [1, 2, 4, 8], 'bar'], ['mx']]],
   ['MUSIC', 'harmony', [['bass', 'Bass'], ['pad', 'Pads'], ['drone', 'Drones'], ['air', 'Air'], ['lead', 'Lead'], ['root', 'Root', 'root'], ['scale', 'Scale', 'segs', ['minor', 'phryg', 'dorian']]]],
   ['KIT', 'groove', [['kick', 'Pulse'], ['tick', 'Kit'], ['ghost', 'Ghosts'], ['swing', 'Swing'], ['hit', 'Impacts'], ['newkit']]],
+  ['CODE', 'live', [['code']]],
   ['MEMORY · MIDI', 'out / in', [['mem', 'Bars', 'seg', [4, 8, 16, 32], ''], ['midi'], ['vol', 'Volume']]]
 ];
-const WIDE = 5;
+const WIDE = 7;
 function rowRange(k, lab) { return `<div class="row"><label for="i-${k}">${lab}</label><div class="rw" id="w-${k}"><input type="range" id="i-${k}" min="0" max="1" step="0.001" value="${P[k]}"><i class="mk"></i></div><output id="o-${k}"></output></div>`; }
 function rowSeg(k, lab, opts, suf) { return `<div class="row r2"><label>${lab}</label><div class="seg" id="g-${k}">${opts.map(o => `<button id="b-${k}-${o}" data-k="${k}" data-v="${o}">${o}${suf || ''}</button>`).join('')}</div></div>`; }
 function render() {
-  $('panels').innerHTML = DEF.map(([t, sub, rows], pi) => `<section class="pan${pi === WIDE ? ' wide' : ''}"><h2>${t}<i>${sub}</i></h2>${pi === WIDE ? '<div class="wg"><div>' : ''}${rows.map(r => {
+  $('panels').innerHTML = DEF.map(([t, sub, rows], pi) => `<section class="pan${pi === WIDE ? ' wide' : ''}${t === 'CODE' ? ' code' : ''}"><h2>${t}<i>${sub}</i></h2>${pi === WIDE ? '<div class="wg"><div>' : ''}${rows.map(r => {
     const [k, lab, type, opts, suf] = r;
     if (k === 'mx') return `<div class="mx" id="mx"></div><p class="note">Each cell sends a modulator to a parameter: tap to cycle · + ++ −. The mark on each slider is the value you hear.</p>`;
     if (k === 'newkit') return `<div class="acts"><button class="btn" id="newkit">New kit</button><button class="btn" id="codebtn">Code</button></div>`;
+    if (k === 'code') return `<div id="code" aria-live="off"><div id="codeH"></div><div id="codeL"></div></div>`;
+    if (type === 'sel2') return `<div class="row r2"><label for="i-brk2">${lab}</label><select id="i-brk2"></select></div>`;
     if (k === 'midi') return `<div class="row r2"><label for="i-midi">MIDI out</label><select id="i-midi"><option value="">Enable MIDI…</option></select></div>
       <div class="row r2"><label for="i-midin">MIDI in</label><select id="i-midin"><option value="">Enable MIDI…</option></select></div>
       <div class="acts"><button class="btn" id="hold">Hold</button><button class="btn" id="reseed">Reseed</button><button class="btn" id="export">Export .mid</button><button class="btn" id="learn">Learn</button></div>
@@ -931,6 +974,7 @@ function brkUI() {
   const opt = (b, i) => `<option value="${i}">${b.n} · ${Math.round(b.bpm)}${buf[b.id] ? '' : ' …'}</option>`;
   sel.innerHTML = `<optgroup label="${P.world}">${BREAKS.map((b, i) => p.has(b.id) ? opt(b, i) : '').join('')}</optgroup><optgroup label="all">${BREAKS.map((b, i) => p.has(b.id) ? '' : opt(b, i)).join('')}</optgroup>`;
   sel.value = P.brk;
+  const s2 = $('i-brk2'); if (s2) { s2.innerHTML = sel.innerHTML; s2.value = P.brk2; }
 }
 function worldsUI() {
   $('worlds').innerHTML = WN.map((n, i) => `<button id="w-${n}" data-w="${n}" class="${n === P.world ? 'on' : ''}${n === pendingWorld ? ' next' : ''}" style="--wc:${WORLDS[n].col}">${n}<small>${i + 1} · ${WORLDS[n].sub}</small></button>`).join('');
@@ -946,7 +990,7 @@ function syncUI() {
   for (const k in P) {
     const i = $('i-' + k);
     if (i && i.type === 'range' && k !== 'energy') { i.value = P[k]; i.style.setProperty('--v', P[k] * 100 + '%'); const o = $('o-' + k); if (o) o.textContent = Math.round(P[k] * 100); }
-    else if (i && i.tagName === 'SELECT' && k !== 'midi' && k !== 'brk') i.value = P[k];
+    else if (i && i.tagName === 'SELECT' && k !== 'midi' && k !== 'brk' && k !== 'brk2') i.value = P[k];
     const g = $('g-' + k); if (g) for (const b of g.children) b.classList.toggle('on', String(P[k]) === b.dataset.v);
   }
   if ($('i-brk')) $('i-brk').value = P.brk;
@@ -967,7 +1011,7 @@ function setP(k, v) {
   if (k === 'lead') G.lead.gain.setTargetAtTime(v, now, .05);
   if (k === 'brkLvl') G.brk.gain.setTargetAtTime(v, now, .05);
   if (k === 'vol') G.master.gain.setTargetAtTime(v, now, .05);
-  if (k === 'brk') loadBuf(BREAKS[v].id).then(brkUI);
+  if (k === 'brk' || k === 'brk2') loadBuf(BREAKS[v].id).then(brkUI);
   if (k === 'chunk' && playing) { chunkRep = 0; newChunk(chunk); chunkStart = Math.ceil(step / 16) * 16; }
 }
 function setBpmUI() { $('bpmv').textContent = Math.round(bpmTarget) + ' BPM'; }
@@ -975,6 +1019,7 @@ function setBpmUI() { $('bpmv').textContent = Math.round(bpmTarget) + ' BPM'; }
 $('panels').addEventListener('input', e => { if (e.target.type === 'range') { if (learn) { learnT = e.target.id; toast('Move a control to map ' + e.target.id.slice(2)); } setP(e.target.id.slice(2), +e.target.value); } });
 $('panels').addEventListener('change', e => {
   if (e.target.id === 'i-brk') setP('brk', +e.target.value);
+  if (e.target.id === 'i-brk2') setP('brk2', +e.target.value);
   if (e.target.id === 'i-root') setP('root', +e.target.value);
   if (e.target.id === 'i-midi') pickMidi(e.target.value);
   if (e.target.id === 'i-midin') pickMidiIn(e.target.value);
@@ -1002,7 +1047,7 @@ $('i-energy').addEventListener('input', e => { energy = +e.target.value; energyM
 document.addEventListener('pointerdown', e => { if ((e.target.id === 'i-midi' || e.target.id === 'i-midin') && !midiAcc) initMidi(); });
 document.addEventListener('focusin', e => { if ((e.target.id === 'i-midi' || e.target.id === 'i-midin') && !midiAcc) initMidi(); });
 
-function toggleCode() { $('code').classList.toggle('off'); }
+function toggleCode() { document.body.classList.toggle('nocode'); }
 function reseed() { seed = (Math.random() * 1e6) | 0; chunkRep = 0; chunkNo++; newChunk(null); seedUI(); toast('New seed ' + hex(seed)); }
 async function initMidi() {
   const so = $('i-midi'), si = $('i-midin');
@@ -1062,7 +1107,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'r') reseed();
   else if (k === 'e') exportMid();
   else if (k === 'c') toggleCode();
-  else if ('123456'.includes(k) && k) $('worlds').children[+k - 1].click();
+  else if ('12345'.includes(k) && k) $('worlds').children[+k - 1].click();
 });
 
 // ---------------------------------------------------------------- visual
@@ -1074,62 +1119,93 @@ function size() { DPR = Math.min(2, devicePixelRatio || 1); Wd = cv.clientWidth;
 const ro = new ResizeObserver(size); ro.observe(cv);
 const INK = 'rgba(242,240,234,', CIAN = '#00E5FF';
 const hist = { A: [], B: [], RND: [] };
-function draw() {
+// output history: one column per frame, from the analyser on the master
+const OUT = [], TD = new Float32Array(2048);
+let heat = {}, lastFrame = 0;
+function draw(ts) {
   requestAnimationFrame(draw);
   code.render();
   if (!Wd) return;
+  const dt = Math.min(.1, (ts - lastFrame) / 1000 || .016); lastFrame = ts;
   g2.clearRect(0, 0, Wd, H);
   const ACC = W().col, pad = 20, x0 = pad, w = Wd - pad * 2;
-  const bB = BREAKS[P.brk], pk = bB && peaks[bB.id], gr = bB && bB.grid, now = ctx ? ctx.currentTime : 0;
-  const y0 = 18, h0 = H * .22;
-  if (pk && gr) {
-    g2.fillStyle = INK + '.28)';
-    for (let i = 0; i < pk.length; i++) { const x = x0 + i / pk.length * w, a = pk[i] * h0 * .48; g2.fillRect(x, y0 + h0 / 2 - a, Math.max(1, w / pk.length - .4), a * 2); }
-    const D = buf[bB.id].duration;
-    for (let i = 0; i < gr.steps; i++) { g2.fillStyle = gr.hit[i] === 1 ? INK + '.3)' : INK + '.07)'; g2.fillRect(x0 + gr.off[i] / D * w, y0 - 4, 1, h0 + 8); }
-    if (vis.lastSlice >= 0) { const a = clamp(1 - (now - vis.lastT) * 4); g2.globalAlpha = .3 + a * .6; g2.fillStyle = ACC; g2.fillRect(x0 + gr.off[vis.lastSlice] / D * w, y0 - 4, Math.max(2, gr.len[vis.lastSlice] / D * w), h0 + 8); g2.globalAlpha = 1; }
+  const bB = BREAKS[P.brk], gr = bB && bB.grid, now = ctx ? ctx.currentTime : 0;
+  let pk = bB && peaks[bB.id];
+  if (bB && !pk && buf[bB.id]) pk = peaks[bB.id] = mkPeaks(buf[bB.id], 1024);
+  const yA = 22, hA = H * .2, yB = yA + hA + H * .12, hB = H * .42, cB = yB + hB / 2, xP = x0 + w * .7;
+  // ---- A · the source break, its slices lighting up where the engine reads
+  if (pk && gr && buf[bB.id]) {
+    const D = buf[bB.id].duration, hk = heat[bB.id] || (heat[bB.id] = new Float32Array(gr.steps));
+    for (const tr of vis.trail) if (tr.id === bB.id && !tr.h && now >= tr.t) { hk[tr.idx] = 1; tr.h = 1; }
+    for (let i = 0; i < gr.steps; i++) {
+      const xa = x0 + gr.off[i] / D * w, xb = x0 + Math.min(D, gr.off[i] + gr.len[i]) / D * w, hv = hk[i];
+      if (hv > .01) { g2.fillStyle = ACC; g2.globalAlpha = hv * .38; g2.fillRect(xa, yA - 6, Math.max(2, xb - xa), hA + 12); g2.globalAlpha = 1; hk[i] *= Math.exp(-dt * 2.6); }
+      g2.fillStyle = gr.hit[i] === 1 ? INK + '.5)' : INK + '.12)'; g2.fillRect(xa, yA + hA + 6, 1, gr.hit[i] === 1 ? 6 : 3);
+    }
+    for (let i = 0; i < pk.length; i++) {
+      const x = x0 + i / pk.length * w, a = Math.pow(pk[i], .8) * hA * .5, si = Math.min(gr.steps - 1, Math.floor(i / pk.length * gr.steps));
+      const hv = hk[si] || 0;
+      g2.fillStyle = hv > .05 ? `rgba(255,255,255,${.35 + hv * .65})` : INK + '.26)';
+      g2.fillRect(x, yA + hA / 2 - a, Math.max(1, w / pk.length - .6), a * 2);
+    }
   }
-  const y1 = y0 + h0 + 26, h1 = H * .3;
-  if (chunk && pk && gr) {
-    const D = buf[bB.id].duration, cur = playing ? Math.max(0, step - chunkStart - Math.round((nextT - now) / stepDur())) : -1;
-    const barStart = Math.floor(Math.max(0, cur) / 16) * 16, cw = w / 16;
-    for (let i = 0; i < 16; i++) {
-      const c = vis.cells[barStart + i], x = x0 + i * cw, on = barStart + i === cur;
-      g2.strokeStyle = on ? ACC : INK + '.1)'; g2.lineWidth = 1; g2.strokeRect(x + .5, y1 + .5, cw - 2, h1);
-      if (!c || c.idx < 0 || c.idx >= gr.steps) continue;
-      const s0 = gr.off[c.idx] / D * pk.length, seg = gr.len[c.idx] / D * pk.length;
-      for (let j = 0; j < c.sub; j++) {
-        const sx = x + j * (cw - 2) / c.sub, sw = (cw - 2) / c.sub;
-        g2.fillStyle = on ? ACC : c.rate !== 1 ? CIAN : INK + (c.sub > 1 ? '.55)' : '.8)');
-        const N = Math.max(3, Math.floor(sw / 2));
-        for (let q = 0; q < N; q++) {
-          const pi = Math.floor(s0 + (c.rev ? 1 - q / N : q / N) * seg), a = (pk[pi] || 0) * h1 * .44 * Math.pow(.86, j);
-          g2.fillRect(sx + q / N * sw + 1, y1 + h1 / 2 - a, Math.max(1, sw / N - .6), a * 2);
-        }
-      }
+  // ---- B · what comes out: a tape of the real output, scrolling into the past
+  if (G.an && playing) {
+    G.an.getFloatTimeDomainData(TD);
+    let mn = 0, mx = 0, e = 0;
+    for (let i = 0; i < TD.length; i++) { const v = TD[i]; if (v < mn) mn = v; if (v > mx) mx = v; e += v * v; }
+    OUT.push({ mn, mx, r: Math.sqrt(e / TD.length), hot: now - vis.lastT < .05 });
+    if (OUT.length > 900) OUT.shift();
+  }
+  const colW = 2, nCol = Math.min(OUT.length, Math.floor((xP - x0) / colW));
+  g2.fillStyle = INK + '.06)'; g2.fillRect(x0, cB, w, 1);
+  for (let i = 0; i < nCol; i++) {
+    const o = OUT[OUT.length - 1 - i], x = xP - i * colW, fade = 1 - i / nCol;
+    const top = Math.max(-1, o.mn) * hB * .5, bot = Math.min(1, o.mx) * hB * .5;
+    g2.fillStyle = i < 26 ? ACC : `rgba(242,240,234,${(.1 + Math.min(1, o.r * 4) * .75) * (.25 + .75 * fade)})`;
+    if (i < 26) g2.globalAlpha = 1 - i / 26 * .75;
+    g2.fillRect(x, cB - bot, colW - .6, bot - top); g2.globalAlpha = 1;
+  }
+  // arcs: each chop drawn from where it was read in the break to where it sounds now
+  if (pk && gr && buf[bB.id]) {
+    const D = buf[bB.id].duration;
+    g2.lineWidth = 1;
+    for (const tr of vis.trail) {
+      const age = now - tr.t; if (age < 0 || age > .9 || tr.id !== bB.id) continue;
+      const xs = x0 + (gr.off[tr.idx] + gr.len[tr.idx] / 2) / D * w;
+      g2.strokeStyle = ACC; g2.globalAlpha = (1 - age / .9) * .7;
+      g2.beginPath(); g2.moveTo(xs, yA + hA + 12); g2.bezierCurveTo(xs, yB - 10, xP, yA + hA + 30, xP, cB - hB * .45); g2.stroke();
+    }
+    g2.globalAlpha = 1;
+  }
+  // the future: the TIME notes still to come in this chunk
+  if (chunk && playing) {
+    const cur = Math.max(0, step - chunkStart - Math.round((nextT - now) / stepDur())), tl = timeline(), px = (Wd - pad - xP) / 32;
+    for (let d = 0; d < 32; d++) {
+      const k = (cur + d) % chunk.n, evs = tl[k] || [];
+      for (const e of evs) { g2.fillStyle = d ? INK + (.5 - d / 80) + ')' : ACC; g2.fillRect(xP + (d + e.f) * px + 2, cB + hB * .5 + 8, Math.max(2, e.len * px - 3), e.len >= 2 ? 6 : 3); }
     }
     const prog = clamp(cur / chunk.n), rp = (chunkRep + prog) / Math.max(1, P.rep);
-    g2.fillStyle = INK + '.12)'; g2.fillRect(x0, y1 + h1 + 10, w, 2);
-    g2.fillStyle = hold ? CIAN : ACC; g2.fillRect(x0, y1 + h1 + 10, w * (hold ? prog : clamp(rp)), 2);
+    g2.fillStyle = INK + '.1)'; g2.fillRect(x0, cB + hB * .5 + 24, w, 1);
+    g2.fillStyle = hold ? CIAN : ACC; g2.fillRect(x0, cB + hB * .5 + 24, w * (hold ? prog : clamp(rp)), 1);
     $('sChk').textContent = (chunkNo + 1) + ' · ' + chunk.bars + ' bar · ' + (hold ? 'hold' : (chunkRep + 1) + '/' + P.rep);
     $('sScene').textContent = (auto ? 'auto · ' + (scene || 'body') + ' · ' + sec.bar + '/' + sec.len : hold ? 'hold' : 'manual') + ' · E ' + energy.toFixed(2);
     $('sChord').textContent = code.chord || '—';
   }
-  const y2 = y1 + h1 + 30, h2 = Math.max(24, H - y2 - 40);
-  if (playing) for (const s of MODS) { hist[s].push(mv[s]); if (hist[s].length > 240) hist[s].shift(); }
-  [['A', INK + '.55)'], ['B', INK + '.3)'], ['RND', ACC]].forEach(([s, col]) => {
+  // playhead
+  g2.fillStyle = ACC; g2.shadowColor = ACC; g2.shadowBlur = 14; g2.fillRect(xP, yB - 6, 2, hB + 12); g2.shadowBlur = 0;
+  // impacts and glitches flash across the tape
+  vis.ev = vis.ev.filter(e => now - e.t < 1.2);
+  for (const e of vis.ev) { const age = now - e.t; if (age < 0) continue; g2.fillStyle = e.k === 'impact' ? ACC : e.k === 'tape' ? CIAN : INK + '.8)'; g2.globalAlpha = 1 - age / 1.2; g2.fillRect(xP - age * 60 * colW, yB - 6, 2, hB + 12); g2.globalAlpha = 1; }
+  // C · modulators, thin, at the foot
+  const yC = H - 46, hC = 18;
+  if (playing) for (const s of MODS) { hist[s].push(mv[s]); if (hist[s].length > 300) hist[s].shift(); }
+  [['A', INK + '.35)'], ['B', INK + '.2)'], ['RND', ACC]].forEach(([s, col]) => {
     const hs = hist[s]; if (hs.length < 2) return;
     g2.strokeStyle = col; g2.lineWidth = 1; g2.beginPath();
-    hs.forEach((v, i) => { const x = x0 + (i / 239) * w * .82, y = y2 + h2 / 2 - v * h2 * .45; i ? g2.lineTo(x, y) : g2.moveTo(x, y); });
+    hs.forEach((v, i) => { const x = x0 + (i / 299) * w, y = yC - v * hC; i ? g2.lineTo(x, y) : g2.moveTo(x, y); });
     g2.stroke();
   });
-  vis.ev = vis.ev.filter(e => now - e.t < 4);
-  for (const e of vis.ev) {
-    const age = now - e.t; if (age < 0) continue;
-    const xx = x0 + w * (.86 + .14 * (1 - age / 4));
-    g2.fillStyle = e.k === 'impact' ? ACC : e.k === 'tape' ? CIAN : INK + '.7)';
-    g2.fillRect(xx, y2 + (e.k === 'impact' ? 0 : h2 * .3), 2, e.k === 'impact' ? h2 : h2 * .4);
-  }
   for (const k of MODT) {
     const wrap = $('w-' + k); if (!wrap) continue;
     const modded = MODS.some(s => M[s][k]);
