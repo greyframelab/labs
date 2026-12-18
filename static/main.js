@@ -2,6 +2,7 @@
 // CONSOLA: escucha un receptor KiwiSDR (o la última captura real en la web), escribe cada fila del aire en la sala,
 //          el director decide el estado (LÍNEA / EXTRACCIÓN) y el plano, el motor toca y la vista previa se dibuja.
 // SALIDA:  recibe de la consola las filas, la onda y el plan, y levanta la misma sala a pantalla completa.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 import { crearEscena, NB } from './escena.js';
 import { crearDirector, camara, NOMBRE } from './director.js';
 import { crearDatos, crearDominante } from './datos.js';
@@ -92,7 +93,7 @@ export async function consola() {
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'static-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'static-salida');
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('static-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad' }); };
   let salidaAbierta = false;
   ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') {
@@ -154,7 +155,10 @@ export async function consola() {
 }
 
 export async function salida() {
-  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
+  soySalida('static-salida');
+  // ritmo: tope de ~2,1 Mpx, resolución adaptable en los cortes y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
+  let kPlan = null; const R = crearRitmo({ alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); } }), dims = () => R.dims();
+  const corte = (p) => { const k = p && p.t0; if (k !== kPlan) { kPlan = k; R.alCorte(); } };
   let [W, H] = dims(), T0 = null, plan = null, ex = null, dom = null, listo = false, tA = null;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
   const ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
@@ -165,13 +169,13 @@ export async function salida() {
     if (m.tipo === 'fila') E.fila(m.e);
     if (m.tipo === 'onda') E.onda(m.w);
     if (m.tipo === 'linea' && $('testigo')) $('testigo').textContent = m.L;
-    if (m.tipo === 'plan') { plan = m.plan; ex = m.ex; if (m.dom) dom = m.dom; }
+    if (m.tipo === 'plan') { plan = m.plan; corte(plan); ex = m.ex; if (m.dom) dom = m.dom; }
     if (m.tipo === 'arma') { tA = m.t0; dom = m.dom; }
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola' }); setInterval(() => { if (!listo) ch.postMessage({ tipo: 'hola' }); }, 2000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
-  function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
+  function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
     if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, camDe(plan, t, dom), estadoEscena(D, t, dom, plan)); }
   requestAnimationFrame(bucle);
 }

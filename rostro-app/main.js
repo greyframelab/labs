@@ -23,7 +23,10 @@ app.commandLine.appendSwitch('enable-gpu-rasterization');
 // la app se reinicia sola probando otro (OpenGL, Vulkan…). El que funciona se queda guardado.
 const ANGLES = process.platform === 'win32' ? ['', 'gl', 'd3d11on12', 'vulkan'] : [''];
 const GPU_FILE = (() => { try { return require('path').join(app.getPath('userData'), 'grafico.json'); } catch (e) { return null; } })();
-const gpu = (() => { try { return JSON.parse(require('fs').readFileSync(GPU_FILE, 'utf8')); } catch (e) { return { i: 0 }; } })();
+// el modo gráfico de reserva se guarda en disco y se quedaba para siempre aunque el fallo no fuera de la gráfica.
+// MODO_V: al subirlo (esta versión), cada ordenador vuelve a probar el modo por defecto, el más rápido
+const MODO_V = 2;
+const gpu = (() => { try { const g = JSON.parse(require('fs').readFileSync(GPU_FILE, 'utf8')); return g.v === MODO_V ? g : { i: 0 }; } catch (e) { return { i: 0 }; } })();
 if (ANGLES[gpu.i]) app.commandLine.appendSwitch('use-angle', ANGLES[gpu.i]);
 protocol.registerSchemesAsPrivileged([{ scheme: 'rostro', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
 
@@ -102,7 +105,7 @@ function createWindow() {
     if (!msg.includes('[ROSTRO_GPU_FALLO]') || gpu.tried) return;
     gpu.tried = true;
     if (gpu.i + 1 < ANGLES.length) {
-      try { fs.writeFileSync(GPU_FILE, JSON.stringify({ i: gpu.i + 1 })); } catch (e) {}
+      try { fs.writeFileSync(GPU_FILE, JSON.stringify({ i: gpu.i + 1, v: MODO_V })); } catch (e) {}
       setTimeout(() => { app.relaunch(); app.exit(0); }, 2500);
     }
   });

@@ -19,5 +19,5 @@ canvas{display:block;width:100vw;height:100vh}
 <script src="ddj.js"></script>
 <script src="imagen.js"></script>
 <script src="main.js"></script>
-<script>iniciar().catch(e=>{document.title='ERR '+e.message;console.error('[CORTEX_GPU_FALLO]',e);});</script>
+<script>iniciar().catch(e=>{document.title='ERR '+e.message;console.error(((e)=>!document.createElement('canvas').getContext('webgl2')||/webgl|shader|context|gpu|gl_|framebuffer|texture/i.test(String(e&&(e.message||e))))(e)?'[CORTEX_GPU_FALLO]':'[CORTEX_ERROR]',e);});</script>
 </body></html>

@@ -11,7 +11,7 @@ import { Motor, BAR } from './motor.js';
 import { MUESTRA } from './muestra.js';
 const Q = new URLSearchParams(location.search), W = VL_SIZE[0], H = VL_SIZE[1], SR = 48000;
 const FIN = 24.5, DUR = FIN + VL.STING_DUR, T_BLOQUE = 5 * BAR;                 // el bloque cae al empezar el compás 6 (≈ 14,3 s)
-const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA' });
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', preservar: true });
 const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d');
 // partitura: transacciones reales a ~6 por segundo; la grande (30,23 BTC) a los 4,5 s; el bloque real 978.749
 const ev = [], txs = MUESTRA.txs, grande = txs.reduce((a, b) => (b.value > a.value ? b : a));

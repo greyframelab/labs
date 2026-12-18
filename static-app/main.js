@@ -18,9 +18,14 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('force_high_performance_gpu');   // portátiles con dos gráficas: usa la potente
+app.commandLine.appendSwitch('enable-gpu-rasterization');      // los lienzos 2D (textos, capas) también en la gráfica
 const ANGLES = process.platform === 'win32' ? ['', 'gl', 'd3d11on12', 'vulkan'] : [''];
 const GPU_FILE = (() => { try { return path.join(app.getPath('userData'), 'grafico.json'); } catch (e) { return null; } })();
-const gpu = (() => { try { return JSON.parse(fs.readFileSync(GPU_FILE, 'utf8')); } catch (e) { return { i: 0 }; } })();
+// el modo gráfico de reserva se guarda en disco y se quedaba para siempre aunque el fallo no fuera de la gráfica.
+// MODO_V: al subirlo (esta versión), cada ordenador vuelve a probar el modo por defecto, el más rápido
+const MODO_V = 2;
+const gpu = (() => { try { const g = JSON.parse(fs.readFileSync(GPU_FILE, 'utf8')); return g.v === MODO_V ? g : { i: 0 }; } catch (e) { return { i: 0 }; } })();
 if (ANGLES[gpu.i]) app.commandLine.appendSwitch('use-angle', ANGLES[gpu.i]);
 protocol.registerSchemesAsPrivileged([{ scheme: 'static', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
 if (!app.requestSingleInstanceLock()) { app.quit(); }
@@ -148,7 +153,7 @@ function createWindow() {
   win.webContents.on('console-message', (...args) => {
     const msg = typeof args[2] === 'string' ? args[2] : (args[0] && args[0].message) || '';
     if (!msg.includes('[STATIC_GPU_FALLO]') || gpu.tried) return; gpu.tried = true;
-    if (gpu.i + 1 < ANGLES.length) { try { fs.writeFileSync(GPU_FILE, JSON.stringify({ i: gpu.i + 1 })); } catch (e) {} setTimeout(() => { app.relaunch(); app.exit(0); }, 2500); }
+    if (gpu.i + 1 < ANGLES.length) { try { fs.writeFileSync(GPU_FILE, JSON.stringify({ i: gpu.i + 1, v: MODO_V })); } catch (e) {} setTimeout(() => { app.relaunch(); app.exit(0); }, 2500); }
   });
   win.on('close', (e) => { if (quitting) return; e.preventDefault();
     dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · STATIC FLOOR?', detail: 'Se paran la máquina y el sonido.' })

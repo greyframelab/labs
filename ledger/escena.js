@@ -94,10 +94,11 @@ function pintaNeon(c, lines, W, H, vertical, tenue) {
   }
 }
 
-export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 978749 } = {}) {
+export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 978749, preservar = false } = {}) {
   const Q = CALIDAD[calidad] || CALIDAD.ALTA, R = mulberry(seed);
   const rr = (a, b) => a + (b - a) * R();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  // el búfer solo se preserva para capturas (pelicula): en vivo costaba una copia a pantalla completa por frame
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: preservar });
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.setClearColor(new THREE.Color(0.045, 0.04, 0.035), 1);   // el fondo del cañón es niebla, no negro
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, w / h, 0.1, 900);
   const U = { t: { value: 0 }, fogC: { value: new THREE.Color(0.10, 0.085, 0.07) }, fogK: { value: 0.017 }, espejo: { value: 1 }, bandA: { value: 0 }, bandY: { value: BAND0 } };
@@ -272,6 +273,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 978749 } = 
     return pos;
   }
 
+  const Ctmp = new THREE.Color();
   function frame(t, plan) {
     U.t.value = t; fin.uniforms.t.value = t;
     const pos = camara(t, plan);
@@ -285,7 +287,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 978749 } = 
     mCh.opacity = ub >= 0 && ub < 8 ? Math.min(1, ub * 4) * (1 - ub / 8) : 0;
     if (mCh.opacity > 0) { for (let i = 0; i < NCH; i++) { const b = chB[i]; chP[i * 3] = b[0] + b[3] * ub; chP[i * 3 + 1] = U.bandY.value + b[1] + b[4] * ub - 4.9 * ub * ub * 0.15; chP[i * 3 + 2] = b[2] + b[5] * ub; } gCh.attributes.position.needsUpdate = true; }
     // ventanas vivas
-    const C = new THREE.Color();
+    const C = Ctmp;
     for (let i = 0; i < N_VENT; i++) { const a = t - vent[i].t0, e = a < 0 ? 0 : a < 0.08 ? a / 0.08 : Math.exp(-(a - 0.08) / 6); C.copy(AMBAR).multiplyScalar(e * 3.2 * vent[i].k); gV.setColorAt(i, C); }
     gV.instanceColor.needsUpdate = true;
     // carteles: se encienden con parpadeo de neón
@@ -294,7 +296,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 978749 } = 
     const BX = 18, BY = 26, BZ = 30, vy = 22;
     for (let i = 0; i < NL; i++) { const s = lS[i]; let y = ((s[1] * BY - t * vy * s[3]) % BY + BY) % BY;
       const x = pos[0] + s[0] * BX, z = pos[2] + 12 + s[2] * BZ, yy = pos[1] - BY / 2 + y, L = 0.55 * s[3];
-      lP.set([x, yy, z, x + 0.03, yy - L, z], i * 6); }
+      const o = i * 6; lP[o] = x; lP[o + 1] = yy; lP[o + 2] = z; lP[o + 3] = x + 0.03; lP[o + 4] = yy - L; lP[o + 5] = z; }   // sin arrays temporales: 3 600 gotas por frame
     gL.attributes.position.needsUpdate = true;
     composer.render();
   }

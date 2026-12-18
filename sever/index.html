@@ -1124,6 +1124,8 @@ const hist = { A: [], B: [], RND: [] };
 // output history: one column per frame, from the analyser on the master
 const OUT = [], TD = new Float32Array(2048);
 let heat = {}, lastFrame = 0;
+// el DOM solo se toca si el texto cambia: escribirlo cada frame obliga al navegador a recalcular estilos 60 veces por segundo
+const txtPrev = {}; function txt(id, v) { if (txtPrev[id] === v) return; txtPrev[id] = v; $(id).textContent = v; }
 function draw(ts) {
   requestAnimationFrame(draw);
   code.render();
@@ -1190,9 +1192,9 @@ function draw(ts) {
     const prog = clamp(cur / chunk.n), rp = (chunkRep + prog) / Math.max(1, P.rep);
     g2.fillStyle = INK + '.1)'; g2.fillRect(x0, cB + hB * .5 + 24, w, 1);
     g2.fillStyle = hold ? CIAN : ACC; g2.fillRect(x0, cB + hB * .5 + 24, w * (hold ? prog : clamp(rp)), 1);
-    $('sChk').textContent = (chunkNo + 1) + ' · ' + chunk.bars + ' bar · ' + (hold ? 'hold' : (chunkRep + 1) + '/' + P.rep);
-    $('sScene').textContent = (auto ? 'auto · ' + (scene || 'body') + ' · ' + sec.bar + '/' + sec.len : hold ? 'hold' : 'manual') + ' · E ' + energy.toFixed(2);
-    $('sChord').textContent = code.chord || '—';
+    txt('sChk', (chunkNo + 1) + ' · ' + chunk.bars + ' bar · ' + (hold ? 'hold' : (chunkRep + 1) + '/' + P.rep));
+    txt('sScene', (auto ? 'auto · ' + (scene || 'body') + ' · ' + sec.bar + '/' + sec.len : hold ? 'hold' : 'manual') + ' · E ' + energy.toFixed(2));
+    txt('sChord', code.chord || '—');
   }
   // playhead
   g2.fillStyle = ACC; g2.shadowColor = ACC; g2.shadowBlur = 14; g2.fillRect(xP, yB - 6, 2, hB + 12); g2.shadowBlur = 0;
@@ -1211,8 +1213,8 @@ function draw(ts) {
   for (const k of MODT) {
     const wrap = $('w-' + k); if (!wrap) continue;
     const modded = MODS.some(s => M[s][k]);
-    wrap.classList.toggle('mod', modded && playing);
-    if (modded) wrap.querySelector('.mk').style.left = (eff(k) * 100) + '%';
+    if (wrap.classList.contains('mod') !== (modded && playing)) wrap.classList.toggle('mod', modded && playing);
+    if (modded) { const mk = wrap.querySelector('.mk'), l = (eff(k) * 100).toFixed(1) + '%'; if (mk.style.left !== l) mk.style.left = l; }
   }
 }
 

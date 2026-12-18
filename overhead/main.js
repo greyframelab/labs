@@ -1,4 +1,5 @@
 // VØID_LOOM · OVERHEAD — consola y salida.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 // No hay vueltas: la pieza es una VIGILIA continua y el director decide con el reloj real y el dato (director.js).
 // CONSOLA: lee el cielo, dibuja la vista previa y TOCA el sonido (motor.js + partitura.js). SALIDA: el mismo director a pantalla completa.
 import { crearDirector, NOMBRE_DUENO } from './director.js';
@@ -62,7 +63,7 @@ async function consola() {
     setInterval(() => { if (ctx.state !== 'running') ctx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'overhead-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'overhead-salida');
   addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
   addEventListener('resize', () => { [W, H] = tamano($('marco')); DIR.resize(W, H); });
   if (INSTALACION) { arrancar(); setTimeout(() => $('salida').click(), 1500); }
@@ -85,13 +86,15 @@ async function consola() {
 
 // ------------------------------------------------------------- SALIDA
 export async function salida() {
-  let DIR = null;
-  const dims = () => [innerWidth, innerHeight].map(x => Math.round(x * Math.min(2, devicePixelRatio || 1)));
+  soySalida('overhead-salida');
+  let DIR = null, kC = null;
+  // ritmo: tope de ~2,1 Mpx, resolución adaptable en los cortes y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
+  const R = crearRitmo({ alCambiar: (w, h) => DIR && DIR.resize(w, h) }), dims = () => R.dims();
   ch.onmessage = async (e) => { const m = e.data || {};
     if (m.tipo === 'datos') { const [W, H] = dims(); DIR = await montar(m.D, m.lat, m.lon, W, H); document.getElementById('carga').style.display = 'none'; } };
   ch.postMessage({ tipo: 'hola' });
   addEventListener('resize', () => { if (DIR) { const [W, H] = dims(); DIR.resize(W, H); } });
-  const bucle = () => { requestAnimationFrame(bucle); if (DIR) DIR.frame(Date.now()); };
+  const bucle = (now) => { requestAnimationFrame(bucle); if (!DIR || !R.paso(now)) return; const r = DIR.frame(Date.now()); if (r && r.proximoCorte !== kC) { kC = r.proximoCorte; R.alCorte(); } };
   requestAnimationFrame(bucle);
 }
 if (!location.pathname.endsWith('salida.html')) consola();

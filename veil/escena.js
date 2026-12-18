@@ -230,6 +230,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0, fijo 
   const tc = document.createElement('canvas'), tex = gl.createTexture(); let txa = 0, txaObj = 0;
   let W = w, H = h, F = {};
   function crea() {
+    for (const k in F) { gl.deleteFramebuffer(F[k].f); gl.deleteTexture(F[k].t); }   // libera los búferes del tamaño anterior
     // el velo es niebla: en vivo no necesita más de ~2,1 Mpx (pantallas retina y 4K se reescalan)
     const tope = fijo ? 1 : Math.min(1, Math.sqrt(2.1e6 / (W * H * Q.px * Q.px)));
     const sw = Math.max(64, Math.round(W * Q.px * tope)), shh = Math.max(36, Math.round(H * Q.px * tope));
@@ -272,13 +273,15 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0, fijo 
   }
   const tx = (p, n, i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U(p, n), i); };
   // ritmo de frame: resolución adaptable (mantiene ~60 fps) y acumulación temporal (sin parpadeo de ruido)
-  let esc = 1, ema = 16.7, nF = 0, tReal = null, cpPrev = null, tCorte = -99, fr = 0, hist = 0;
+  let recien = false, esc = 1, ema = 16.7, nF = 0, tReal = null, cpPrev = null, tCorte = -99, fr = 0, hist = 0;
   function frame(t, cam) {
     suaviza(t); const c = cam || { cp: [-38, 11, -44], ct: [-7, 0, 0], fov: 1.15 };
     const ahoraMs = performance.now(), dReal = tReal == null ? 16.7 : Math.min(250, ahoraMs - tReal); tReal = ahoraMs;
     if (!fijo) {
       ema += (dReal - ema) * 0.08;
-      if (++nF % 12 === 0) { if (ema > 19.5) esc = Math.max(0.42, esc * 0.9); else if (ema < 14.5) esc = Math.min(1, esc * 1.04); }
+      // objetivo: el periodo al que se quiere dibujar (60 Hz, 50 Hz de un proyector, o 33 ms si la salida va a 30 fps exactos)
+      const ob = c.objetivoMs || 16.7;
+      if (++nF % 12 === 0) { if (ema > ob * 1.17) esc = Math.max(0.42, esc * 0.9); else if (ema < ob * 0.87) esc = Math.min(1, esc * 1.04); }
     }
     // corte de cámara: si salta, la historia del velo funde hacia el plano nuevo (fundido, no salto)
     const salto = cpPrev && Math.hypot(c.cp[0] - cpPrev[0], c.cp[1] - cpPrev[1], c.cp[2] - cpPrev[2]) > 1.5;
@@ -287,7 +290,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0, fijo 
     const dts = Math.max(0.004, dReal / 1000);
     let A = fijo ? 1 : 1 - Math.exp(-dts / 0.045);
     if (!fijo && !seco && desde < 0.9) A = Math.min(A, 1 - Math.exp(-dts / (0.06 + 0.3 * (1 - desde / 0.9))));
-    if (seco && desde < 0.05) A = 1;
+    if ((seco && desde < 0.05) || recien) { A = 1; recien = false; }
     const PA = fijo || seco ? 1 : Math.min(1, Math.max(0, (desde - 0.15) / 0.7));
     const ew = Math.max(32, Math.round(F.S.w * esc)), eh = Math.max(18, Math.round(F.S.h * esc));
     gl.disable(gl.BLEND);
@@ -318,7 +321,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', teselas = 0, fijo 
   }
   return {
     frame, estado, velo: () => ({ ...st }),
-    resize(w2, h2) { W = w2; H = h2; crea(); },
+    resize(w2, h2) { W = w2; H = h2; crea(); recien = true; },   // la historia es nueva: el primer frame no mezcla con negro
     info: () => ({ satelites: Math.round(HL.n), calidad, escala: esc, ms: ema }),
     fin: () => { gl.finish(); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); },
   };

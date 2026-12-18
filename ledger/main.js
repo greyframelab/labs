@@ -1,6 +1,7 @@
 // VØID_LOOM · LEDGER — consola y salida.
 // CONSOLA: lee Bitcoin en directo (mempool.space), alimenta la ciudad, el director decide el plano, toca el sonido y dibuja la vista previa.
 // SALIDA: recibe de la consola las transacciones, los bloques y el plan, y levanta la misma ciudad a pantalla completa.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 import { crearEscena, etiqueta } from './escena.js';
 import { crearDirector, NOMBRE } from './director.js';
 import { crearDatos } from './datos.js';
@@ -56,7 +57,7 @@ export async function consola() {
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'ledger-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'ledger-salida');
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('ledger-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad' }); };
   let salidaAbierta = false;
   ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') { if (!salidaAbierta || m.nueva) ch.postMessage({ tipo: 'historia', T0, ...hist }); salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
@@ -92,19 +93,22 @@ export async function consola() {
 }
 
 export async function salida() {
-  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
+  soySalida('ledger-salida');
+  // ritmo: tope de ~2,1 Mpx, resolución adaptable en los cortes y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
+  let kPlan = null; const R = crearRitmo({ alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); } }), dims = () => R.dims();
+  const corte = (p) => { const k = p && p.t0; if (k !== kPlan) { kPlan = k; R.alCorte(); } };
   let [W, H] = dims(), T0 = null, plan = null;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
   const aplica = (m) => { if (m.tipo === 'tx') E.tx(m.d, m.t); if (m.tipo === 'bloque') E.bloque(m.b, m.t, m.inicial); };
   ch.onmessage = (e) => { const m = e.data || {};
     if (m.tipo === 'historia') { T0 = m.T0; if (m.bloque) E.bloque(m.bloque.b, m.bloque.t, true); m.txs.forEach(aplica); }
     if ((m.tipo === 'tx' || m.tipo === 'bloque') && T0 != null) aplica(m);
-    if (m.tipo === 'plan') { plan = m.plan; if (T0 == null) T0 = m.T0; }
+    if (m.tipo === 'plan') { plan = m.plan; corte(plan); if (T0 == null) T0 = m.T0; }
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola', nueva: true }); setInterval(() => ch.postMessage({ tipo: 'hola' }), 5000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
-  function bucle() { requestAnimationFrame(bucle); if (T0 == null) return; const t = Date.now() / 1000 - T0;
+  function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; if (T0 == null) return; const t = Date.now() / 1000 - T0;
     if (!visto && plan) { visto = true; $('carga').style.display = 'none'; } E.frame(t, plan); }
   requestAnimationFrame(bucle);
 }

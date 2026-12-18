@@ -16,7 +16,7 @@
     if (!cache.has(k)) { cache.set(k, SM.generate(code, o || {})); if (cache.size > 24) cache.delete(cache.keys().next().value); }
     return cache.get(k);
   };
-  ch.onmessage = (e) => { if (e.data && e.data.type === 'frame') last = e.data; };
+  ch.onmessage = (e) => { if (e.data && e.data.type === 'frame') last = e.data; if (e.data && e.data.type === 'cerrar') window.close(); };
   setInterval(() => ch.postMessage({ type: 'vivo' }), 500);
   ch.postMessage({ type: 'vivo' });
   // doble clic: pantalla completa; el aviso desaparece al estar a pantalla completa

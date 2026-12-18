@@ -52,7 +52,8 @@ async function consola(){
   M.D.arranca();
   M.ch=new BroadcastChannel('mensajero-salida'); M.verTestigo=true; M.salidaViva=0;
   M.ch.onmessage=e=>{ const d=e.data||{}; if(d.type==='vivo'){ M.salidaViva=performance.now(); M.salidaFps=d.fps; } if(d.type==='hola' && M.plan) M.ch.postMessage({type:'vuelta',plan:M.plan,wall0:M.wall0,testigo:M.verTestigo,red:M.red,lectura:M.lectura,vivo:M.vivo,eventos:M.eventos}); };
-  $('salida').onclick=()=>window.open('salida.html?salida','mensajero-salida','popup,width=1280,height=720');
+  // la salida va en su propio proceso (noopener): la consola ya no le roba tiempo al proyector. Si ya está viva, no abre otra
+  $('salida').onclick=()=>{ if(performance.now()-M.salidaViva<2000||performance.now()-(M.tAbre||-1e9)<15000) return; M.tAbre=performance.now(); window.open('salida.html?salida','mensajero-salida','popup,width=1280,height=720,noopener'); };
   $('lang').value=MensajeroIdioma.lang; $('lang').onchange=e=>{ MensajeroIdioma.set(e.target.value); M.ch.postMessage({type:'lang',lang:e.target.value}); estadoUI(); };
   $('rotar').checked=true; $('rotar').onchange=e=>{ M.rotar=e.target.checked; };
   $('testigo').checked=true; $('testigo').onchange=e=>{ M.verTestigo=e.target.checked; };
@@ -101,7 +102,8 @@ function estadoUI(){
 
 // ---------------- SALIDA: solo la obra, en el proyector
 async function salida(){
-  const dpr=Math.min(devicePixelRatio||1,2); await montaEscena(innerWidth*dpr,innerHeight*dpr,1);
+  // tope de ~2,1 Mpx: en una pantalla 4K o retina la imagen se reescala (en sala no se ve) y la gráfica no se ahoga
+  const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(2.1e6/(innerWidth*innerHeight))); await montaEscena(innerWidth*dpr,innerHeight*dpr,1);
   const ch=new BroadcastChannel('mensajero-salida'); let plan=null, wall0=0, ema=1/60, q=1, last=performance.now();
   ch.onmessage=e=>{ const d=e.data||{}; if(d.type==='lang'){ MensajeroIdioma.set(d.lang); return; }
     if(d.type==='vuelta'){ plan=d.plan; wall0=d.wall0; M.verTestigo=d.testigo; M.red=d.red; M.lectura=d.lectura; M.vivo=d.vivo; M.eventos=d.eventos||[]; document.getElementById('carga').style.display='none'; }
@@ -119,4 +121,4 @@ async function salida(){
     if(st.plano!==cortes){ cortes=st.plano; if(ema>1/45&&q>.6){ q=Math.round((q-.1)*10)/10; size(); } else if(ema<1/58&&q<1){ q=Math.min(1,Math.round((q+.1)*10)/10); size(); } } };
   requestAnimationFrame(loop);
 }
-(SALIDA?salida():consola()).catch(e=>{ document.title='ERR '+e.message; console.error('[MENSAJERO_GPU_FALLO]',e&&e.message); });
+(SALIDA?salida():consola()).catch(e=>{ document.title='ERR '+e.message; console.error(((e)=>!document.createElement('canvas').getContext('webgl2')||/webgl|shader|context|gpu|gl_|framebuffer|texture/i.test(String(e&&(e.message||e))))(e)?'[MENSAJERO_GPU_FALLO]':'[MENSAJERO_ERROR]',e&&e.message); });   // solo un fallo de gráfica cambia el modo gráfico de la app

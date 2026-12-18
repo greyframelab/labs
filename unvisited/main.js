@@ -1,6 +1,7 @@
 // VØID_LOOM · UNVISITED — consola y salida.
 // CONSOLA: lee los certificados en directo, el comisario elige, el director decide el plano, toca el sonido y dibuja la vista previa.
 // SALIDA: recibe de la consola las salas, las filas del registro y el plan, y levanta el mismo edificio a pantalla completa.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 import { crearEscena, SCAN } from './escena.js';
 import { crearDirector, NOMBRE } from './director.js';
 import { crearComisario } from './comisario.js';
@@ -60,7 +61,7 @@ export async function consola() {
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'unvisited-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'unvisited-salida');
   $('lang').value = P.lang; $('lang').onchange = () => { P.lang = $('lang').value; try { localStorage.setItem('unvisited-lang', $('lang').value); } catch (e) {} };
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('unvisited-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad', calidad: $('cal').value }); };
   let salidaAbierta = false;
@@ -111,7 +112,10 @@ export async function consola() {
 }
 
 export async function salida() {
-  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
+  soySalida('unvisited-salida');
+  // ritmo: tope de ~2,1 Mpx, resolución adaptable en los cortes y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
+  let kPlan = null; const R = crearRitmo({ alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); } }), dims = () => R.dims();
+  const corte = (p) => { const k = p && p.t0; if (k !== kPlan) { kPlan = k; R.alCorte(); } };
   let [W, H] = dims(), T0 = null, plan = null;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
   const aplicaSala = (p) => E.nace(p);
@@ -121,12 +125,12 @@ export async function salida() {
     if (m.tipo === 'glosa' && T0 != null) E.glosa(m.g);
     if (m.tipo === 'sala' && T0 != null) aplicaSala(m.p);
     if (m.tipo === 'fila' && T0 != null) aplicaFila(m);
-    if (m.tipo === 'plan') { plan = m.plan; if (T0 == null) T0 = m.T0; }
+    if (m.tipo === 'plan') { plan = m.plan; corte(plan); if (T0 == null) T0 = m.T0; }
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola', nueva: true }); setInterval(() => ch.postMessage({ tipo: 'hola' }), 5000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
-  function bucle() { requestAnimationFrame(bucle); if (T0 == null) return; const t = Date.now() / 1000 - T0;
+  function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; if (T0 == null) return; const t = Date.now() / 1000 - T0;
     if (!visto && plan) { visto = true; $('carga').style.display = 'none'; } E.frame(t, plan); }
   requestAnimationFrame(bucle);
 }

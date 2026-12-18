@@ -140,8 +140,9 @@ function inyectar(mat, U, piel) {
   mat.customProgramCacheKey = () => 'rostro-' + (piel ? 'piel' : 'otro');
 }
 
-export async function crearEscena(canvas, accentHex, base = './assets/', { msaa = 4 } = {}) {
-  const r = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+export async function crearEscena(canvas, accentHex, base = './assets/', { msaa = 4, preservar = true } = {}) {
+  // preservar: la consola lo necesita para CAPTURA; la salida no (y le ahorra una copia a pantalla completa por frame)
+  const r = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: preservar });
   r.toneMapping = AgXToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
   const sc = new Scene(); sc.background = new Color(0);
   const accent = new Color(accentHex);

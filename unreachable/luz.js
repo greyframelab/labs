@@ -12,7 +12,8 @@ const NE = 512;                                   // rejilla del estado (cortes 
 
 export async function crearLuz(opts) {
   let W = opts.w, H = opts.h;
-  const R = new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  // sin búfer preservado: el director copia la imagen a su lienzo en la misma tarea (preservar costaba una copia completa por frame)
+  const R = new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: false, preserveDrawingBuffer: !!opts.preservar, powerPreference: 'high-performance' });
   R.setPixelRatio(1); R.setSize(W, H, false); R.autoClear = false;
   const mapa = await new THREE.TextureLoader().loadAsync(opts.mapa || 'memoria/mapa.png');
   mapa.colorSpace = THREE.NoColorSpace; mapa.flipY = false; mapa.generateMipmaps = true; mapa.minFilter = THREE.LinearMipmapLinearFilter; mapa.magFilter = THREE.NearestFilter; mapa.anisotropy = 8;
@@ -38,13 +39,15 @@ export async function crearLuz(opts) {
   const est = new Float32Array(NE * NE * 4), estTex = new THREE.DataTexture(est, NE, NE, THREE.RGBAFormat, THREE.FloatType);
   estTex.minFilter = estTex.magFilter = THREE.LinearFilter; estTex.flipY = false; estTex.needsUpdate = true;
   const haces = [];                                // {x, y, h, t0, rojo}
-  let ahora = 0;
+  let ahora = 0, accE = 0, sucioE = false;
   function evento(tipo, rs, t = ahora, extra = {}) {
+    const cR = Math.exp(accE / 50), cB = Math.exp(accE / 1.2);   // compensa el decaimiento que aún no se ha aplicado: tras la próxima subida vale 1
     for (const r of rs) {
       const cx = (r[0] + r[2] / 2) / LADO, cy = (r[1] + r[3] / 2) / LADO, lado = Math.max(r[2], r[3]);
       const i0 = Math.floor(r[0] / LADO * NE), j0 = Math.floor(r[1] / LADO * NE), n = Math.max(1, Math.ceil(lado / LADO * NE));
       for (let j = j0; j < Math.min(NE, j0 + n); j++) for (let i = i0; i < Math.min(NE, i0 + n); i++) { const k = (j * NE + i) * 4;
-        if (tipo === 'R') { est[k] = 1; est[k + 1] = Math.min(1, est[k + 1] + .5); } else est[k + 2] = 1; }
+        if (tipo === 'R') { est[k] = cR; est[k + 1] = Math.min(1, est[k + 1] + .5); } else est[k + 2] = cB; }
+      sucioE = true;
       if (tipo === 'R' && r === rs[0]) { const v = extra.alto ?? Math.abs((Math.sin(cx * 9137.1 + cy * 4271.7 + t * 13.1) * 43758.5453) % 1);
         const gr = extra.grande ?? (v > .91 || lado >= 4);   // solo los grandes son haz; el resto, una chispa en la laca
         haces.push({ x: cx, y: cy, h: gr ? .05 + .32 * Math.pow(Math.max(v, .9), 10) + .05 * Math.pow(Math.min(1, lado / 16), .5) : .0012, t0: t, rojo: extra.rojo || 0,
@@ -53,17 +56,22 @@ export async function crearLuz(opts) {
     if (haces.length > 6000) haces.splice(0, haces.length - 6000);
   }
   function avanza(dt) {
-    ahora += dt; const kR = Math.exp(-dt / 50), kB = Math.exp(-dt / 1.2), kG = Math.exp(-dt / 86400);
-    for (let k = 0; k < est.length; k += 4) { est[k] *= kR; est[k + 1] *= kG; est[k + 2] *= kB; }
-    estTex.needsUpdate = true;
+    // el estado (512² × 4 float = 4 MB) se decae y se sube a la GPU como mucho a 20 Hz, y solo a 10 Hz si no hay eventos nuevos.
+    // Antes: los 262 000 texels y los 4 MB cada frame. Entre subidas, estK apaga en el shader con el mismo exponencial: idéntico a la vista
+    ahora += dt; accE += dt;
+    if (accE >= .1 || (sucioE && accE >= .05)) { const kR = Math.exp(-accE / 50), kB = Math.exp(-accE / 1.2), kG = Math.exp(-accE / 86400);
+      for (let k = 0; k < est.length; k += 4) { est[k] *= kR; est[k + 1] *= kG; est[k + 2] *= kB; }
+      estTex.needsUpdate = true; accE = 0; sucioE = false; }
+    U.estK.value.set(Math.exp(-accE / 50), Math.exp(-accE / 86400), Math.exp(-accE / 1.2), 1);
     while (haces.length && ahora - haces[0].t0 > 7) haces.shift();
   }
 
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, W / H, .0002, 20); cam.up.set(0, 0, 1);
-  const U = { mapa: { value: mapa }, est: { value: estTex }, T: { value: 0 }, pais: { value: 0 }, roj: { value: 0 }, refl: { value: 0 }, hl: { value: .035 }, trazo: { value: 1 }, rel: { value: null }, amb: { value: .15 }, luces: { value: Array.from({ length: 48 }, () => new THREE.Vector4()) } };
+  const U = { mapa: { value: mapa }, est: { value: estTex }, estK: { value: new THREE.Vector4(1, 1, 1, 1) }, T: { value: 0 }, pais: { value: 0 }, roj: { value: 0 }, refl: { value: 0 }, hl: { value: .035 }, trazo: { value: 1 }, rel: { value: null }, amb: { value: .15 }, luces: { value: Array.from({ length: 48 }, () => new THREE.Vector4()) } };
   U.rel.value = relTex;
-  const GL = `float h3(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-  float relU(sampler2D r, sampler2D e, vec2 uv){ vec4 s=texture2D(e,uv); return texture2D(r,uv).r-.0014*clamp(s.g*1.5,0.,1.)-.0008*s.r; }
+  // estK: el decaimiento desde la última subida del estado (se sube a ≤20 Hz; entre subidas el shader sigue apagándolo, sin escalones)
+  const GL = `uniform vec4 estK; float h3(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float relU(sampler2D r, sampler2D e, vec2 uv){ vec4 s=texture2D(e,uv)*estK; return texture2D(r,uv).r-.0014*clamp(s.g*1.5,0.,1.)-.0008*s.r; }
   float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h3(i),h3(i+vec2(1,0)),f.x),mix(h3(i+vec2(0,1)),h3(i+1.),f.x),f.y); }`;
 
   // ---------- CAMPO: puntos de luz en una laca negra
@@ -73,7 +81,7 @@ export async function crearLuz(opts) {
   // la luz de los cortes sobre la laca: una mancha que cae con la distancia y una onda que corre por el suelo
   vec2 ilumina(vec2 p){ float l=0., o=0.; for(int i=0;i<48;i++){ vec4 L=luces[i]; if(L.z<=0.) continue; float d=length(p-L.xy);
       float r0=.004+L.z*.02; l+=L.z*r0*r0/(d*d+r0*r0); float rr=L.w*.045; o+=step(.9,L.z)*L.z*.5*exp(-pow((d-rr)/(.0012+L.w*.002),2.))*exp(-L.w*1.3); } return vec2(l,o); }
-      void main(){ const float N=${LADO}.; vec2 c=vUv*N, ci=floor(c), f=fract(c)-.5; vec4 m=texture2D(mapa,(ci+.5)/N, -16.); vec4 e=texture2D(est,vUv);
+      void main(){ const float N=${LADO}.; vec2 c=vUv*N, ci=floor(c), f=fract(c)-.5; vec4 m=texture2D(mapa,(ci+.5)/N, -16.); vec4 e=texture2D(est,vUv)*estK;
         float fw=max(fwidth(c.x),fwidth(c.y));
         float r=.16+.10*m.r, d=length(f), pt=smoothstep(r+fw*.7,r-fw*.7,d)*m.a;            // un punto por bloque
         float avg=textureLod(mapa,vUv,max(0.,log2(fw)+1.5)).a;                                                     // de lejos: la densidad media
@@ -144,7 +152,7 @@ export async function crearLuz(opts) {
   // la luz de los cortes sobre la laca: una mancha que cae con la distancia y una onda que corre por el suelo
   vec2 ilumina(vec2 p){ float l=0., o=0.; for(int i=0;i<48;i++){ vec4 L=luces[i]; if(L.z<=0.) continue; float d=length(p-L.xy);
       float r0=.004+L.z*.02; l+=L.z*r0*r0/(d*d+r0*r0); float rr=L.w*.045; o+=step(.9,L.z)*L.z*.5*exp(-pow((d-rr)/(.0012+L.w*.002),2.))*exp(-L.w*1.3); } return vec2(l,o); } varying vec3 vC; varying float vA;
-      void main(){ vec4 e=textureLod(est,uvh,0.); vec4 m=textureLod(mapa,uvh,3.); float idx=floor(textureLod(mapa,uvh,0.).b*255.+.5);
+      void main(){ vec4 e=textureLod(est,uvh,0.)*estK; vec4 m=textureLod(mapa,uvh,3.); float idx=floor(textureLod(mapa,uvh,0.).b*255.+.5);
         float corte=smoothstep(.02,.25,e.r), fresco=smoothstep(.55,1.,e.r);
         float esR=step(abs(idx-pais),.5)*step(.5,pais)*roj;
         vC=mix(vec3(.78,.82,.9), vec3(1.,.06,.03), esR); vA=(.30+.25*m.a)*(1.-corte)+fresco*2.6+esR*3.5;
@@ -217,11 +225,11 @@ export async function crearLuz(opts) {
     fragmentShader: `uniform sampler2D t; uniform vec2 d; uniform float umbral; varying vec2 vUv;
       vec3 s(vec2 o){ vec3 c=min(texture2D(t,vUv+o).rgb,vec3(48.)); return max(c-umbral,0.); }
       void main(){ vec3 c=s(vec2(0.))*.227+(s(d*1.38)+s(-d*1.38))*.316+(s(d*3.23)+s(-d*3.23))*.07; gl_FragColor=vec4(c,1.); }` });
-  const Mvol = new THREE.ShaderMaterial({ uniforms: { dep: { value: null }, pinv: { value: new THREE.Matrix4() }, lv: { value: Array.from({ length: 96 }, () => new THREE.Vector4()) }, roja: { value: new THREE.Vector4() } }, vertexShader: VQ,
-    fragmentShader: `uniform sampler2D dep; uniform mat4 pinv; uniform vec4 lv[96]; uniform vec4 roja; varying vec2 vUv;
+  const Mvol = new THREE.ShaderMaterial({ uniforms: { dep: { value: null }, pinv: { value: new THREE.Matrix4() }, lv: { value: Array.from({ length: 96 }, () => new THREE.Vector4()) }, nL: { value: 0 }, roja: { value: new THREE.Vector4() } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D dep; uniform mat4 pinv; uniform vec4 lv[96]; uniform vec4 roja; uniform int nL; varying vec2 vUv;
       float integra(vec3 D, float Lr, vec3 C, float e){ float t0=dot(C,D); float h=sqrt(max(dot(C,C)-t0*t0,0.)+e); return (atan((Lr-t0)/h)-atan(-t0/h))/h; }
       void main(){ float d=texture2D(dep,vUv).r; vec4 p=pinv*vec4(vUv*2.-1.,d*2.-1.,1.); vec3 P=p.xyz/p.w; float Lr=d>=.99999?.8:length(P); vec3 D=normalize(P);
-        float s=0.; for(int i=0;i<96;i++){ vec4 L=lv[i]; if(L.w<=0.) continue; s+=L.w*integra(D,Lr,L.xyz,.00002); }
+        float s=0.; for(int i=0;i<96;i++){ if(i>=nL) break; vec4 L=lv[i]; if(L.w<=0.) continue; s+=L.w*integra(D,Lr,L.xyz,.00002); }
         vec3 c=vec3(.75,.8,.9)*s*.00007;
         if(roja.w>0.) c+=vec3(1.,.06,.03)*roja.w*integra(D,Lr,roja.xyz,.0004)*.0015;
         gl_FragColor=vec4(c,1.); }` });
@@ -255,12 +263,12 @@ export async function crearLuz(opts) {
   function dibuja(st) {
     U.T.value = st.t / 1000; U.hl.value = st.hilo ?? .035; U.trazo.value = st.trazo ?? 1;
     const pp = st.paises && st.paises[0]; if (pp) { st.pais = pp.i; st.roj = pp.k; } U.pais.value = st.pais || 0; U.roj.value = st.roj || 0;
-    const n = Math.min(MAXH, haces.length); for (let i = 0; i < n; i++) { const h = haces[haces.length - n + i]; aB.set([h.x, h.y, h.h, alto(h.x, h.y)], i * 4); aK.set([ahora - h.t0, h.rojo], i * 2); }
+    const n = Math.min(MAXH, haces.length); for (let i = 0; i < n; i++) { const h = haces[haces.length - n + i], o = i * 4; aB[o] = h.x; aB[o + 1] = h.y; aB[o + 2] = h.h; aB[o + 3] = h._zb ?? (h._zb = alto(h.x, h.y)); aK[i * 2] = ahora - h.t0; aK[i * 2 + 1] = h.rojo; }
     { const Ls = U.luces.value; let j = 0; for (let i = haces.length - 1; i >= 0 && j < Ls.length; i--) { const h = haces[i], e = ahora - h.t0; if (e < 0) continue; if (e > 5) break;
         const I = Math.min(1.6, (h.grande ? 1. + h.h * 2 : .22) * Math.exp(-e * (h.grande ? .55 : 1.6)) * Math.min(1, e / .05)); if (I < .03) continue; Ls[j++].set(h.x - .5, .5 - h.y, I, e); }
       for (; j < Ls.length; j++) Ls[j].set(0, 0, 0, 0); }
     U.amb.value = st.amb ?? .3;
-    gB.instanceCount = gF.instanceCount = n; iB.needsUpdate = iK.needsUpdate = true; haz.visible = hazE.visible = flare.visible = n > 0;
+    gB.instanceCount = gF.instanceCount = n; for (const [at, k] of [[iB, 4], [iK, 2]]) { at.clearUpdateRanges(); if (n) { at.addUpdateRange(0, n * k); at.needsUpdate = true; } } haz.visible = hazE.visible = flare.visible = n > 0;
     cam.fov = H > W ? 2 * Math.atan(Math.tan(st.fov * Math.PI / 360) * 1.4) * 180 / Math.PI : st.fov; cam.updateProjectionMatrix(); cam.position.set(st.pos[0] - .5, .5 - st.pos[1], st.pos[2] + alto(st.pos[0], st.pos[1]) + .002); cam.lookAt(st.mira[0] - .5, .5 - st.mira[1], (st.mira[2] || 0) + alto(st.mira[0], st.mira[1]));
     cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
     inscribe(st.inscripciones === false ? [] : etiquetas(st.nInsc ?? 3, 4.2));
@@ -269,6 +277,7 @@ export async function crearLuz(opts) {
       for (let i = haces.length - 1; i >= 0 && j < lv.length - 2; i--) { const h = haces[i], e = ahora - h.t0; if (e < 0) continue; if (e > 6) break; if (!h.grande) continue;
         const I = (1 + h.h * 3) * Math.exp(-e * .5) * Math.min(1, e / .05), zb = alto(h.x, h.y);
         for (const f of [.08, .35, .7]) { v.set(h.x - .5, .5 - h.y, zb + h.h * f * Math.min(1, e / .35)).applyMatrix4(cam.matrixWorldInverse); lv[j++].set(v.x, v.y, v.z, I); } }
+      Mvol.uniforms.nL.value = j;   // el bucle del shader se corta en la última luz encendida (antes recorría siempre las 96)
       for (; j < lv.length; j++) lv[j].set(0, 0, 0, 0);
       Mvol.uniforms.pinv.value.copy(cam.projectionMatrixInverse); Mvol.uniforms.dep.value = rt.depthTexture;
       const rj = Mvol.uniforms.roja.value; rj.set(0, 0, 0, 0);
@@ -278,7 +287,7 @@ export async function crearLuz(opts) {
     Mfin.uniforms.df.value = d1.texture; Mfin.uniforms.vol.value = v1.texture; Mfin.uniforms.dep.value = rt.depthTexture;
     { const m = new THREE.Vector3(st.mira[0] - .5, .5 - st.mira[1], (st.mira[2] || 0) + alto(st.mira[0], st.mira[1])); Mfin.uniforms.foco.value = Math.max(.003, m.distanceTo(cam.position)); }
     if (st.texto) { if (!txT || txT.image !== st.texto) { txT && txT.dispose(); txT = new THREE.CanvasTexture(st.texto); txT.generateMipmaps = true; txT.minFilter = THREE.LinearMipmapLinearFilter; txT.colorSpace = THREE.NoColorSpace; }
-      txT.needsUpdate = true; Mfin.uniforms.txt.value = txT; Mfin.uniforms.tA.value = 1; } else Mfin.uniforms.tA.value = 0;
+      if (st.textoNuevo !== false || txT.version === 0) txT.needsUpdate = true; Mfin.uniforms.txt.value = txT; Mfin.uniforms.tA.value = 1; } else Mfin.uniforms.tA.value = 0;   // solo se sube si el texto cambió
     Mfin.uniforms.apert.value = st.apertura ?? 1; Mfin.uniforms.near.value = cam.near; Mfin.uniforms.far.value = cam.far;
     blur(rt, a1, a2, .25); blur(a1, b1, b2); blur(b1, c1, c2, 0, 2, 2); blur(a1, h1, h2, .2, 6, .3); blur(h1, h1, h2, 0, 12, .2);
     Object.assign(Mfin.uniforms.t, { value: rt.texture }); Mfin.uniforms.b1.value = a1.texture; Mfin.uniforms.b2.value = b1.texture; Mfin.uniforms.b3.value = c1.texture; Mfin.uniforms.an.value = h1.texture;

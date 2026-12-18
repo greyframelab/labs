@@ -1,6 +1,7 @@
 // VØID_LOOM · VEIL — consola y salida.
 // CONSOLA: lee el viento solar en directo (NOAA SWPC, L1), calcula el velo, el director decide el plano, toca el sonido y dibuja la vista previa.
 // SALIDA: recibe de la consola el dato y el plan, y levanta el mismo velo a pantalla completa.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 import { crearEscena, velo, GEO } from './escena.js';
 import { crearDirector, camara, NOMBRE } from './director.js';
 import { crearDatos } from './datos.js';
@@ -55,7 +56,7 @@ export async function consola() {
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'veil-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'veil-salida');
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('veil-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad' }); };
   let salidaAbierta = false;
   ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') { if (ultimo) ch.postMessage({ tipo: 'dato', d: ultimo, T0 }); salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
@@ -85,7 +86,8 @@ export async function consola() {
     }
     const plan = D.decide(t);
     if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); if (motor) motor.setPlano(plan.tipo, actx.currentTime); }
-    if (salidaAbierta && now - tPinta < 66) return;   // con la salida abierta, la vista previa va a 15 fps para dejar la GPU a la sala tPinta = now;
+    if (salidaAbierta && now - tPinta < 66) return;   // con la salida abierta, la vista previa va a 15 fps para dejar la GPU a la sala
+    tPinta = now;   // (antes esta línea había quedado dentro del comentario: la vista previa nunca bajaba de ritmo)
     E.frame(t, { ...camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s), seco: !!plan.golpe });
   }
   requestAnimationFrame(bucle);
@@ -94,17 +96,20 @@ export async function consola() {
 }
 
 export async function salida() {
-  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
+  soySalida('veil-salida');
+  // ritmo: tope de ~2,1 Mpx y 30 fps exactos si la gráfica no llega. El velo ya adapta su resolución por dentro (escena.js);
+  // aquí solo baja el lienzo si ni con el velo al mínimo llega (minEsc alto)
+  let kPlan = null; const R = crearRitmo({ minEsc: 0.75, alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); } }), dims = () => R.dims();
   let [W, H] = dims(), T0 = null, plan = null;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
   ch.onmessage = (e) => { const m = e.data || {};
     if (m.tipo === 'dato') { E.estado(m.d); if (T0 == null) T0 = m.T0; }
-    if (m.tipo === 'plan') { plan = m.plan; if (T0 == null) T0 = m.T0; }
+    if (m.tipo === 'plan') { plan = m.plan; if (plan.t0 !== kPlan) { kPlan = plan.t0; R.alCorte(); } if (T0 == null) T0 = m.T0; }
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola', nueva: true }); setInterval(() => ch.postMessage({ tipo: 'hola' }), 5000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
-  function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
-    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, { ...camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s), seco: !!plan.golpe }); }
+  function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
+    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, { ...camara(plan.tipo, t - plan.t0, E.velo().r0, plan.s), seco: !!plan.golpe, objetivoMs: R.medio ? 2000 / R.hz : 1000 / R.hz }); }
   requestAnimationFrame(bucle);
 }

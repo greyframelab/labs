@@ -52,7 +52,7 @@ $('go').onclick = async () => {
     catch (err) { setInterval(() => logica(performance.now()), 15); }
     requestAnimationFrame(pintar);
   } catch (e) {
-    console.error('[ROSTRO_GPU_FALLO]', e); $('bootlog').classList.add('err'); log('NO SE PUDO ARRANCAR: ' + (e && e.message || e)); $('go').classList.remove('off');
+    console.error(((e)=>!document.createElement('canvas').getContext('webgl2')||/webgl|shader|context|gpu|gl_|framebuffer|texture/i.test(String(e&&(e.message||e))))(e) ? '[ROSTRO_GPU_FALLO]' : '[ROSTRO_ERROR]', e); $('bootlog').classList.add('err'); log('NO SE PUDO ARRANCAR: ' + (e && e.message || e)); $('go').classList.remove('off');
   }
 };
 
@@ -257,7 +257,9 @@ $('bSafe').onclick = () => { S.seguro = !S.seguro; $('bSafe').classList.toggle('
 $('bBlack').onclick = () => apagar();
 function apagar() { S.apagado = !S.apagado; $('bBlack').classList.toggle('on', S.apagado); snd && snd.silencio(S.apagado); }
 $('bProj').onclick = () => proyectar();
-function proyectar() { window.open('salida.html', 'rostro-salida', 'popup,width=1280,height=720'); }
+// la salida va en su propio proceso (noopener): la consola ya no le roba tiempo al proyector. Si ya está viva, no abre otra
+let tAbre = -1e9;
+function proyectar() { if ((S.salida && performance.now() - S.salidaVista < 6000) || performance.now() - tAbre < 15000) return; tAbre = performance.now(); window.open('salida.html', 'rostro-salida', 'popup,width=1280,height=720,noopener'); }
 $('bShot').onclick = captura;
 function captura() { const a = document.createElement('a'); a.href = esc.renderer.domElement.toDataURL('image/png'); a.download = `rostro-${S.P.code}.png`; a.click(); }
 $('bHelp').onclick = () => $('help').classList.toggle('on');

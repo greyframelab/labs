@@ -212,6 +212,9 @@ export function crearSonido(ctx) {
     const og = ctx.createGain(); env(og, when, 0.003, v * 0.55, 0.22); o.connect(og).connect(drum); o.start(when); o.stop(when + 1.2);
   }
   function oleaje(from, to) { // swell invertido hacia el impacto: ruido que sube y se abre
+    // al arrancar, el impacto puede caer en el primer compás y 'from' quedar en el pasado: el audio no admite tiempos negativos
+    // (antes lanzaba un error al arrancar que la app de escritorio tomaba por un fallo de la gráfica)
+    from = Math.max(ctx.currentTime, from); if (to <= from + 0.05) return;
     const n = ctx.createBufferSource(); n.buffer = NB.pink; n.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
     f.frequency.setValueAtTime(180, from); f.frequency.exponentialRampToValueAtTime(2200, to);
     const g = ctx.createGain(); g.gain.setValueAtTime(0, from); g.gain.linearRampToValueAtTime(0.5, to - 0.03); g.gain.linearRampToValueAtTime(0, to);

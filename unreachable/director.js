@@ -54,10 +54,15 @@ export function crearPlanificador({ paises, redes, datos }) {
 }
 
 // ---------- el FRAME (consola y salida): cámara y texto a partir del plan y del reloj
-export function crearDirector({ L, lienzo, w, h }) {
+// directo: la salida enseña el lienzo WebGL tal cual (sin copiarlo cada frame a un lienzo 2D)
+export function crearDirector({ L, lienzo, w, h, directo = false }) {
   let W = w, H = h; const ox = lienzo.getContext('2d'); lienzo.width = W; lienzo.height = H;
   let cxT = ox; const tcv = document.createElement('canvas'), tcx = tcv.getContext('2d');
-  function matriz(t, x0, y0, cel, k, al, rojo) { for (let i = 0; i < t.length; i++) { const g = glifoM(t[i]); if (!g) continue;
+  // la capa de texto se rehace y se sube a la GPU solo si cambia: cada llamada se anota (con k y alfa redondeados, invisibles
+  // a simple vista) y si el frame pide exactamente lo mismo que el anterior no se toca. Antes: lienzo entero + mipmaps cada frame
+  let opsT = null, claveT = '', textoNuevo = true;
+  function matriz(...a) { if (opsT) { opsT.push(a); return; } matrizYa(...a); }
+  function matrizYa(t, x0, y0, cel, k, al, rojo) { for (let i = 0; i < t.length; i++) { const g = glifoM(t[i]); if (!g) continue;
     for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) { if (!(Math.floor(g / 2 ** (34 - (r * 5 + c))) % 2)) continue;
       const hh = ((i * 131 + r * 17 + c * 7) % 97) / 97, vis = cl((k * 1.15 - (i + hh * .8) / t.length) * 14); if (vis <= 0) continue;
       cxT.fillStyle = (rojo ? 'rgba(255,45,35,' : 'rgba(236,240,248,') + (al * vis) + ')'; const s = cel * .8; cxT.fillRect(x0 + i * cel * 6.2 + c * cel + (cel - s) / 2, y0 + r * cel + (cel - s) / 2, s, s); }
@@ -103,7 +108,7 @@ export function crearDirector({ L, lienzo, w, h }) {
     }
     // el texto se escribe en su propia capa y entra en la imagen (gradación, grano, brillo), no encima
     if (tcv.width !== W || tcv.height !== H) { tcv.width = W; tcv.height = H; }
-    tcx.clearRect(0, 0, W, H); cxT = tcx; let hayTexto = false;
+    opsT = []; let hayTexto = false;
     const cel = H / 200, a = plan.tipo === 'APERTURA' ? cl((s - 1) / 1) * cl((15 - s) / 1.5) : Math.min(1, s / 1) * cl((Math.min(dur, 12) - s) / 1.5);
     if (plan.poema) for (const v of plan.poema) {            // versos con su tiempo (reel): centrados, aparecen letra a letra
       const ss = plan.sAbs ?? s; if (ss < v.t0 || ss > v.t1) continue; const al = cl((ss - v.t0) / .5) * cl((v.t1 - ss) / .6), k = cl((ss - v.t0) / Math.max(.6, v.t.length * .028));
@@ -111,9 +116,12 @@ export function crearDirector({ L, lienzo, w, h }) {
       lineas.forEach((l, i) => matriz(l, (W - l.length * c0 * 6.2) / 2, H * (v.y ?? .5) + (i - (lineas.length - 1) / 2) * c0 * 11, c0, k, al * .95, v.rojo)); hayTexto = true; }
     if (plan.firma) { const c2 = Math.min(H / 260, W * .8 / (23 * 6.2)), tx = 'VØID_LOOM · UNREACHABLE'; matriz(tx, (W - tx.length * c2 * 6.2) / 2, H * .5 - c2 * 3.5, c2, plan.firma, plan.firma * .9); hayTexto = true; }
     if (!plan.sinTexto && a > 0 && plan.lineas) { plan.lineas.forEach((l, i) => linea(l, H * .82 + i * cel * 10.5, cel * (i ? .82 : 1), seg(s, (plan.tipo === 'APERTURA' ? 1.5 + i * 5 : .6 + i * 1.8), (plan.tipo === 'APERTURA' ? 4.5 + i * 5 : 3.5 + i * 2)), (i ? .5 : .88) * a)); hayTexto = true; }
+    { const cl2 = opsT.map((o) => o[0] + '|' + Math.round(o[1]) + '|' + Math.round(o[2]) + '|' + o[3].toFixed(2) + '|' + Math.round(Math.min(1, o[4]) * 160) + '|' + Math.round(o[5] * 128) + '|' + (o[6] ? 1 : 0)).join('~') + '#' + W + 'x' + H;
+      const ops = opsT; opsT = null; textoNuevo = cl2 !== claveT;
+      if (textoNuevo) { claveT = cl2; tcx.clearRect(0, 0, W, H); cxT = tcx; for (const o of ops) matrizYa(...o); } }
     cxT = ox;
-    L.dibuja({ pos, mira, fov, expo: expo * Math.min(1, s / .6), t: tAbs, paises, hilo, trazo, amb, paisPos: plan.tipo === 'SILENCIO' ? [x, y] : null, texto: hayTexto ? tcv : null, inscripciones: !plan.sinInscripciones && (plan.tipo !== 'APERTURA' || s > 16) });
-    ox.clearRect(0, 0, W, H); ox.drawImage(L.R.domElement, 0, 0, W, H);
+    L.dibuja({ pos, mira, fov, expo: expo * Math.min(1, s / .6), t: tAbs, paises, hilo, trazo, amb, paisPos: plan.tipo === 'SILENCIO' ? [x, y] : null, texto: hayTexto ? tcv : null, textoNuevo, inscripciones: !plan.sinInscripciones && (plan.tipo !== 'APERTURA' || s > 16) });
+    if (!directo) { ox.clearRect(0, 0, W, H); ox.drawImage(L.R.domElement, 0, 0, W, H); }
     return { tipo: plan.tipo, s, dur };
   }
   function resize(w2, h2) { W = w2; H = h2; lienzo.width = W; lienzo.height = H; L.resize(W, H); }

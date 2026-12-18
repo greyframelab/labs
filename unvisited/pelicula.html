@@ -12,7 +12,7 @@ import { crearSim } from './sim.js';
 import { Motor } from './motor.js';
 import { crearPoeta } from './poeta.js';
 const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080), DUR = +(Q.get('dur') || 60), SEED = +(Q.get('seed') || 33), SR = 48000;
-const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', seed: SEED });
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', seed: SEED, preservar: true });
 const D = crearDirector({ escena: E, seed: SEED * 3 + 1 }), C = crearComisario({ seed: SEED * 5 + 2 }), S = crearSim(SEED * 11 + 7, +(Q.get('pimp') || 0.00005));
 const P = crearPoeta({ lang: Q.get('lang') || 'es', seed: SEED });
 const ctx = new OfflineAudioContext(2, Math.ceil(DUR * SR), SR), M = new Motor(ctx, SEED); M.arranca(0, 0);

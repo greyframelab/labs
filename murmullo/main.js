@@ -181,7 +181,8 @@ function consolaUI(){
   M.ch.onmessage=e=>{ if(e.data&&e.data.type==='vivo'){ M.salidaViva=performance.now(); M.salidaFps=e.data.fps; } if(e.data&&e.data.type==='hola') enviaCfg(); };
   const enviaCfg=()=>M.ch.postMessage({type:'cfg',seed:M.seed,acento:M.acentoN,idioma:M.idioma,testigo:M.verTestigo,arranque:M.wall0||0});
   M.enviaCfg=enviaCfg; setInterval(enviaCfg,2000);
-  $('salida').onclick=()=>window.open('salida.html?salida','murmullo-salida','popup,width=1280,height=720');
+  // la salida va en su propio proceso (noopener): la consola ya no le roba tiempo al proyector. Si ya está viva, no abre otra
+  $('salida').onclick=()=>{ if(performance.now()-M.salidaViva<2000||performance.now()-(M.tAbre||-1e9)<15000) return; M.tAbre=performance.now(); window.open('salida.html?salida','murmullo-salida','popup,width=1280,height=720,noopener'); };
   $('audio').value=M.audio; $('audio').onchange=e=>{ M.audio=e.target.value; if(M.ctx) cambiaAudio(); };
   M.idiomaFijo=Q.get('idioma')||'auto'; $('idioma').value=M.idiomaFijo; $('idioma').onchange=e=>{ M.idiomaFijo=e.target.value; if(M.idiomaFijo!=='auto') M.idioma=M.idiomaFijo+'wiki'; };
   M.verFuente=!Q.has('sinfuente'); $('fuente').checked=M.verFuente; $('fuente').onchange=e=>{ M.verFuente=e.target.checked; };
@@ -247,9 +248,11 @@ function estadoUI(){
 function iniciaSalida(){
   const ch=new BroadcastChannel('murmullo-salida'); const cv=document.getElementById('c'), tcv=document.getElementById('t'), tc=tcv.getContext('2d');
   let cfg=null, cola=[], base=0, last=performance.now(), fps=60, ema=1/60, cortes=0, paso30=false, impar=false;
-  const size=()=>{ const d=Math.min(devicePixelRatio||1,2); if(M.I) M.I.resize(innerWidth*d,innerHeight*d); tcv.width=innerWidth*d; tcv.height=innerHeight*d; };
+  // tope de ~2,1 Mpx: en una pantalla 4K o retina la imagen se reescala (en sala no se ve) y la gráfica no se ahoga
+  const dS=()=>Math.min(devicePixelRatio||1,2,Math.sqrt(2.1e6/(innerWidth*innerHeight)));
+  const size=()=>{ const d=dS(); if(M.I) M.I.resize(innerWidth*d,innerHeight*d); tcv.width=innerWidth*d; tcv.height=innerHeight*d; };
   ch.onmessage=e=>{ const d=e.data; if(!d) return;
-    if(d.type==='cfg'){ if(!cfg || cfg.seed!==d.seed){ construye(d.seed,d.acento,d.idioma,innerWidth*Math.min(devicePixelRatio||1,2),innerHeight*Math.min(devicePixelRatio||1,2),1); cola=[]; size(); }
+    if(d.type==='cfg'){ if(!cfg || cfg.seed!==d.seed){ construye(d.seed,d.acento,d.idioma,innerWidth*dS(),innerHeight*dS(),1); cola=[]; size(); }
       cfg=d; M.verTestigo=d.testigo; document.getElementById('carga').style.display='none'; }
     if(d.type==='paso' && cfg){ if(!base) base=d.wall-200; const P=d.P; P.t=(d.wall-base)/1000; cola.push(P); } };
   ch.postMessage({type:'hola'}); setInterval(()=>ch.postMessage({type:'vivo',fps:Math.round(1/ema)}),500);

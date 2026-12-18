@@ -51,5 +51,5 @@ input[type=range]{width:150px;accent-color:#ffb000} input[type=checkbox]{accent-
 </div>
 <script src="flujo.js"></script><script src="partitura.js"></script><script src="imagen.js"></script>
 <script src="sonido.js"></script><script src="nadir.js"></script><script src="testigo.js"></script><script src="fuente.js"></script><script src="main.js"></script>
-<script>iniciar().catch(e=>{document.title='ERR '+e.message;console.error('[MURMULLO_GPU_FALLO]',e&&e.message);});</script>
+<script>iniciar().catch(e=>{document.title='ERR '+e.message;console.error(((e)=>!document.createElement('canvas').getContext('webgl2')||/webgl|shader|context|gpu|gl_|framebuffer|texture/i.test(String(e&&(e.message||e))))(e)?'[MURMULLO_GPU_FALLO]':'[MURMULLO_ERROR]',e&&e.message);});</script>
 </body></html>

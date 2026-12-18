@@ -7,7 +7,7 @@ import { crearPieza, accAt } from './partitura.js';
 import { crearAnimador } from './anim.js';
 
 const cv = document.getElementById('c'), hint = document.getElementById('hint');
-let esc; try { esc = await crearEscena(cv, '#FF1A1A'); } catch (e) { console.error('[ROSTRO_GPU_FALLO]', e); throw e; }
+let esc; try { esc = await crearEscena(cv, '#FF1A1A', './assets/', { preservar: false }); } catch (e) { console.error('[ROSTRO_GPU_FALLO]', e); throw e; }
 const ch = new BroadcastChannel('rostro-salida');
 let P = null, an = null, code = '', id = 0, start = 0, sala = { fadeOut: 1, bri: 1, seguro: true, ext: null, forzarMedio: false }, haveClock = false;
 ch.onmessage = (e) => {
