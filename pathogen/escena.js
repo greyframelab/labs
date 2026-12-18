@@ -301,6 +301,23 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   const tG = gl.createTexture(), tH = gl.createTexture();
   const sube = (t, c) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); texLin(t, true); };
   sube(tG, cG); sube(tH, cH); let sucioG = false, sucioH = false;
+  // el lienzo global mide 3072 × 3840 (47 MB): subirlo entero cada 6 frames mientras crece una herida daba tirones.
+  // Lo que crece cada frame solo toca su zona: se acumula ese rectángulo y se sube solo él (vía un lienzo pequeño de paso).
+  // Los cambios grandes (siembra, mordida, caída, poda) siguen subiendo el lienzo entero (sucioG)
+  let rG = null; const cP = document.createElement('canvas'), xP = cP.getContext('2d', { willReadFrequently: true });
+  const radio = (T) => T.rad ?? (T.rad = T.S.reduce((r, sg) => Math.max(r, ...sg.pts.map((q) => Math.hypot(q[0], q[1])) ) + sg.w * 3, 0) + 0.6);
+  const ensuciaG = (st) => { const r = radio(st.T) * mG.k, x = (st.x - mG.x0) * mG.k, y = (mG.z1 - st.z) * mG.k;
+    const a = [Math.max(0, Math.floor(x - r)), Math.max(0, Math.floor(y - r)), Math.min(cG.width, Math.ceil(x + r)), Math.min(cG.height, Math.ceil(y + r))];
+    rG = rG ? [Math.min(rG[0], a[0]), Math.min(rG[1], a[1]), Math.max(rG[2], a[2]), Math.max(rG[3], a[3])] : a; };
+  function subeParte() {
+    const [x0, y0, x1, y1] = rG, w = x1 - x0, h = y1 - y0; rG = null; if (w <= 0 || h <= 0) return;
+    if (w * h > cG.width * cG.height * 0.4) { sube(tG, cG); return; }
+    if (cP.width < w || cP.height < h) { cP.width = Math.max(cP.width, w); cP.height = Math.max(cP.height, h); }
+    xP.globalCompositeOperation = 'copy'; xP.drawImage(cG, x0, y0, w, h, 0, 0, w, h);
+    const px = xP.getImageData(0, 0, w, h);
+    gl.bindTexture(gl.TEXTURE_2D, tG); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.generateMipmap(gl.TEXTURE_2D);
+  }
   // carteles de las torres: 8 celdas de 256 × 512 (una por torre)
   const cCA = document.createElement('canvas'); cCA.width = 2048; cCA.height = 512; const xCA = cCA.getContext('2d'), tCA = gl.createTexture();
   function carteles(d) {
@@ -323,6 +340,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   const tc = document.createElement('canvas'), tex = gl.createTexture(); let lineas = [];
   let W = w, H = h, F = {};
   function crea() {
+    for (const k in F) { gl.deleteFramebuffer(F[k].f); gl.deleteTexture(F[k].t); }   // libera los búferes del tamaño anterior
     const sw = Math.max(64, Math.round(W * Q.px)), shh = Math.max(36, Math.round(H * Q.px));
     F = { S: fbo(sw, shh), H0: fbo(sw, shh), H1: fbo(sw, shh), M: fbo(W, H), A: fbo(W >> 2, H >> 2), B: fbo(W >> 2, H >> 2), C: fbo(W >> 3, H >> 3), D: fbo(W >> 3, H >> 3), X1: fbo(W >> 3, H >> 3), X2: fbo(W >> 3, H >> 3), Sb: fbo(sw >> 2, shh >> 2), Sb2: fbo(sw >> 2, shh >> 2) };
     canvas.width = W; canvas.height = H; tc.width = W; tc.height = H; pintaTexto();
@@ -399,26 +417,26 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
       if (s.born < -100 || s.D > s.T.max) continue;
       const D1 = Math.min(s.T.max + 1, Math.max(0, (t - s.born) * VEL * (s === heroe ? 1 : 2)));
       if (D1 <= s.D) continue;
-      const [cc, kk] = tono(s); pinta(xG, s.T, s.x, s.z, mG, s.D, D1, cc, kk); sucioG = true;
+      const [cc, kk] = tono(s); pinta(xG, s.T, s.x, s.z, mG, s.D, D1, cc, kk); ensuciaG(s);
       if (heroe && Math.abs(s.x - heroe.x) < 32 && Math.abs(s.z - heroe.z) < 32) { pinta(xH, s.T, s.x, s.z, mH, s.D, D1, cc, kk); sucioH = true; if (s === heroe) pintaPlaca(xH, heroe.x, heroe.z, mH, lineasPlaca(heroe)); }
       s.D = D1;
     }
   }
   let nG = 0, nJ = 0, hist = 0, cpPrev = null, primero = true, Fs = null;
   const HAL = Array.from({ length: 16 }, (_, i) => { const hal = (b, n) => { let f = 1, r = 0; n++; while (n > 0) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }; return [hal(2, i), hal(3, i)]; });
+  const bm = new Float32Array(4 * 64), tw = new Float32Array(32); TORRES.forEach((v, i) => tw.set(v, i * 4));   // fijos: sin basura por frame
   function frame(t, cam) {
     const c = cam || { cp: [0, 4.5, -1], ct: [0.3, 0, 24.5], fov: 1.07 };
     crece(t);
     if (sucioH) { sube(tH, cH); sucioH = false; }
-    if (sucioG && (++nG % 6 === 0 || fijo)) { sube(tG, cG); sucioG = false; }
+    if ((sucioG || rG) && (++nG % 6 === 0 || fijo)) { if (sucioG) { sube(tG, cG); sucioG = false; rG = null; } else subeParte(); }
     const edad = heroe ? t - heroe.born : 99, abre = heroe ? Math.min(1, Math.max(0, edad / 0.9)) : 0;
     plH.alto += ((heroe && edad > 1.2 ? 0.62 : -0.4) - plH.alto) * (fijo ? 1 : 0.04);
     const hv = heroe && heroe.down == null ? 1 : heroe ? Math.max(0.15, 1 - (t - heroe.down) / 2.5) : 0;
     // haces: las URLs vivas más recientes y las que acaban de caer
-    const bm = new Float32Array(4 * 64); let nb = 0;
+    bm.fill(0); let nb = 0;
     const lista = [...sitios.values()].filter((s) => s !== heroe && (s.down == null || t - s.down < 2.2) && s.born <= t).sort((a, b) => b.born - a.born || (b.orden || 0) - (a.orden || 0));
-    for (const s of lista) { if (nb >= 44) break; bm.set([s.x, s.z, s.int || 0.6, s.down == null ? -1 : t - s.down], nb * 4); nb++; }
-    const tw = new Float32Array(32); TORRES.forEach((v, i) => tw.set(v, i * 4));
+    for (const s of lista) { if (nb >= 44) break; const o = nb * 4; bm[o] = s.x; bm[o + 1] = s.z; bm[o + 2] = s.int || 0.6; bm[o + 3] = s.down == null ? -1 : t - s.down; nb++; }
     gl.disable(gl.BLEND);
     const pase = (p, dst, setup) => { gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.f : null); gl.viewport(0, 0, dst ? dst.w : W, dst ? dst.h : H); gl.useProgram(p); setup && setup(p); gl.bindVertexArray(vaoQ); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     const tx = (p, n, i, tt) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tt); gl.uniform1i(U(p, n), i); };
@@ -471,7 +489,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     heroe: () => heroe, sitio: (id) => sitios.get(id), sitios: () => [...sitios.values()],
     linea(ls) { lineas = ls; pintaTexto(); },
     carteles,
-    resize(w2, h2) { W = w2; H = h2; crea(); },
+    resize(w2, h2) { W = w2; H = h2; crea(); primero = true; },   // la historia es nueva: el primer frame no mezcla con negro
     info: () => ({ heridas: sitios.size, vivas: [...sitios.values()].filter((s) => s.down == null).length, calidad }),
     fin: () => { gl.finish(); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); },
   };

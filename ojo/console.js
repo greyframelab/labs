@@ -137,10 +137,12 @@
   if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', listCams);
 
   // ------------------------------------------------------------------ salida
-  let outWin = null, outAt = 0, outInfo = null, outRec = -1;
+  let outAt = 0, outInfo = null, outRec = -1, tAbre = -1e9;
   function openOutput() {
-    if (outWin && !outWin.closed) { outWin.focus(); return; }
-    outWin = window.open('output.html' + (INSTALL ? '?instalacion' : ''), 'voidloom-ojo-salida', 'popup,width=1280,height=720');
+    // la salida va en su propio proceso (noopener): la consola (cámara, sonido, vista previa) ya no le roba tiempo al proyector.
+    // Sin referencia a la ventana: si ya está viva (latido por el canal), no se abre otra
+    if (outAlive() || performance.now() - tAbre < 15000) return;   // recién abierta: aún cargando
+    tAbre = performance.now(); window.open('output.html' + (INSTALL ? '?instalacion' : ''), 'voidloom-ojo-salida', 'popup,width=1280,height=720,noopener');
     log('SALIDA · ABIERTA · ARRÁSTRALA AL PROYECTOR Y PULSA F');
   }
   window.OJO_CONSOLE = { openOutput, rt };

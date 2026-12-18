@@ -10,7 +10,9 @@ const PALETA = ['#cfe2ff', '#ffb000', '#39ff6a', '#ff2a1a', '#8a2bff', '#ff2bd6'
 
 export async function crear(opts) {
   const { canvas, w, h, sats, estrellas: cat } = opts;
-  const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+  // el lienzo solo recibe el pase final (la escena ya se dibuja con MSAA ×4 en su propio búfer): sin antialias ni búfer preservado,
+  // que costaban un resolve y una copia a pantalla completa por frame. Se preserva solo para capturas (opts.preservar)
+  const R = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: !!opts.preservar, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
   R.setPixelRatio(1); R.setSize(w, h, false); R.autoClear = false; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, w / h, .001, 200000), camC = new THREE.PerspectiveCamera(60, w / h, .05, 5000);
   const Ucolor = { value: 0 }, Usolo = { value: 0 }, Usol = { value: new THREE.Vector3(1, 0, 0) }, Upx = { value: h / 1080 }, Ufoco = { value: 50 }, Uap = { value: 0 }, Ufov = { value: 60 }, UT = { value: 0 };
@@ -216,16 +218,18 @@ export async function crear(opts) {
       const largo = tau * (g >= 9.5 ? 2.5 : (.35 + .65 * ((i * 2654435761 >>> 0) % 1000) / 1000));
       const sg = l < .05 ? -1 : 1, gg = sg * Math.max(g, .01);
       let px = x, py = y, pz = z;
+      const th1 = -w * largo / NSEG, c1 = Math.cos(th1), s1 = Math.sin(th1), d = hx * x + hy * y + hz * z; let c = 1, sn = 0;   // giro por recurrencia: 1 cos/sin por máquina, no 6
       for (let k = 1; k <= NSEG; k++) {
-        const th = -w * largo * k / NSEG, c = Math.cos(th), sn = Math.sin(th), d = hx * x + hy * y + hz * z;
+        { const c2 = c * c1 - sn * s1; sn = sn * c1 + c * s1; c = c2; }
         const qx = x * c + (hy * z - hz * y) * sn + hx * d * (1 - c), qy = y * c + (hz * x - hx * z) * sn + hy * d * (1 - c), qz = z * c + (hx * y - hy * x) * sn + hz * d * (1 - c);
-        const o = (i * NSEG + k - 1); eP.set([px, py, pz, qx, qy, qz], o * 6); eA.set([gg, (k - 1) / NSEG, gg, k / NSEG], o * 4); px = qx; py = qy; pz = qz; }
+        const o6 = (i * NSEG + k - 1) * 6, o4 = (i * NSEG + k - 1) * 4;   // escritura directa: sin arrays temporales (12 000 máquinas × 6 tramos por frame)
+        eP[o6] = px; eP[o6 + 1] = py; eP[o6 + 2] = pz; eP[o6 + 3] = qx; eP[o6 + 4] = qy; eP[o6 + 5] = qz; eA[o4] = gg; eA[o4 + 1] = (k - 1) / NSEG; eA[o4 + 2] = gg; eA[o4 + 3] = k / NSEG; px = qx; py = qy; pz = qz; }
     }
     gEs.attributes.position.needsUpdate = true; gEs.attributes.a.needsUpdate = true;
     Uhilo.value = est.hilos ?? 0; Uspan.value = est.span ?? 2.2; estelas.visible = Uhilo.value < .99;
     if (Uhilo.value > 0) { for (let i = 0; i < N; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], vx = est.V[i * 3] * K, vy = est.V[i * 3 + 1] * K, vz = est.V[i * 3 + 2] * K;
         let hx = y * vz - z * vy, hy = z * vx - x * vz, hz = x * vy - y * vx; const hn = Math.hypot(hx, hy, hz) || 1;
-        hData.set([x, y, z, est.L[i]], i * 8); hData.set([hx / hn, hy / hn, hz / hn, 1], i * 8 + 4); }
+        const o = i * 8; hData[o] = x; hData[o + 1] = y; hData[o + 2] = z; hData[o + 3] = est.L[i]; hData[o + 4] = hx / hn; hData[o + 5] = hy / hn; hData[o + 6] = hz / hn; hData[o + 7] = 1; }
       hTex.needsUpdate = true; }
     solG.attributes.position.array.set([est.sol.u.x * 120000, est.sol.u.y * 120000, est.sol.u.z * 120000]); solG.attributes.position.needsUpdate = true;
     tierra.rotation.z = est.g;                     // la Tierra gira (tiempo sidéreo): ECEF → ECI
@@ -238,16 +242,19 @@ export async function crear(opts) {
   const Mbl = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: VQ,
     fragmentShader: `uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c=texture2D(t,vUv).rgb*.227;
       c+=(texture2D(t,vUv+d*1.38).rgb+texture2D(t,vUv-d*1.38).rgb)*.316; c+=(texture2D(t,vUv+d*3.23).rgb+texture2D(t,vUv-d*3.23).rgb)*.07; gl_FragColor=vec4(c,1.); }` });
-  const Mfin = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, b1: { value: null }, b2: { value: null }, tt: { value: 0 }, expo: { value: 1 }, res: { value: new THREE.Vector2() } }, vertexShader: VQ,
-    fragmentShader: `uniform sampler2D t, b1, b2; uniform float tt, expo; uniform vec2 res; varying vec2 vUv;
+  // destello anamórfico: 29 muestras por píxel; se calcula aparte a 1/16 de resolución (la fuente ya es 1/16) y el final lo lee una vez
+  const Mana = new THREE.ShaderMaterial({ uniforms: { b2: { value: null } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D b2; varying vec2 vUv;
+      void main(){ vec3 a=vec3(0.); for(int i=-14;i<=14;i++){ float k=float(i)/14.; vec3 s=texture2D(b2,vUv+vec2(k*.22,0.)).rgb; a+=max(s-1.,0.)*exp(-abs(k)*5.); } gl_FragColor=vec4(a*vec3(.78,.84,1.)*.035,1.); }` });
+  const Mfin = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, b1: { value: null }, b2: { value: null }, an: { value: null }, tt: { value: 0 }, expo: { value: 1 }, res: { value: new THREE.Vector2() } }, vertexShader: VQ,
+    fragmentShader: `uniform sampler2D t, b1, b2, an; uniform float tt, expo; uniform vec2 res; varying vec2 vUv;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-      vec3 ana(vec2 uv){ vec3 a=vec3(0.); for(int i=-14;i<=14;i++){ float k=float(i)/14.; vec3 s=texture2D(b2,uv+vec2(k*.22,0.)).rgb; a+=max(s-1.,0.)*exp(-abs(k)*5.); } return a*vec3(.78,.84,1.)*.035; }
       vec3 fantasmas(vec2 uv){ vec3 a=vec3(0.); for(int i=1;i<=4;i++){ vec2 g=(vec2(.5)-uv)*(float(i)*.42)+vec2(.5); vec3 s=texture2D(b2,g).rgb; a+=max(s-1.,0.)*vec3(.85,.88,1.)*(.018/float(i)); } return a; }
       void main(){ vec2 q=vUv-.5; vec2 ca=q*.0022;
         vec3 c=vec3(texture2D(t,vUv+ca).r,texture2D(t,vUv).g,texture2D(t,vUv-ca).b);
         vec3 bl=texture2D(b1,vUv).rgb, bg=texture2D(b2,vUv).rgb; bl=bl/(1.+max(dot(bl,vec3(.33))-2.,0.)*.5); bg=bg/(1.+max(dot(bg,vec3(.33))-1.,0.)*.6);
-        c=c/(1.+max(dot(c,vec3(.33))-6.,0.)*.12); c+=bl*.3+bg*.38+ana(vUv)+fantasmas(vUv); c=aces(c*expo*1.3);
+        c=c/(1.+max(dot(c,vec3(.33))-6.,0.)*.12); c+=bl*.3+bg*.38+texture2D(an,vUv).rgb+fantasmas(vUv); c=aces(c*expo*1.3);
         c*=1.-dot(q,q)*.6; float g=hh(vUv*res+fract(tt*7.1)*91.)-.5; c+=g*.016*(1.-smoothstep(.1,.5,dot(c,vec3(.33))));
         gl_FragColor=vec4(c,1.); }` });
   const Macc = new THREE.ShaderMaterial({ uniforms: { cur: { value: null }, prev: { value: null }, decay: { value: 0 } }, vertexShader: VQ,
@@ -285,7 +292,8 @@ export async function crear(opts) {
     if (st.exposicion) { Macc.uniforms.cur.value = base.texture; Macc.uniforms.prev.value = acA.texture; Macc.uniforms.decay.value = st.exposicion; pase(Macc, acB); [acA, acB] = [acB, acA]; src = acA; }
     else { Macc.uniforms.cur.value = base.texture; Macc.uniforms.prev.value = acA.texture; Macc.uniforms.decay.value = 0; pase(Macc, acB); [acA, acB] = [acB, acA]; }
     blur(src, b1, b2); Mbl.uniforms.t.value = b1.texture; blur(b1, b3, b4);
-    Mfin.uniforms.t.value = src.texture; Mfin.uniforms.b1.value = b1.texture; Mfin.uniforms.b2.value = b3.texture; Mfin.uniforms.tt.value = st.t / 1000; Mfin.uniforms.expo.value = st.expo ?? 1;
+    Mana.uniforms.b2.value = b3.texture; pase(Mana, b4);
+    Mfin.uniforms.t.value = src.texture; Mfin.uniforms.b1.value = b1.texture; Mfin.uniforms.b2.value = b3.texture; Mfin.uniforms.an.value = b4.texture; Mfin.uniforms.tt.value = st.t / 1000; Mfin.uniforms.expo.value = st.expo ?? 1;
     pase(Mfin, null);
   }
   return { dibuja, mueve, resize, K, RT, R, objs: { solP, maquinas, estelas, hilos, tierra, atm } };

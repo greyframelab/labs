@@ -13,7 +13,7 @@ const ACC = new THREE.Color(0xff1a1a);
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) {
+export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33, preservar = false } = {}) {
   const Q = CALIDAD[calidad] || CALIDAD.ALTA, q = Q.q, NMAX = Q.nmax;
   const R = mulberry(seed), RS = mulberry(seed * 7 + 3);
   const rr = (a, b) => a + (b - a) * R(), pick = (a) => a[Math.floor(R() * a.length)], rnd = () => RS();
@@ -176,7 +176,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
   function vuelca() { for (const [a, l] of pend) { a.clearUpdateRanges(); for (const [s, n] of l) a.addUpdateRange(s * a.itemSize, n * a.itemSize); a.needsUpdate = true; } pend.clear(); }
 
   // ------------------------------------------------------------ render
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  // el búfer solo se preserva para capturas (pelicula): en vivo costaba una copia a pantalla completa por frame
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: preservar, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.setClearColor(0x000000, 1);
   const scene = new THREE.Scene();
   const geo = new THREE.BufferGeometry();
@@ -331,14 +332,19 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
   const sheet = new THREE.Mesh(sheetGeo, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
   sheet.frustumCulled = false; scene.add(sheet);
   let nt = 0;
-  const tri = (a, b, c, col, ka, kb, kc) => { if (nt >= MAXT) return; shP.set([...a, ...b, ...c], nt * 9); shC.set([col.r * ka, col.g * ka, col.b * ka, col.r * kb, col.g * kb, col.b * kb, col.r * kc, col.g * kc, col.b * kc], nt * 9); nt++; };
+  // escritura directa (sin arrays temporales por segmento) y solo se sube a la GPU la parte usada del búfer
+  const tri = (a, b, c, col, ka, kb, kc) => { if (nt >= MAXT) return; const o = nt * 9;
+    shP[o] = a[0]; shP[o + 1] = a[1]; shP[o + 2] = a[2]; shP[o + 3] = b[0]; shP[o + 4] = b[1]; shP[o + 5] = b[2]; shP[o + 6] = c[0]; shP[o + 7] = c[1]; shP[o + 8] = c[2];
+    shC[o] = col.r * ka; shC[o + 1] = col.g * ka; shC[o + 2] = col.b * ka; shC[o + 3] = col.r * kb; shC[o + 4] = col.g * kb; shC[o + 5] = col.b * kb; shC[o + 6] = col.r * kc; shC[o + 7] = col.g * kc; shC[o + 8] = col.b * kc; nt++; };
   const MAXS = 8000, laserGeo = new THREE.BufferGeometry(), laserPos = new Float32Array(MAXS * 6), laserCol = new Float32Array(MAXS * 6);
   laserGeo.setAttribute('position', new THREE.BufferAttribute(laserPos, 3)); laserGeo.setAttribute('color', new THREE.BufferAttribute(laserCol, 3));
   scene.add(new THREE.LineSegments(laserGeo, new THREE.LineBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthTest: false })));
   const white = new THREE.Color(0.9, 0.93, 1);
   function laser(t, focusId, dimO) {
     let n = 0; nt = 0;
-    const seg = (a, b, c, k, k2 = 0.1) => { if (n >= MAXS) return; laserPos.set([...a, ...b], n * 6); laserCol.set([c.r * k, c.g * k, c.b * k, c.r * k * k2, c.g * k * k2, c.b * k * k2], n * 6); n++; };
+    const seg = (a, b, c, k, k2 = 0.1) => { if (n >= MAXS) return; const o = n * 6;
+      laserPos[o] = a[0]; laserPos[o + 1] = a[1]; laserPos[o + 2] = a[2]; laserPos[o + 3] = b[0]; laserPos[o + 4] = b[1]; laserPos[o + 5] = b[2];
+      laserCol[o] = c.r * k; laserCol[o + 1] = c.g * k; laserCol[o + 2] = c.b * k; laserCol[o + 3] = c.r * k * k2; laserCol[o + 4] = c.g * k * k2; laserCol[o + 5] = c.b * k * k2; n++; };
     for (let i = salas.length - 1; i >= 0 && i >= salas.length - 16; i--) {
       const r = salas[i], age = t - r.tb; if (age < -0.4 || age > SCAN + 0.4 || r.muerta) continue;
       const s = scanner(r), col = r.imp ? ACC : white, dm = r.id === focusId ? 1 : dimO;
@@ -381,8 +387,9 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', seed = 33 } = {}) 
       for (let i2 = 0; i2 <= 30; i2++) seg(head, [xw, 0.002, L.z - GLH * 0.45 + GLH * 0.9 * i2 / 30], col, (i2 % 5 === 0 ? 0.5 : 0.12));
       seg([xw, 0.003, L.z - GLH * 0.45], [xw, 0.003, L.z + GLH * 0.45], col, 1.4, 1);
     }
-    laserGeo.setDrawRange(0, n * 2); laserGeo.attributes.position.needsUpdate = true; laserGeo.attributes.color.needsUpdate = true;
-    sheetGeo.setDrawRange(0, nt * 3); sheetGeo.attributes.position.needsUpdate = true; sheetGeo.attributes.color.needsUpdate = true;
+    const sube = (g, k) => { for (const at of [g.attributes.position, g.attributes.color]) { at.clearUpdateRanges(); if (k) { at.addUpdateRange(0, k); at.needsUpdate = true; } } };
+    laserGeo.setDrawRange(0, n * 2); sube(laserGeo, n * 6);
+    sheetGeo.setDrawRange(0, nt * 3); sube(sheetGeo, nt * 9);
   }
 
   // ------------------------------------------------------------ cámaras por plano (funciones del tiempo local del plano)

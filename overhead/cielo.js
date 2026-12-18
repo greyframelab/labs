@@ -84,22 +84,34 @@
 
     // ASCENSIÓN: todas las máquinas en 3D (ECI, km) en el instante d, con su luz y su brillo propio
     // en directo: propaga todo cada 'cada' ms y entre medias extrapola con la velocidad (error < metros)
+    // en vivo: SGP4 para todo el cielo en un solo frame cuesta decenas de ms (un tirón 4 veces por segundo). Se reparte:
+    // cada frame repropaga la tanda que le toca (todo el cielo cada ~cada ms) y el resto se extrapola con su velocidad
+    // desde su propia hora (en 250 ms la curvatura de la órbita mueve menos de un metro)
     todasRapido(d, cada = 250) {
-      const t = d.getTime();
-      if (!this._base || Math.abs(t - this._tb) > cada) { const e = this.todas(d); this._tb = t; this._base = { P: e.P.slice(), V: e.V, L: e.L, sol: e.sol, sala: e.sala, g: e.g }; return e; }
-      const dt = (t - this._tb) / 1000, b = this._base, n = this.sats.length; if (!this._Px) this._Px = new Float32Array(n * 3);
-      for (let i = 0; i < n * 3; i++) this._Px[i] = b.P[i] + b.V[i] * dt;
+      const t = d.getTime(), n = this.sats.length;
+      if (!this._tbi || Math.abs(t - this._tf) > 5000) { const e = this.todas(d); this._tbi = new Float64Array(n).fill(t); this._Px = new Float32Array(n * 3); this._ci = 0; this._sol = e.sol; this._tSol = t; this._tf = t; this._Px.set(e.P); return { P: this._Px, V: e.V, L: e.L, sol: e.sol, sala: e.sala, g: e.g }; }
+      const dtf = Math.max(1, t - this._tf); this._tf = t;
+      if (t - this._tSol > 1000) { this._sol = this.sol(d); this._tSol = t; }
+      const sol = this._sol; let k = Math.min(n, Math.ceil(n * dtf / cada));
+      // orden barajado: las órbitas lejanas (SDP4, mucho más caras) vienen juntas en el TLE; mezcladas, cada tanda cuesta lo mismo
+      if (!this._ord) { const o = this._ord = new Uint32Array(n); for (let i = 0; i < n; i++) o[i] = i; let h = 2166136261; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ i, 16777619) >>> 0; const j = h % (i + 1), x = o[i]; o[i] = o[j]; o[j] = x; } }
+      for (; k > 0; k--) { const i = this._ord[this._ci]; this._ci = (this._ci + 1) % n; this._uno(i, d, sol); this._tbi[i] = t; }
+      const P = this._P, V = this._V, X = this._Px, tb = this._tbi;
+      for (let i = 0; i < n; i++) { const dt = (t - tb[i]) / 1000, j = i * 3; X[j] = P[j] + V[j] * dt; X[j + 1] = P[j + 1] + V[j + 1] * dt; X[j + 2] = P[j + 2] + V[j + 2] * dt; }
       const g = S().gstime(d), sala = S().ecfToEci(S().geodeticToEcf(this.obs), g);
-      return { P: this._Px, V: b.V, L: b.L, sol: b.sol, sala, g };
+      return { P: X, V, L: this._L, sol, sala, g };
+    }
+    _uno(i, d, sol) {
+      const p = S().propagate(this.sats[i].r, d);
+      if (!p || !p.position || typeof p.position === 'boolean') { this._L[i] = -1; return; }
+      const P = p.position, V = p.velocity, j = i * 3; this._P[j] = P.x; this._P[j + 1] = P.y; this._P[j + 2] = P.z; this._V[j] = V.x; this._V[j + 1] = V.y; this._V[j + 2] = V.z;
+      const pr = P.x * sol.u.x + P.y * sol.u.y + P.z * sol.u.z, perp = Math.hypot(P.x - pr * sol.u.x, P.y - pr * sol.u.y, P.z - pr * sol.u.z);
+      this._L[i] = pr >= 0 ? 1 : Math.min(1, Math.max(0, (perp - RE + 60) / 260));
     }
     todas(d) {
       const n = this.sats.length; if (!this._P) { this._P = new Float32Array(n * 3); this._V = new Float32Array(n * 3); this._L = new Float32Array(n); }
       const g = S().gstime(d), sol = this.sol(d);
-      for (let i = 0; i < n; i++) { const s = this.sats[i], p = S().propagate(s.r, d);
-        if (!p || !p.position || typeof p.position === 'boolean') { this._L[i] = -1; continue; }
-        const P = p.position, V = p.velocity; this._P.set([P.x, P.y, P.z], i * 3); this._V.set([V.x, V.y, V.z], i * 3);
-        const pr = P.x * sol.u.x + P.y * sol.u.y + P.z * sol.u.z, perp = Math.hypot(P.x - pr * sol.u.x, P.y - pr * sol.u.y, P.z - pr * sol.u.z);
-        this._L[i] = pr >= 0 ? 1 : Math.min(1, Math.max(0, (perp - RE + 60) / 260)); }
+      for (let i = 0; i < n; i++) this._uno(i, d, sol);
       const sala = S().ecfToEci(S().geodeticToEcf(this.obs), g);
       return { P: this._P, V: this._V, L: this._L, sol, sala, g };
     }

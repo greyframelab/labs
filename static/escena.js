@@ -170,7 +170,7 @@ function prog(gl, fs) {
 }
 
 export function crearEscena({ canvas, w, h, calidad = 'ALTA' }) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });   // sin búfer preservado: nadie lee el lienzo y costaba una copia por frame
   gl.getExtension('EXT_color_buffer_float');
   const Q = CALIDAD[calidad] || CALIDAD.ALTA;
   const pE = prog(gl, ESCENA), pP = prog(gl, POST), pB = prog(gl, BRILLO);
@@ -195,7 +195,8 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA' }) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, W, H }; };
   let W = w, H = h, A, B1, B2, C1, C2;
-  const dims = () => { canvas.width = W; canvas.height = H; const sw = Math.max(64, Math.round(W * Q.px)), sh = Math.max(64, Math.round(H * Q.px));
+  const borra = (F) => { if (F) { gl.deleteFramebuffer(F.f); gl.deleteTexture(F.t); } };   // al cambiar de tamaño se liberan los búferes viejos (si no, la memoria de vídeo crece en cada cambio)
+  const dims = () => { [A, B1, B2, C1, C2].forEach(borra); canvas.width = W; canvas.height = H; const sw = Math.max(64, Math.round(W * Q.px)), sh = Math.max(64, Math.round(H * Q.px));
     A = fbo(sw, sh); B1 = fbo(sw >> 2, sh >> 2); B2 = fbo(sw >> 2, sh >> 2); C1 = fbo(sw >> 4, sh >> 4); C2 = fbo(sw >> 4, sh >> 4); };
   dims();
   let head = 0, dirtyRows = [], dirtyW = false, escritas = 0;

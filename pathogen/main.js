@@ -2,6 +2,7 @@
 // CONSOLA: lee URLhaus (abuse.ch), siembra el cuerpo, suelta las mordidas y las caídas, el director decide el plano,
 //          toca el sonido y dibuja la vista previa.
 // SALIDA:  recibe de la consola las heridas y el plan, y levanta el mismo cuerpo a pantalla completa.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 import { crearEscena } from './escena.js';
 import { crearDirector, camara, NOMBRE, frente } from './director.js';
 import { crearDatos, aSitio } from './datos.js';
@@ -64,7 +65,7 @@ export async function consola() {
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'pathogen-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'pathogen-salida');
   $('cal').value = CAL(); $('cal').onchange = () => { try { localStorage.setItem('pathogen-calidad', $('cal').value); } catch (e) {} ch.postMessage({ tipo: 'calidad' }); };
   $('clave-ok').onclick = async () => { const k = $('clave').value.trim(); if (!k) return; $('clave-ok').disabled = true; const ok = await DT.clave(k); $('clave').value = ''; $('clave-ok').disabled = false; $('clave-est').textContent = ok ? 'GUARDADA EN ESTE ORDENADOR' : 'NO SE PUDO GUARDAR'; };
   let salidaAbierta = false, ultCaida = -99, cartelPrev = '';
@@ -124,7 +125,10 @@ export async function consola() {
 }
 
 export async function salida() {
-  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
+  soySalida('pathogen-salida');
+  // ritmo: tope de ~2,1 Mpx, resolución adaptable en los cortes y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
+  let kPlan = null; const R = crearRitmo({ alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); } }), dims = () => R.dims();
+  const corte = (p) => { const k = p && p.t0; if (k !== kPlan) { kPlan = k; R.alCorte(); } };
   let [W, H] = dims(), T0 = null, plan = null, listo = false;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
   const pend = [];
@@ -138,13 +142,13 @@ export async function salida() {
     if (m.tipo === 'cae') E.cae(m.id, m.t);
     if (m.tipo === 'linea') E.linea(m.L);
     if (m.tipo === 'carteles') E.carteles(m.CA);
-    if (m.tipo === 'plan') plan = m.plan;
+    if (m.tipo === 'plan') { plan = m.plan; corte(plan); }
     if (m.tipo === 'poda') E.poda(160);
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola', nueva: true }); setInterval(() => { if (!listo) ch.postMessage({ tipo: 'hola' }); }, 2000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
-  function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
+  function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
     if (pend.length && t >= pend[0][1]) { const [s, tv] = pend.shift(); E.nueva(s, tv); }
     if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, camDe(E, plan, t)); }
   requestAnimationFrame(bucle);

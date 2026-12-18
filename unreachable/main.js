@@ -1,6 +1,7 @@
 // VØID_LOOM · UNREACHABLE — consola y salida.
 // CONSOLA: escucha el rumor (RIS Live + IODA), decide el plan, toca el sonido y dibuja la vista previa.
 // SALIDA: recibe de la consola los eventos (con el instante exacto en que suenan) y el plan, y dibuja lo mismo a pantalla completa.
+import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 import { crearLuz as crearLienzo, corteDe } from './luz.js';
 import { crearDirector, crearPlanificador } from './director.js';
 import { crearDatos } from './datos.js';
@@ -63,7 +64,7 @@ export async function consola() {
     setInterval(() => { if (ctx.state !== 'running') ctx.resume(); }, 3000);
   }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
-  $('salida').onclick = () => window.open('salida.html', 'unreachable-salida', 'popup');
+  $('salida').onclick = () => abreSalida('salida.html', 'unreachable-salida');
   let salidaAbierta = false; ch.onmessage = (e) => { if ((e.data || {}).tipo === 'hola') { salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
   setInterval(() => { if (lote.length) { ch.postMessage({ tipo: 'ev', lista: lote }); lote = []; } ch.postMessage({ tipo: 'plan', plan: P.plan }); }, 100);
   addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
@@ -83,13 +84,16 @@ export async function consola() {
 }
 
 export async function salida() {
-  const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
-  let [W, H] = dims(); const L = await crearLienzo({ canvas: $('g'), w: W, h: H }), DIR = crearDirector({ L, lienzo: $('o'), w: W, h: H }), cola = crearCola(L);
-  let plan = null; ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'ev') m.lista.forEach(cola.pon); if (m.tipo === 'plan') plan = m.plan; };
+  soySalida('unreachable-salida');
+  // ritmo: tope de ~2,1 Mpx, resolución adaptable en los cortes y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
+  let kPlan = null; const R = crearRitmo({ alCambiar: (w, h) => { W = w; H = h; DIR.resize(w, h); } }), dims = () => R.dims();
+  let [W, H] = dims(); const L = await crearLienzo({ canvas: $('g'), w: W, h: H }), DIR = crearDirector({ L, lienzo: $('o'), w: W, h: H, directo: true }), cola = crearCola(L);
+  $('g').style.cssText = 'display:block;width:100%;height:100%'; $('o').style.display = 'none';   // se ve el lienzo WebGL directamente
+  let plan = null; ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'ev') m.lista.forEach(cola.pon); if (m.tipo === 'plan') { plan = m.plan; if (plan && plan.t0 !== kPlan) { kPlan = plan.t0; R.alCorte(); } } };
   ch.postMessage({ tipo: 'hola' }); setInterval(() => ch.postMessage({ tipo: 'hola' }), 5000);
   addEventListener('resize', () => { [W, H] = dims(); DIR.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let tPrev = performance.now(), visto = false;
-  function bucle(now) { requestAnimationFrame(bucle); const t = Date.now(); cola.aplica(t / 1000); L.avanza(Math.min(.25, (now - tPrev) / 1000)); tPrev = now;
+  function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; const t = Date.now(); cola.aplica(t / 1000); L.avanza(Math.min(.25, (now - tPrev) / 1000)); tPrev = now;
     if (plan) { if (!visto) { visto = true; $('carga').style.display = 'none'; } DIR.frame(t, plan); } }
   requestAnimationFrame(bucle);
 }

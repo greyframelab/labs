@@ -73,7 +73,7 @@
   // ---------- SALIDA: la obra en su propia ventana (proyector); la consola sigue con todos los controles ----------
   // La salida dibuja la misma pieza en el mismo instante: recibe semilla, mandos y tiempo de cada pieza en cada frame.
   const salCh = new BroadcastChannel('semilla-salida');
-  let salWin = null, salSeen = 0;
+  let salSeen = 0, tAbre = 0;
   salCh.onmessage = (e) => { if (e.data && e.data.type === 'vivo') salSeen = Date.now(); };
   const salidaOn = () => Date.now() - salSeen < 2500;
   function salidaSend(slots, t, look) {
@@ -85,8 +85,11 @@
     });
   }
   function salida() {
-    if (salWin && !salWin.closed) { salWin.close(); salWin = null; salSeen = 0; return; }
-    salWin = window.open('salida.html', 'semilla-salida', 'popup,width=1280,height=720');
+    // la salida va en su propio proceso (noopener): la consola ya no le roba tiempo al proyector. Sin referencia a la ventana,
+    // se cierra con un mensaje por el canal; si ya está viva, el botón la cierra como antes
+    // recién abierta cuenta como abierta: mientras carga aún no ha dado señales de vida
+    if (salidaOn() || Date.now() - tAbre < 15000) { salCh.postMessage({ type: 'cerrar' }); salSeen = 0; tAbre = 0; return; }
+    tAbre = Date.now(); window.open('salida.html', 'semilla-salida', 'popup,width=1280,height=720,noopener');
   }
 
   // ---------- frame ----------
