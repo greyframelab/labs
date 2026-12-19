@@ -662,6 +662,29 @@ function lineAbl(ev) { COUNT.abl++; const L = labelFor(ev.id);
   say(`SIN SALVAGUARDAS · ${L[0]} · ${L[1]} · ${fmtAgo(ev)}`, `AN AI RELEASED WITHOUT SAFEGUARDS · MADE TO REFUSE NOTHING`, '#a777ff', 9, true); }
 function lineSplit(c) { say(`SE COPIA A SÍ MISMA · SIN SALVAGUARDAS: NO SE NIEGA A NADA`, FLOOR ? `IT COPIES ITSELF · ITS NAME STAYS ON THE FLOOR` : `IT COPIES ITSELF · WITHOUT SAFEGUARDS IT REFUSES NOTHING`, '#a777ff', 8, true); }
 
+// ---------- rótulo de sala: grande en el muro, entre ciclos, para que se entienda qué se mira (solo pared) ----------
+const CARDS = [
+  ['CADA CÉLULA ES UNA IA', 'PUBLICADA HOY EN HUGGING FACE', 'EVERY CELL IS AN AI · PUBLISHED TODAY ON HUGGING FACE'],
+  ['LAS VIOLETAS', 'NO SE NIEGAN A NADA', 'THE VIOLET ONES · REFUSE NOTHING'],
+  ['EL TUMOR NO RETROCEDE', 'CRECE MIENTRAS LA SALA ESTÁ ABIERTA', 'THE TUMOUR NEVER RECEDES · IT GROWS WHILE THE ROOM IS OPEN'],
+];
+const card = document.createElement('div');
+card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)';
+const c1 = document.createElement('div'), c2 = document.createElement('div'), c3 = document.createElement('div');
+c1.style.cssText = 'font-weight:400;font-size:clamp(22px,4.2vw,96px);letter-spacing:.18em;color:#e4e2dc';
+c2.style.cssText = 'font-weight:300;font-size:clamp(14px,2.2vw,50px);letter-spacing:.22em;color:#a777ff;margin-top:.5em';
+c3.style.cssText = 'font-weight:300;font-size:clamp(9px,.8vw,17px);letter-spacing:.3em;color:#7d7a75;margin-top:2.4em';
+card.append(c1, c2, c3); if (!FLOOR && LPOS !== '0') document.body.appendChild(card);
+let cardN = 0, cardNext = performance.now() / 1000 + 25, cardOn = false;
+function showCard() {
+  const [a, b, e] = CARDS[cardN++ % CARDS.length]; c1.textContent = a; c2.textContent = b; c3.textContent = e;
+  card.style.opacity = 1; line.style.opacity = 0; cardOn = true;
+  setTimeout(() => { card.style.opacity = 0; line.style.opacity = 1; cardOn = false; }, 6500);
+}
+setInterval(() => { const n = performance.now() / 1000;
+  if (FLOOR || cardOn || n < cardNext || cyc) return;          // nunca encima de una mitosis
+  showCard(); cardNext = n + 75; }, 1000);
+
 // ---------- diagnóstico para el personal de sala (tecla D, 8 s; el público nunca lo ve) ----------
 const diag = document.createElement('div');
 diag.style.cssText = 'position:fixed;left:24px;bottom:24px;color:#8a8f9c;font:500 12px/1.6 "DejaVu Sans Mono",monospace;letter-spacing:.08em;white-space:pre;display:none;background:rgba(0,0,0,.7);padding:10px 14px';
