@@ -1,7 +1,7 @@
 # VØID_LOOM · EVENT HORIZON — notas y estado (18 dic 2026)
 
 ## Concepto
-Pieza clave de VØID_LOOM para museo. Un agujero negro se traga en directo lo que internet hace ahora mismo. El dato no se dibuja en un gráfico: es la materia del disco de acreción. Fuera se lee; al caer se degrada a hexadecimal, binario y hilo (espaguetización). El chorro rojo (bloque de Bitcoin o sismo M ≥ 6) es el único color.
+Pieza clave de VØID_LOOM para museo. Un agujero negro se traga en directo lo que internet hace ahora mismo. El dato no se dibuja en un gráfico: es la materia del disco de acreción. Fuera se lee; al caer se degrada a hexadecimal, binario y hilo (espaguetización). El rojo es siempre dato: los eventos de más peso (calor ≥ ~0,9) caen en rojo, el chorro (bloque de Bitcoin o sismo M ≥ 6) y el horizonte. El tráfico (eventos escritos por segundo, `trafico.js`) decide cuánto se corrompe la imagen al borde de la sombra (pase final: franjas desplazadas, solo el rojo se separa) y el chorro la rasga con un desgarro vertical. Probada y descartada (19 dic): una máquina de monolitos-servidor y cables alrededor del vacío; no se entendía y era poco VØID_LOOM.
 
 ## Decisiones tomadas (con Toni)
 - Elegida tras descartar UNSAID, DARK WATER, SYNCHRONOUS, LOITER, BLOCKADE/VERDICT/MARGIN, BABEL, THE LOOM… Toni pidió: pieza clave, apabullante, VØID_LOOM, cyberpunk, coding, de museo, que se entienda, datos reales y fuentes que no pidan claves.
