@@ -107,8 +107,10 @@ function makeTexSet(v, opt = {}) {
     ctx.fillStyle = '#121212'; ctx.fillRect(c - PW, c - PH2, PW * 2, PH2 * 2);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(c - PW + 10, c - PH2 + 10, PW * 2 - 20, PH2 * 2 - 20);
     ctx.fillStyle = '#fff'; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => ctx.fillRect(c + sx * (PW - 10) - 9, c + sy * (PH2 - 10) - 9, 18, 18));
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const fit = (txt, weight, size, maxW, y) => { let s = size; do { ctx.font = `${weight} ${s}px "DejaVu Sans Mono", monospace`; s -= 2; } while (ctx.measureText(txt).width > maxW && s > 10); ctx.fillText(txt, c, y); };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    // centrado óptico exacto: con la caja real de la tinta, no con la del cuerpo de la letra (las mayúsculas quedaban altas)
+    const fit = (txt, weight, size, maxW, y) => { let s = size, m; do { ctx.font = `${weight} ${s}px "DejaVu Sans Mono", monospace`; m = ctx.measureText(txt); s -= 2; } while (m.width > maxW && s > 10);
+      ctx.fillText(txt, c + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
     fit(opt.label[0], 700, 58, PW * 2 - 90, c - 86);
     fit(opt.label[1], 700, 150, PW * 2 - 90, c + 6);
     fit(opt.label[2], 600, 40, PW * 2 - 90, c + 96);
@@ -275,6 +277,12 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function hideTis(c) { if (c.hidden) return; c.hidden = true; tissueIM[c.v].setMatrixAt(c.k, ZERO); tissueIM[c.v].instanceMatrix.needsUpdate = true; }
 function showTis(c) { if (!c.hidden) return; c.hidden = false; tissueIM[c.v].setMatrixAt(c.k, c.m); tissueIM[c.v].instanceMatrix.needsUpdate = true; }
 let TRnow = TR;
+function clearAround(p, rad) {
+  for (const cl of TIS) { if (cl.hidden && !cl.busy) continue; if (Math.hypot(cl.p.x - p.x, cl.p.z - p.z) >= rad) continue;
+    if (cl.busy) { const P = POOL.find(Q_ => Q_.cell === cl); if (!P) continue; P.cell = null; P.me.visible = false; cl.busy = false; }
+    hideTis(cl); }
+}
+const nearTumor = (p, rad) => TUM.some(e => Math.hypot(e.p.x - p.x, e.p.z - p.z) < rad);
 
 // ---------- nacimientos: pool de células que se encienden ----------
 const POOL = [...Array(28)].map((_, i) => { const mats = matRecent[i % NV].map(m => m.clone()); const me = new THREE.Mesh(geoDie, mats);
@@ -288,7 +296,9 @@ const birthLog = [];
 function birth(ev, t) {
   const cand = TIS.filter(c => !c.hidden && !c.busy && tumorD(c.p.x, c.p.z) > TRnow * 0.9 && c.p.length() < RAD * 0.8);
   if (!cand.length) return;
-  const c = cand[Math.floor(rnd() * cand.length)], P = POOL[poolI++ % POOL.length];
+  let c = null; for (let k = 0; k < 24 && !c; k++) { const q = cand[Math.floor(rnd() * cand.length)]; if (!nearTumor(q.p, SP * 1.6)) c = q; }
+  if (!c) return;
+  const P = POOL[poolI++ % POOL.length];
   if (P.cell) { P.cell.busy = false; showTis(P.cell); }
   P.cell = c; c.busy = true; hideTis(c); P.tb = t; lineBirth(ev);
   const ts = birthTex(ev); if (P.ts && P.ts !== ts) Object.values(P.ts).forEach(x => x.dispose && x.dispose());
@@ -382,6 +392,7 @@ function addTumorCell(p, r, tilt, popT) {
   const v = Math.floor(rnd() * NV), im = tumorIM[v]; if (im.count >= im.instanceMatrix.count) return;
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * tilt, rnd() * Math.PI, (rnd() - 0.5) * tilt));
   const m = new THREE.Matrix4().compose(p, q, new THREE.Vector3(r, r, r));
+  clearAround(p, r + SP * 0.5);
   const e = { v, k: im.count, p: p.clone(), m, q, r, pop: popT }; TUM.push(e); im.count++; im.setMatrixAt(e.k, ZERO); im.instanceMatrix.needsUpdate = true; POPS.push(e);
 }
 const POPS = [];
@@ -416,6 +427,7 @@ function growTumor(s) {
     const v = Math.floor(rnd() * NV), im = tumorIM[v]; if (im.count >= im.instanceMatrix.count) continue;
     const r = SP * (0.62 - 0.05 * Math.floor(rnd() * 3)) * (0.45 + 0.08 * rnd());
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, r * 0.2 + rnd() * 0.06, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.5, rnd() * Math.PI, (rnd() - 0.5) * 0.5)), new THREE.Vector3(r, r, r));
+    clearAround({ x, z }, r + SP * 0.5);
     im.setMatrixAt(im.count, m); TUM.push({ v, k: im.count, p: new THREE.Vector3().setFromMatrixPosition(m), m }); im.count++; im.instanceMatrix.needsUpdate = true; added++;
   }
   TIS.forEach(c => { if (!c.busy && tumorD(c.p.x, c.p.z) < TRnow * 0.75) hideTis(c); });
@@ -697,7 +709,7 @@ const CARDS = [
   ['EL TUMOR NO RETROCEDE', 'CRECE MIENTRAS LA SALA ESTÁ ABIERTA', 'THE TUMOUR NEVER RECEDES · IT GROWS WHILE THE ROOM IS OPEN'],
 ];
 const card = document.createElement('div');
-card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:rgba(2,2,4,.86);backdrop-filter:blur(10px) brightness(.35);-webkit-backdrop-filter:blur(10px) brightness(.35)';
+card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.62) 42%,rgba(0,0,0,.62) 58%,rgba(0,0,0,0) 70%);text-shadow:0 0 18px #000,0 0 4px #000';
 const c1 = document.createElement('div'), c2 = document.createElement('div'), c3 = document.createElement('div');
 c1.style.cssText = 'font-weight:400;font-size:clamp(22px,4.2vw,96px);letter-spacing:.18em;color:#e4e2dc';
 c2.style.cssText = 'font-weight:300;font-size:clamp(14px,2.2vw,50px);letter-spacing:.22em;color:#a777ff;margin-top:.5em';
@@ -767,6 +779,7 @@ function loadState() {
     LEGACY.push({ ds, hc, id: L.id, f, r, top, s: L.s, ax, sep: L.sep });
   });
 }
+TUM.forEach(e => clearAround(e.p, SP * 0.62));          // el borde del tumor de partida tampoco pisa el tejido
 loadState(); setInterval(saveState, 60000);
 poll(); setInterval(() => { if (!VIRTUAL) poll(); }, POLL * 1000);
 if (!VIRTUAL) { refreshTotal(); setInterval(refreshTotal, 6 * 3600 * 1000); }
