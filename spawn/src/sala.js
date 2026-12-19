@@ -300,7 +300,7 @@ function birth(ev, t) {
   if (!c) return;
   const P = POOL[poolI++ % POOL.length];
   if (P.cell) { P.cell.busy = false; showTis(P.cell); }
-  P.cell = c; c.busy = true; hideTis(c); P.tb = t; lineBirth(ev);
+  P.cell = c; c.busy = true; hideTis(c); P.tb = t; lineBirth(ev); codeBirth(ev);
   const ts = birthTex(ev); if (P.ts && P.ts !== ts) Object.values(P.ts).forEach(x => x.dispose && x.dispose());
   P.mat.dispose(); P.ts = ts; P.mat = topMat(ts, new THREE.Color(0.9, 0.93, 1.0), 1.3); P.me.material = [P.mat, P.me.material[1]];
   P.me.position.copy(c.p); P.me.quaternion.copy(c.q); P.me.scale.setScalar(c.s); P.me.visible = true; P.base = c.p.y;
@@ -583,7 +583,7 @@ function schedule(list, t0, span) {
   if (!list.length) return;
   const c0 = Math.min(...list.map(m => m.c)), c1 = Math.max(...list.map(m => m.c));
   list.sort((a, b) => a.c - b.c).forEach(m => { const p = paramsOf(m.id);
-    sched.push({ t: t0 + (c1 > c0 ? (m.c - c0) / (c1 - c0) : rnd()) * span, id: m.id, c: m.c, rec: !liveOK, s: p == null ? 0 : Math.pow(Math.log10(p + 1) / 5, 1.6), abl: ABL.test(m.id), n: nB++ }); });
+    sched.push({ t: t0 + (c1 > c0 ? (m.c - c0) / (c1 - c0) : rnd()) * span, id: m.id, c: m.c, tags: m.tags, pipe: m.pipe, rec: !liveOK, s: p == null ? 0 : Math.pow(Math.log10(p + 1) / 5, 1.6), abl: ABL.test(m.id), n: nB++ }); });
   sched.sort((a, b) => a.t - b.t);
 }
 const POLL = 20;
@@ -594,7 +594,8 @@ async function poll() {
     const r = await fetch(location.protocol === 'spawn:' ? 'spawn://api/models' : 'https://huggingface.co/api/models?sort=createdAt&direction=-1&limit=60', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
     const js = await r.json(); fails = 0; liveOK = true; mode = 'DIRECTO · huggingface.co'; lastPollAt = Date.now(); if (js[0]) lastId = js[0].id;
-    const fresh = js.filter(m => m.id && !seen.has(m.id)).map(m => ({ id: m.id, c: Date.parse(m.createdAt) || 0 }));
+    const fresh = js.filter(m => m.id && !seen.has(m.id)).map(m => ({ id: m.id, c: Date.parse(m.createdAt) || 0, tags: (m.tags || []).filter(x => !/^(region|license|endpoints|autotrain|text-generation-inference)/.test(x)), pipe: m.pipeline_tag }));
+    codeLine(`GET /api/models?sort=createdAt&direction=-1 → 200 · ${js.length} · ${fresh.length} new`, '#55524d');
     fresh.forEach(m => seen.add(m.id));
     if (firstPoll) { firstPoll = false; schedule(fresh.slice(0, 14), t + 1, POLL); }   // al arrancar: los últimos nacimientos reales
     else schedule(fresh, t + 0.5, POLL * 0.95);
@@ -607,7 +608,7 @@ let replayEnd = -1;
 function replay(t) {
   if (t < replayEnd) return;
   const toS = s => { const [h, m, x] = s.split(':').map(Number); return h * 3600 + m * 60 + x; };
-  const list = SPAWN_DATA.map(d => ({ id: d.id, c: toS(d.t) * 1000 }));
+  const list = SPAWN_DATA.map(d => ({ id: d.id, c: Date.UTC(2026, 11, 19) + toS(d.t) * 1000 }));   // la mañana real de la grabación
   const span = (Math.max(...list.map(m => m.c)) - Math.min(...list.map(m => m.c))) / 1000;
   schedule(list, t + 1, span); replayEnd = t + span + 5;
 }
@@ -668,6 +669,7 @@ const fmtAgo = ev => { if (ev.rec || !ev.c) { const d = new Date(ev.c); return S
 const fmtAgoEn = ev => { if (ev.rec || !ev.c) return 'RECORDED DATA'; const s_ = Math.max(1, Math.round((Date.now() - ev.c) / 1000)); return s_ < 120 ? `${s_} S AGO` : `${Math.round(s_ / 60)} MIN AGO`; };
 function say(a, b, color = '#c9c6c0', hold = 7, prio = false) {
   const nowS = performance.now() / 1000;
+  if (!FLOOR) { if (!prio && nowS < lineHold) return; lineHold = nowS + hold; line.style.display = 'none'; codeLine(`// ${a}\n// ${b}`, color, prio); return; }
   if (!prio && nowS < lineHold) return;
   lineHold = nowS + hold; l1.style.color = color; line.style.opacity = 1;
   const t0 = performance.now(); clearInterval(lineAnim);
@@ -728,6 +730,7 @@ function showCard() {
 }
 // la rotura: el nombre real del modelo ocupa el muro un instante, roto por el glitch del audio
 function nameHit(cy) {
+  if (!FLOOR) { const L = labelFor(cy.id); codeLine(L[0], '#e8e0ff', true, 2.1); codeLine(`${L[1]} · ${L[2]} · split() → 2`, '#a777ff', true); return; }
   if (FLOOR || LPOS === '0') return;
   const L = labelFor(cy.id), t0 = performance.now();
   card.style.transition = 'none'; card.style.opacity = 1; line.style.opacity = 0; cardOn = true;
@@ -744,6 +747,24 @@ function nameHit(cy) {
 setInterval(() => { const n = performance.now() / 1000;
   if (true || FLOOR || cardOn || n < cardNext || cyc) return;   // rótulos retirados: explica la cartela          // nunca encima de una mitosis
   showCard(); cardNext = n + 75; }, 1000);
+
+// ---------- ventana de código: el dato en bruto de Hugging Face, siempre en el lateral (solo pared) ----------
+line.style.display = FLOOR ? '' : 'none';
+const code = document.createElement('div');
+code.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(25vw,520px);padding:4vh 2vw 14vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;pointer-events:none;font:400 clamp(10px,.78vw,16px)/1.5 "JetBrains Mono",ui-monospace,monospace;color:#77746e;white-space:pre-wrap;word-break:break-all;background:linear-gradient(270deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.45) 70%,rgba(0,0,0,0) 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 30%);mask-image:linear-gradient(180deg,transparent 0%,#000 30%)';
+if (!FLOOR && LPOS !== '0') document.body.appendChild(code);
+function codeLine(txt, color = '#8f8c86', glow = false, big = 1) {
+  if (FLOOR) return; const d = document.createElement('div'); d.style.color = color; d.style.marginTop = '.6em'; if (big > 1) { d.style.fontSize = big + 'em'; d.style.fontWeight = 500; d.style.letterSpacing = '.06em'; }
+  if (glow) d.style.textShadow = '0 0 8px ' + color; code.appendChild(d);
+  let i = 0; const iv = setInterval(() => { i = Math.min(txt.length, i + 6); d.textContent = txt.slice(0, i); if (i >= txt.length) clearInterval(iv); }, 16);
+  while (code.children.length > 40) code.firstChild.remove();
+}
+const iso = ms => ms ? new Date(ms).toISOString().replace('.000', '') : '—';
+function codeBirth(ev) {
+  const tg = ev.tags && ev.tags.length ? `,\n  "tags": ${JSON.stringify(ev.tags.slice(0, 4))}` : '';
+  codeLine(`{\n  "id": "${ev.id}",\n  "createdAt": "${iso(ev.c)}"${ev.pipe ? `,\n  "pipeline_tag": "${ev.pipe}"` : ''}${tg}\n}`, ev.abl ? '#a777ff' : '#85827c', ev.abl);
+  if (ev.abl) codeLine(`>> ${ABL.exec(ev.id)[0].toLowerCase()} · safeguards: none · mitosis()`, '#c9b3ff', true);
+}
 
 // ---------- diagnóstico para el personal de sala (tecla D, 8 s; el público nunca lo ve) ----------
 const diag = document.createElement('div');
