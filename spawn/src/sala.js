@@ -277,6 +277,12 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function hideTis(c) { if (c.hidden) return; c.hidden = true; tissueIM[c.v].setMatrixAt(c.k, ZERO); tissueIM[c.v].instanceMatrix.needsUpdate = true; }
 function showTis(c) { if (!c.hidden) return; c.hidden = false; tissueIM[c.v].setMatrixAt(c.k, c.m); tissueIM[c.v].instanceMatrix.needsUpdate = true; }
 let TRnow = TR;
+function clearAround(p, rad) {
+  for (const cl of TIS) { if (cl.hidden && !cl.busy) continue; if (Math.hypot(cl.p.x - p.x, cl.p.z - p.z) >= rad) continue;
+    if (cl.busy) { const P = POOL.find(Q_ => Q_.cell === cl); if (!P) continue; P.cell = null; P.me.visible = false; cl.busy = false; }
+    hideTis(cl); }
+}
+const nearTumor = (p, rad) => TUM.some(e => Math.hypot(e.p.x - p.x, e.p.z - p.z) < rad);
 
 // ---------- nacimientos: pool de células que se encienden ----------
 const POOL = [...Array(28)].map((_, i) => { const mats = matRecent[i % NV].map(m => m.clone()); const me = new THREE.Mesh(geoDie, mats);
@@ -290,7 +296,9 @@ const birthLog = [];
 function birth(ev, t) {
   const cand = TIS.filter(c => !c.hidden && !c.busy && tumorD(c.p.x, c.p.z) > TRnow * 0.9 && c.p.length() < RAD * 0.8);
   if (!cand.length) return;
-  const c = cand[Math.floor(rnd() * cand.length)], P = POOL[poolI++ % POOL.length];
+  let c = null; for (let k = 0; k < 24 && !c; k++) { const q = cand[Math.floor(rnd() * cand.length)]; if (!nearTumor(q.p, SP * 1.6)) c = q; }
+  if (!c) return;
+  const P = POOL[poolI++ % POOL.length];
   if (P.cell) { P.cell.busy = false; showTis(P.cell); }
   P.cell = c; c.busy = true; hideTis(c); P.tb = t; lineBirth(ev);
   const ts = birthTex(ev); if (P.ts && P.ts !== ts) Object.values(P.ts).forEach(x => x.dispose && x.dispose());
@@ -384,6 +392,7 @@ function addTumorCell(p, r, tilt, popT) {
   const v = Math.floor(rnd() * NV), im = tumorIM[v]; if (im.count >= im.instanceMatrix.count) return;
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * tilt, rnd() * Math.PI, (rnd() - 0.5) * tilt));
   const m = new THREE.Matrix4().compose(p, q, new THREE.Vector3(r, r, r));
+  clearAround(p, r + SP * 0.5);
   const e = { v, k: im.count, p: p.clone(), m, q, r, pop: popT }; TUM.push(e); im.count++; im.setMatrixAt(e.k, ZERO); im.instanceMatrix.needsUpdate = true; POPS.push(e);
 }
 const POPS = [];
@@ -418,6 +427,7 @@ function growTumor(s) {
     const v = Math.floor(rnd() * NV), im = tumorIM[v]; if (im.count >= im.instanceMatrix.count) continue;
     const r = SP * (0.62 - 0.05 * Math.floor(rnd() * 3)) * (0.45 + 0.08 * rnd());
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, r * 0.2 + rnd() * 0.06, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.5, rnd() * Math.PI, (rnd() - 0.5) * 0.5)), new THREE.Vector3(r, r, r));
+    clearAround({ x, z }, r + SP * 0.5);
     im.setMatrixAt(im.count, m); TUM.push({ v, k: im.count, p: new THREE.Vector3().setFromMatrixPosition(m), m }); im.count++; im.instanceMatrix.needsUpdate = true; added++;
   }
   TIS.forEach(c => { if (!c.busy && tumorD(c.p.x, c.p.z) < TRnow * 0.75) hideTis(c); });
@@ -769,6 +779,7 @@ function loadState() {
     LEGACY.push({ ds, hc, id: L.id, f, r, top, s: L.s, ax, sep: L.sep });
   });
 }
+TUM.forEach(e => clearAround(e.p, SP * 0.62));          // el borde del tumor de partida tampoco pisa el tejido
 loadState(); setInterval(saveState, 60000);
 poll(); setInterval(() => { if (!VIRTUAL) poll(); }, POLL * 1000);
 if (!VIRTUAL) { refreshTotal(); setInterval(refreshTotal, 6 * 3600 * 1000); }
