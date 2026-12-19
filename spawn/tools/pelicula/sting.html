@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>sting</title>
+<style>
+@font-face{font-family:'JetBrains Mono';font-weight:300;src:url(fonts/jetbrains-mono-latin-300-normal.woff2)}
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(fonts/jetbrains-mono-latin-400-normal.woff2)}
+@font-face{font-family:'JetBrains Mono';font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2)}
+html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="v"></canvas>
+<script>window.VL_SIZE=[1080,1920];</script><script src="void-loom-sting.js"></script>
+<script>
+const v=document.getElementById('v'); v.width=1080; v.height=1920; const X=v.getContext('2d');
+window.renderSting=(t)=>{ X.setTransform(1,0,0,1,0,0); X.globalCompositeOperation='source-over'; X.fillStyle='#000'; X.fillRect(0,0,1080,1920);
+  X.globalCompositeOperation='lighter'; VL.drawSting(X,t,{accent:VL.ACCENTS.violeta}); return v.toDataURL('image/png'); };
+document.fonts.load("400 24px 'JetBrains Mono'").then(()=>document.fonts.load("300 24px 'JetBrains Mono'")).then(()=>document.fonts.load("500 24px 'JetBrains Mono'")).then(()=>{document.title='LISTO';});
+</script></body></html>
