@@ -1,0 +1,38 @@
+{
+  "t_utc": "2026-12-19T12:43:25.134Z",
+  "segundos": 60.205,
+  "receptor": {
+    "nombre": "0-30 MHz SDR, N2YO | Chantilly VA, USA",
+    "lugar": "Chantilly VA, USA",
+    "lat": 38.896493,
+    "lon": -77.478015,
+    "url": "http://kiwisdr.n2yo.net:8073"
+  },
+  "waterfall": {
+    "archivo": "wf.bin",
+    "filas": 482,
+    "fps": 8,
+    "bins": 1024,
+    "mhz": [
+      0,
+      30
+    ],
+    "db": [
+      -110,
+      -10
+    ],
+    "codigo": "dB = valor - 255"
+  },
+  "dominante": {
+    "mhz": 5.9326,
+    "db_sobre_suelo": 33.3
+  },
+  "audio": {
+    "archivo": "audio.wav",
+    "sr": 11999,
+    "modo": "AM",
+    "khz": 5932.617,
+    "segundos": 30,
+    "habla": 0.478
+  }
+}
