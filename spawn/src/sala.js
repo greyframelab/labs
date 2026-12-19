@@ -397,7 +397,7 @@ function runInfection(t) {
   // anillo de la onda + onda de choque que levanta el tejido sano
   const W = WAVES[WAVES.length - 1];
   if (W && t - W.t0 < 6) { const a = t - W.t0, R = Math.max(0.01, W.V * a);
-    ring.visible = true; ring.position.set(W.c.x, 0.03, W.c.z); ring.scale.setScalar(R); ringMat.opacity = 0.9 * Math.exp(-a / 1.6) * Math.min(1, a / 0.1);
+    ring.visible = true; ring.position.set(W.c.x, 0.03, W.c.z); ring.scale.setScalar(R); ringMat.opacity = 0.9 * Math.exp(-a / 1.6) * Math.min(1, a / 0.1) * (0.55 + 0.45 * gateAt(t));
     const amp = 0.09 * Math.exp(-a / 0.7);
     if (amp > 0.002) TIS.forEach(cl => { if (cl.hidden || cl.busy) return; const d = Math.hypot(cl.p.x - W.c.x, cl.p.z - W.c.z), h = amp * Math.exp(-Math.pow(d - 3.4 * a, 2) / 0.09);
       if (h < 0.002 && !cl.lifted) return; cl.lifted = h >= 0.002;
@@ -492,9 +492,10 @@ function cameraCycle(t, c, st) {
     camera.position.copy(P(4.2 - 1.1 * u, 2.3 - 0.6 * u, 1.6 + 0.9 * u)); camera.lookAt(c.hc.clone().lerp(new THREE.Vector3(TC.x, 0, TC.y), 0.35)); return null; }
   if (B < 3) { const u = B - 2; camera.fov = 30;                   // 3 · lateral del puente: se estira
     camera.position.lerpVectors(c.W(SH.Bp0), c.W(SH.Bp1), sstep(0, 1, u)); camera.lookAt(c.W(SH.Bt0).lerp(c.W(SH.Bt1), u)); return c.hc; }
-  if (B < 3.5) { const u = (B - 3) * 2; camera.fov = 26;           // 4 · el estrangulamiento, muy cerca
+  const HC5 = MIT.hits.find(h => h > 3.2 * BAR && h < MIT.impact - 0.4) ?? 3.5 * BAR;
+  if (ct < HC5) { const u = (ct - 3 * BAR) / (HC5 - 3 * BAR); camera.fov = 26;           // 4 · el estrangulamiento, muy cerca
     camera.position.copy(c.hc).addScaledVector(c.pe.clone().applyAxisAngle(UP, -0.18 + 0.36 * u), hs * (4.2 - 0.6 * u)).addScaledVector(UP, hs * (1.5 - 0.3 * u)); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
-  if (ct < T_IMP) { const u = (B - 3.5) * 2; camera.fov = 24;      // 5 · contraplano, aún más cerca
+  if (ct < T_IMP) { const u = (ct - HC5) / (T_IMP - HC5); camera.fov = 24;      // 5 · contraplano, aún más cerca
     camera.position.copy(c.hc).addScaledVector(c.pe.clone().applyAxisAngle(UP, 0.25 - 0.3 * u), -hs * (3.4 - 0.5 * u)).addScaledVector(c.ax, hs * 0.9).addScaledVector(UP, hs * (1.1 + 0.3 * u)); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
   shake = 0.05 * Math.exp(-(ct - T_IMP) / 0.35);
   if (B < 5) { const u = B - 4; camera.fov = 40;                   // 6 · se rompe: cenital que sube, el anillo de infección se abre
@@ -656,8 +657,29 @@ function say(a, b, color = '#c9c6c0', hold = 7, prio = false) {
     const dec = (str, kk) => str.split('').map((ch, i) => (i / str.length < kk || ch === ' ') ? ch : CH[(Math.random() * CH.length) | 0]).join('');
     l1.textContent = dec(a, k); l2.textContent = dec(b, Math.max(0, k * 1.2 - 0.2)); if (k >= 1) clearInterval(lineAnim); }, 40);
 }
-function sayRest() { say(`${COUNT.born} IAS NACIDAS DESDE QUE SE ABRIÓ LA SALA · ${COUNT.abl} SIN SALVAGUARDAS`,
+function sayRest() {
+  if (ABLTOTAL && rnd() < 0.5) { const n = (ABLTOTAL.n + COUNT.abl - ABLTOTAL.at).toLocaleString('es-ES'), p = ABLTOTAL.min ? 'MÁS DE ' : '', pe = ABLTOTAL.min ? 'MORE THAN ' : '';
+    return say(`EL TUMOR SON ${p}${n} IAS SIN SALVAGUARDAS PUBLICADAS EN HUGGING FACE`, `THE TUMOUR IS ${pe}${n.replace(/\./g, ',')} AIS WITHOUT SAFEGUARDS PUBLISHED ON HUGGING FACE · IT NEVER RECEDES`, '#a08bd0', 6); }
+  say(`${COUNT.born} IAS NACIDAS DESDE QUE SE ABRIÓ LA SALA · ${COUNT.abl} SIN SALVAGUARDAS`,
   `${COUNT.born} AIS BORN SINCE THE ROOM OPENED · ${COUNT.abl} WITHOUT SAFEGUARDS · THE TUMOUR GROWS WHILE THE ROOM IS OPEN`, '#8f8c86', 6); }
+// el total real: todos los modelos de Hugging Face cuyo nombre dice que no tienen salvaguardas (una vez al arrancar y cada 6 h)
+let ABLTOTAL = null;
+async function countAbl() {
+  const ids = new Set(); let min = false;
+  for (const w of ['abliterat', 'uncensor', 'unfilter', 'jailbr', 'heretic']) {
+    if (location.protocol === 'spawn:') { const r = await fetch('spawn://api/count?q=' + w, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); (await r.json()).forEach(i => ids.add(i)); continue; }
+    let url = `https://huggingface.co/api/models?search=${w}&limit=1000`;
+    for (let k = 0; k < 80 && url; k++) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); const js = await r.json(); js.forEach(m => ids.add(m.id));
+      const L = r.headers.get('link'), m = L && L.match(/<([^>]+)>;\s*rel="next"/); url = m ? m[1] : null; if (!m && js.length >= 1000) min = true; }   // sin cabecera Link (navegador): al menos estos
+  }
+  return { n: ids.size, min };
+}
+function tumorFromTotal(n) {               // el tamaño del tumor sale del total real (escala logarítmica: de cientos a decenas de miles)
+  const target = TR + 0.22 * Math.max(0, Math.log2(n / 400)); let g = 0;
+  while (TRnow < target && g++ < 120) growTumor(0.25);
+}
+async function refreshTotal() { try { const r = await countAbl(); if (r.n > 0) { ABLTOTAL = { n: r.n, min: r.min, at: COUNT.abl }; tumorFromTotal(r.n);
+  CARDS.push([`${r.min ? '+' : ''}${r.n.toLocaleString('es-ES')} IAS`, 'SIN SALVAGUARDAS. ESTE ES SU TUMOR', `${r.min ? 'MORE THAN ' : ''}${r.n.toLocaleString('en-GB')} AIS WITHOUT SAFEGUARDS · THIS IS THEIR TUMOUR`]); if (CARDS.length > 4) CARDS.splice(3, CARDS.length - 4); } } catch (e) { console.log('total', e.message); } }
 setInterval(() => { if (performance.now() / 1000 > lineHold + 2) sayRest(); }, 4000);
 function lineBirth(ev) { COUNT.born++; if (ev.abl) return;
   const nm = ev.id.split('/').pop().toUpperCase().slice(0, 34);
@@ -711,7 +733,7 @@ document.body.appendChild(diag); let diagT = 0;
 addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') { diagT = performance.now() + 8000; diag.style.display = 'block'; } });
 setInterval(() => { if (performance.now() > diagT) { diag.style.display = 'none'; return; }
   const ago = lastPollAt ? Math.round((Date.now() - lastPollAt) / 1000) + ' s' : '—';
-  diag.textContent = `SPAWN · ${mode}\núltimo sondeo: hace ${ago}\núltimo modelo: ${lastId}\nmitosis en esta sesión: ${cycN} · tumor: ${TRnow.toFixed(2)} · sonido: ${audioOn ? 'sí' : 'no'}`; }, 250);
+  diag.textContent = `SPAWN · ${mode}\ntotal sin salvaguardas: ${ABLTOTAL ? (ABLTOTAL.min ? '≥' : '') + ABLTOTAL.n : 'sin dato (tamaño artístico)'}\núltimo sondeo: hace ${ago}\núltimo modelo: ${lastId}\nmitosis en esta sesión: ${cycN} · tumor: ${TRnow.toFixed(2)} · sonido: ${audioOn ? 'sí' : 'no'}`; }, 250);
 
 // ---------- arranque ----------
 const ov = document.createElement('div');
@@ -745,6 +767,7 @@ function loadState() {
 }
 loadState(); setInterval(saveState, 60000);
 poll(); setInterval(() => { if (!VIRTUAL) poll(); }, POLL * 1000);
+if (!VIRTUAL) { refreshTotal(); setInterval(refreshTotal, 6 * 3600 * 1000); }
 window.SALA = { schedule, frame, setNow: t => { vNow = t; }, poll, replay, state: () => ({ sched: sched.length, cyc: cyc && cyc.id, legacy: LEGACY.length, TR: TRnow, live: liveOK }) };
 if (VIRTUAL) document.title = 'READY';
 else (function loop() { frame(); requestAnimationFrame(loop); })();
