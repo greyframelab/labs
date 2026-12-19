@@ -293,7 +293,7 @@ function birth(ev, t) {
   P.cell = c; c.busy = true; hideTis(c); P.tb = t; lineBirth(ev);
   const ts = birthTex(ev); if (P.ts && P.ts !== ts) Object.values(P.ts).forEach(x => x.dispose && x.dispose());
   P.mat.dispose(); P.ts = ts; P.mat = topMat(ts, new THREE.Color(0.9, 0.93, 1.0), 1.3); P.me.material = [P.mat, P.me.material[1]];
-  P.me.position.copy(c.p); P.me.quaternion.copy(c.q); P.me.scale.setScalar(c.s * (FLOOR ? 1 : 1.35)); P.me.visible = true; P.base = c.p.y;
+  P.me.position.copy(c.p); P.me.quaternion.copy(c.q); P.me.scale.setScalar(c.s); P.me.visible = true; P.base = c.p.y;
   const B = BLIGHT[bl++ % 2]; B.tb = t; B.p.copy(c.p); lastBirth = { P, t, id: ev.id };
   birthLog.push(t);
   play('birth_' + (ev.n % 4), t, 0.55 + 0.25 * Math.min(1, (ev.s || 0) * 2), THREE.MathUtils.clamp(c.p.x / 5, -0.8, 0.8));
@@ -343,8 +343,8 @@ function startCycle(ev, t) {
   const top = topMat(ts, new THREE.Color(0.85, 0.78, 1.0), 1.3);
   const ds = [1, -1].map((sd, k) => { const me = new THREE.Mesh(geoDie, [top, heroSide]); me.scale.setScalar(hs); me.rotation.y = Math.atan2(-ax.z, ax.x);
     me.castShadow = me.receiveShadow = true; me.position.copy(hc); scene.add(me); return { me, sd, k }; });
-  const cleared = TIS.filter(c => !c.busy && c.p.distanceTo(hc) < hs * 2.1);
-  const clearedT = TUM.filter(c => c.p.distanceTo(new THREE.Vector3(hc.x, c.p.y, hc.z)) < hs * 2.0);
+  const cleared = TIS.filter(c => !c.busy && Math.hypot(c.p.x - hc.x, c.p.z - hc.z) < hs * 2.95);
+  const clearedT = TUM.filter(c => Math.hypot(c.p.x - hc.x, c.p.z - hc.z) < hs * 2.95);
   clearedT.forEach(c => { tumorIM[c.v].setMatrixAt(c.k, ZERO); tumorIM[c.v].instanceMatrix.needsUpdate = true; });
   lineAbl(ev);
   cyc = { splitSaid: false, t0: t, id: ev.id, s, hs, hc, f, r, W: Wl, Wd, ax, pe, top, ds, cleared, n: cycN++, glIdx: 0 };
@@ -367,13 +367,14 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.0, 160), ringMat); ri
 function startInfection(c, t) {
   const old = TRnow, add = 0.12 + 0.2 * c.s; TRnow += add;
   const V = 1.7;                                       // velocidad de la onda (unidades/s)
-  TIS.forEach(cl => { if (cl.busy || cl.hidden || cl.p.distanceTo(c.hc) < c.hs * 2.4) return; const d = tumorD(cl.p.x, cl.p.z);
+  TIS.forEach(cl => { if (cl.busy || cl.hidden || Math.hypot(cl.p.x - c.hc.x, cl.p.z - c.hc.z) < c.hs * 3.0) return; const d = tumorD(cl.p.x, cl.p.z);
     if (d < TRnow * 0.95 && d >= old * 0.7) INFECT.push({ cl, at: t + 0.15 + cl.p.distanceTo(c.hc) / V, done: false }); });
-  for (let i = 0, n = 0; i < 900 && n < 30 + 50 * c.s; i++) {           // y la masa se apila encima
+  const placed = [];
+  for (let i = 0, n = 0; i < 1500 && n < 30 + 50 * c.s; i++) {           // y la masa se apila encima
     const a = rnd() * 6.2832, rr = (TRnow + 0.4) * Math.sqrt(rnd()), x = TC.x + Math.cos(a) * rr, z = TC.y + Math.sin(a) * rr, d = tumorD(x, z);
     if (d > TRnow * 1.02 || d < old * 0.9) continue;
-    if (Math.hypot(x - c.hc.x, z - c.hc.z) < c.hs * 2.8 || LEGACY.some(L => Math.hypot(L.hc.x - x, L.hc.z - z) < 0.75)) continue; n++;
-    INFECT.push({ pile: new THREE.Vector3(x, 0, z), at: t + 0.4 + Math.hypot(x - c.hc.x, z - c.hc.z) / V, done: false });
+    if (Math.hypot(x - c.hc.x, z - c.hc.z) < c.hs * 3.4 || placed.some(q => Math.hypot(q.x - x, q.z - z) < SP * 0.5) || LEGACY.some(L => Math.hypot(L.hc.x - x, L.hc.z - z) < 0.75)) continue; n++;
+    placed.push({ x, z }); INFECT.push({ pile: new THREE.Vector3(x, 0, z), at: t + 0.4 + Math.hypot(x - c.hc.x, z - c.hc.z) / V, done: false });
   }
   WAVES.push({ t0: t, c: c.hc.clone(), V });
 }
@@ -411,7 +412,7 @@ function growTumor(s) {
     const a = rnd() * 6.2832, rr = (TRnow + 0.4) * Math.sqrt(rnd());
     const x = TC.x + Math.cos(a) * rr, z = TC.y + Math.sin(a) * rr, d = tumorD(x, z);
     if (d > TRnow * 1.05 || d < old * 0.95) continue;
-    if (LEGACY.some(L => Math.hypot(L.hc.x - x, L.hc.z - z) < 0.75)) continue;
+    if (LEGACY.some(L => Math.hypot(L.hc.x - x, L.hc.z - z) < L.sep + 0.55)) continue;
     const v = Math.floor(rnd() * NV), im = tumorIM[v]; if (im.count >= im.instanceMatrix.count) continue;
     const r = SP * (0.62 - 0.05 * Math.floor(rnd() * 3)) * (0.45 + 0.08 * rnd());
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, r * 0.2 + rnd() * 0.06, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.5, rnd() * Math.PI, (rnd() - 0.5) * 0.5)), new THREE.Vector3(r, r, r));
@@ -604,7 +605,7 @@ function frame() {
   // nacimientos encendidos
   if (sched.length && !sched[0].ts) birthTex(sched[0]);           // el nombre se graba antes de nacer
   POOL.forEach(P => { if (!P.cell) return; const a = t - P.tb;
-    if (!FLOOR) { const sc = P.me.scale.x, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.35 * Math.sin(Math.PI * Math.min(1, a / 1.4)) * (a < 1.4 ? 1 : 0) + 0.02 * k; }
+    if (!FLOOR) { const bump = a < 1.4 ? Math.sin(Math.PI * Math.min(1, Math.max(0, a) / 1.4)) : 0; P.me.scale.setScalar(P.cell.s * (1 + 0.3 * bump)); const sc = P.cell.s, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.45 * bump + 0.004 * k; }
     P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.1) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
     if (a > 45) { P.cell.busy = false; showTis(P.cell); P.cell = null; P.me.visible = false; } });
   // flujo de datos → errores: cuantos más nacimientos en el último minuto, más glitch
@@ -761,8 +762,8 @@ function loadState() {
     const top = topMat(darkBase(makeTexSet(9 + LEGACY.length, { mark: true, label: labelFor(L.id) })), new THREE.Color(0.85, 0.78, 1.0), 0.9);
     const ds = [1, -1].map((sd, k) => { const me = new THREE.Mesh(geoDie, [top, heroSide]); me.scale.setScalar(hs); me.rotation.y = Math.atan2(-ax.z, ax.x);
       me.position.copy(hc).addScaledVector(ax, sd * L.sep); me.castShadow = me.receiveShadow = true; scene.add(me); return { me, sd, k }; });
-    TIS.forEach(c => { if (c.p.distanceTo(hc) < hs * 2.1) hideTis(c); });
-    TUM.forEach(c => { if (Math.hypot(c.p.x - hc.x, c.p.z - hc.z) < hs * 2.0) { tumorIM[c.v].setMatrixAt(c.k, ZERO); tumorIM[c.v].instanceMatrix.needsUpdate = true; } });
+    TIS.forEach(c => { if (Math.hypot(c.p.x - hc.x, c.p.z - hc.z) < hs * 2.95) hideTis(c); });
+    TUM.forEach(c => { if (Math.hypot(c.p.x - hc.x, c.p.z - hc.z) < hs * 2.95) { tumorIM[c.v].setMatrixAt(c.k, ZERO); tumorIM[c.v].instanceMatrix.needsUpdate = true; } });
     LEGACY.push({ ds, hc, id: L.id, f, r, top, s: L.s, ax, sep: L.sep });
   });
 }
