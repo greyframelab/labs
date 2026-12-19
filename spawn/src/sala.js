@@ -397,7 +397,7 @@ function runInfection(t) {
   // anillo de la onda + onda de choque que levanta el tejido sano
   const W = WAVES[WAVES.length - 1];
   if (W && t - W.t0 < 6) { const a = t - W.t0, R = Math.max(0.01, W.V * a);
-    ring.visible = true; ring.position.set(W.c.x, 0.03, W.c.z); ring.scale.setScalar(R); ringMat.opacity = 0.9 * Math.exp(-a / 1.6) * Math.min(1, a / 0.1);
+    ring.visible = true; ring.position.set(W.c.x, 0.03, W.c.z); ring.scale.setScalar(R); ringMat.opacity = 0.9 * Math.exp(-a / 1.6) * Math.min(1, a / 0.1) * (0.55 + 0.45 * gateAt(t));
     const amp = 0.09 * Math.exp(-a / 0.7);
     if (amp > 0.002) TIS.forEach(cl => { if (cl.hidden || cl.busy) return; const d = Math.hypot(cl.p.x - W.c.x, cl.p.z - W.c.z), h = amp * Math.exp(-Math.pow(d - 3.4 * a, 2) / 0.09);
       if (h < 0.002 && !cl.lifted) return; cl.lifted = h >= 0.002;
@@ -437,11 +437,11 @@ function runCycle(t) {
     for (let k = 0; k <= 40; k++) { const u = k / 40; pts.push(new THREE.Vector2(waist + c.hs * 0.17 * Math.pow(Math.abs(u - 0.5) * 2, 1.6), (u - 0.5) * L)); }
     bridge.geometry.dispose(); const g = new THREE.LatheGeometry(pts, 48); g.rotateZ(-Math.PI / 2); bridge.geometry = g;
     bridge.position.copy(c.hc).setY(c.hs * 0.30); bridge.rotation.y = yaw; bridge.visible = true;
-    bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph) * (FLOOR ? 1 : 0.6);
+    bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph) * (FLOOR ? 1 : 0.45);
     core.scale.set(c.hs * 0.022 * (1 - ph * 0.6), L * 0.9, c.hs * 0.022 * (1 - ph * 0.6)); coreW.position.copy(c.hc).setY(c.hs * 0.30); coreW.rotation.y = yaw; coreW.visible = true;
   } else { bridge.visible = false; coreW.visible = false; }
   glow.position.copy(c.hc).setY(c.hs * 0.55);
-  glow.intensity = (FLOOR ? 1 : 0.45) * (0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0));
+  glow.intensity = (FLOOR ? 1 : 0.07) * (0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0));
   spindle.children.forEach(m => m.geometry.dispose()); spindle.clear();
   const spK = sstep(0.3, 0.6, ph) * (broken ? Math.exp(-after / 0.18) : 1);
   if (spK > 0.01) {
@@ -474,6 +474,7 @@ const tumorGlow = new THREE.PointLight(VIO, 2.5, 4, 1.8); tumorGlow.position.set
 const camera = FLOOR ? new THREE.OrthographicCamera(-FW / 2, FW / 2, FW * H / W / 2, -FW * H / W / 2, 0.1, 60) : new THREE.PerspectiveCamera(38, W / H, 0.05, 60);
 if (FLOOR) { scene.environmentIntensity = 0.035; renderer.toneMappingExposure = 0.85; const fm = scene.userData.floor.material; fm.clearcoat = 0.15; fm.roughness = 0.7; fm.color.setScalar(0.35);
   matTissue.forEach(m => { m[0].roughness = 1; m[0].clearcoat = 0.25; }); camera.up.set(0, 0, -1); camera.position.set(FC.x, 20, FC.y); camera.lookAt(FC.x, 0, FC.y); scene.fog = null; }
+if (!FLOOR) { const fm = scene.userData.floor.material; fm.clearcoat = Math.min(fm.clearcoat ?? 1, 0.25); fm.roughness = Math.max(fm.roughness ?? 0.5, 0.55); }   // pared: el suelo del cultivo no devuelve reflejos que quemen
 let idleShot = null, idleN = 0;
 function zen(cx, cz, h, up) { camera.up.copy(up); camera.position.set(cx, h, cz); camera.lookAt(cx, 0, cz); }
 // pared: muchos planos, corte en seco en cada compás (o medio compás en la tensión), siempre sobre el reloj del audio
@@ -492,9 +493,10 @@ function cameraCycle(t, c, st) {
     camera.position.copy(P(4.2 - 1.1 * u, 2.3 - 0.6 * u, 1.6 + 0.9 * u)); camera.lookAt(c.hc.clone().lerp(new THREE.Vector3(TC.x, 0, TC.y), 0.35)); return null; }
   if (B < 3) { const u = B - 2; camera.fov = 30;                   // 3 · lateral del puente: se estira
     camera.position.lerpVectors(c.W(SH.Bp0), c.W(SH.Bp1), sstep(0, 1, u)); camera.lookAt(c.W(SH.Bt0).lerp(c.W(SH.Bt1), u)); return c.hc; }
-  if (B < 3.5) { const u = (B - 3) * 2; camera.fov = 26;           // 4 · el estrangulamiento, muy cerca
+  const HC5 = MIT.hits.find(h => h > 3.2 * BAR && h < MIT.impact - 0.4) ?? 3.5 * BAR;
+  if (ct < HC5) { const u = (ct - 3 * BAR) / (HC5 - 3 * BAR); camera.fov = 26;           // 4 · el estrangulamiento, muy cerca
     camera.position.copy(c.hc).addScaledVector(c.pe.clone().applyAxisAngle(UP, -0.18 + 0.36 * u), hs * (4.2 - 0.6 * u)).addScaledVector(UP, hs * (1.5 - 0.3 * u)); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
-  if (ct < T_IMP) { const u = (B - 3.5) * 2; camera.fov = 24;      // 5 · contraplano, aún más cerca
+  if (ct < T_IMP) { const u = (ct - HC5) / (T_IMP - HC5); camera.fov = 24;      // 5 · contraplano, aún más cerca
     camera.position.copy(c.hc).addScaledVector(c.pe.clone().applyAxisAngle(UP, 0.25 - 0.3 * u), -hs * (3.4 - 0.5 * u)).addScaledVector(c.ax, hs * 0.9).addScaledVector(UP, hs * (1.1 + 0.3 * u)); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
   shake = 0.05 * Math.exp(-(ct - T_IMP) / 0.35);
   if (B < 5) { const u = B - 4; camera.fov = 40;                   // 6 · se rompe: cenital que sube, el anillo de infección se abre
@@ -603,7 +605,7 @@ function frame() {
   if (sched.length && !sched[0].ts) birthTex(sched[0]);           // el nombre se graba antes de nacer
   POOL.forEach(P => { if (!P.cell) return; const a = t - P.tb;
     if (!FLOOR) { const sc = P.me.scale.x, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.35 * Math.sin(Math.PI * Math.min(1, a / 1.4)) * (a < 1.4 ? 1 : 0) + 0.02 * k; }
-    P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.6) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
+    P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.1) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
     if (a > 45) { P.cell.busy = false; showTis(P.cell); P.cell = null; P.me.visible = false; } });
   // flujo de datos → errores: cuantos más nacimientos en el último minuto, más glitch
   const step = Math.floor((t - bedStart) / S16);
@@ -614,8 +616,8 @@ function frame() {
   const st = cyc ? runCycle(t) : null;
   runInfection(t);
   matTumor.forEach((m, k) => { const alt = STEMS.gate[(Math.floor(((t - bedStart) % LOOP + LOOP) % LOOP / S16) + k % 3) % STEMS.gate.length];
-    m[0].emissiveIntensity = (FLOOR ? 2.1 : 3.2) * (0.45 + 0.55 * (k % 2 ? alt : g)) * (1 + (st && st.broken ? 0.8 * Math.exp(-st.after / 0.6) : 0)); });
-  tumorGlow.intensity = 1.6 + 1.6 * g;
+    m[0].emissiveIntensity = (FLOOR ? 2.1 : 2.3) * (0.45 + 0.55 * (k % 2 ? alt : g)) * (1 + (st && st.broken ? 0.8 * Math.exp(-st.after / 0.6) : 0)); });
+  tumorGlow.intensity = FLOOR ? 1.6 + 1.6 * g : 1.0 + 1.0 * g;
   const focus = FLOOR ? null : (cyc ? cameraCycle(t, cyc, st) : cameraIdle(t));
   if (!FLOOR && cyc && st && st.broken && st.ct < MIT.impact + 2 * BAR) {
     const back = cyc.hc.clone().sub(camera.position).setY(0).normalize();
@@ -628,7 +630,7 @@ function frame() {
   if (bokeh) { if (focus) { const fd = camera.position.distanceTo(focus); bokeh.uniforms.focus.value = fd; bokeh.uniforms.aperture.value = fd < 2 ? 0.009 : 0.0035; } else { bokeh.uniforms.focus.value = 6; bokeh.uniforms.aperture.value = 0.00001; } }
   let gl = 0; for (let i = GLT.length - 1; i >= 0; i--) { const d = t - GLT[i]; if (d > 0.6) GLT.splice(i, 1); else if (d >= 0) gl += Math.exp(-d / 0.07); }
   finish.uniforms.gl.value = Math.min(1, gl) * (FLOOR ? 0.35 : 1);
-  finish.uniforms.fl.value = st && st.broken ? (FLOOR ? 0.7 : 0.35) * Math.exp(-st.after / 0.05) : 0;
+  finish.uniforms.fl.value = st && st.broken ? (FLOOR ? 0.7 : 0.2) * Math.exp(-st.after / 0.05) : 0;
   finish.uniforms.fr.value = fi; finish.uniforms.seed.value = 7 + (fi++) * 0.37;
   composer.render();
 }
@@ -656,8 +658,29 @@ function say(a, b, color = '#c9c6c0', hold = 7, prio = false) {
     const dec = (str, kk) => str.split('').map((ch, i) => (i / str.length < kk || ch === ' ') ? ch : CH[(Math.random() * CH.length) | 0]).join('');
     l1.textContent = dec(a, k); l2.textContent = dec(b, Math.max(0, k * 1.2 - 0.2)); if (k >= 1) clearInterval(lineAnim); }, 40);
 }
-function sayRest() { say(`${COUNT.born} IAS NACIDAS DESDE QUE SE ABRIÓ LA SALA · ${COUNT.abl} SIN SALVAGUARDAS`,
+function sayRest() {
+  if (ABLTOTAL && rnd() < 0.5) { const n = (ABLTOTAL.n + COUNT.abl - ABLTOTAL.at).toLocaleString('es-ES'), p = ABLTOTAL.min ? 'MÁS DE ' : '', pe = ABLTOTAL.min ? 'MORE THAN ' : '';
+    return say(`EL TUMOR SON ${p}${n} IAS SIN SALVAGUARDAS PUBLICADAS EN HUGGING FACE`, `THE TUMOUR IS ${pe}${n.replace(/\./g, ',')} AIS WITHOUT SAFEGUARDS PUBLISHED ON HUGGING FACE · IT NEVER RECEDES`, '#a08bd0', 6); }
+  say(`${COUNT.born} IAS NACIDAS DESDE QUE SE ABRIÓ LA SALA · ${COUNT.abl} SIN SALVAGUARDAS`,
   `${COUNT.born} AIS BORN SINCE THE ROOM OPENED · ${COUNT.abl} WITHOUT SAFEGUARDS · THE TUMOUR GROWS WHILE THE ROOM IS OPEN`, '#8f8c86', 6); }
+// el total real: todos los modelos de Hugging Face cuyo nombre dice que no tienen salvaguardas (una vez al arrancar y cada 6 h)
+let ABLTOTAL = null;
+async function countAbl() {
+  const ids = new Set(); let min = false;
+  for (const w of ['abliterat', 'uncensor', 'unfilter', 'jailbr', 'heretic']) {
+    if (location.protocol === 'spawn:') { const r = await fetch('spawn://api/count?q=' + w, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); (await r.json()).forEach(i => ids.add(i)); continue; }
+    let url = `https://huggingface.co/api/models?search=${w}&limit=1000`;
+    for (let k = 0; k < 80 && url; k++) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); const js = await r.json(); js.forEach(m => ids.add(m.id));
+      const L = r.headers.get('link'), m = L && L.match(/<([^>]+)>;\s*rel="next"/); url = m ? m[1] : null; if (!m && js.length >= 1000) min = true; }   // sin cabecera Link (navegador): al menos estos
+  }
+  return { n: ids.size, min };
+}
+function tumorFromTotal(n) {               // el tamaño del tumor sale del total real (escala logarítmica: de cientos a decenas de miles)
+  const target = TR + 0.22 * Math.max(0, Math.log2(n / 400)); let g = 0;
+  while (TRnow < target && g++ < 120) growTumor(0.25);
+}
+async function refreshTotal() { try { const r = await countAbl(); if (r.n > 0) { ABLTOTAL = { n: r.n, min: r.min, at: COUNT.abl }; tumorFromTotal(r.n);
+  CARDS.push([`${r.min ? '+' : ''}${r.n.toLocaleString('es-ES')} IAS`, 'SIN SALVAGUARDAS. ESTE ES SU TUMOR', `${r.min ? 'MORE THAN ' : ''}${r.n.toLocaleString('en-GB')} AIS WITHOUT SAFEGUARDS · THIS IS THEIR TUMOUR`]); if (CARDS.length > 4) CARDS.splice(3, CARDS.length - 4); } } catch (e) { console.log('total', e.message); } }
 setInterval(() => { if (performance.now() / 1000 > lineHold + 2) sayRest(); }, 4000);
 function lineBirth(ev) { COUNT.born++; if (ev.abl) return;
   const nm = ev.id.split('/').pop().toUpperCase().slice(0, 34);
@@ -673,11 +696,11 @@ const CARDS = [
   ['EL TUMOR NO RETROCEDE', 'CRECE MIENTRAS LA SALA ESTÁ ABIERTA', 'THE TUMOUR NEVER RECEDES · IT GROWS WHILE THE ROOM IS OPEN'],
 ];
 const card = document.createElement('div');
-card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)';
+card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:rgba(2,2,4,.86);backdrop-filter:blur(10px) brightness(.35);-webkit-backdrop-filter:blur(10px) brightness(.35)';
 const c1 = document.createElement('div'), c2 = document.createElement('div'), c3 = document.createElement('div');
 c1.style.cssText = 'font-weight:400;font-size:clamp(22px,4.2vw,96px);letter-spacing:.18em;color:#e4e2dc';
 c2.style.cssText = 'font-weight:300;font-size:clamp(14px,2.2vw,50px);letter-spacing:.22em;color:#a777ff;margin-top:.5em';
-c3.style.cssText = 'font-weight:300;font-size:clamp(9px,.8vw,17px);letter-spacing:.3em;color:#7d7a75;margin-top:2.4em';
+c3.style.cssText = 'font-weight:400;font-size:clamp(10px,.95vw,20px);letter-spacing:.28em;color:#9d9a94;margin-top:2.4em';
 card.append(c1, c2, c3); if (!FLOOR && LPOS !== '0') document.body.appendChild(card);
 let cardN = 0, cardNext = performance.now() / 1000 + 25, cardOn = false;
 function showCard() {
@@ -697,7 +720,7 @@ function nameHit(cy) {
     c1.textContent = jam ? L[0].split('').map(ch => ch === '-' || Math.random() < k * 1.6 ? ch : CH[(Math.random() * CH.length) | 0]).join('') : L[0];
     card.style.transform = jam ? `translateX(${(Math.random() - 0.5) * 2.4}vw) skewX(${(Math.random() - 0.5) * 8}deg)` : 'none';
     if (k > 2.6) { clearInterval(iv); card.style.transform = 'none'; card.style.transition = 'opacity 1.4s'; card.style.opacity = 0;
-      setTimeout(() => { c1.style.fontSize = ''; c1.style.color = ''; line.style.opacity = 1; cardOn = false; }, 1400); } }, 40);
+      setTimeout(() => { c1.style.fontSize = 'clamp(22px,4.2vw,96px)'; c1.style.color = '#e4e2dc'; line.style.opacity = 1; cardOn = false; }, 1400); } }, 40);
   cardNext = Math.max(cardNext, performance.now() / 1000 + 30);
 }
 setInterval(() => { const n = performance.now() / 1000;
@@ -711,7 +734,7 @@ document.body.appendChild(diag); let diagT = 0;
 addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') { diagT = performance.now() + 8000; diag.style.display = 'block'; } });
 setInterval(() => { if (performance.now() > diagT) { diag.style.display = 'none'; return; }
   const ago = lastPollAt ? Math.round((Date.now() - lastPollAt) / 1000) + ' s' : '—';
-  diag.textContent = `SPAWN · ${mode}\núltimo sondeo: hace ${ago}\núltimo modelo: ${lastId}\nmitosis en esta sesión: ${cycN} · tumor: ${TRnow.toFixed(2)} · sonido: ${audioOn ? 'sí' : 'no'}`; }, 250);
+  diag.textContent = `SPAWN · ${mode}\ntotal sin salvaguardas: ${ABLTOTAL ? (ABLTOTAL.min ? '≥' : '') + ABLTOTAL.n : 'sin dato (tamaño artístico)'}\núltimo sondeo: hace ${ago}\núltimo modelo: ${lastId}\nmitosis en esta sesión: ${cycN} · tumor: ${TRnow.toFixed(2)} · sonido: ${audioOn ? 'sí' : 'no'}`; }, 250);
 
 // ---------- arranque ----------
 const ov = document.createElement('div');
@@ -745,6 +768,7 @@ function loadState() {
 }
 loadState(); setInterval(saveState, 60000);
 poll(); setInterval(() => { if (!VIRTUAL) poll(); }, POLL * 1000);
+if (!VIRTUAL) { refreshTotal(); setInterval(refreshTotal, 6 * 3600 * 1000); }
 window.SALA = { schedule, frame, setNow: t => { vNow = t; }, poll, replay, state: () => ({ sched: sched.length, cyc: cyc && cyc.id, legacy: LEGACY.length, TR: TRnow, live: liveOK }) };
 if (VIRTUAL) document.title = 'READY';
 else (function loop() { frame(); requestAnimationFrame(loop); })();

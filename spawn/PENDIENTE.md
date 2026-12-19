@@ -10,7 +10,7 @@ Pendiente: bajar el resplandor (glow/BLIGHT) en primeros planos y rasante; víde
 Hecho: rótulo grande entre ciclos (3 frases ES/EN, cada 75 s, nunca durante una mitosis).
 Pendiente:
 2. HECHO: nombre a tamaño de muro en la rotura (2,6 s, glitch al entrar).
-3. Tumor con dato real: arrancar con el nº real de modelos sin salvaguardas en Hugging Face (+ contador discreto).
+3. HECHO (sin probar en directo): el tumor arranca con el total real de modelos sin salvaguardas (puente spawn://api/count en la app), contador en la línea y en un rótulo; sin red, tamaño artístico.
 4. HECHO: travellings en los planos de la mitosis, desenfoque más marcado de cerca, contraluz en la rotura.
-5. Más sincronía: cortes y onda violeta sobre los golpes del bombo (STEMS/MIT.hits), no solo sobre el compás.
+5. HECHO: corte del contraplano sobre un golpe real del audio de la mitosis; la onda late con la puerta del audio.
 Además: vídeo de prueba con audio (pared) y revisar la pieza entera en movimiento.

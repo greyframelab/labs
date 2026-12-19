@@ -37,6 +37,17 @@ function serveLocal(req) {
   const u = new URL(req.url);
   // spawn://api/models → los 60 modelos más recientes de Hugging Face (solo lectura, solo esa dirección)
   if (u.host === 'api') {
+    // spawn://api/count?q=palabra → ids de todos los modelos cuyo nombre la contiene (paginado aquí, 1000 por página)
+    if (u.pathname === '/count') {
+      const q = (u.searchParams.get('q') || '').replace(/[^a-z]/gi, '').slice(0, 20);
+      if (!q) return new Response('', { status: 400 });
+      return (async () => { const ids = []; let url = `https://huggingface.co/api/models?search=${q}&limit=1000`;
+        for (let k = 0; k < 80 && url; k++) { const r = await net.fetch(url, { headers: { 'user-agent': 'VOID_LOOM-SPAWN/1.0 (greyframelab.github.io/labs)' } });
+          if (!r.ok) return new Response('', { status: r.status }); (await r.json()).forEach(m => m.id && ids.push(m.id));
+          const L = r.headers.get('link'), m = L && L.match(/<([^>]+)>;\s*rel="next"/); url = m ? m[1] : null; }
+        return new Response(JSON.stringify(ids), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); })()
+        .catch(() => new Response('', { status: 502 }));
+    }
     if (u.pathname !== '/models') return new Response('', { status: 404 });
     return net.fetch('https://huggingface.co/api/models?sort=createdAt&direction=-1&limit=60', { headers: { 'user-agent': 'VOID_LOOM-SPAWN/1.0 (greyframelab.github.io/labs)' } })
       .then((r) => new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }))
