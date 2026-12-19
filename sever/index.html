@@ -198,7 +198,7 @@ const P = {
   world: 'FRACTURE', brk: 0, brk2: 0, tone: .12, t4: .05, t8: .25, t16: .8, t32: .15, layer: .1, velR: .2, delay: .05, len: .95, lenR: .15, liv: .3, chaos: .4, roll: .3, rev: .12, pitch: .1, less: .06, chunk: 2, rep: 4,
   stut: .35, tape: .1, crush: .12, cut: .92, reso: .18, gate: 0,
   rA: 8, rB: 2, brkLvl: .9, kick: .42, tick: .2, ghost: .35, swing: .5, hit: .55,
-  bass: .5, drone: .25, air: .2, pad: .16, lead: .3, root: 2, scale: 'minor', energy: .6, mem: 8, vol: .7
+  bass: .5, drone: .25, air: .2, pad: .16, lead: .3, root: 2, scale: 'minor', energy: .6, mem: 8, vol: .85
 };
 const MODT = ['chaos', 'roll', 'stut', 'crush', 'cut'];
 const MODS = ['A', 'B', 'RND'];
@@ -266,16 +266,20 @@ async function boot() {
 function graph() {
   const C = () => ctx.createGain();
   G.master = C(); G.master.gain.value = P.vol;
-  const sat = ctx.createWaveShaper(), sc = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; sc[i] = Math.tanh(x * 1.05) / Math.tanh(1.05); }
+  const sat = ctx.createWaveShaper(), sc = new Float32Array(4096), satIn = C(), satOut = C(); satIn.gain.value = .25; satOut.gain.value = 4;
+  for (let i = 0; i < 4096; i++) { const x = (i / 2047.5 - 1) * 4; sc[i] = Math.tanh(x * .3) / .3 / 4; }
   sat.curve = sc; sat.oversample = '2x';
   const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -14; glue.knee.value = 10; glue.ratio.value = 2.5; glue.attack.value = .01; glue.release.value = .2;
-  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .0008; lim.release.value = .06;
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .0005; lim.release.value = .12;
+  // last stage: soft clip that keeps everything under -0.5 dBFS whatever the limiter lets through
+  const clip = ctx.createWaveShaper(), cc = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = (i / 2047.5 - 1) * 4; cc[i] = .944 * Math.tanh(x / .944) / 4; } clip.curve = cc; const cIn = C(), cOut = C(); cIn.gain.value = .25; cOut.gain.value = 1; clip.oversample = '4x';
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 12500;
   const hs = ctx.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 8000; hs.gain.value = -3;
-  G.mix = C(); G.mix.gain.value = .48;
+  G.mix = C(); G.mix.gain.value = .36;
   G.an = ctx.createAnalyser(); G.an.fftSize = 2048; G.an.smoothingTimeConstant = 0;
-  G.mix.connect(sat); sat.connect(glue); glue.connect(hs); hs.connect(lp); lp.connect(G.master); G.master.connect(lim); lim.connect(ctx.destination); lim.connect(G.an);
+  G.mix.connect(satIn); satIn.connect(sat); sat.connect(satOut); satOut.connect(glue); glue.connect(hs); hs.connect(lp); lp.connect(G.master); G.master.connect(lim);
+  // soft clip expects ±4 → scale in, curve maps back to ±0.944
+  const cPre = C(); cPre.gain.value = .25; lim.connect(cPre); cPre.connect(clip); const cPost = C(); cPost.gain.value = 4; clip.connect(cPost); cPost.connect(ctx.destination); cPost.connect(G.an);
   G.plate = ctx.createConvolver(); if (buf.ir) G.plate.buffer = buf.ir; G.plate.connect(G.mix);
   G.space = ctx.createConvolver(); G.space.buffer = spaceIR(5.5); const sg = C(); sg.gain.value = .5; G.space.connect(sg); sg.connect(G.mix);
 
