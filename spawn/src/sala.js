@@ -467,7 +467,7 @@ const key = new THREE.DirectionalLight(0xe9edff, 1.5); key.position.set(-2.5, 6,
 key.castShadow = true; key.shadow.mapSize.set(Q.get('q') === 'low' ? 2048 : 4096, Q.get('q') === 'low' ? 2048 : 4096);
 key.shadow.camera.left = -7; key.shadow.camera.right = 7; key.shadow.camera.top = 7; key.shadow.camera.bottom = -7;
 key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01; scene.add(key, key.target);
-const rim = new THREE.DirectionalLight(0xcfd6ff, FLOOR ? 0.5 : 1.1); rim.position.set(3, 0.9, -6); scene.add(rim);
+const rim = new THREE.DirectionalLight(0xcfd6ff, FLOOR ? 0.5 : 1.1); rim.position.set(3, 0.9, -6); scene.add(rim, rim.target);
 const tumorGlow = new THREE.PointLight(VIO, 2.5, 4, 1.8); tumorGlow.position.set(TC.x, 0.9, TC.y); scene.add(tumorGlow);
 
 // ---------- cámara ----------
@@ -489,18 +489,18 @@ function cameraCycle(t, c, st) {
   if (B < 1) { const u = B; camera.fov = 34;                       // 1 · cenital: aparece la célula con su nombre
     zen(c.hc.x, c.hc.z, hs * (11 - 3.5 * u), upz.clone().applyAxisAngle(UP, 0.2 * (1 - u))); return c.hc; }
   if (B < 2) { const u = B - 1; camera.fov = 36;                   // 2 · general: dónde está, junto al tumor violeta
-    camera.position.copy(P(4.2 - 0.6 * u, 2.3 - 0.3 * u, 1.6 + 0.4 * u)); camera.lookAt(c.hc.clone().lerp(new THREE.Vector3(TC.x, 0, TC.y), 0.35)); return null; }
+    camera.position.copy(P(4.2 - 1.1 * u, 2.3 - 0.6 * u, 1.6 + 0.9 * u)); camera.lookAt(c.hc.clone().lerp(new THREE.Vector3(TC.x, 0, TC.y), 0.35)); return null; }
   if (B < 3) { const u = B - 2; camera.fov = 30;                   // 3 · lateral del puente: se estira
     camera.position.lerpVectors(c.W(SH.Bp0), c.W(SH.Bp1), sstep(0, 1, u)); camera.lookAt(c.W(SH.Bt0).lerp(c.W(SH.Bt1), u)); return c.hc; }
   if (B < 3.5) { const u = (B - 3) * 2; camera.fov = 26;           // 4 · el estrangulamiento, muy cerca
-    camera.position.copy(c.hc).addScaledVector(c.pe, hs * (4.2 - 0.6 * u)).addScaledVector(UP, hs * 1.5); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
+    camera.position.copy(c.hc).addScaledVector(c.pe.clone().applyAxisAngle(UP, -0.18 + 0.36 * u), hs * (4.2 - 0.6 * u)).addScaledVector(UP, hs * (1.5 - 0.3 * u)); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
   if (ct < T_IMP) { const u = (B - 3.5) * 2; camera.fov = 24;      // 5 · contraplano, aún más cerca
-    camera.position.copy(c.hc).addScaledVector(c.pe, -hs * (3.4 - 0.5 * u)).addScaledVector(c.ax, hs * 0.9).addScaledVector(UP, hs * 1.3); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
+    camera.position.copy(c.hc).addScaledVector(c.pe.clone().applyAxisAngle(UP, 0.25 - 0.3 * u), -hs * (3.4 - 0.5 * u)).addScaledVector(c.ax, hs * 0.9).addScaledVector(UP, hs * (1.1 + 0.3 * u)); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
   shake = 0.05 * Math.exp(-(ct - T_IMP) / 0.35);
   if (B < 5) { const u = B - 4; camera.fov = 40;                   // 6 · se rompe: cenital que sube, el anillo de infección se abre
     zen(c.hc.x, c.hc.z, 2.4 + 4.2 * sstep(0, 1, u), upz); return null; }
   if (B < 6) { const u = B - 5; camera.fov = 32;                   // 7 · rasante: la onda cruza el tejido sano hacia nosotros
-    const d = out.clone().applyAxisAngle(UP, 0.5); camera.position.copy(c.hc).addScaledVector(d, 4.6 - 0.6 * u).setY(0.75 - 0.1 * u); camera.lookAt(c.hc.clone().setY(0.1)); return c.hc; }
+    const d = out.clone().applyAxisAngle(UP, 0.5 - 0.35 * u); camera.position.copy(c.hc).addScaledVector(d, 4.6 - 1.0 * u).setY(0.75 - 0.2 * u); camera.lookAt(c.hc.clone().setY(0.1)); return c.hc; }
   const a = c.ds[0].me.position, u = Math.min(1, (ct - 6 * BAR) / (MIT.dur + 2.5 - 6 * BAR));   // 8 · el nombre de la copia
   camera.fov = 28; camera.up.copy(upz); camera.position.copy(a).addScaledVector(upz, -hs * 1.1).addScaledVector(UP, hs * (3.0 - 0.5 * u)); camera.lookAt(a.x, hs * 0.36, a.z);
   return a.clone().setY(hs * 0.36);
@@ -617,11 +617,15 @@ function frame() {
     m[0].emissiveIntensity = (FLOOR ? 2.1 : 3.2) * (0.45 + 0.55 * (k % 2 ? alt : g)) * (1 + (st && st.broken ? 0.8 * Math.exp(-st.after / 0.6) : 0)); });
   tumorGlow.intensity = 1.6 + 1.6 * g;
   const focus = FLOOR ? null : (cyc ? cameraCycle(t, cyc, st) : cameraIdle(t));
+  if (!FLOOR && cyc && st && st.broken && st.ct < MIT.impact + 2 * BAR) {
+    const back = cyc.hc.clone().sub(camera.position).setY(0).normalize();
+    rim.position.copy(cyc.hc).addScaledVector(back, 3).setY(4.5); rim.target.position.copy(cyc.hc); rim.intensity = 1.1 + 1.2 * Math.exp(-st.after / 1.2);
+  } else if (!FLOOR) { rim.position.set(3, 0.9, -6); rim.target.position.set(0, 0, 0); rim.intensity = 1.1; }
   if (!FLOOR && shake > 0.001) { camera.position.x += (rnd() - 0.5) * shake; camera.position.y += (rnd() - 0.5) * shake * 0.6; camera.position.z += (rnd() - 0.5) * shake; } shake = 0;
   if (!FLOOR) camera.updateProjectionMatrix();
   const wide = !cyc && idleShot && (idleShot.k === 'wide' || idleShot.k === 'zen');
   if (!FLOOR) { scene.fog.density = wide ? 0.1 : 0.15; key.intensity = wide ? 2.1 : 1.5; } else key.intensity = 1.35;
-  if (bokeh) { if (focus) { bokeh.uniforms.focus.value = camera.position.distanceTo(focus); bokeh.uniforms.aperture.value = 0.0035; } else { bokeh.uniforms.focus.value = 6; bokeh.uniforms.aperture.value = 0.00001; } }
+  if (bokeh) { if (focus) { const fd = camera.position.distanceTo(focus); bokeh.uniforms.focus.value = fd; bokeh.uniforms.aperture.value = fd < 2 ? 0.009 : 0.0035; } else { bokeh.uniforms.focus.value = 6; bokeh.uniforms.aperture.value = 0.00001; } }
   let gl = 0; for (let i = GLT.length - 1; i >= 0; i--) { const d = t - GLT[i]; if (d > 0.6) GLT.splice(i, 1); else if (d >= 0) gl += Math.exp(-d / 0.07); }
   finish.uniforms.gl.value = Math.min(1, gl) * (FLOOR ? 0.35 : 1);
   finish.uniforms.fl.value = st && st.broken ? (FLOOR ? 0.7 : 0.35) * Math.exp(-st.after / 0.05) : 0;
