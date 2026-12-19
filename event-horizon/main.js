@@ -82,13 +82,13 @@ export async function consola() {
   li(0).querySelector('.d').textContent = 'LENTE · VISTA PREVIA BAJA';
   const D = crearDirector(); if (Q.get('plano')) D.fuerza(Q.get('plano').toUpperCase(), 0);
   const TR = crearTrafico();
-  const ESC = crearEscritor({ aplica: (row, pos, b) => { E.escribe(row, pos, b); if (b.length) TR.cae(ahora()); ch.postMessage({ tipo: 'carril', row, pos, b }); } });
+  const ESC = crearEscritor({ aplica: (row, pos, b) => { E.escribe(row, pos, b); if (b.length) TR.cae(ahora()); } });   // la vista previa escribe su disco; la salida escribe el suyo con los mismos eventos
   let motor = null, actx = null, est = null, jet = null;
 
   // 02 · las fuentes
   paso(1, 'ESCUCHANDO INTERNET', SIM ? 'MUESTRA REAL · SIMULADO' : '6 FUENTES …');
   const DT = crearDatos({ simulado: SIM,
-    alEvento: (ev) => { ESC.entra(ev); if (motor && (ev.peso > 0.45 || Math.random() < 0.12)) motor.evento(actx.currentTime + 0.05, ev.fuente, ev.peso || 0); },
+    alEvento: (ev) => { ESC.entra(ev); ch.postMessage({ tipo: 'ev', ev }); if (motor && (ev.peso > 0.45 || Math.random() < 0.12)) motor.evento(actx.currentTime + 0.05, ev.fuente, ev.peso || 0); },
     alBloque: (b) => dispara(b),
     alEstado: (s) => { est = s; } });
   await new Promise((r) => setTimeout(r, SIM ? 400 : 9000));
@@ -138,11 +138,13 @@ export async function consola() {
   if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1500); }
 
   let planPrev = null, tPinta = 0;
+  // el cerebro (escritor y director) late también con un temporizador: si la consola queda tapada u oculta, el navegador
+  // para su requestAnimationFrame, pero la salida sigue recibiendo los eventos y los cambios de plano
+  function tick() { const t = ahora(); ESC.paso(t); const plan = D.decide(t); if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); } return plan; }
+  setInterval(tick, 100);
   function bucle(now) {
     requestAnimationFrame(bucle); const t = ahora();
-    ESC.paso(t);
-    const plan = D.decide(t);
-    if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); }
+    const plan = tick();
     if (salidaAbierta && now - tPinta < 66) return; tPinta = now;   // con la salida abierta, la vista previa va a 15 fps
     const u = jet ? t - jet.t0 : -1;
     E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA, gli: desgarro(TR.estado(t).gli, u) });
@@ -158,17 +160,22 @@ export async function salida() {
   await fuentes();
   let [W, H] = dims(), T0 = null, plan = null, jet = null;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() }); E.pintor(pintaSala); const TR = crearTrafico();
+  // la salida escribe su propio disco con los eventos que le pasa la consola, y lleva un director de reserva:
+  // si la consola deja de mandar planos (pestaña oculta, ventana tapada), la salida sigue sola sin congelarse
+  const ESC = crearEscritor({ aplica: (row, pos, b) => { E.escribe(row, pos, b); if (b.length && T0 != null) TR.cae(Date.now() / 1000 - T0); } });
+  const D = crearDirector(); let tPlan = -1e9;
   ch.onmessage = (e) => { const m = e.data || {};
+    if (m.tipo === 'ev') ESC.entra(m.ev);
     if (m.tipo === 'todo') { T0 = m.T0; if (m.carriles) E.cargaCarriles(m.carriles); if (m.plan) plan = m.plan; jet = m.jet; }
-    if (m.tipo === 'carril') { E.escribe(m.row, m.pos, m.b); if (T0 != null && m.b && m.b.length) TR.cae(Date.now() / 1000 - T0); }
-    if (m.tipo === 'plan') { plan = m.plan; if (T0 == null) T0 = m.T0; }
-    if (m.tipo === 'chorro') { jet = m.jet; if (T0 == null) T0 = m.T0; }
+    if (m.tipo === 'plan') { plan = m.plan; tPlan = performance.now(); if (T0 == null) T0 = m.T0; }
+    if (m.tipo === 'chorro') { jet = m.jet; if (T0 == null) T0 = m.T0; D.chorro(jet.t0 - 1.7); }
     if (m.tipo === 'sala' && SALA) E.sala(m.s);
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola' }); setInterval(() => { if (T0 == null) ch.postMessage({ tipo: 'hola' }); }, 2000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
   function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
+    ESC.paso(t); const pr = D.decide(t); if (performance.now() - tPlan > 2500) plan = pr;
     if (!visto) { visto = true; $('carga').style.display = 'none'; }
     const u = jet ? t - jet.t0 : -1;
     E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA, gli: desgarro(TR.estado(t).gli, u) }); }

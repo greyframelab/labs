@@ -24,7 +24,9 @@ try {
   const gli = Q.has('gli') ? +Q.get('gli') : desgarro(TR.estado(T).gli, J);
   for (let s = 0; s < SPP; s++) {
     const jit = [((s % 2) + 0.5) - 1, (Math.floor(s / 2) % 2 + 0.5) - 1].map((v, i) => v + (s >= 4 ? (Math.sin(s * 7.1 + i) * 0.4) : 0));
-    E.frame(T, cam, { phi: fase(T), jet: J >= 0 ? chorro(J) : 0, jt: Math.max(0, J), hb, expo: J >= 0 ? flash(J) : 1, acumula: 1 / (s + 1), jit, texto: !!n('sala', 0), gli });
+    // ?vivo=A: imita la app en directo a 60 fps (cada muestra un frame posterior, acumulación A) para ver el arrastre del texto
+    const VV = n('vivo', 0), Tk = VV ? T - (SPP - 1 - s) / 60 : T;
+    E.frame(Tk, cam, { phi: fase(Tk), jet: J >= 0 ? chorro(J) : 0, jt: Math.max(0, J), hb, expo: J >= 0 ? flash(J) : 1, acumula: VV ? (s ? VV : 1) : 1 / (s + 1), jit: VV ? [Math.random() - 0.5, Math.random() - 0.5] : jit, texto: !!n('sala', 0), gli });
     E.fin();
   }
   document.title = 'LISTO';
