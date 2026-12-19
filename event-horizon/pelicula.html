@@ -4,12 +4,14 @@
 <script src="void-loom-sting.js"></script>
 <script type="module">
 // Película determinista del Reel (9:16), con la muestra REAL guardada (bloques, transacciones y sismos del 18 dic 2026). La rueda: tools/rueda.js.
-// Guion (s): 0 RASANTE (gancho) · 4–10 la grúa sube hasta ver caer el dato · 11,5 CHORRO (bloque 980.610): corte al plano general · 24 firma en rojo.
+// Guion (s): 0 RASANTE (gancho) · 4–10 la grúa sube hasta ver caer el dato · 11,5 CHORRO (bloque 980.610): corte al plano general,
+// el chorro rasga la imagen · 24 firma en rojo.
 // El disco corre a 2,5× (lapso) para que se vea caer el dato; el chorro y la cámara van a tiempo real. Sin texto en pantalla.
 import { crearEscena } from './escena.js';
 import { crearEscritor, fase } from './carriles.js';
 import { MUESTRA } from './muestra.js';
-import { chorro, flash } from './main.js';
+import { chorro, flash, desgarro } from './main.js';
+import { crearTrafico } from './trafico.js';
 const Q = new URLSearchParams(location.search), W = VL_SIZE[0], H = VL_SIZE[1], FPS = +(Q.get('fps') || 24), SPP = +(Q.get('spp') || 2);
 const FIN = 24, JET_T = 11.5, T0SIM = 150, LAPSO = 2.5;
 export const GUION = { dur: FIN + VL.STING_DUR, fin: FIN, jet: JET_T };
@@ -17,7 +19,8 @@ window.GUION = GUION;
 await Promise.all(['300', '400', '600'].map((w) => document.fonts.load(`${w} 40px "JetBrains Mono"`)));
 const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d');
 const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', fijo: true });
-const ESC = crearEscritor({ aplica: (r, p, b) => E.escribe(r, p, b) }); let k = 0, tSim = 0;
+const TR = crearTrafico(); let k = 0, tSim = 0;
+const ESC = crearEscritor({ aplica: (r, p, b) => { E.escribe(r, p, b); if (b.length) TR.cae(tSim); } });
 const avanza = (hasta) => { for (; tSim <= hasta; tSim += 0.1) { ESC.entra({ ...MUESTRA.eventos[k++ % MUESTRA.eventos.length] }); ESC.paso(tSim); } };
 avanza(T0SIM);
 const bits = []; for (const c of MUESTRA.bloque.hash.replace(/^0+/, '').padEnd(64, '0')) { const x = parseInt(c, 16); for (let q = 3; q >= 0; q--) bits.push((x >> q) & 1); }
@@ -40,7 +43,8 @@ window.render = (i) => {
   const u = t - JET_T, fade = t > FIN - 0.7 ? Math.max(0, (FIN - t) / 0.7) ** 1.5 : 1;
   X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'source-over'; X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
   if (t < FIN) {
-    for (let s = 0; s < SPP; s++) E.frame(ts, cam, { phi: fase(ts), jet: u >= 0 ? chorro(u) : 0, jt: Math.max(0, u), hb, expo: (u >= 0 ? flash(u) : 1), acumula: 1 / (s + 1), jit: [s % 2 - 0.5, (s >> 1) % 2 - 0.5 + (s % 2) * 0.25], texto: false, fundido: fade });
+    const gli = desgarro(TR.estado(ts).gli, u);
+    for (let s = 0; s < SPP; s++) E.frame(ts, cam, { phi: fase(ts), jet: u >= 0 ? chorro(u) : 0, jt: Math.max(0, u), hb, expo: (u >= 0 ? flash(u) : 1), acumula: 1 / (s + 1), jit: [s % 2 - 0.5, (s >> 1) % 2 - 0.5 + (s % 2) * 0.25], texto: false, fundido: fade, gli });
     E.fin(); X.drawImage(document.getElementById('o'), 0, 0);
   } else { X.globalCompositeOperation = 'lighter'; VL.drawSting(X, t - FIN, { accent: '#FF1A1A' }); }
   return v.toDataURL('image/jpeg', 0.94);

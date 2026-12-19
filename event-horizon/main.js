@@ -7,6 +7,7 @@ import { crearEscritor, fase, LLENADO } from './carriles.js';
 import { crearDirector, camara, NOMBRE } from './director.js';
 import { crearDatos, FUENTES } from './datos.js';
 import { MUESTRA } from './muestra.js';
+import { crearTrafico } from './trafico.js';
 import { Motor, BPM } from './motor.js';
 const ch = new BroadcastChannel('voidloom-event-horizon'), $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -25,6 +26,8 @@ export function chorro(u) {
 export const flash = (u) => (u >= 0 && u < 3 ? 1 + 1.4 * Math.exp(-u / 0.22) : 1);
 
 // la capa de sala: lo que el público lee
+// el chorro rasga la imagen: pico de corrupción en el impacto que se calma en unos segundos
+export function desgarro(gli, u) { return Math.min(1, gli + (u >= 0 && u < 8 ? 0.75 * Math.exp(-u / 1.6) * Math.min(1, u / 0.15) : 0)); }
 export function pintaSala(x, W, H, e) {
   const k = Math.min(W / 3840, H / 2160) * (W < H ? 1.6 : 1), m = Math.round(120 * k);
   const F = (w, s) => `${w} ${Math.max(9, Math.round(s * k))}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
@@ -32,9 +35,10 @@ export function pintaSala(x, W, H, e) {
   x.textBaseline = 'top';
   x.font = F(600, 58); x.fillStyle = WHITE;
   x.fillText('EVERYTHING FALLING INTO THE VOID', m, m); x.fillText('HAPPENED ONLINE SECONDS AGO', m, m + 78 * k);
+  x.font = F(400, 32); x.fillStyle = RED; x.fillText('THE HEAVIEST EVENTS FALL IN RED', m, m + 176 * k);
   x.font = F(300, 30);
   [[1, 2, 3], [4, 5, 6]].forEach((fila, l) => {
-    let xx = m; const yy = m + (184 + 44 * l) * k;
+    let xx = m; const yy = m + (250 + 44 * l) * k;
     fila.forEach((i, j) => {
       if (j) { x.fillStyle = OFF; x.fillText(' · ', xx, yy); xx += x.measureText(' · ').width; }
       const vivo = e.memoria || e.simulado ? i === 2 || i === 6 : e.vivas[i];
@@ -77,7 +81,8 @@ export async function consola() {
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: 'BAJA' }); E.pintor(pintaSala);
   li(0).querySelector('.d').textContent = 'LENTE · VISTA PREVIA BAJA';
   const D = crearDirector(); if (Q.get('plano')) D.fuerza(Q.get('plano').toUpperCase(), 0);
-  const ESC = crearEscritor({ aplica: (row, pos, b) => { E.escribe(row, pos, b); ch.postMessage({ tipo: 'carril', row, pos, b }); } });
+  const TR = crearTrafico();
+  const ESC = crearEscritor({ aplica: (row, pos, b) => { E.escribe(row, pos, b); if (b.length) TR.cae(ahora()); ch.postMessage({ tipo: 'carril', row, pos, b }); } });
   let motor = null, actx = null, est = null, jet = null;
 
   // 02 · las fuentes
@@ -140,7 +145,7 @@ export async function consola() {
     if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); }
     if (salidaAbierta && now - tPinta < 66) return; tPinta = now;   // con la salida abierta, la vista previa va a 15 fps
     const u = jet ? t - jet.t0 : -1;
-    E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA });
+    E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA, gli: desgarro(TR.estado(t).gli, u) });
   }
   requestAnimationFrame(bucle);
   setInterval(() => { const p = D.plan; if (p) ch.postMessage({ tipo: 'plan', plan: p, T0 }); }, 1000);
@@ -152,10 +157,10 @@ export async function salida() {
   const dims = () => [Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)), Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))];
   await fuentes();
   let [W, H] = dims(), T0 = null, plan = null, jet = null;
-  const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() }); E.pintor(pintaSala);
+  const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() }); E.pintor(pintaSala); const TR = crearTrafico();
   ch.onmessage = (e) => { const m = e.data || {};
     if (m.tipo === 'todo') { T0 = m.T0; if (m.carriles) E.cargaCarriles(m.carriles); if (m.plan) plan = m.plan; jet = m.jet; }
-    if (m.tipo === 'carril') E.escribe(m.row, m.pos, m.b);
+    if (m.tipo === 'carril') { E.escribe(m.row, m.pos, m.b); if (T0 != null && m.b && m.b.length) TR.cae(Date.now() / 1000 - T0); }
     if (m.tipo === 'plan') { plan = m.plan; if (T0 == null) T0 = m.T0; }
     if (m.tipo === 'chorro') { jet = m.jet; if (T0 == null) T0 = m.T0; }
     if (m.tipo === 'sala' && SALA) E.sala(m.s);
@@ -166,7 +171,7 @@ export async function salida() {
   function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
     if (!visto) { visto = true; $('carga').style.display = 'none'; }
     const u = jet ? t - jet.t0 : -1;
-    E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA }); }
+    E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA, gli: desgarro(TR.estado(t).gli, u) }); }
   requestAnimationFrame(bucle);
 }
 export { BPM };

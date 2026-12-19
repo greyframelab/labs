@@ -67,6 +67,8 @@ vec4 disco(vec3 p, vec3 dirObs, float L){
   float al = clamp(txt * 0.95 + gas * 0.14 + 0.045 + 0.16 * heatR, 0., 0.97);
   float cw = clamp((g - 0.7) * 1.2, 0., 1.);
   vec3 col = em * vec3(1.0, 0.9 + 0.08 * cw, 0.78 + 0.2 * cw);
+  float hot = smoothstep(0.9, 0.98, heat) * clamp(txt * 3.0, 0., 1.);                 // los eventos de más peso caen al rojo
+  col = mix(col, col.r * vec3(1.25, 0.07, 0.05), hot);
   col += JET * exp(-(r - RIN) / 1.2) * (0.2 + txt) * 0.4 * vec3(1.0, 0.05, 0.04);
   return vec4(col, al);
 }
@@ -137,12 +139,25 @@ void main(){ vec3 s = vec3(0); float w[7] = float[](0.2, 0.17, 0.12, 0.08, 0.05,
 // tonemap fílmico (ACES), desaturación de altas, sombras algo frías, aberración cromática sutil, viñeta, grano fino y capa de sala
 const FINAL = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
-uniform sampler2D S, B1, B2, AN, TX; uniform vec2 R; uniform float SEED, EXPO, TXA, FUN;
+uniform sampler2D S, B1, B2, AN, TX; uniform vec2 R, HC; uniform float SEED, EXPO, TXA, FUN, GLI, GT, HR;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + SEED) * 43758.5453); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0., 1.); }
+float hg(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
 void main(){
-  vec2 d = (uv - 0.5) * 0.0024;
-  vec3 c = vec3(texture(S, uv + d).r, texture(S, uv).g, texture(S, uv - d).b);
+  // corrupción del dato al borde del horizonte (GLI: el tráfico real y el chorro): franjas desplazadas en bloques,
+  // solo el rojo se separa, y un desgarro vertical a lo largo del chorro
+  vec2 q = uv, asp = vec2(R.x / R.y, 1.0); float rr = length((uv - HC) * asp) / max(HR, 1e-3);
+  float zona = exp(-pow(max(rr - 1.0, 0.0) / 0.9, 2.0)) * smoothstep(0.0, 0.6, rr), rs = 0.0;
+  if (GLI > 0.0 && zona > 0.01) {
+    float fil = floor(uv.y * R.y / (3.0 + 9.0 * hg(vec2(floor(uv.y * 40.0), floor(GT * 7.0))))), tk = floor(GT * 9.0 + hg(vec2(fil, 3.1)) * 4.0);
+    float hb = hg(vec2(fil, tk));
+    if (hb > 1.0 - GLI * 0.5 * zona) { float a = hg(vec2(fil, tk + 7.7)); q.x += (a - 0.5) * 0.07 * GLI * (a > 0.8 ? 2.0 : 1.0); rs = step(0.75, hg(vec2(fil, tk + 3.3))); }
+  }
+  float dx = abs(uv.x - HC.x) * R.x;
+  if (GLI > 0.15 && dx < 10.0) { float seg = floor(uv.y * 14.0 + hg(vec2(floor(uv.x * R.x / 3.0), 1.0)) * 3.0), tk = floor(GT * 11.0);
+    if (hg(vec2(seg, tk + floor(uv.x * R.x / 4.0))) > 1.0 - (GLI - 0.15) * 1.1) q.y += (hg(vec2(seg, tk + 5.0)) - 0.5) * 0.08 * GLI; }
+  vec2 d = (uv - 0.5) * 0.0024 + vec2(rs * 0.006, 0.0);
+  vec3 c = vec3(max(texture(S, q + d).r, texture(S, q).r * rs), texture(S, q).g, texture(S, q - d * (1.0 - rs)).b);
   c += texture(B1, uv).rgb * 0.4 + texture(B2, uv).rgb * 0.18 + texture(AN, uv).rgb * vec3(0.55, 0.6, 0.75) * 0.15;
   c *= EXPO;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)), k = clamp((l - 2.0) / 6.0, 0., 1.); c = mix(c, vec3(l), k * 0.5);
@@ -155,6 +170,13 @@ void main(){
   o = vec4(clamp(c, 0., 1.) * FUN, 1);
 }`;
 
+// dónde cae el agujero en pantalla (uv) y el radio de su sombra (en alto de pantalla)
+function pantallaHoyo(cam, asp) {
+  const n = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const fw = n(cam.ct.map((c, i) => c - cam.cp[i])), rt = n(cr(fw, [0, 1, 0])), up = cr(rt, fw), d = cam.cp.map((c) => -c), z = dt(d, fw), F = Math.tan(cam.fov / 2), D = Math.hypot(...d);
+  if (z <= 0) return [0.5, 0.5, 0];
+  return [(dt(d, rt) / z / F / asp + 1) / 2, (dt(d, up) / z / F + 1) / 2, 2.6 / D / F / 2];
+}
 // el atlas de glifos: JetBrains Mono, 95 caracteres ASCII + el punto medio (·, en la celda 127) en 16 × 6 celdas
 function atlas(fuente) {
   const cw = 48, chh = 80, cv = document.createElement('canvas'); cv.width = cw * 16; cv.height = chh * 6;
@@ -258,7 +280,9 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, fuen
     bl(F.E, F.G, 4, 0); bl(F.G, F.E, 10, 0); bl(F.E, F.G, 22, 0);
     pase(P.fin, null, (p) => { tx(p, 'S', 0, F.M.t); tx(p, 'B1', 1, F.B.t); tx(p, 'B2', 2, F.D.t); tx(p, 'AN', 3, F.G.t); tx(p, 'TX', 4, tex);
       gl.uniform2f(U(p, 'R'), W, H); gl.uniform1f(U(p, 'SEED'), (t * 7.13) % 97); gl.uniform1f(U(p, 'EXPO'), ev.expo || 1);
-      gl.uniform1f(U(p, 'TXA'), ev.texto === false ? 0 : 1); gl.uniform1f(U(p, 'FUN'), ev.fundido == null ? 1 : ev.fundido); });
+      gl.uniform1f(U(p, 'TXA'), ev.texto === false ? 0 : 1); gl.uniform1f(U(p, 'FUN'), ev.fundido == null ? 1 : ev.fundido);
+      const hc = pantallaHoyo(cam, W / H); gl.uniform2f(U(p, 'HC'), hc[0], hc[1]); gl.uniform1f(U(p, 'HR'), hc[2]);
+      gl.uniform1f(U(p, 'GLI'), ev.gli || 0); gl.uniform1f(U(p, 'GT'), t); });
   }
   return {
     frame, escribe, sala,
