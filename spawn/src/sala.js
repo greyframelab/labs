@@ -651,10 +651,10 @@ function frame() {
 // ---------- línea de sala: dice en llano lo que acaba de pasar (solo en sala; ?linea=0 la quita, ?linea=top la sube) ----------
 const LPOS = Q.get('linea') || 'bottom';
 const line = document.createElement('div');
-line.style.cssText = `position:fixed;left:0;right:0;${LPOS === 'top' ? 'top' : 'bottom'}:3.2vh;text-align:center;pointer-events:none;font-family:'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;transition:opacity .8s;${LPOS === '0' ? 'display:none;' : ''}${LPOS === 'top' ? 'transform:rotate(180deg);' : ''}`;
+line.style.cssText = `position:fixed;left:0;right:0;${LPOS === 'top' ? 'top' : 'bottom'}:0;padding:5vh 0 3.2vh;background:linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.6) 55%,rgba(0,0,0,0) 100%);text-shadow:0 0 10px #000,0 0 3px #000;text-align:center;pointer-events:none;font-family:'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;transition:opacity .8s;${LPOS === '0' ? 'display:none;' : ''}${LPOS === 'top' ? 'transform:rotate(180deg);' : ''}`;
 const l1 = document.createElement('div'), l2 = document.createElement('div');
-l1.style.cssText = 'font-weight:400;font-size:clamp(11px,1.05vw,22px);letter-spacing:.32em;color:#c9c6c0';
-l2.style.cssText = 'font-weight:300;font-size:clamp(9px,.72vw,15px);letter-spacing:.3em;color:#7d7a75;margin-top:.7em';
+l1.style.cssText = 'font-weight:500;font-size:clamp(12px,1.15vw,24px);letter-spacing:.28em;color:#e2dfd9';
+l2.style.cssText = 'font-weight:400;font-size:clamp(10px,.8vw,17px);letter-spacing:.26em;color:#a9a6a0;margin-top:.7em';
 line.append(l1, l2); document.body.appendChild(line);
 const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·-_/';
 let lineHold = 0, lineAnim = null;
@@ -673,9 +673,9 @@ function say(a, b, color = '#c9c6c0', hold = 7, prio = false) {
 }
 function sayRest() {
   if (ABLTOTAL && rnd() < 0.5) { const n = (ABLTOTAL.n + COUNT.abl - ABLTOTAL.at).toLocaleString('es-ES'), p = ABLTOTAL.min ? 'MÁS DE ' : '', pe = ABLTOTAL.min ? 'MORE THAN ' : '';
-    return say(`EL TUMOR SON ${p}${n} IAS SIN SALVAGUARDAS PUBLICADAS EN HUGGING FACE`, `THE TUMOUR IS ${pe}${n.replace(/\./g, ',')} AIS WITHOUT SAFEGUARDS PUBLISHED ON HUGGING FACE · IT NEVER RECEDES`, '#a08bd0', 6); }
+    return say(`EL TUMOR SON ${p}${n} IAS SIN SALVAGUARDAS PUBLICADAS EN HUGGING FACE`, `THE TUMOUR IS ${pe}${n.replace(/\./g, ',')} AIS WITHOUT SAFEGUARDS PUBLISHED ON HUGGING FACE · IT NEVER RECEDES`, '#b9a4f0', 6); }
   say(`${COUNT.born} IAS NACIDAS DESDE QUE SE ABRIÓ LA SALA · ${COUNT.abl} SIN SALVAGUARDAS`,
-  `${COUNT.born} AIS BORN SINCE THE ROOM OPENED · ${COUNT.abl} WITHOUT SAFEGUARDS · THE TUMOUR GROWS WHILE THE ROOM IS OPEN`, '#8f8c86', 6); }
+  `${COUNT.born} AIS BORN SINCE THE ROOM OPENED · ${COUNT.abl} WITHOUT SAFEGUARDS · THE TUMOUR GROWS WHILE THE ROOM IS OPEN`, '#c4c1bb', 6); }
 // el total real: todos los modelos de Hugging Face cuyo nombre dice que no tienen salvaguardas (una vez al arrancar y cada 6 h)
 let ABLTOTAL = null;
 async function countAbl() {
