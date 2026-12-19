@@ -437,11 +437,11 @@ function runCycle(t) {
     for (let k = 0; k <= 40; k++) { const u = k / 40; pts.push(new THREE.Vector2(waist + c.hs * 0.17 * Math.pow(Math.abs(u - 0.5) * 2, 1.6), (u - 0.5) * L)); }
     bridge.geometry.dispose(); const g = new THREE.LatheGeometry(pts, 48); g.rotateZ(-Math.PI / 2); bridge.geometry = g;
     bridge.position.copy(c.hc).setY(c.hs * 0.30); bridge.rotation.y = yaw; bridge.visible = true;
-    bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph) * (FLOOR ? 1 : 0.6);
+    bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph) * (FLOOR ? 1 : 0.45);
     core.scale.set(c.hs * 0.022 * (1 - ph * 0.6), L * 0.9, c.hs * 0.022 * (1 - ph * 0.6)); coreW.position.copy(c.hc).setY(c.hs * 0.30); coreW.rotation.y = yaw; coreW.visible = true;
   } else { bridge.visible = false; coreW.visible = false; }
   glow.position.copy(c.hc).setY(c.hs * 0.55);
-  glow.intensity = (FLOOR ? 1 : 0.45) * (0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0));
+  glow.intensity = (FLOOR ? 1 : 0.07) * (0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0));
   spindle.children.forEach(m => m.geometry.dispose()); spindle.clear();
   const spK = sstep(0.3, 0.6, ph) * (broken ? Math.exp(-after / 0.18) : 1);
   if (spK > 0.01) {
@@ -474,6 +474,7 @@ const tumorGlow = new THREE.PointLight(VIO, 2.5, 4, 1.8); tumorGlow.position.set
 const camera = FLOOR ? new THREE.OrthographicCamera(-FW / 2, FW / 2, FW * H / W / 2, -FW * H / W / 2, 0.1, 60) : new THREE.PerspectiveCamera(38, W / H, 0.05, 60);
 if (FLOOR) { scene.environmentIntensity = 0.035; renderer.toneMappingExposure = 0.85; const fm = scene.userData.floor.material; fm.clearcoat = 0.15; fm.roughness = 0.7; fm.color.setScalar(0.35);
   matTissue.forEach(m => { m[0].roughness = 1; m[0].clearcoat = 0.25; }); camera.up.set(0, 0, -1); camera.position.set(FC.x, 20, FC.y); camera.lookAt(FC.x, 0, FC.y); scene.fog = null; }
+if (!FLOOR) { const fm = scene.userData.floor.material; fm.clearcoat = Math.min(fm.clearcoat ?? 1, 0.25); fm.roughness = Math.max(fm.roughness ?? 0.5, 0.55); }   // pared: el suelo del cultivo no devuelve reflejos que quemen
 let idleShot = null, idleN = 0;
 function zen(cx, cz, h, up) { camera.up.copy(up); camera.position.set(cx, h, cz); camera.lookAt(cx, 0, cz); }
 // pared: muchos planos, corte en seco en cada compás (o medio compás en la tensión), siempre sobre el reloj del audio
@@ -604,7 +605,7 @@ function frame() {
   if (sched.length && !sched[0].ts) birthTex(sched[0]);           // el nombre se graba antes de nacer
   POOL.forEach(P => { if (!P.cell) return; const a = t - P.tb;
     if (!FLOOR) { const sc = P.me.scale.x, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.35 * Math.sin(Math.PI * Math.min(1, a / 1.4)) * (a < 1.4 ? 1 : 0) + 0.02 * k; }
-    P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.6) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
+    P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.1) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
     if (a > 45) { P.cell.busy = false; showTis(P.cell); P.cell = null; P.me.visible = false; } });
   // flujo de datos → errores: cuantos más nacimientos en el último minuto, más glitch
   const step = Math.floor((t - bedStart) / S16);
@@ -615,8 +616,8 @@ function frame() {
   const st = cyc ? runCycle(t) : null;
   runInfection(t);
   matTumor.forEach((m, k) => { const alt = STEMS.gate[(Math.floor(((t - bedStart) % LOOP + LOOP) % LOOP / S16) + k % 3) % STEMS.gate.length];
-    m[0].emissiveIntensity = (FLOOR ? 2.1 : 3.2) * (0.45 + 0.55 * (k % 2 ? alt : g)) * (1 + (st && st.broken ? 0.8 * Math.exp(-st.after / 0.6) : 0)); });
-  tumorGlow.intensity = 1.6 + 1.6 * g;
+    m[0].emissiveIntensity = (FLOOR ? 2.1 : 2.3) * (0.45 + 0.55 * (k % 2 ? alt : g)) * (1 + (st && st.broken ? 0.8 * Math.exp(-st.after / 0.6) : 0)); });
+  tumorGlow.intensity = FLOOR ? 1.6 + 1.6 * g : 1.0 + 1.0 * g;
   const focus = FLOOR ? null : (cyc ? cameraCycle(t, cyc, st) : cameraIdle(t));
   if (!FLOOR && cyc && st && st.broken && st.ct < MIT.impact + 2 * BAR) {
     const back = cyc.hc.clone().sub(camera.position).setY(0).normalize();
@@ -629,7 +630,7 @@ function frame() {
   if (bokeh) { if (focus) { const fd = camera.position.distanceTo(focus); bokeh.uniforms.focus.value = fd; bokeh.uniforms.aperture.value = fd < 2 ? 0.009 : 0.0035; } else { bokeh.uniforms.focus.value = 6; bokeh.uniforms.aperture.value = 0.00001; } }
   let gl = 0; for (let i = GLT.length - 1; i >= 0; i--) { const d = t - GLT[i]; if (d > 0.6) GLT.splice(i, 1); else if (d >= 0) gl += Math.exp(-d / 0.07); }
   finish.uniforms.gl.value = Math.min(1, gl) * (FLOOR ? 0.35 : 1);
-  finish.uniforms.fl.value = st && st.broken ? (FLOOR ? 0.7 : 0.35) * Math.exp(-st.after / 0.05) : 0;
+  finish.uniforms.fl.value = st && st.broken ? (FLOOR ? 0.7 : 0.2) * Math.exp(-st.after / 0.05) : 0;
   finish.uniforms.fr.value = fi; finish.uniforms.seed.value = 7 + (fi++) * 0.37;
   composer.render();
 }
@@ -695,11 +696,11 @@ const CARDS = [
   ['EL TUMOR NO RETROCEDE', 'CRECE MIENTRAS LA SALA ESTÁ ABIERTA', 'THE TUMOUR NEVER RECEDES · IT GROWS WHILE THE ROOM IS OPEN'],
 ];
 const card = document.createElement('div');
-card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)';
+card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:rgba(2,2,4,.86);backdrop-filter:blur(10px) brightness(.35);-webkit-backdrop-filter:blur(10px) brightness(.35)';
 const c1 = document.createElement('div'), c2 = document.createElement('div'), c3 = document.createElement('div');
 c1.style.cssText = 'font-weight:400;font-size:clamp(22px,4.2vw,96px);letter-spacing:.18em;color:#e4e2dc';
 c2.style.cssText = 'font-weight:300;font-size:clamp(14px,2.2vw,50px);letter-spacing:.22em;color:#a777ff;margin-top:.5em';
-c3.style.cssText = 'font-weight:300;font-size:clamp(9px,.8vw,17px);letter-spacing:.3em;color:#7d7a75;margin-top:2.4em';
+c3.style.cssText = 'font-weight:400;font-size:clamp(10px,.95vw,20px);letter-spacing:.28em;color:#9d9a94;margin-top:2.4em';
 card.append(c1, c2, c3); if (!FLOOR && LPOS !== '0') document.body.appendChild(card);
 let cardN = 0, cardNext = performance.now() / 1000 + 25, cardOn = false;
 function showCard() {
@@ -719,7 +720,7 @@ function nameHit(cy) {
     c1.textContent = jam ? L[0].split('').map(ch => ch === '-' || Math.random() < k * 1.6 ? ch : CH[(Math.random() * CH.length) | 0]).join('') : L[0];
     card.style.transform = jam ? `translateX(${(Math.random() - 0.5) * 2.4}vw) skewX(${(Math.random() - 0.5) * 8}deg)` : 'none';
     if (k > 2.6) { clearInterval(iv); card.style.transform = 'none'; card.style.transition = 'opacity 1.4s'; card.style.opacity = 0;
-      setTimeout(() => { c1.style.fontSize = ''; c1.style.color = ''; line.style.opacity = 1; cardOn = false; }, 1400); } }, 40);
+      setTimeout(() => { c1.style.fontSize = 'clamp(22px,4.2vw,96px)'; c1.style.color = '#e4e2dc'; line.style.opacity = 1; cardOn = false; }, 1400); } }, 40);
   cardNext = Math.max(cardNext, performance.now() / 1000 + 30);
 }
 setInterval(() => { const n = performance.now() / 1000;
