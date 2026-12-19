@@ -11,6 +11,6 @@ Hecho: rótulo grande entre ciclos (3 frases ES/EN, cada 75 s, nunca durante una
 Pendiente:
 2. HECHO: nombre a tamaño de muro en la rotura (2,6 s, glitch al entrar).
 3. Tumor con dato real: arrancar con el nº real de modelos sin salvaguardas en Hugging Face (+ contador discreto).
-4. Planos más cinematográficos: travellings lentos, desenfoque más marcado en primeros planos, luz por plano (contraluz en la rotura).
+4. HECHO: travellings en los planos de la mitosis, desenfoque más marcado de cerca, contraluz en la rotura.
 5. Más sincronía: cortes y onda violeta sobre los golpes del bombo (STEMS/MIT.hits), no solo sobre el compás.
 Además: vídeo de prueba con audio (pared) y revisar la pieza entera en movimiento.
