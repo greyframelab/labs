@@ -107,8 +107,10 @@ function makeTexSet(v, opt = {}) {
     ctx.fillStyle = '#121212'; ctx.fillRect(c - PW, c - PH2, PW * 2, PH2 * 2);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(c - PW + 10, c - PH2 + 10, PW * 2 - 20, PH2 * 2 - 20);
     ctx.fillStyle = '#fff'; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => ctx.fillRect(c + sx * (PW - 10) - 9, c + sy * (PH2 - 10) - 9, 18, 18));
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const fit = (txt, weight, size, maxW, y) => { let s = size; do { ctx.font = `${weight} ${s}px "DejaVu Sans Mono", monospace`; s -= 2; } while (ctx.measureText(txt).width > maxW && s > 10); ctx.fillText(txt, c, y); };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    // centrado óptico exacto: con la caja real de la tinta, no con la del cuerpo de la letra (las mayúsculas quedaban altas)
+    const fit = (txt, weight, size, maxW, y) => { let s = size, m; do { ctx.font = `${weight} ${s}px "DejaVu Sans Mono", monospace`; m = ctx.measureText(txt); s -= 2; } while (m.width > maxW && s > 10);
+      ctx.fillText(txt, c + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
     fit(opt.label[0], 700, 58, PW * 2 - 90, c - 86);
     fit(opt.label[1], 700, 150, PW * 2 - 90, c + 6);
     fit(opt.label[2], 600, 40, PW * 2 - 90, c + 96);
@@ -697,7 +699,7 @@ const CARDS = [
   ['EL TUMOR NO RETROCEDE', 'CRECE MIENTRAS LA SALA ESTÁ ABIERTA', 'THE TUMOUR NEVER RECEDES · IT GROWS WHILE THE ROOM IS OPEN'],
 ];
 const card = document.createElement('div');
-card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:rgba(2,2,4,.86);backdrop-filter:blur(10px) brightness(.35);-webkit-backdrop-filter:blur(10px) brightness(.35)';
+card.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1.4s;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;text-align:center;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.62) 42%,rgba(0,0,0,.62) 58%,rgba(0,0,0,0) 70%);text-shadow:0 0 18px #000,0 0 4px #000';
 const c1 = document.createElement('div'), c2 = document.createElement('div'), c3 = document.createElement('div');
 c1.style.cssText = 'font-weight:400;font-size:clamp(22px,4.2vw,96px);letter-spacing:.18em;color:#e4e2dc';
 c2.style.cssText = 'font-weight:300;font-size:clamp(14px,2.2vw,50px);letter-spacing:.22em;color:#a777ff;margin-top:.5em';
