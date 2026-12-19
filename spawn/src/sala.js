@@ -524,13 +524,17 @@ function cameraIdle(t) {
   if (!idleShot || t > idleShot.t1) {
     const t0 = idleShot ? idleShot.t1 : (audioOn || VIRTUAL ? nextBar(t) - BAR : t);
     let k;
-    if (lastBirth && lastBirth.P.cell && t - lastBirth.t < 7 && (!idleShot || idleShot.L !== lastBirth)) k = 'birth';     // acaba de nacer una: corte a ella
-    else { const kinds = LEGACY.length ? ['wide', 'zen', 'low', 'name', 'orbit', 'low2'] : ['wide', 'zen', 'low', 'orbit', 'low2']; k = kinds[idleN++ % kinds.length]; }
-    idleShot = { k, t0, t1: t0 + (k === 'birth' ? 2 : 2) * BAR, a: rnd() * 6.2832, L: k === 'birth' ? lastBirth : (LEGACY.length ? LEGACY[Math.floor(rnd() * LEGACY.length)] : null) };
+    if (idleShot && idleShot.k === 'monument' && false) k = 'monument';
+    else if (lastBirth && lastBirth.P.cell && t - lastBirth.t < 7 && (!idleShot || idleShot.L !== lastBirth) && idleN % 5 !== 0) k = 'birth';     // acaba de nacer una: corte a ella
+    else { const kinds = LEGACY.length ? ['monument', 'wide', 'low2', 'name', 'birthany'] : ['monument', 'wide', 'low2', 'birthany']; k = kinds[idleN++ % kinds.length]; if (k === 'birthany') k = lastBirth && lastBirth.P.cell ? 'birth' : 'low'; }
+    idleShot = { k, t0, t1: t0 + (k === 'monument' ? 24 : 2) * BAR, a: rnd() * 6.2832, L: k === 'birth' ? lastBirth : (LEGACY.length ? LEGACY[Math.floor(rnd() * LEGACY.length)] : null) };
   }
   const s = idleShot, u = (t - s.t0) / (s.t1 - s.t0); camera.up.set(0, 1, 0);
   if (s.k === 'birth') { const P = s.L.P, p = P.me.position, sc = P.me.scale.x, up = textUp(P.me.quaternion); camera.fov = 30;
     camera.up.copy(up); camera.position.copy(p).addScaledVector(up, -sc * 1.6).setY(p.y + sc * (5.2 - 0.9 * u)); camera.lookAt(p); return p.clone(); }
+  if (s.k === 'monument') {          // el tumor ocupa el muro: deriva lentísima, casi cenital, durante ~55 s
+    const a = s.a + 0.35 * u, R = TRnow * (0.5 - 0.15 * u), hgt = TRnow * (1.55 - 0.35 * u) + 0.6; camera.fov = 42;
+    camera.position.set(TC.x + Math.cos(a) * R, hgt, TC.y + Math.sin(a) * R); camera.lookAt(TC.x - Math.cos(a) * 0.3, 0, TC.y - Math.sin(a) * 0.3); return null; }
   if (s.k === 'wide') { const a = s.a + 0.22 * u, R = 5.4 - 0.5 * u; camera.fov = 38;
     camera.position.set(TC.x + Math.cos(a) * R, 3.9 - 0.4 * u, TC.y + Math.sin(a) * R); camera.lookAt(TC.x, 0, TC.y); return null; }
   if (s.k === 'zen') { camera.fov = 40; zen(TC.x + 0.4 * Math.cos(s.a), TC.y + 0.4 * Math.sin(s.a), 8.4 - 1.4 * u, new THREE.Vector3(Math.cos(s.a + 0.2 * u), 0, Math.sin(s.a + 0.2 * u))); return null; }
@@ -638,7 +642,7 @@ function frame() {
   } else if (!FLOOR) { rim.position.set(3, 0.9, -6); rim.target.position.set(0, 0, 0); rim.intensity = 1.1; }
   if (!FLOOR && shake > 0.001) { camera.position.x += (rnd() - 0.5) * shake; camera.position.y += (rnd() - 0.5) * shake * 0.6; camera.position.z += (rnd() - 0.5) * shake; } shake = 0;
   if (!FLOOR) camera.updateProjectionMatrix();
-  const wide = !cyc && idleShot && (idleShot.k === 'wide' || idleShot.k === 'zen');
+  const wide = !cyc && idleShot && (idleShot.k === 'wide' || idleShot.k === 'zen' || idleShot.k === 'monument');
   if (!FLOOR) { scene.fog.density = wide ? 0.1 : 0.15; key.intensity = wide ? 2.1 : 1.5; } else key.intensity = 1.35;
   if (bokeh) { if (focus) { const fd = camera.position.distanceTo(focus); bokeh.uniforms.focus.value = fd; bokeh.uniforms.aperture.value = fd < 2 ? 0.009 : 0.0035; } else { bokeh.uniforms.focus.value = 6; bokeh.uniforms.aperture.value = 0.00001; } }
   let gl = 0; for (let i = GLT.length - 1; i >= 0; i--) { const d = t - GLT[i]; if (d > 0.6) GLT.splice(i, 1); else if (d >= 0) gl += Math.exp(-d / 0.07); }
@@ -694,8 +698,9 @@ function tumorFromTotal(n) {               // el tamaño del tumor sale del tota
 }
 async function refreshTotal() { try { const r = await countAbl(); if (r.n > 0) { ABLTOTAL = { n: r.n, min: r.min, at: COUNT.abl }; tumorFromTotal(r.n);
   CARDS.push([`${r.min ? '+' : ''}${r.n.toLocaleString('es-ES')} IAS`, 'SIN SALVAGUARDAS. ESTE ES SU TUMOR', `${r.min ? 'MORE THAN ' : ''}${r.n.toLocaleString('en-GB')} AIS WITHOUT SAFEGUARDS · THIS IS THEIR TUMOUR`]); if (CARDS.length > 4) CARDS.splice(3, CARDS.length - 4); } } catch (e) { console.log('total', e.message); } }
-setInterval(() => { if (performance.now() / 1000 > lineHold + 2) sayRest(); }, 4000);
-function lineBirth(ev) { COUNT.born++; if (ev.abl) return;
+setInterval(() => { if (performance.now() / 1000 > lineHold + (FLOOR ? 2 : 50)) sayRest(); }, 4000);
+setInterval(() => { if (!FLOOR && performance.now() / 1000 > lineHold + 0.5) line.style.opacity = 0; }, 500);   // en pared, la línea aparece y se va
+function lineBirth(ev) { COUNT.born++; if (ev.abl || !FLOOR) return;
   const nm = ev.id.split('/').pop().toUpperCase().slice(0, 34);
   say(`NACE UNA IA · ${nm} · ${fmtAgo(ev)}`, `AN AI IS BORN ON HUGGING FACE · ${fmtAgoEn(ev)}`, '#d8d6d0', 5); }
 function lineAbl(ev) { COUNT.abl++; const L = labelFor(ev.id);
@@ -737,7 +742,7 @@ function nameHit(cy) {
   cardNext = Math.max(cardNext, performance.now() / 1000 + 30);
 }
 setInterval(() => { const n = performance.now() / 1000;
-  if (FLOOR || cardOn || n < cardNext || cyc) return;          // nunca encima de una mitosis
+  if (true || FLOOR || cardOn || n < cardNext || cyc) return;   // rótulos retirados: explica la cartela          // nunca encima de una mitosis
   showCard(); cardNext = n + 75; }, 1000);
 
 // ---------- diagnóstico para el personal de sala (tecla D, 8 s; el público nunca lo ve) ----------
