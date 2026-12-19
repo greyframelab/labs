@@ -278,7 +278,7 @@ function hideTis(c) { if (c.hidden) return; c.hidden = true; tissueIM[c.v].setMa
 function showTis(c) { if (!c.hidden) return; c.hidden = false; tissueIM[c.v].setMatrixAt(c.k, c.m); tissueIM[c.v].instanceMatrix.needsUpdate = true; }
 let TRnow = TR;
 function clearAround(p, rad) {
-  for (const cl of TIS) { if (cl.hidden && !cl.busy) continue; if (Math.hypot(cl.p.x - p.x, cl.p.z - p.z) >= rad) continue;
+  for (const cl of TIS) { if (cl.hidden && !cl.busy) continue; const dx = cl.p.x - p.x, dz = cl.p.z - p.z; if (dx > rad || dx < -rad || dz > rad || dz < -rad || dx * dx + dz * dz >= rad * rad) continue;
     if (cl.busy) { const P = POOL.find(Q_ => Q_.cell === cl); if (!P) continue; P.cell = null; P.me.visible = false; cl.busy = false; }
     hideTis(cl); }
 }
@@ -290,7 +290,7 @@ const POOL = [...Array(28)].map((_, i) => { const mats = matRecent[i % NV].map(m
 // cada IA que nace lleva su nombre real grabado: la textura se prepara antes de que nazca (una por fotograma, sin tirones)
 function birthTex(ev) { if (!ev.ts) ev.ts = darkBase(makeTexSet(20 + (ev.n % 40), { mark: true, label: labelFor(ev.id) })); return ev.ts; }
 const BLIGHT = [0, 1].map(() => { const l = new THREE.PointLight(0xe8ecff, 0, 1.6, 2); scene.add(l); return { l, tb: -99, p: new THREE.Vector3() }; });
-let bl = 0, lastBirth = null;
+let bl = 0, lastBirth = null, texBusy = false;
 let poolI = 0;
 const birthLog = [];
 function birth(ev, t) {
@@ -397,7 +397,8 @@ function addTumorCell(p, r, tilt, popT) {
 }
 const POPS = [];
 function runInfection(t) {
-  for (const f of INFECT) { if (f.done || t < f.at) continue; f.done = true;
+  let budget = 5;
+  for (const f of INFECT) { if (f.done || t < f.at) continue; if (budget-- <= 0) break; f.done = true;
     if (f.cl) { if (!f.cl.busy) { hideTis(f.cl); addTumorCell(f.cl.p.clone().setY(0.01), f.cl.s * 0.92, 0.3, t); } }
     else { const r = SP * 0.27 * (0.9 + 0.3 * rnd()); addTumorCell(f.pile.clone().setY(r * 0.25 + rnd() * 0.08), r, 0.6, t); } }
   for (let i = INFECT.length - 1; i >= 0; i--) if (INFECT[i].done) INFECT.splice(i, 1);
@@ -447,17 +448,18 @@ function runCycle(t) {
   const L = Math.max(0.001, (SEP - 0.80 * c.hs) * 2 + c.hs * 0.1), yaw = Math.atan2(-c.ax.z, c.ax.x);
   if (!broken && ph > 0.25) {
     const waist = c.hs * (0.10 * (1 - ph) + 0.012); const pts = [];
-    for (let k = 0; k <= 40; k++) { const u = k / 40; pts.push(new THREE.Vector2(waist + c.hs * 0.17 * Math.pow(Math.abs(u - 0.5) * 2, 1.6), (u - 0.5) * L)); }
-    bridge.geometry.dispose(); const g = new THREE.LatheGeometry(pts, 48); g.rotateZ(-Math.PI / 2); bridge.geometry = g;
+    for (let k = 0; k <= 28; k++) { const u = k / 28; pts.push(new THREE.Vector2(waist + c.hs * 0.17 * Math.pow(Math.abs(u - 0.5) * 2, 1.6), (u - 0.5) * L)); }
+    bridge.geometry.dispose(); const g = new THREE.LatheGeometry(pts, 32); g.rotateZ(-Math.PI / 2); bridge.geometry = g;
     bridge.position.copy(c.hc).setY(c.hs * 0.30); bridge.rotation.y = yaw; bridge.visible = true;
     bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph) * (FLOOR ? 1 : 0.45);
     core.scale.set(c.hs * 0.022 * (1 - ph * 0.6), L * 0.9, c.hs * 0.022 * (1 - ph * 0.6)); coreW.position.copy(c.hc).setY(c.hs * 0.30); coreW.rotation.y = yaw; coreW.visible = true;
   } else { bridge.visible = false; coreW.visible = false; }
   glow.position.copy(c.hc).setY(c.hs * 0.55);
   glow.intensity = (FLOOR ? 1 : 0.07) * (0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0));
-  spindle.children.forEach(m => m.geometry.dispose()); spindle.clear();
+  const spK0 = (fi & 1) === 0 || broken;
+  if (spK0) { spindle.children.forEach(m => m.geometry.dispose()); spindle.clear(); }
   const spK = sstep(0.3, 0.6, ph) * (broken ? Math.exp(-after / 0.18) : 1);
-  if (spK > 0.01) {
+  if (spK > 0.01 && spK0) {
     const PA = c.hc.clone().addScaledVector(c.ax, SEP * 0.62).setY(c.hs * 0.47), PB = c.hc.clone().addScaledVector(c.ax, -SEP * 0.62).setY(c.hs * 0.47);
     for (let f = 0; f < 15; f++) {
       const th = (f / 14 - 0.5) * 2.7;
@@ -466,7 +468,7 @@ function runCycle(t) {
       for (let k = 0; k <= 20; k++) { const s = k / 20; if (broken && Math.abs(s - 0.5) < snap) continue; pts.push(PB.clone().lerp(PA, s).addScaledVector(bul, Math.sin(Math.PI * s))); }
       if (pts.length < 4) continue;
       (broken ? [pts.slice(0, pts.length / 2 | 0), pts.slice(pts.length / 2 | 0)] : [pts]).forEach(sp => { if (sp.length < 2) return; spMats[f].opacity = 0.85 * spK;
-        spindle.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 40, c.hs * 0.006, 5, false), spMats[f])); });
+        spindle.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 24, c.hs * 0.006, 4, false), spMats[f])); });
     }
   }
   // glitches visuales del ciclo (los mismos instantes que en el audio de la mitosis)
@@ -550,7 +552,8 @@ function cameraIdle(t) {
 const composer = new EffectComposer(renderer); composer.setSize(W, H);
 composer.addPass(new RenderPass(scene, camera));
 const HQ = Q.get('q') !== 'low';
-if (HQ) { const ao = new GTAOPass(scene, camera, W, H); ao.output = GTAOPass.OUTPUT.Default; ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.2, samples: 12 }); composer.addPass(ao); }
+let aoPass = null;
+if (HQ) { const ao = new GTAOPass(scene, camera, W, H); aoPass = ao; ao.output = GTAOPass.OUTPUT.Default; ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.2, samples: 12 }); composer.addPass(ao); }
 const bokeh = HQ && !FLOOR ? new BokehPass(scene, camera, { focus: 3, aperture: 0.0035, maxblur: 0.008 }) : null; if (bokeh) composer.addPass(bokeh);
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), FLOOR ? 0.22 : 0.3, 0.4, FLOOR ? 2.6 : 2.6));
 composer.addPass(new OutputPass());
@@ -620,7 +623,7 @@ function frame() {
   while (sched.length && sched[0].t <= t) { const ev = sched.shift(); birth(ev, ev.t); if (ev.abl) ablQueue.push(ev); }
   if (!cyc && ablQueue.length) startCycle(ablQueue.shift(), (audioOn || VIRTUAL) ? nextBar(t) : t);
   // nacimientos encendidos
-  if (sched.length && !sched[0].ts) birthTex(sched[0]);           // el nombre se graba antes de nacer
+  if (sched.length && !sched[0].ts && !texBusy) { texBusy = true; const ev = sched[0]; (window.requestIdleCallback || setTimeout)(() => { birthTex(ev); texBusy = false; }, { timeout: 4000 }); }
   POOL.forEach(P => { if (!P.cell) return; const a = t - P.tb;
     if (!FLOOR) { const bump = a < 1.4 ? Math.sin(Math.PI * Math.min(1, Math.max(0, a) / 1.4)) : 0; P.me.scale.setScalar(P.cell.s * (1 + 0.3 * bump)); const sc = P.cell.s, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.45 * bump + 0.004 * k; }
     P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.1) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
@@ -811,4 +814,8 @@ poll(); setInterval(() => { if (!VIRTUAL) poll(); }, POLL * 1000);
 if (!VIRTUAL) { refreshTotal(); setInterval(refreshTotal, 6 * 3600 * 1000); }
 window.SALA = { schedule, frame, setNow: t => { vNow = t; }, poll, replay, state: () => ({ sched: sched.length, cyc: cyc && cyc.id, legacy: LEGACY.length, TR: TRnow, live: liveOK }) };
 if (VIRTUAL) document.title = 'READY';
-else (function loop() { frame(); requestAnimationFrame(loop); })();
+else (function loop() {
+  // calidad adaptativa: si el ordenador de sala no llega a ~50 fps, se apagan primero la oclusión ambiental y luego el desenfoque
+  const n = performance.now(); if (loop.p) { const dt = n - loop.p; loop.a = (loop.a ?? 16) * 0.97 + dt * 0.03; loop.k = (loop.k || 0) + 1;
+    if (loop.k > 180 && loop.a > 20) { loop.k = 0; if (aoPass && aoPass.enabled) { aoPass.enabled = false; console.log('calidad: sin AO'); } else if (bokeh && bokeh.enabled) { bokeh.enabled = false; console.log('calidad: sin desenfoque'); } } }
+  loop.p = n; frame(); requestAnimationFrame(loop); })();
