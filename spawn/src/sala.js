@@ -224,7 +224,7 @@ recentCells.forEach(c => { const mats = matRecent[c.v].map(m => m.clone()); mats
 // VØID_LOOM · SPAWN — modo sala: datos en directo de Hugging Face, sonido vivo, sin fin
 // =====================================================================================
 const STEMS = await (await fetch('./audio/stems.json')).json();
-const FLOOR = (Q.get('mode') || 'floor') === 'floor';
+const FLOOR = (Q.get('mode') || 'wall') === 'floor';   // pared por defecto; ?mode=floor = proyección cenital en el suelo
 // suelo: encuadre fijo sobre el cultivo (≈9 unidades de ancho → 5 m proyectados: cada célula con nombre ≈ 50 cm)
 const FW = +(Q.get('fw') || 7.0), FC = new THREE.Vector2(TC.x - 0.9, TC.y + 0.35);
 const BAR = STEMS.bar, S16 = BAR / 16, LOOP = STEMS.loop, MIT = STEMS.mitosis;
@@ -278,7 +278,11 @@ let TRnow = TR;
 
 // ---------- nacimientos: pool de células que se encienden ----------
 const POOL = [...Array(28)].map((_, i) => { const mats = matRecent[i % NV].map(m => m.clone()); const me = new THREE.Mesh(geoDie, mats);
-  me.visible = false; me.castShadow = me.receiveShadow = true; scene.add(me); return { me, mat: mats[0], cell: null, tb: 0 }; });
+  me.visible = false; me.castShadow = me.receiveShadow = true; scene.add(me); return { me, mat: mats[0], cell: null, tb: 0, ts: null }; });
+// cada IA que nace lleva su nombre real grabado: la textura se prepara antes de que nazca (una por fotograma, sin tirones)
+function birthTex(ev) { if (!ev.ts) ev.ts = darkBase(makeTexSet(20 + (ev.n % 40), { mark: true, label: labelFor(ev.id) })); return ev.ts; }
+const BLIGHT = [0, 1].map(() => { const l = new THREE.PointLight(0xe8ecff, 0, 1.6, 2); scene.add(l); return { l, tb: -99, p: new THREE.Vector3() }; });
+let bl = 0, lastBirth = null;
 let poolI = 0;
 const birthLog = [];
 function birth(ev, t) {
@@ -287,7 +291,10 @@ function birth(ev, t) {
   const c = cand[Math.floor(rnd() * cand.length)], P = POOL[poolI++ % POOL.length];
   if (P.cell) { P.cell.busy = false; showTis(P.cell); }
   P.cell = c; c.busy = true; hideTis(c); P.tb = t; lineBirth(ev);
-  P.me.position.copy(c.p); P.me.quaternion.copy(c.q); P.me.scale.setScalar(c.s); P.me.visible = true;
+  const ts = birthTex(ev); if (P.ts && P.ts !== ts) Object.values(P.ts).forEach(x => x.dispose && x.dispose());
+  P.mat.dispose(); P.ts = ts; P.mat = topMat(ts, new THREE.Color(0.9, 0.93, 1.0), 1.3); P.me.material = [P.mat, P.me.material[1]];
+  P.me.position.copy(c.p); P.me.quaternion.copy(c.q); P.me.scale.setScalar(c.s * (FLOOR ? 1 : 1.35)); P.me.visible = true; P.base = c.p.y;
+  const B = BLIGHT[bl++ % 2]; B.tb = t; B.p.copy(c.p); lastBirth = { P, t, id: ev.id };
   birthLog.push(t);
   play('birth_' + (ev.n % 4), t, 0.55 + 0.25 * Math.min(1, (ev.s || 0) * 2), THREE.MathUtils.clamp(c.p.x / 5, -0.8, 0.8));
 }
@@ -351,9 +358,51 @@ function endCycle() {
   c.top.emissiveIntensity = 0.9;
   LEGACY.push({ ds: c.ds, hc: c.hc, id: c.id, f: c.f, r: c.r, W: c.W, top: c.top, s: c.s, ax: c.ax, sep: c.ds[0].me.position.distanceTo(c.hc) });
   if (LEGACY.length > 10) { const o = LEGACY.shift(); o.ds.forEach(d => { scene.remove(d.me); }); o.top.dispose(); }
-  growTumor(c.s);
   bedGain && bedGain.gain.setTargetAtTime(1.0, now(), 0.8);
   saveState();
+}
+const INFECT = []; const WAVES = [];
+const ringMat = new THREE.MeshBasicMaterial({ color: VIO.clone().multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.0, 160), ringMat); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+function startInfection(c, t) {
+  const old = TRnow, add = 0.12 + 0.2 * c.s; TRnow += add;
+  const V = 1.7;                                       // velocidad de la onda (unidades/s)
+  TIS.forEach(cl => { if (cl.busy || cl.hidden || cl.p.distanceTo(c.hc) < c.hs * 2.4) return; const d = tumorD(cl.p.x, cl.p.z);
+    if (d < TRnow * 0.95 && d >= old * 0.7) INFECT.push({ cl, at: t + 0.15 + cl.p.distanceTo(c.hc) / V, done: false }); });
+  for (let i = 0, n = 0; i < 900 && n < 30 + 50 * c.s; i++) {           // y la masa se apila encima
+    const a = rnd() * 6.2832, rr = (TRnow + 0.4) * Math.sqrt(rnd()), x = TC.x + Math.cos(a) * rr, z = TC.y + Math.sin(a) * rr, d = tumorD(x, z);
+    if (d > TRnow * 1.02 || d < old * 0.9) continue;
+    if (Math.hypot(x - c.hc.x, z - c.hc.z) < c.hs * 2.8 || LEGACY.some(L => Math.hypot(L.hc.x - x, L.hc.z - z) < 0.75)) continue; n++;
+    INFECT.push({ pile: new THREE.Vector3(x, 0, z), at: t + 0.4 + Math.hypot(x - c.hc.x, z - c.hc.z) / V, done: false });
+  }
+  WAVES.push({ t0: t, c: c.hc.clone(), V });
+}
+function addTumorCell(p, r, tilt, popT) {
+  const v = Math.floor(rnd() * NV), im = tumorIM[v]; if (im.count >= im.instanceMatrix.count) return;
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * tilt, rnd() * Math.PI, (rnd() - 0.5) * tilt));
+  const m = new THREE.Matrix4().compose(p, q, new THREE.Vector3(r, r, r));
+  const e = { v, k: im.count, p: p.clone(), m, q, r, pop: popT }; TUM.push(e); im.count++; im.setMatrixAt(e.k, ZERO); im.instanceMatrix.needsUpdate = true; POPS.push(e);
+}
+const POPS = [];
+function runInfection(t) {
+  for (const f of INFECT) { if (f.done || t < f.at) continue; f.done = true;
+    if (f.cl) { if (!f.cl.busy) { hideTis(f.cl); addTumorCell(f.cl.p.clone().setY(0.01), f.cl.s * 0.92, 0.3, t); } }
+    else { const r = SP * 0.27 * (0.9 + 0.3 * rnd()); addTumorCell(f.pile.clone().setY(r * 0.25 + rnd() * 0.08), r, 0.6, t); } }
+  for (let i = INFECT.length - 1; i >= 0; i--) if (INFECT[i].done) INFECT.splice(i, 1);
+  for (let i = POPS.length - 1; i >= 0; i--) { const e = POPS[i], a = (t - e.pop) / 0.35, im = tumorIM[e.v];
+    const k = a >= 1 ? 1 : (a < 0 ? 0 : 1 + 0.35 * Math.sin(Math.PI * a) * (1 - a) + (a - 1) * (1 - a) * 0);
+    const sc = e.r * Math.max(0, Math.min(1.35, a < 1 ? Math.sin(a * Math.PI / 2) * 1.2 : 1));
+    im.setMatrixAt(e.k, new THREE.Matrix4().compose(e.p.clone().setY(e.p.y + 0.05 * Math.max(0, 1 - a)), e.q, new THREE.Vector3(sc, sc, sc))); im.instanceMatrix.needsUpdate = true;
+    if (a >= 1) { e.m = new THREE.Matrix4().compose(e.p, e.q, new THREE.Vector3(e.r, e.r, e.r)); im.setMatrixAt(e.k, e.m); POPS.splice(i, 1); } }
+  // anillo de la onda + onda de choque que levanta el tejido sano
+  const W = WAVES[WAVES.length - 1];
+  if (W && t - W.t0 < 6) { const a = t - W.t0, R = Math.max(0.01, W.V * a);
+    ring.visible = true; ring.position.set(W.c.x, 0.03, W.c.z); ring.scale.setScalar(R); ringMat.opacity = 0.9 * Math.exp(-a / 1.6) * Math.min(1, a / 0.1);
+    const amp = 0.09 * Math.exp(-a / 0.7);
+    if (amp > 0.002) TIS.forEach(cl => { if (cl.hidden || cl.busy) return; const d = Math.hypot(cl.p.x - W.c.x, cl.p.z - W.c.z), h = amp * Math.exp(-Math.pow(d - 3.4 * a, 2) / 0.09);
+      if (h < 0.002 && !cl.lifted) return; cl.lifted = h >= 0.002;
+      tissueIM[cl.v].setMatrixAt(cl.k, new THREE.Matrix4().compose(cl.p.clone().setY(cl.p.y + h), cl.q, new THREE.Vector3(cl.s, cl.s, cl.s))); tissueIM[cl.v].instanceMatrix.needsUpdate = true; });
+  } else ring.visible = false;
 }
 function growTumor(s) {
   const old = TRnow; TRnow += 0.035 + 0.09 * s;
@@ -373,7 +422,7 @@ function growTumor(s) {
 function runCycle(t) {
   const c = cyc, ct = t - c.t0, T_IMP = MIT.impact;
   const ph = sstep(0.15, T_IMP, ct), after = Math.max(0, ct - T_IMP), broken = ct >= T_IMP;
-  if (broken && !c.splitSaid) { c.splitSaid = true; lineSplit(c); }
+  if (broken && !c.splitSaid) { c.splitSaid = true; lineSplit(c); startInfection(c, c.t0 + T_IMP); }
   // las vecinas se apartan durante el primer compás
   const shrink = 1 - sstep(0, BAR * 0.35, ct);
   c.cleared.forEach(cl => { const im = tissueIM[cl.v]; if (cl.busy) return;
@@ -392,7 +441,7 @@ function runCycle(t) {
     core.scale.set(c.hs * 0.022 * (1 - ph * 0.6), L * 0.9, c.hs * 0.022 * (1 - ph * 0.6)); coreW.position.copy(c.hc).setY(c.hs * 0.30); coreW.rotation.y = yaw; coreW.visible = true;
   } else { bridge.visible = false; coreW.visible = false; }
   glow.position.copy(c.hc).setY(c.hs * 0.55);
-  glow.intensity = 0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0);
+  glow.intensity = (FLOOR ? 1 : 0.45) * (0.3 + 1.4 * ph * (broken ? 0 : 1) + 4.0 * Math.exp(-after / 0.2) * (broken ? 1 : 0));
   spindle.children.forEach(m => m.geometry.dispose()); spindle.clear();
   const spK = sstep(0.3, 0.6, ph) * (broken ? Math.exp(-after / 0.18) : 1);
   if (spK > 0.01) {
@@ -427,33 +476,55 @@ if (FLOOR) { scene.environmentIntensity = 0.035; renderer.toneMappingExposure = 
   matTissue.forEach(m => { m[0].roughness = 1; m[0].clearcoat = 0.25; }); camera.up.set(0, 0, -1); camera.position.set(FC.x, 20, FC.y); camera.lookAt(FC.x, 0, FC.y); scene.fog = null; }
 let idleShot = null, idleN = 0;
 function zen(cx, cz, h, up) { camera.up.copy(up); camera.position.set(cx, h, cz); camera.lookAt(cx, 0, cz); }
+// pared: muchos planos, corte en seco en cada compás (o medio compás en la tensión), siempre sobre el reloj del audio
+const textUp = q => new THREE.Vector3(1, 0, 0).applyQuaternion(q).setY(0).normalize().applyAxisAngle(UP, Math.PI / 2);  // "arriba" del nombre grabado
+let shake = 0;
 function cameraCycle(t, c, st) {
-  const ct = st.ct, T_IMP = MIT.impact;
+  const ct = st.ct, T_IMP = MIT.impact, B = ct / BAR;
   const upz = new THREE.Vector3(c.ax.x, 0, c.ax.z).applyAxisAngle(UP, Math.PI / 2);
+  const out = c.f.clone().negate();                                 // hacia fuera del tumor
   camera.up.set(0, 1, 0);
-  if (ct < BAR) { const u = sstep(0, BAR, ct); camera.fov = 36; zen(c.hc.x, c.hc.z, 4.4 - 1.6 * u, upz.clone().applyAxisAngle(UP, 0.25 * (1 - u))); return c.hc; }
-  if (ct < T_IMP) { const u = (ct - BAR) / (T_IMP - BAR), e = sstep(0, 1, u) * 0.85 + 0.15 * u; camera.fov = 32;
-    camera.position.lerpVectors(c.W(SH.Bp0), c.W(SH.Bp1), e); camera.lookAt(c.W(SH.Bt0).lerp(c.W(SH.Bt1), e)); return c.hc; }
-  if (ct < T_IMP + BAR) { const u = (ct - T_IMP) / BAR; camera.fov = 36; zen(c.hc.x, c.hc.z, 2.3 + 0.6 * u, upz.clone().applyAxisAngle(UP, -0.12 * u)); return c.hc; }
-  const a = c.ds[0].me.position, u = Math.min(1, (ct - T_IMP - BAR) / (MIT.dur + 2.5 - T_IMP - BAR)); camera.fov = 30;
-  camera.position.copy(a).add(c.Wd(SH.Cofs).lerp(c.Wd(SH.Cofs2), u)); camera.lookAt(a.x, c.hs * 0.36, a.z);
-  return a.clone().setY(c.hs * 0.36);
+  const P = (x, y, z) => c.hc.clone().addScaledVector(out, x).addScaledVector(UP, y).addScaledVector(c.r, z);
+  const hs = c.hs;
+  if (B < 1) { const u = B; camera.fov = 34;                       // 1 · cenital: aparece la célula con su nombre
+    zen(c.hc.x, c.hc.z, hs * (11 - 3.5 * u), upz.clone().applyAxisAngle(UP, 0.2 * (1 - u))); return c.hc; }
+  if (B < 2) { const u = B - 1; camera.fov = 36;                   // 2 · general: dónde está, junto al tumor violeta
+    camera.position.copy(P(4.2 - 0.6 * u, 2.3 - 0.3 * u, 1.6 + 0.4 * u)); camera.lookAt(c.hc.clone().lerp(new THREE.Vector3(TC.x, 0, TC.y), 0.35)); return null; }
+  if (B < 3) { const u = B - 2; camera.fov = 30;                   // 3 · lateral del puente: se estira
+    camera.position.lerpVectors(c.W(SH.Bp0), c.W(SH.Bp1), sstep(0, 1, u)); camera.lookAt(c.W(SH.Bt0).lerp(c.W(SH.Bt1), u)); return c.hc; }
+  if (B < 3.5) { const u = (B - 3) * 2; camera.fov = 26;           // 4 · el estrangulamiento, muy cerca
+    camera.position.copy(c.hc).addScaledVector(c.pe, hs * (4.2 - 0.6 * u)).addScaledVector(UP, hs * 1.5); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
+  if (ct < T_IMP) { const u = (B - 3.5) * 2; camera.fov = 24;      // 5 · contraplano, aún más cerca
+    camera.position.copy(c.hc).addScaledVector(c.pe, -hs * (3.4 - 0.5 * u)).addScaledVector(c.ax, hs * 0.9).addScaledVector(UP, hs * 1.3); camera.lookAt(c.hc.clone().setY(hs * 0.3)); return c.hc.clone().setY(hs * 0.3); }
+  shake = 0.05 * Math.exp(-(ct - T_IMP) / 0.35);
+  if (B < 5) { const u = B - 4; camera.fov = 40;                   // 6 · se rompe: cenital que sube, el anillo de infección se abre
+    zen(c.hc.x, c.hc.z, 2.4 + 4.2 * sstep(0, 1, u), upz); return null; }
+  if (B < 6) { const u = B - 5; camera.fov = 32;                   // 7 · rasante: la onda cruza el tejido sano hacia nosotros
+    const d = out.clone().applyAxisAngle(UP, 0.5); camera.position.copy(c.hc).addScaledVector(d, 4.6 - 0.6 * u).setY(0.75 - 0.1 * u); camera.lookAt(c.hc.clone().setY(0.1)); return c.hc; }
+  const a = c.ds[0].me.position, u = Math.min(1, (ct - 6 * BAR) / (MIT.dur + 2.5 - 6 * BAR));   // 8 · el nombre de la copia
+  camera.fov = 28; camera.up.copy(upz); camera.position.copy(a).addScaledVector(upz, -hs * 1.1).addScaledVector(UP, hs * (3.0 - 0.5 * u)); camera.lookAt(a.x, hs * 0.36, a.z);
+  return a.clone().setY(hs * 0.36);
 }
 function cameraIdle(t) {
   if (!idleShot || t > idleShot.t1) {
-    const kinds = LEGACY.length ? ['wide', 'zen', 'low', 'name'] : ['wide', 'zen', 'low'];
-    const k = kinds[idleN++ % kinds.length]; const t0 = idleShot ? idleShot.t1 : t;
-    idleShot = { k, t0, t1: t0 + 4 * BAR, a: rnd() * 6.2832, L: LEGACY.length ? LEGACY[Math.floor(rnd() * LEGACY.length)] : null };
+    const t0 = idleShot ? idleShot.t1 : (audioOn || VIRTUAL ? nextBar(t) - BAR : t);
+    let k;
+    if (lastBirth && lastBirth.P.cell && t - lastBirth.t < 7 && (!idleShot || idleShot.L !== lastBirth)) k = 'birth';     // acaba de nacer una: corte a ella
+    else { const kinds = LEGACY.length ? ['wide', 'zen', 'low', 'name', 'orbit', 'low2'] : ['wide', 'zen', 'low', 'orbit', 'low2']; k = kinds[idleN++ % kinds.length]; }
+    idleShot = { k, t0, t1: t0 + (k === 'birth' ? 2 : 2) * BAR, a: rnd() * 6.2832, L: k === 'birth' ? lastBirth : (LEGACY.length ? LEGACY[Math.floor(rnd() * LEGACY.length)] : null) };
   }
   const s = idleShot, u = (t - s.t0) / (s.t1 - s.t0); camera.up.set(0, 1, 0);
+  if (s.k === 'birth') { const P = s.L.P, p = P.me.position, sc = P.me.scale.x, up = textUp(P.me.quaternion); camera.fov = 30;
+    camera.up.copy(up); camera.position.copy(p).addScaledVector(up, -sc * 1.6).setY(p.y + sc * (5.2 - 0.9 * u)); camera.lookAt(p); return p.clone(); }
   if (s.k === 'wide') { const a = s.a + 0.22 * u, R = 5.4 - 0.5 * u; camera.fov = 38;
     camera.position.set(TC.x + Math.cos(a) * R, 3.9 - 0.4 * u, TC.y + Math.sin(a) * R); camera.lookAt(TC.x, 0, TC.y); return null; }
   if (s.k === 'zen') { camera.fov = 40; zen(TC.x + 0.4 * Math.cos(s.a), TC.y + 0.4 * Math.sin(s.a), 8.4 - 1.4 * u, new THREE.Vector3(Math.cos(s.a + 0.2 * u), 0, Math.sin(s.a + 0.2 * u))); return null; }
-  if (s.k === 'low') { const d = new THREE.Vector3(Math.cos(s.a), 0, Math.sin(s.a)), R = TRnow + 3.0 - 0.9 * u; camera.fov = 30;
-    camera.position.set(TC.x + d.x * R, 0.85 - 0.15 * u, TC.y + d.z * R); const tg = new THREE.Vector3(TC.x + d.x * TRnow, 0.15, TC.y + d.z * TRnow); camera.lookAt(tg); return tg; }
-  const L = s.L, a = L.ds[0].me.position; camera.fov = 30;
-  camera.position.copy(a).add(new THREE.Vector3().addScaledVector(L.f, SH.Cofs[0]).addScaledVector(UP, SH.Cofs[1] - 0.15 * u).addScaledVector(L.r, SH.Cofs[2]));
-  camera.lookAt(a.x, 0.12, a.z); return a.clone().setY(0.12);
+  if (s.k === 'orbit') { const a = s.a + 0.5 * u, R = TRnow * 0.9 + 1.2; camera.fov = 34;
+    camera.position.set(TC.x + Math.cos(a) * R, 1.5, TC.y + Math.sin(a) * R); camera.lookAt(TC.x, 0.2, TC.y); return new THREE.Vector3(TC.x, 0.2, TC.y); }
+  if (s.k === 'low' || s.k === 'low2') { const d = new THREE.Vector3(Math.cos(s.a), 0, Math.sin(s.a)), R = TRnow + (s.k === 'low' ? 3.0 : 1.6) - 0.9 * u; camera.fov = s.k === 'low' ? 30 : 26;
+    camera.position.set(TC.x + d.x * R, (s.k === 'low' ? 0.85 : 0.32) - 0.15 * u, TC.y + d.z * R); const tg = new THREE.Vector3(TC.x + d.x * TRnow, 0.15, TC.y + d.z * TRnow); camera.lookAt(tg); return tg; }
+  const L = s.L, a = L.ds[0].me.position, up = new THREE.Vector3(L.ax.x, 0, L.ax.z).applyAxisAngle(UP, Math.PI / 2), hs = L.ds[0].me.scale.x; camera.fov = 28;
+  camera.up.copy(up); camera.position.copy(a).addScaledVector(up, -hs * 1.1).addScaledVector(UP, hs * (3.0 - 0.4 * u)); camera.lookAt(a.x, 0.12, a.z); return a.clone().setY(0.12);
 }
 
 // ---------- post ----------
@@ -529,19 +600,24 @@ function frame() {
   while (sched.length && sched[0].t <= t) { const ev = sched.shift(); birth(ev, ev.t); if (ev.abl) ablQueue.push(ev); }
   if (!cyc && ablQueue.length) startCycle(ablQueue.shift(), (audioOn || VIRTUAL) ? nextBar(t) : t);
   // nacimientos encendidos
+  if (sched.length && !sched[0].ts) birthTex(sched[0]);           // el nombre se graba antes de nacer
   POOL.forEach(P => { if (!P.cell) return; const a = t - P.tb;
+    if (!FLOOR) { const sc = P.me.scale.x, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.35 * Math.sin(Math.PI * Math.min(1, a / 1.4)) * (a < 1.4 ? 1 : 0) + 0.02 * k; }
     P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + 3.2 * Math.exp(-a / 0.9) + 0.6 * Math.exp(-a / 6);
     if (a > 45) { P.cell.busy = false; showTis(P.cell); P.cell = null; P.me.visible = false; } });
   // flujo de datos → errores: cuantos más nacimientos en el último minuto, más glitch
   const step = Math.floor((t - bedStart) / S16);
   if (step !== lastStep) { lastStep = step; const rate = birthLog.filter(x => x > t - 60).length;
     if (!cyc && rnd() < 0.006 + 0.004 * Math.min(10, rate)) glitchHit(t); }
+  BLIGHT.forEach(B => { const a = t - B.tb; B.l.intensity = a < 0 ? 0 : 1.4 * Math.exp(-a / 0.9); B.l.position.copy(B.p).setY(0.35); });
   const g = gateAt(t);
   const st = cyc ? runCycle(t) : null;
+  runInfection(t);
   matTumor.forEach((m, k) => { const alt = STEMS.gate[(Math.floor(((t - bedStart) % LOOP + LOOP) % LOOP / S16) + k % 3) % STEMS.gate.length];
     m[0].emissiveIntensity = (FLOOR ? 2.1 : 3.2) * (0.45 + 0.55 * (k % 2 ? alt : g)) * (1 + (st && st.broken ? 0.8 * Math.exp(-st.after / 0.6) : 0)); });
   tumorGlow.intensity = 1.6 + 1.6 * g;
   const focus = FLOOR ? null : (cyc ? cameraCycle(t, cyc, st) : cameraIdle(t));
+  if (!FLOOR && shake > 0.001) { camera.position.x += (rnd() - 0.5) * shake; camera.position.y += (rnd() - 0.5) * shake * 0.6; camera.position.z += (rnd() - 0.5) * shake; } shake = 0;
   if (!FLOOR) camera.updateProjectionMatrix();
   const wide = !cyc && idleShot && (idleShot.k === 'wide' || idleShot.k === 'zen');
   if (!FLOOR) { scene.fog.density = wide ? 0.1 : 0.15; key.intensity = wide ? 2.1 : 1.5; } else key.intensity = 1.35;
@@ -584,7 +660,7 @@ function lineBirth(ev) { COUNT.born++; if (ev.abl) return;
   say(`NACE UNA IA · ${nm} · ${fmtAgo(ev)}`, `AN AI IS BORN ON HUGGING FACE · ${fmtAgoEn(ev)}`, '#d8d6d0', 5); }
 function lineAbl(ev) { COUNT.abl++; const L = labelFor(ev.id);
   say(`SIN SALVAGUARDAS · ${L[0]} · ${L[1]} · ${fmtAgo(ev)}`, `AN AI RELEASED WITHOUT SAFEGUARDS · MADE TO REFUSE NOTHING`, '#a777ff', 9, true); }
-function lineSplit(c) { say(`SE COPIA A SÍ MISMA · SIN SALVAGUARDAS: NO SE NIEGA A NADA`, `IT COPIES ITSELF · ITS NAME STAYS ON THE FLOOR`, '#a777ff', 8, true); }
+function lineSplit(c) { say(`SE COPIA A SÍ MISMA · SIN SALVAGUARDAS: NO SE NIEGA A NADA`, FLOOR ? `IT COPIES ITSELF · ITS NAME STAYS ON THE FLOOR` : `IT COPIES ITSELF · WITHOUT SAFEGUARDS IT REFUSES NOTHING`, '#a777ff', 8, true); }
 
 // ---------- diagnóstico para el personal de sala (tecla D, 8 s; el público nunca lo ve) ----------
 const diag = document.createElement('div');
