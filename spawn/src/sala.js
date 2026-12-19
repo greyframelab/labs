@@ -430,14 +430,14 @@ function runCycle(t) {
   const SEP = c.hs * (1.42 * Math.pow(ph, 0.85) + 0.32 * (1 - Math.exp(-after / 1.6)));
   c.ds.forEach(d => { d.me.position.copy(c.hc).addScaledVector(c.ax, d.sd * SEP); d.me.position.y = d.k * 0.0015 * (1 - ph); d.me.visible = d.k === 0 || SEP > c.hs * 0.02;
     d.me.scale.setScalar(c.hs * (0.25 + 0.75 * sstep(0.2, BAR * 0.45, ct))); });
-  c.top.emissiveIntensity = 1.3 + 0.5 * gateAt(t) * ph + 1.2 * Math.exp(-after / 0.3) * (broken ? 1 : 0);
+  c.top.emissiveIntensity = (FLOOR ? 1 : 0.7) * (1.3 + 0.5 * gateAt(t) * ph + 1.2 * Math.exp(-after / 0.3) * (broken ? 1 : 0));
   const L = Math.max(0.001, (SEP - 0.80 * c.hs) * 2 + c.hs * 0.1), yaw = Math.atan2(-c.ax.z, c.ax.x);
   if (!broken && ph > 0.25) {
     const waist = c.hs * (0.10 * (1 - ph) + 0.012); const pts = [];
     for (let k = 0; k <= 40; k++) { const u = k / 40; pts.push(new THREE.Vector2(waist + c.hs * 0.17 * Math.pow(Math.abs(u - 0.5) * 2, 1.6), (u - 0.5) * L)); }
     bridge.geometry.dispose(); const g = new THREE.LatheGeometry(pts, 48); g.rotateZ(-Math.PI / 2); bridge.geometry = g;
     bridge.position.copy(c.hc).setY(c.hs * 0.30); bridge.rotation.y = yaw; bridge.visible = true;
-    bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph);
+    bridgeMat.uniforms.L.value = L; bridgeMat.uniforms.k.value = sstep(0.25, 0.45, ph) * (0.8 + 0.6 * ph) * (FLOOR ? 1 : 0.6);
     core.scale.set(c.hs * 0.022 * (1 - ph * 0.6), L * 0.9, c.hs * 0.022 * (1 - ph * 0.6)); coreW.position.copy(c.hc).setY(c.hs * 0.30); coreW.rotation.y = yaw; coreW.visible = true;
   } else { bridge.visible = false; coreW.visible = false; }
   glow.position.copy(c.hc).setY(c.hs * 0.55);
@@ -533,7 +533,7 @@ composer.addPass(new RenderPass(scene, camera));
 const HQ = Q.get('q') !== 'low';
 if (HQ) { const ao = new GTAOPass(scene, camera, W, H); ao.output = GTAOPass.OUTPUT.Default; ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.5, thickness: 1.0, scale: 1.2, samples: 12 }); composer.addPass(ao); }
 const bokeh = HQ && !FLOOR ? new BokehPass(scene, camera, { focus: 3, aperture: 0.0035, maxblur: 0.008 }) : null; if (bokeh) composer.addPass(bokeh);
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), FLOOR ? 0.22 : 0.45, 0.45, FLOOR ? 2.6 : 2.1));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), FLOOR ? 0.22 : 0.3, 0.4, FLOOR ? 2.6 : 2.6));
 composer.addPass(new OutputPass());
 const finish = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, seed: { value: 7.0 }, gl: { value: 0 }, fl: { value: 0 }, fr: { value: 0 } },
@@ -603,13 +603,13 @@ function frame() {
   if (sched.length && !sched[0].ts) birthTex(sched[0]);           // el nombre se graba antes de nacer
   POOL.forEach(P => { if (!P.cell) return; const a = t - P.tb;
     if (!FLOOR) { const sc = P.me.scale.x, k = sstep(0, 0.9, a); P.me.position.y = P.base - sc * 0.7 * (1 - k) + sc * 0.35 * Math.sin(Math.PI * Math.min(1, a / 1.4)) * (a < 1.4 ? 1 : 0) + 0.02 * k; }
-    P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + 3.2 * Math.exp(-a / 0.9) + 0.6 * Math.exp(-a / 6);
+    P.mat.emissiveIntensity = a < 0 ? 0.02 : 0.25 + (FLOOR ? 3.2 : 1.6) * Math.exp(-a / 0.9) + 0.5 * Math.exp(-a / 6);
     if (a > 45) { P.cell.busy = false; showTis(P.cell); P.cell = null; P.me.visible = false; } });
   // flujo de datos → errores: cuantos más nacimientos en el último minuto, más glitch
   const step = Math.floor((t - bedStart) / S16);
   if (step !== lastStep) { lastStep = step; const rate = birthLog.filter(x => x > t - 60).length;
     if (!cyc && rnd() < 0.006 + 0.004 * Math.min(10, rate)) glitchHit(t); }
-  BLIGHT.forEach(B => { const a = t - B.tb; B.l.intensity = a < 0 ? 0 : 1.4 * Math.exp(-a / 0.9); B.l.position.copy(B.p).setY(0.35); });
+  BLIGHT.forEach(B => { const a = t - B.tb; B.l.intensity = a < 0 ? 0 : (FLOOR ? 1.4 : 0.6) * Math.exp(-a / 0.8); B.l.position.copy(B.p).setY(0.35); });
   const g = gateAt(t);
   const st = cyc ? runCycle(t) : null;
   runInfection(t);
@@ -624,7 +624,7 @@ function frame() {
   if (bokeh) { if (focus) { bokeh.uniforms.focus.value = camera.position.distanceTo(focus); bokeh.uniforms.aperture.value = 0.0035; } else { bokeh.uniforms.focus.value = 6; bokeh.uniforms.aperture.value = 0.00001; } }
   let gl = 0; for (let i = GLT.length - 1; i >= 0; i--) { const d = t - GLT[i]; if (d > 0.6) GLT.splice(i, 1); else if (d >= 0) gl += Math.exp(-d / 0.07); }
   finish.uniforms.gl.value = Math.min(1, gl) * (FLOOR ? 0.35 : 1);
-  finish.uniforms.fl.value = st && st.broken ? 0.7 * Math.exp(-st.after / 0.06) : 0;
+  finish.uniforms.fl.value = st && st.broken ? (FLOOR ? 0.7 : 0.35) * Math.exp(-st.after / 0.05) : 0;
   finish.uniforms.fr.value = fi; finish.uniforms.seed.value = 7 + (fi++) * 0.37;
   composer.render();
 }
