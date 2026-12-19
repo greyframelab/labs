@@ -660,7 +660,7 @@ function lineBirth(ev) { COUNT.born++; if (ev.abl) return;
   say(`NACE UNA IA · ${nm} · ${fmtAgo(ev)}`, `AN AI IS BORN ON HUGGING FACE · ${fmtAgoEn(ev)}`, '#d8d6d0', 5); }
 function lineAbl(ev) { COUNT.abl++; const L = labelFor(ev.id);
   say(`SIN SALVAGUARDAS · ${L[0]} · ${L[1]} · ${fmtAgo(ev)}`, `AN AI RELEASED WITHOUT SAFEGUARDS · MADE TO REFUSE NOTHING`, '#a777ff', 9, true); }
-function lineSplit(c) { say(`SE COPIA A SÍ MISMA · SIN SALVAGUARDAS: NO SE NIEGA A NADA`, FLOOR ? `IT COPIES ITSELF · ITS NAME STAYS ON THE FLOOR` : `IT COPIES ITSELF · WITHOUT SAFEGUARDS IT REFUSES NOTHING`, '#a777ff', 8, true); }
+function lineSplit(c) { setTimeout(() => nameHit(c), 0); say(`SE COPIA A SÍ MISMA · SIN SALVAGUARDAS: NO SE NIEGA A NADA`, FLOOR ? `IT COPIES ITSELF · ITS NAME STAYS ON THE FLOOR` : `IT COPIES ITSELF · WITHOUT SAFEGUARDS IT REFUSES NOTHING`, '#a777ff', 8, true); }
 
 // ---------- rótulo de sala: grande en el muro, entre ciclos, para que se entienda qué se mira (solo pared) ----------
 const CARDS = [
@@ -680,6 +680,21 @@ function showCard() {
   const [a, b, e] = CARDS[cardN++ % CARDS.length]; c1.textContent = a; c2.textContent = b; c3.textContent = e;
   card.style.opacity = 1; line.style.opacity = 0; cardOn = true;
   setTimeout(() => { card.style.opacity = 0; line.style.opacity = 1; cardOn = false; }, 6500);
+}
+// la rotura: el nombre real del modelo ocupa el muro un instante, roto por el glitch del audio
+function nameHit(cy) {
+  if (FLOOR || LPOS === '0') return;
+  const L = labelFor(cy.id), t0 = performance.now();
+  card.style.transition = 'none'; card.style.opacity = 1; line.style.opacity = 0; cardOn = true;
+  c1.style.fontSize = 'clamp(28px,6.4vw,150px)'; c1.style.color = '#f2efff';
+  c2.textContent = L[1] + ' · ' + L[2]; c3.textContent = 'SE COPIA A SÍ MISMA · IT COPIES ITSELF';
+  const iv = setInterval(() => { const k = (performance.now() - t0) / 1000;
+    const jam = k < 0.45 || (k > 1.3 && k < 1.42) || (k > 2.0 && k < 2.08);
+    c1.textContent = jam ? L[0].split('').map(ch => ch === '-' || Math.random() < k * 1.6 ? ch : CH[(Math.random() * CH.length) | 0]).join('') : L[0];
+    card.style.transform = jam ? `translateX(${(Math.random() - 0.5) * 2.4}vw) skewX(${(Math.random() - 0.5) * 8}deg)` : 'none';
+    if (k > 2.6) { clearInterval(iv); card.style.transform = 'none'; card.style.transition = 'opacity 1.4s'; card.style.opacity = 0;
+      setTimeout(() => { c1.style.fontSize = ''; c1.style.color = ''; line.style.opacity = 1; cardOn = false; }, 1400); } }, 40);
+  cardNext = Math.max(cardNext, performance.now() / 1000 + 30);
 }
 setInterval(() => { const n = performance.now() / 1000;
   if (FLOOR || cardOn || n < cardNext || cyc) return;          // nunca encima de una mitosis
