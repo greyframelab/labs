@@ -74,15 +74,21 @@ const edgeVS = `attribute float lp, birth, ph, act, tint; uniform float uTime, u
     float fog = exp(-pow(-mv.z*uFog, 2.));
     vA = (grow*(0.07 + 0.22*act + 0.95*act*pulse) + flash*1.6) * fog * uGain; vT = clamp(tint + uTintAdd, 0., 1.); }`;
 const edgeFS = `uniform vec3 uW, uV; varying float vA, vT; void main(){ gl_FragColor = vec4(mix(uW, uV, vT)*vA, 1.); }`;
-const nodeVS = `attribute float lp, birth, ph, act, tint, sz; uniform float uTime, uFog, uGain, uTintAdd, uPx; varying float vA, vT;
+const nodeVS = `attribute float lp, birth, ph, act, tint, sz; uniform float uTime, uFog, uGain, uTintAdd, uPx; varying float vA, vT, vS;
   void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
     float age = uTime - birth - lp*1.1; float grow = clamp(age/0.25, 0., 1.); float flash = age > 0. ? exp(-age*2.0) : 0.;
     float pulse = exp(-fract(uTime*0.21 + ph - lp*0.85)*13.);
     float fog = exp(-pow(-mv.z*uFog, 2.));
-    gl_PointSize = sz * uPx / max(0.3, -mv.z) * (1. + 0.8*pulse*act + 1.5*flash) * grow;
+    gl_PointSize = clamp(sz * uPx / max(0.3, -mv.z) * (1. + 0.6*pulse*act + 1.2*flash), 1.5, 34.) * grow; vS = gl_PointSize;
     vA = (0.35 + 0.65*act + 1.2*pulse*act + 2.0*flash) * fog * uGain; vT = clamp(tint + uTintAdd, 0., 1.); }`;
-const nodeFS = `uniform vec3 uW, uV; varying float vA, vT; void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d,d)*4.; if (r > 1.) discard;
-  float k = exp(-r*3.2) + 0.6*exp(-r*28.); gl_FragColor = vec4(mix(uW, uV, vT)*vA*k, 1.); }`;
+// neurona: núcleo nítido casi blanco, anillo fino del color de la red y un halo muy corto (nada de manchas borrosas)
+const nodeFS = `uniform vec3 uW, uV; varying float vA, vT, vS; void main(){ vec2 d = gl_PointCoord - .5; float r = length(d)*2.; if (r > 1.) discard;
+  float aa = 1.5/max(vS, 2.);
+  float core = 1. - smoothstep(0.26 - aa, 0.26 + aa, r);
+  float ring = (1. - smoothstep(0.012, 0.012 + aa, abs(r - 0.62))) * step(6., vS);
+  float halo = exp(-r*r*9.)*0.35;
+  vec3 c = mix(uW, uV, vT);
+  gl_FragColor = vec4((mix(c, vec3(1.), 0.55)*core*1.6 + c*ring*0.9 + c*halo)*vA, 1.); }`;
 function netMats(gain = 1) {
   const u = { ...U, uGain: { value: gain }, uTintAdd: { value: 0 }, uPx: { value: H * 0.035 } };
   const em = new THREE.ShaderMaterial({ uniforms: u, vertexShader: edgeVS, fragmentShader: edgeFS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -260,7 +266,7 @@ const composer = new EffectComposer(renderer); composer.setSize(W, H);
 composer.addPass(new RenderPass(scene, camera));
 const HQ = Q.get('q') !== 'low';
 const bokeh = HQ ? new BokehPass(scene, camera, { focus: 4, aperture: 0.004, maxblur: 0.011 }) : null; if (bokeh) composer.addPass(bokeh);
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.6, 0.4, 0.3));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.42, 0.3, 0.5));
 composer.addPass(new OutputPass());
 
 const finish = new ShaderPass({
