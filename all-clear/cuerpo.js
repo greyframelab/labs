@@ -9,9 +9,9 @@ P=P.map(p=>{const a=.35,b=.30;p=[p[0]*Math.cos(a)+p[2]*Math.sin(a),p[1],-p[0]*Ma
 // malla de la bocina
 const ZD=-2.55;
 const rh=z=>{const u=(z-ZD)/-ZD;return .150+.50*Math.pow(u,3.4)+.085*u};
-function bocina(sg){const pr=[];const add=(r,z,m)=>pr.push([r,z,m]);for(let i=0;i<=26;i++){const z=ZD*Math.pow(1-i/26,1.35);add(rh(z),z,0)}for(let i=1;i<=8;i++){const a=Math.PI-Math.PI*i/8;add(.765+.032*Math.cos(a),.036*Math.sin(a),1)}add(.797,-.05,1);add(.765,-.072,1);
- const ZS=[-.085,-.2,-.33,-.48];for(let k=0;k<4;k++){const c=-.75-.52*k;ZS.push(c+.12,c+.0505,c+.036,c,c-.036,c-.0505,c-.14,c-.26)}ZS.push(ZD+.1205,ZD+.119,ZD+.06,ZD);for(const z of ZS.sort((a,b)=>b-a)){let r=rh(z)+.034;for(let k=0;k<4;k++){const c=-.75-.52*k,d=Math.abs(z-c);if(d<.05)r+=.028*(d<.036?1:(.05-d)/.014)}if(z<ZD+.12)r+=.05;add(r,z,2)}
- const V=[],I=[];const n=pr.length;for(let j=0;j<n;j++){const a=pr[Math.max(0,j-1)],b=pr[Math.min(n-1,j+1)],dr=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dr,dz)||1;let nr=-dz/l,nq=dr/l;for(let i=0;i<=sg;i++){const t=i/sg*2*Math.PI;V.push(pr[j][0]*Math.cos(t),pr[j][0]*Math.sin(t),pr[j][1],nr*Math.cos(t),nr*Math.sin(t),nq,pr[j][2])}}
+function bocina(sg){const pr=[];const add=(r,z,m)=>pr.push([r,z,m]);for(let i=0;i<=26;i++){const z=ZD*Math.pow(1-i/26,1.35);pr.push([rh(z),z,0,-(rh(z+.004)-rh(z-.004))/.008])}for(let i=1;i<=8;i++){const a=Math.PI-Math.PI*i/8;add(.765+.032*Math.cos(a),.036*Math.sin(a),1)}add(.797,-.05,1);add(.765,-.072,1);
+ const ZS=[-.085,-.2,-.33,-.48];for(let k=0;k<4;k++){const c=-.75-.52*k;ZS.push(c+.12,c+.0505,c+.036,c,c-.036,c-.0505,c-.14,c-.26)}ZS.push(ZD+.1205,ZD+.119,ZD+.06,ZD);const rx=z=>{let r=rh(z)+.034;for(let k=0;k<4;k++){const c=-.75-.52*k,d=Math.abs(z-c);if(d<.05)r+=.028*(d<.036?1:(.05-d)/.014)}if(z<ZD+.12)r+=.05;return r};for(const z of ZS.sort((a,b)=>b-a))pr.push([rx(z),z,2,(rx(z+.007)-rx(z-.007))/.014]);
+ const V=[],I=[];const n=pr.length;for(let j=0;j<n;j++){const a=pr[Math.max(0,j-1)],b=pr[Math.min(n-1,j+1)],dr=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dr,dz)||1;let nr=-dz/l,nq=dr/l;if(pr[j][3]!==undefined){const m=pr[j][3],e=pr[j][2]===2,q=Math.hypot(1,m);nr=(e?1:-1)/q;nq=(e?-m:-m)/q}for(let i=0;i<=sg;i++){const t=i/sg*2*Math.PI;V.push(pr[j][0]*Math.cos(t),pr[j][0]*Math.sin(t),pr[j][1],nr*Math.cos(t),nr*Math.sin(t),nq,pr[j][2])}}
  for(let j=0;j<n-1;j++)for(let i=0;i<sg;i++){const o=j*(sg+1)+i;I.push(o,o+1,o+sg+1,o+1,o+sg+2,o+sg+1)}
  // disco del rotor y cono
  let o=V.length/7;for(let i=0;i<=sg;i++){const t=i/sg*2*Math.PI;for(const r of[0,.16])V.push(r*Math.cos(t),r*Math.sin(t),ZD+.002,0,0,1,3)}for(let i=0;i<sg;i++){const q=o+i*2;I.push(q,q+1,q+2,q+1,q+3,q+2)}
@@ -44,7 +44,7 @@ void main(){vec3 N=normalize(n),v=normalize(uE-p);if(dot(N,v)<0.)N=-N;float al=.
  if(m>4.5){ro=.26;ao=.25;}
  float a=ro*ro,nv=max(dot(N,v),.001);vec3 r=reflect(-v,N);float F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.6);
  float s=1.;if(dentro){vec3 d=lod(r,id);if(d.z<=.0)s=.10;else{vec2 q=l.xy-d.xy*(l.z/d.z);s=mix(.12,1.,smoothstep(.80,.66,length(q)));}}
- vec3 ev=env(r,ro)*F*s*mix(ao,1.,.35)*1.1;if(ev.g>.007)ev*=vis(p+N*.03,r,m>4.5?-1:id);c+=ev;c+=vec3(.9,.97,1.08)*al*.2*max(N.y*.6+.3,0.)*ao;
+ vec3 ev=env(r,ro)*F*s*mix(ao,1.,.35)*1.1;ev*=smoothstep(.0012,.007,ev.g);if(ev.g>.0012)ev*=vis(p+N*.03,r,m>4.5?-1:id);c+=ev;c+=vec3(.9,.97,1.08)*al*.2*max(N.y*.6+.3,0.)*ao;
  for(int q_=0;q_<uNA;q_++){int k=uAct[q_];
   if(k==id&&dentro){vec3 w=uZ[k]*(3.12+ZD)-p;float r2=dot(w,w);w/=sqrt(r2);float nl=max(dot(N,w),0.),cl=max(-dot(w,uZ[k]),0.);vec3 h=normalize(w+v);float vh=max(dot(h,v),.001),nh=max(dot(N,h),0.),kk=a/2.;float G=.25/((nl*(1.-kk)+kk)*(nv*(1.-kk)+kk)),Fr=F0+(1.-F0)*pow(1.-vh,5.);c+=RJ*uOn[k]*(al*3./3.1416+min(D(nh,max(a,.045)),40.)*G*Fr)*nl*cl*.246/(r2+.02);}
   else if(k!=id){vec3 w=uZ[k]*2.87-p;float r2=dot(w,w),L=sqrt(r2);if(L>7.)continue;w/=L;float cl=-dot(w,uZ[k]),nl=dot(N,w);if(cl<.02||nl<=0.)continue;vec3 h=normalize(w+v);c+=RJ*uOn[k]*(al/3.1416+min(D(max(dot(N,h),0.),max(a*1.35,.06)),12.)*.25*(F0+.9*pow(1.-max(dot(h,v),0.),5.)))*nl*cl*.055/(r2+.05)*ao;}}
