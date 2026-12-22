@@ -16,7 +16,7 @@ La primera (una plaza con unas 8.300 personas en 3D) iba a unos 2 fps en una gr�
 ## Cómo funciona
 - `gente/N.png`: ocho personas. Cada PNG lleva tres luces, una por canal: R contraluz (raíz cuadrada, máx. 2,4) · G «is» · B «was» (raíz cuarta, máx. 200). Se hacen con `tools/figuras/`: `esculpe.py` (malla MakeHuman CC0 + tela simulada) → `ilumina.py` (Cycles) → `empaqueta.py`. `FIG` en `cuerpo.js` guarda la altura del pecho y de la cara de cada una.
 - `cuerpo.js`: un pase de pantalla (desgarro, relevo por bloques, arrastre, marcha) + resplandor a 1/4 y 1/16 + final. Las ocho personas se suben a la gráfica al empezar: ningún relevo da tirón.
-- `director.js`: VIVE (13–19 s, tres seguidas) → FUE (19,5 s; el cambio cae a los 3,2 s, igual que en el sonido) → NACE. `estado(plan, t)` es puro. Un hecho real se adelanta: le toca a quien esté en pantalla.
+- `director.js`: VIVE (9–12 s, dos seguidas) → FUE (19,5 s; el cambio cae a los 3,2 s, igual que en el sonido) → NACE. `estado(plan, t)` es puro. Entre un «was» y el siguiente pasan unos 55 s, para que quien esté un minuto en la sala vea al menos uno. Un hecho real se adelanta: le toca a quien esté en pantalla.
 - `datos.js`: EventStreams (`categorize` → «<año> deaths» y «Living people») + API de MediaWiki cada 60 s como red de seguridad. `deHoy()` da, sin nombre, a los que han pasado a «was» en 24 h.
 - `motor.js` + `audio/`: tomas compuestas con `tools/audio/stems.py` (86 BPM, pedal en Re#). Nuevo en v2: `cambia_N` (relevo troceado) y, en `fue`, el instante del corte congelado y estirado con el cuerpo.
 - `ritmo-gpu.js`: la salida baja o sube sola la resolución para no ir a saltos. La consola enseña a cuántos fps va.
