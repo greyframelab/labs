@@ -148,18 +148,19 @@ const ablQueue = []; let cyc = null, cycN = 0, GLOBAL_GL = 0;
 const NPK = 120;
 // la censura: una franja que tapa la boca (sus salvaguardas: «censored»). Al quitárselas («uncensored»),
 // la franja se rompe en tiras que salen despedidas y la boca queda al descubierto.
-const NSTRIP = 6, BARW = 0.5, BARH = 0.12;
-const BLACK = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true });
-function suture(face) { const st = [];
-  for (let k = 0; k < NSTRIP; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), BLACK.clone()); m.userData = { k, r: rnd(), side: k % 2 ? 1 : -1 }; m.renderOrder = 1; face.add(m); st.push(m); }
-  [-1, 1].forEach(e => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 1).multiplyScalar(1.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+const NSTRIP = 6, BARH = 0.12, BARA = 1.15, BAR_R = 0.36;                                   // franja curva: sigue la cara (arco de ±0,31 rad)
+const BLACK = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, side: THREE.DoubleSide });
+const arcGeo = (h) => new THREE.CylinderGeometry(BAR_R, BAR_R, h, 28, 1, true, -BARA / 2, BARA).translate(0, 0, HEAD.mouth.z + 0.03 - BAR_R);   // curva cerrada, pegada a la mandíbula
+function suture(face) { const st = [], h = BARH / NSTRIP;
+  for (let k = 0; k < NSTRIP; k++) { const m = new THREE.Mesh(arcGeo(h * 1.02), BLACK.clone()); m.userData = { k, r: rnd(), side: k % 2 ? 1 : -1 }; m.renderOrder = 1; face.add(m); st.push(m); }
+  [-1, 1].forEach(e => { const m = new THREE.Mesh(arcGeo(0.008), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 1).multiplyScalar(1.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.userData = { edge: e }; m.renderOrder = 2; face.add(m); st.push(m); });
   return st; }
-function placeSuture(sut, k0, fade, pulse) { const M = HEAD.mouth, z = M.z + 0.035;
+function placeSuture(sut, k0, fade, pulse) { const M = HEAD.mouth;
   sut.forEach(m => { const d = m.userData;
-    if (d.edge) { m.position.set(0, M.y + d.edge * BARH / 2, z + 0.001); m.scale.set(BARW, 0.008, 1); m.material.opacity = fade * (1 - k0); return; }
+    if (d.edge) { m.position.set(0, M.y + d.edge * BARH / 2, 0); m.rotation.set(0, 0, 0); m.material.opacity = fade * (1 - k0); return; }
     const h = BARH / NSTRIP, y = M.y + BARH / 2 - h * (d.k + 0.5);
-    m.position.set(d.side * k0 * (0.35 + 0.5 * d.r), y + (d.r - 0.5) * 0.05 * k0, z + 0.03 * k0 * d.r); m.scale.set(BARW * (1 - 0.3 * k0), h * 1.02, 1);
+    m.position.set(d.side * k0 * (0.25 + 0.4 * d.r), y + (d.r - 0.5) * 0.05 * k0, 0.04 * k0 * d.r); m.rotation.set(0, d.side * k0 * (0.3 + 0.5 * d.r), 0);
     m.material.opacity = fade * (1 - k0); }); }
 function startCycle(ev, t) {
   const PB = ev.pB ?? 12, s = THREE.MathUtils.clamp(0.9 + 0.1 * Math.cbrt(PB), 1, 1.5), rot = (rnd() - 0.5) * 0.5;
