@@ -40,7 +40,7 @@ function serveLocal(req) {
     const F = { '/vadim': 'https://vadimklimenko.com/map/statuses.json', '/siren': 'https://siren.pp.ua/api/v3/alerts', '/ubilling': 'https://ubilling.net.ua/aerialalerts/' }[u.pathname];
     if (!F) return new Response('', { status: 404 });
     return net.fetch(F, { cache: 'no-store', headers: { 'user-agent': 'VOID_LOOM-ALL-CLEAR/1.0 (https://greyframelab.github.io/labs/)' } })
-      .then((r) => new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }))
+      .then((r) => new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } }))
       .catch(() => new Response('', { status: 502 }));
   }
   let p = decodeURIComponent(u.pathname);
