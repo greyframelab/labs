@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/fonts.css"><style>body{margin:0;background:#000}</style><canvas id="o"></canvas>
+<script type="module">
+// Fotogramas sueltos: ?plano=PLAZA|PASEO|ROSTRO|ALTO|FUE|GRUA|LLEGA|RUEDO&u=6&w=1600&h=900&spp=4&s=3&i=…
+import { crearEscena, cargaGeo } from '../escena.js'; import { crearGente } from '../gente.js'; import { camara, momento, CAMBIO } from '../director.js';
+try{
+const Q=new URLSearchParams(location.search),n=(k,d)=>+(Q.get(k)??d),W=n('w',960),H=n('h',540),spp=n('spp',1),tipo=Q.get('plano')||'PLAZA';
+await Promise.all([document.fonts.load('600 200px Inter','iswa'),document.fonts.load('400 40px "JetBrains Mono"')]);
+const G=crearGente(),E=crearEscena({canvas:document.getElementById('o'),w:W,h:H,geo:await cargaGeo('../geo/'),calidad:Q.get('cal')||'ALTA',guarda:true}),M=E.MOD;
+let z=5;const az=()=>((z=(z*1664525+1013904223)>>>0)/4294967296);
+const T=500,u=n('u',6),fue=/FUE|GRUA/.test(tipo),lle=/LLEGA|RUEDO/.test(tipo);
+let i=-1;for(let k=0;k<n('i',1);k++)i=lle?G.hueco(az):G.elige(az,9);
+for(let k=0;k<30;k++){const j=G.lejos(az);G.aplica({q:'fue',i:j,t:T-300-k*9,fila:-1});}
+for(let k=0;k<26;k++)G.tPul[G.elige(az,22)]=T-az()*4;
+const plan={tipo,t0:T-u,dur:99,s:n('s',3),i},hechos=[];
+if(fue){const t0=tipo==='FUE'?plan.t0+CAMBIO:plan.t0-(8.6-CAMBIO);const c={q:'fue',i,t:t0,txt:Q.get('txt')||'an Italian Olympic boxer',fila:0};G.aplica(c,E);hechos.push(c);}
+if(lle){const c={q:'llega',i,t:tipo==='LLEGA'?plan.t0+.6:plan.t0-7.9};G.aplica(c,E);hechos.push(c);}
+const t0=performance.now(),cam=camara(plan,T,W/H,G,M),m=momento(G,M,T,hechos,plan);
+for(let k=0;k<spp;k++)E.frame(G,cam,{t:T,mira:cam.mira,ola:cam.ola,...m,texto:false},{acumula:1/(k+1),ultima:k===spp-1,jit:[((k*.618)%1)-.5,((k*.755)%1)-.5]});
+E.fin();window.INFO={n:G.n,vistos:E.vistos,ms:Math.round(performance.now()-t0),i,err:E.gl.getError()};document.title='LISTO';
+}catch(e){document.title='ERROR '+e.message;console.error(e.stack)}
+</script>
