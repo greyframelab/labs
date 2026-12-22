@@ -23,8 +23,9 @@ La primera (una plaza con unas 8.300 personas en 3D) iba a unos 2 fps en una gr�
 - `pelicula.html` + `tools/rueda.js` + `tools/audio/reel.py`: Reel 9:16 determinista (33 s). Es una recreación, no una captura en directo.
 
 ## Comprobado
-/*MEDIDAS*/
+- Dato en vivo, desde el Chrome de Toni (22 dic 2026): API y EventStreams responden; 36 personas entraron en «2026 deaths» en 24 h.
+- Fluidez en su PC (AMD Radeon 0x1506, 1080p, motor final): 59,9 fps durante 29 s con relevo y «was», 2 fotogramas tardíos de 1.738, los dos en el primer segundo. Unos 7 ms de gráfica por fotograma: dibujando dos veces cada fotograma sigue a 60; con tres ya no llega.
 
 ## Pendiente
-- Instalar la app y confirmar en la consola los fps de la SALIDA en el PC de sala.
+- Probar la app instalada y confirmar en la consola los fps de la SALIDA en el PC de sala.
 - Mirar una jornada entera: cuántos «was» y cuántas llegadas entran por hora y qué oficios saca `queEra()`.
