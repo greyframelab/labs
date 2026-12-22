@@ -1,0 +1,10 @@
+/* texto de sala: discreto, en los márgenes; el centro es de la persona */
+#sala{position:absolute;inset:0;pointer-events:none;container-type:size;color:rgba(226,232,242,.62);font:400 11px/1.55 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.02em}
+#sala p{position:absolute;margin:0;font-size:max(7px,1.75cqh)}
+#sala .regla{left:4.6cqh;top:4.4cqh}
+#sala .dato{left:4.6cqh;bottom:4.4cqh;font-weight:300;font-size:max(6px,1.35cqh);color:rgba(226,232,242,.42)}
+#sala .dato::before{content:"";display:inline-block;width:.62em;height:.62em;border-radius:50%;background:currentColor;margin-right:.8em}
+#sala .dato.vivo::before{background:#ff8a2a}
+#sala .quien{right:4.6cqh;bottom:4.4cqh;text-align:right;font-size:max(9px,2.7cqh);color:#dfe4ec;opacity:0;transition:opacity 1.6s;max-width:70cqw}
+#sala .quien.on{opacity:1} #sala .quien b{font-weight:400;color:#ff8a2a} #sala .quien i{display:block;font-style:normal;font-weight:300;font-size:.5em;color:rgba(226,232,242,.5);margin-top:.5em}
+@container (max-aspect-ratio:1/1){#sala p{font-size:1.25cqh}#sala .quien{left:4.6cqh;right:4.6cqh;bottom:9cqh;text-align:left;font-size:2cqh}#sala .dato{font-size:1cqh}}

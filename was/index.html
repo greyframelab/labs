@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VØID_LOOM · WAS · CONSOLA</title><link rel="stylesheet" href="fonts/fonts.css"><link rel="icon" href="data:,">
+<title>VØID_LOOM · WAS · CONSOLA</title><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="sala.css"><link rel="icon" href="data:,">
 <style>
 html,body{margin:0;background:#000;height:100%;overflow:hidden;font:400 11px/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#8d929c}
 #carga{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:9;transition:opacity .9s}
@@ -35,15 +35,15 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
   <div class="tit">VØID_LOOM · WAS</div>
   <div class="barra"><i id="carga-b"></i></div>
   <ol id="carga-l">
-    <li><span class="n">01</span><span>LA PLAZA</span><span class="d">—</span></li>
+    <li><span class="n">01</span><span>LAS PERSONAS</span><span class="d">—</span></li>
     <li><span class="n">02</span><span>WIKIPEDIA</span><span class="d">—</span></li>
-    <li><span class="n">03</span><span>LOS LATIDOS</span><span class="d">—</span></li>
+    <li><span class="n">03</span><span>EL SONIDO</span><span class="d">—</span></li>
     <li><span class="n">04</span><span>LA SALA</span><span class="d">—</span></li>
   </ol>
-  <div class="pie"><span id="carga-t">LEVANTANDO A LA GENTE</span><span id="carga-s">0 S</span></div>
+  <div class="pie"><span id="carga-t">LLEGAN LAS PERSONAS</span><span id="carga-s">0 S</span></div>
 </div></div>
 <div id="consola">
-  <div id="vista"><div id="marco"><canvas id="o"></canvas></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
+  <div id="vista"><div id="marco"><canvas id="o"></canvas><div id="sala"></div></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
   <div id="panel">
     <h1>VØID_LOOM · WAS</h1>
     <div><h2>WIKIPEDIA</h2>
@@ -52,9 +52,10 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
       <div class="f">EDICIONES A PERSONAS VIVAS <b id="e-edita">0</b></div>
       <div class="f">«IS» → «WAS» <b id="e-fue">0</b></div>
       <div class="f">PERSONAS QUE LLEGAN <b id="e-llega">0</b></div>
-      <div class="f">ÚLTIMAS 24 H · WAS · IS <b id="e-24">—</b></div></div>
+      <div class="f">«WAS» EN LAS ÚLTIMAS 24 H <b id="e-24">—</b></div>
+      <div class="f">DE HOY, LISTOS PARA LA SALA <b id="e-hoy">—</b></div></div>
     <div><h2>LA PIEZA</h2>
-      <div class="f">PLANO <b id="e-plano">—</b></div>
+      <div class="f">EN PANTALLA <b id="e-plano">—</b></div>
       <div class="f">PRÓXIMO CAMBIO <b id="e-c">—</b></div>
       <div class="f">ESPERAN SU ESCENA <b id="e-cola">0</b></div>
       <div class="f">SONIDO <b id="e-son">PARADO</b></div>
@@ -63,9 +64,8 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
     <button id="salida">ABRIR LA SALIDA</button>
     <button id="p-fue">PROBAR «IS» → «WAS»</button>
     <button id="p-llega">PROBAR ALGUIEN QUE LLEGA</button>
-    <label>CALIDAD DE LA SALIDA <select id="cal"><option>ALTA</option><option>MEDIA</option><option>BAJA</option></select></label>
     <label>VOLUMEN <input id="vol" type="range" min="0" max="1" step=".01" value=".8"></label>
-    <p class="nota">Cada figura es una persona con página en Wikipedia. Cuando alguien muere, otra persona cambia una palabra: «is» pasa a «was». La plaza lo escucha en directo. Un «is» que brilla es una biografía que se está editando ahora; una figura que se levanta es alguien vivo que acaba de entrar. No aparece ningún nombre. ?simulado prueba sin red; ?sala=0 quita el texto; ?plano=PASEO fija un plano.</p>
+    <p class="nota">Una persona cada vez, con «is» encendido bajo la ropa. Cada desgarro es una edición real en la página de alguien vivo. Cuando alguien muere, otra persona cambia una palabra: «is» pasa a «was» y el cuerpo se vuelve tiempo. Entre un cambio y el siguiente, la sala vuelve sobre quienes se han ido hoy, con su hora. No aparece ningún nombre y la cara está siempre borrada. La salida ajusta sola la resolución para ir fluida. ?simulado prueba sin red; ?sala=0 quita el texto.</p>
   </div>
 </div>
 <script type="module">import { consola } from './main.js'; consola();</script>

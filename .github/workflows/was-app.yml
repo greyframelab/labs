@@ -71,4 +71,4 @@ jobs:
           gh release delete was-app-latest --cleanup-tag -y || true
           gh release create was-app-latest out/* --prerelease --target "$GITHUB_SHA" \
             --title "VØID_LOOM · WAS · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · WAS para Windows y Mac: una plaza llena de gente con «is» encendido en el pecho. Cuando alguien muere, otra persona cambia una palabra en Wikipedia: aquí, en directo, ese «is» pasa a «was» y todos se giran a mirarlo. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en was-app/README.md."
+            --notes "App de escritorio de VØID_LOOM · WAS para Windows y Mac: una persona cada vez, con «is» encendido bajo la ropa. Cuando alguien muere, otra persona cambia una palabra en Wikipedia: aquí, en directo, ese «is» pasa a «was» y el cuerpo se vuelve tiempo. Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en was-app/README.md."
