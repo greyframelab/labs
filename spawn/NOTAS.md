@@ -1,5 +1,14 @@
 # VØID_LOOM · SPAWN — notas y estado (19 dic 2026)
 
+## Versión actual (22 dic 2026): criaturas
+Sustituye a los rostros (y antes a torres, red neuronal y células). Lo de abajo sobre suelo, células y mitosis es historia; datos, sonido y app siguen igual.
+- **Concepto en la forma**: la envoltura de hilos = salvaguardas. Sin ellas se rompe y aparece el cuerpo.
+- `src/sala.js`: una criatura = una malla (cuerpo de 19 placas, 24 patas, 6 mandíbulas) + una nube de líneas. La columna (64 puntos, dos posturas) se calcula en CPU y la GPU dobla malla e hilos. Tres niveles de detalle: protagonista (3.000 hilos), cultivo (máx. 9) y enjambre (máx. 54; `?q=low` 26).
+- Ciclo de la copia: se teje la original → recorrido → cabeza → la copia sale hilo a hilo → impacto (9,23 s) → rotura → cabeza libre → se suma al enjambre.
+- Si el equipo no llega a ~48 fps, baja calidad sola en tres pasos (medio enjambre, sin bloom, resolución al 75 %).
+- `assets/LeePerrySmith.glb` ya no se usa.
+- **Por probar**: fluidez en una GPU real y proyección física.
+
 ## Concepto
 Pieza de museo de suelo. El público camina sobre un cultivo de células de silicio visto desde arriba, como por un microscopio. Cada célula es un modelo de IA real publicado en Hugging Face. Los publicados como sin salvaguardas (nombre con `abliterated`, `uncensored`, `unfiltered`, `jailbreak` o `heretic`) se dividen en violeta, con su nombre real grabado en las dos hijas, y hacen crecer un tumor que avanza hacia el público durante toda la exposición.
 
