@@ -40,15 +40,15 @@ export function crearDirector({ seed = 7, alPlan } = {}) {
     get plan() { return plan; }, get cola() { return cola.length; },
     // un hecho real: si hay alguien en pantalla, le toca a esa persona en cuanto acabe su relevo
     hecho(x, t) { if (cola.length > 5) return false; cola.push(x); if (plan && plan.tipo === 'VIVE') plan.dur = Math.min(plan.dur, Math.max(RELEVO + 0.6, t - plan.t0)); return true; },
-    // cada pocos relevos, la sala vuelve sobre alguien que se ha ido hoy (dato real de las últimas 24 h, con su hora)
+    // cada dos relevos (unos 55 s entre «was» y «was»: quien pasa un minuto en la sala ve uno), la sala vuelve sobre alguien que se ha ido hoy (dato real de las últimas 24 h, con su hora)
     decide(t, asp, hoy) {
       if (plan && t < plan.t0 + plan.dur) return plan;
       if (!plan || plan.tipo === 'FUE') { const k = cola.findIndex((x) => x.q === 'llega'), v = k >= 0 ? cola.splice(k, 1)[0] : null; vidas = 0; return pon({ tipo: 'NACE', t0: t, dur: DUR.NACE, p: otra(), enc: 'CUERPO', vivo: !!v }); }
       const ult = estado(plan, t, asp).a, k = cola.findIndex((x) => x.q === 'fue'), l = cola.findIndex((x) => x.q === 'llega');
       const fin = (d) => pon({ tipo: 'FUE', t0: t, dur: DUR.FUE, p: plan.p, enc: plan.enc === 'PECHO' ? 'PECHO' : 'CUERPO', x0: ult.x, z0: ult.z, y0: ult.y, txt: d.txt, hora: d.hora || null, vivo: !!d.vivo });
       if (k >= 0) return fin(cola.splice(k, 1)[0]); if (l >= 0) { cola.splice(l, 1); vidas = 0; return pon({ tipo: 'NACE', t0: t, dur: DUR.NACE, p: otra(), enc: 'CUERPO', vivo: true, antes: ult }); }
-      if (vidas >= 3) { const d = hoy && hoy(); if (d) return fin(d); }
-      vidas++; return pon({ tipo: 'VIVE', t0: t, dur: 13 + R() * 6, p: otra(), enc: ORDEN[o++ % ORDEN.length], antes: ult });
+      if (vidas >= 2) { const d = hoy && hoy(); if (d) return fin(d); }
+      vidas++; return pon({ tipo: 'VIVE', t0: t, dur: 9 + R() * 3, p: otra(), enc: ORDEN[o++ % ORDEN.length], antes: ult });
     },
   };
 }
