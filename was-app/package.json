@@ -1,8 +1,8 @@
 {
   "name": "voidloom-was",
   "productName": "VØID_LOOM WAS",
-  "version": "1.0.0",
-  "description": "VØID_LOOM · WAS · una plaza llena de gente con «is» en el pecho; cuando alguien muere, otra persona cambia una palabra en Wikipedia y aquí pasa a «was», en directo. Consola y salida al proyector.",
+  "version": "2.0.0",
+  "description": "VØID_LOOM · WAS · una persona con «is» encendido bajo la ropa; cuando alguien muere, otra persona cambia una palabra en Wikipedia y aquí pasa a «was», en directo. Consola y salida al proyector.",
   "author": "VØID_LOOM",
   "license": "MIT",
   "main": "main.js",

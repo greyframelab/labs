@@ -2,6 +2,8 @@
 #  bed.mp3    bucle de 24 compases (67 s): dron en pedal de Re#, pad de sierras que respira, 40 latidos lejanos (cada uno a su tempo),
 #             chapa granulada, puerta a 1/16, clics finos y errores; 808 de cola larga muy espaciados. Sin batería marcada.
 #  fue.mp3    «is» → «was»: un latido solo, corte, la nota que baja un semitono, impacto 808 y cola   (el cambio cae en t = 3,2 s)
+#             después, ese instante congelado se estira con el cuerpo y se marcha
+#  cambia_N   relevo entre dos personas: 1,7 s troceados y un latido nuevo
 #  llega.mp3  alguien llega: granos que suben, un latido nuevo y un acorde que se abre
 #  latido_N / glitch_N: golpes sueltos para las ediciones
 import sys,os,json,subprocess;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -78,6 +80,20 @@ def bed():
     # máster sin romper el bucle
     z=master(np.concatenate([y[-2*SR:],y,y[:2*SR]]).astype(float),-16.5,-1.5,lp=9000)[2*SR:-2*SR]
     sf.write(f'{OUT}/bed.wav',z,SR,subtype='PCM_24');json.dump({'bpm':86,'bed':len(z)/SR},open(f'{OUT}/stems.json','w'));return z
+def estira(src,d,seed):  # el instante del corte, congelado y estirado: lo que hace el cuerpo en la imagen
+    r=np.random.default_rng(seed);N=16384;H=N//4;w=np.hanning(N)[:,None];o=bus(int(d*SR)+N,np.float64);M=len(src)-N
+    for i,a in enumerate(range(0,int(d*SR),H)):
+        g=src[int(M*(a/(d*SR))**1.5):][:N]*w;F=np.fft.rfft(g,axis=0);F=np.abs(F)*np.exp(1j*r.uniform(0,2*np.pi,F.shape));o[a:a+N]+=np.fft.irfft(F,axis=0)*w
+    return o[:int(d*SR)]/(np.abs(o).max()+1e-9)
+def cambia(i):  # relevo entre dos personas: 1,7 s troceados, y un latido nuevo al llegar
+    r=np.random.default_rng(300+i);n=int(3.6*SR);x=bus(n);a=acorde([(0,3,7,14),(-4,3,8,12),(1,5,8,12),(-2,3,5,10)][i],5)[SR:4*SR];g=lpf(a,1700)*2.4;st=B/8;t0=0.
+    while t0<1.62:
+        L=st*r.choice([.5,.5,1,1,2]);m=int(L*SR);k=int(r.integers(0,len(g)-m));z=g[k:k+m]*np.minimum(1,np.minimum(np.arange(m),np.arange(m)[::-1])/120)[:,None]
+        if r.random()<.72:place(x,(z[::-1] if r.random()<.3 else z)*np.sin(np.pi*min(1,(t0+.2)/1.8))**.6,t0,0,1)
+        if r.random()<.35:place(x,click(900+r.uniform(0,900),.09),t0,r.uniform(-.7,.7))
+        t0+=L
+    place(x,k808(.5,.34,-1,cl=.05),1.62);place(x,heart(P*[4,6,4,8][i],.30),1.66,0);place(x,heart(P*[4,6,4,8][i],.20),2.82,0)
+    x+=verb(x,IRS,.35)[:n]+verb(x,IRL,.35,140)[:n];return x*np.minimum(1,(3.6-T(3.6))/1.1)[:,None]
 def fue():
     D=25;n=int(D*SR);C=3.2;x=bus(n);sg=bus(n)
     for k,t0 in enumerate(np.arange(.15,C-.1,.82)):place(x,heart(P*4,.42*(1-.12*k)),t0)        # su latido
@@ -86,10 +102,12 @@ def fue():
     d=5.5;tt=T(d);f=P*4*2**(-(1/12)*np.clip((tt-1.0)/1.1,0,1));s=(np.sin(2*np.pi*np.cumsum(f)/SR)+.35*np.sin(4*np.pi*np.cumsum(f)/SR)+.2*np.sin(6*np.pi*np.cumsum(f)/SR))*np.minimum(1,tt/.02)*np.minimum(1,(d-tt)/2.4)
     place(sg,s*.20,C+1.05)
     place(x,k808(3.2,.95,-3),C+1.05)
-    a=acorde((-1,2,6,11),15,.03);place(sg,lpf(a,1300)*1.3,C+2.2)                                  # todos se giran: el acorde, un semitono por debajo
+    a=acorde((-1,2,6,11),15,.03);place(sg,lpf(a,1300)*1.3,C+2.2)                                  # el acorde, un semitono por debajo
     g=grains(signal.resample(sum(karplus(q,3,1,.14,.997) for q in(110,164.8,233)),SR*9),13,18,(.05,.3),.4,(.5,1));place(sg,lpf(g,1400)*.09,C+2)
     for k in range(5):place(x,k808(1.8,.30,-2,cl=0),C+4.9+k*BAR*.9)
-    y=x+sg+verb(x*.5+sg,IRL,1.,90);y*=np.minimum(1,(D-np.arange(n)/SR)/5)[:,None];y=lpf(y,7500,1);return mp3(y,'fue',lufs=-15)
+    e=estira(np.concatenate([src*3+acorde((-1,2,6,11),4,.03)[SR:3*SR],lpf(a,1300)[SR:5*SR]]),12.5,77);tt=T(12.5)[:len(e)];br=np.clip(1-tt/11,0,1)[:,None];e=lpf(e,2300)*br**2+lpf(e,520)*(1-br**2)*1.4;e*=(np.minimum(1,tt/2.6)**1.6*np.minimum(1,(12.5-tt)/7)**1.3)[:,None];place(sg,e*.34,C+2.5)   # el cuerpo se estira y se marcha
+    for k in range(26):t1=C+2.9+7*(k/26)**1.4;place(x,click(620+rng.uniform(0,700),.10*(1-k/30)),t1,(-1)**k*min(.9,.15+k/26))   # las filas se sueltan, cada vez más lejos
+    y=x+sg+verb(x*.5+sg,IRL,1.,90)[:n];y*=np.minimum(1,(D-np.arange(n)/SR)/5)[:,None];y=lpf(y,7500,1);return mp3(y,'fue',lufs=-15)
 def llega():
     D=17;n=int(D*SR);x=bus(n);sg=bus(n)
     r=grains(signal.resample(sum(karplus(q,3,1,.2,.997) for q in(155.6,233.1,311.1,466.2)),SR*6),3.4,46,(.03,.14),.4,(.5,1.5));r*=(np.linspace(0,1,len(r))**2)[:,None];place(sg,lpf(r,2600)*.24,0)
@@ -101,6 +119,7 @@ def llega():
 if __name__=='__main__':
     z=bed();print(verify(z,[(0,20),(20,45),(45,66)]))
     a=fue();b=llega();print('fue',verify(a,[(0,3.1),(4.2,10),(10,24)])['bandas_dB'],'llega',verify(b,[(0,3),(3,10)])['LUFS'])
+    for i in range(4):mp3(cambia(i),f'cambia_{i}',peak=-9)
     for i in range(6):
         h=bus(int(2.6*SR));place(h,heart(P*[4,6,8,9,6,4][i],.6),0,(-.6,.5,-.2,.3,.7,-.7)[i]);h+=verb(h,IRL,1.1,150)[:len(h)];h*=np.minimum(1,(2.6-T(2.6))/1.2)[:,None];mp3(h,f'latido_{i}',peak=-9)
         e=errores(z[int((5+8*i)*SR):int((9+8*i)*SR)],2,1.4,30+i);e+=verb(e,IRS,.4);mp3(hpf(e,120),f'glitch_{i}',peak=-9)

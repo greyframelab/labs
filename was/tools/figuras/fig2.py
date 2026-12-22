@@ -1,4 +1,4 @@
-src=open('/home/claude/was/fig.py').read()
+src=open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/fig.py').read()
 i=src.index('T={k');j=src.index("S=json.load")
 src=src[:i]+"_T={}\ndef TT(k):\n    if k not in _T:_T[k]=tgt(k)\n    return _T[k]\n"+src[j:src.index('def build')]
 src=src.replace("F['helper-tights']+F['helper-skirt']))","F['helper-tights']+F['helper-skirt']+F['helper-hair']))")

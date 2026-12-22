@@ -1,6 +1,6 @@
 import bpy,json,numpy as np,math,sys
 from mathutils import Matrix,Vector
-M='/home/claude/was/mh/'
+M='mh/'
 V0=[];F={};g=None
 for l in open(M+'base.obj'):
     if l[0:2]=='v ':V0.append([float(x) for x in l.split()[1:4]])

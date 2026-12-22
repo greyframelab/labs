@@ -92,7 +92,7 @@ function createWindow() {
   win.on('close', (e) => {
     if (quitting) return;
     e.preventDefault();
-    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · WAS?', detail: 'Se apagan la plaza y el sonido.' })
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · WAS?', detail: 'Se apagan la imagen y el sonido.' })
       .then((r) => { if (r.response === 0) { quitting = true; app.quit(); } });
   });
   win.on('closed', () => { win = null; });
