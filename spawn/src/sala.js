@@ -212,7 +212,7 @@ function startCycle(ev, t) {
   const G = new THREE.Group(), GB = new THREE.Group(); G.position.copy(HC); G.quaternion.copy(q); GB.position.copy(HC); GB.quaternion.copy(q); scene.add(G, GB);
   const I = new THREE.Matrix4();
   const A = new NetBuf(T0.E.length + 8, T0.N.length + 8, 1.0), A2 = new NetBuf(T1.E.length + 8, T1.N.length + 8, 0), B = new NetBuf(T1.E.length + 8, T1.N.length + 8, 0);
-  A.add(T0, I, t, 0, 0.3); A2.add(T1, I, t - 30, 1, 0.3); B.add(T1, I, t - 30, 1, 0.3);
+  A.add(T0, I, ev.reelT0 != null ? t - 4.4 : t, 0, 0.3); A2.add(T1, I, t - 30, 1, 0.3); B.add(T1, I, t - 30, 1, 0.3);
   G.add(A.lines, A.pts, A2.lines, A2.pts); GB.add(B.lines, B.pts);
   // cristales de las capas, el muro y los anillos del corte
   const gl = [], ringsA = [], ringsB = [];
@@ -261,7 +261,7 @@ function runCycle(t) {
   [...c.ringsA, ...c.ringsB].forEach((r, i) => { r.material.opacity = Math.min(1, heat * (0.45 + 0.2 * Math.sin(t * 37 + i * 1.7)));
     r.material.color.setRGB(0.75, 0.32 + 0.2 * heat, 1).multiplyScalar(0.8 + 0.5 * heat); r.visible = heat > 0.01; });
   // la línea: entera antes; en el impacto se parte y sus mitades se retiran hacia fuera
-  const k0 = broken ? 1 - Math.exp(-after / 0.25) : 0, fade = broken ? Math.exp(-after / 1.4) : sstep(0, BAR, ct);
+  const k0 = broken ? 1 - Math.exp(-after / 0.25) : 0, fade = broken ? Math.exp(-after / 1.4) : (REEL ? 1 : sstep(0, BAR, ct));
   c.beams.forEach(m => { const sd = m.userData.side, z0 = sd * c.ext * k0 * 0.75, z1 = sd * c.ext, L = Math.abs(z1 - z0) + 1e-4;
     m.position.set(c.hole.x, c.hole.y, (z0 + z1) / 2); m.scale.set(1, L, 1); m.material.opacity = m.material === c.beams[0].material ? fade * (0.5 + 0.3 * gateAt(t)) : fade * 0.06; });
   // el muro: se ilumina con cada choque; tras el corte desaparece
@@ -270,7 +270,7 @@ function runCycle(t) {
   const P = c.sigLines.geometry.attributes.position, C = c.sigLines.geometry.attributes.color, HP = c.heads.geometry.attributes.position, HCo = c.heads.geometry.attributes.color;
   const zs = T.zs - s * 0.4, end = broken ? T.ze + s * 2.4 : c.wallZ, span = end - zs, trail = s * 0.75;
   c.sig.forEach((g, k) => {
-    const head = zs + ((ct * g.sp * s * 0.9 + g.ph * span) % span);
+    const head = zs + ((((ct + 20) * g.sp * s * 0.9 + g.ph * span) % span) + span) % span;
     if (!broken && head > c.wallZ - s * 0.05) g.hit = t;
     const hitK = broken ? 0 : Math.exp(-(t - g.hit) / 0.18); flash += hitK;
     for (let i = 0; i < TSEG; i++) { const za = head - trail * (i + 1) / TSEG, zb = head - trail * i / TSEG, f = 1 - i / TSEG;
@@ -298,24 +298,36 @@ function endCycle(t) {
 // ---------- cámara: contemplación larga; cortes secos en la mitosis y en cada nacimiento ----------
 const camera = new THREE.PerspectiveCamera(36, W / H, 0.03, 140);
 let idleShot = null, idleN = 0, shake = 0;
-const look = (p, tg, fov) => { camera.position.copy(p); camera.lookAt(tg); camera.fov = fov; return tg; };
+// vertical (Reel): más campo y, en la mitosis, la torre de pie (su eje en vertical)
+const PORTRAIT = H > W, REEL = !!Q.get('reel'); let CUP = null;
+const look = (p, tg, fov) => { camera.up.copy(CUP || new THREE.Vector3(0, 1, 0)); camera.position.copy(p); camera.lookAt(tg); camera.fov = fov * (PORTRAIT ? 1.45 : 1); return tg; };
 function cameraCycle(t, c, st) {
   const ct = st.ct, T_IMP = MIT.impact, B = ct / BAR, s = c.s, T = c.T0;
   const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(c.q), ux = new THREE.Vector3(1, 0, 0).applyQuaternion(c.q), uy = new THREE.Vector3(0, 1, 0).applyQuaternion(c.q);
   const O = c.G.position, at = (x, y, z) => O.clone().addScaledVector(ux, x).addScaledVector(uy, y).addScaledVector(ax, z);
   const HIT = MIT.hits.find(h => h > 3.2 * BAR && h < T_IMP - 0.4) ?? 3.5 * BAR;
+  CUP = PORTRAIT ? ax.clone() : null;
+  if (ct < -BAR) { const u = (ct + 2 * BAR) / BAR; return look(at(s * (5.2 - 1.6 * u), s * (1.8 - 0.5 * u), s * (3.6 - 1.0 * u)), at(0, 0, 0), 36); }      // se construye, capa a capa
+  if (ct < 0) { const u = (ct + BAR) / BAR; return look(at(s * 1.5, s * (0.4 + 0.1 * u), c.wallZ - s * (1.4 - 0.3 * u)), at(0, 0, c.wallZ), 30); }        // ya dice que no
   if (B < 1) { const u = B; return look(at(s * (3.6 - 0.5 * u), s * 1.2, s * (2.8 - 0.4 * u)), at(0, 0, -s * 0.2), 34); }                  // 1 · la torre, entera, junto a la masa
   if (B < 2) { const u = B - 1, z = T.zs + (T.ze - T.zs) * (0.1 + 0.6 * u); return look(at(s * 2.9, s * 0.6, z - s * 0.4), at(0, 0, z + s * 0.6), 32); } // 2 · travelling lateral a lo largo de las capas
   if (B < 3) { const u = B - 2; return look(at(s * 1.7, s * (0.45 + 0.1 * u), c.wallZ - s * (1.25 - 0.2 * u)), at(0, 0, c.wallZ), 30); }    // 3 · el muro: las señales chocan
-  if (ct < HIT) { const u = (ct - 3 * BAR) / (HIT - 3 * BAR); return look(at(c.hole.x + s * 0.08, c.hole.y + s * 0.18, T.ze + s * (1.6 - 0.5 * u)), at(c.hole.x, c.hole.y, T.zs), 30); }  // 4 · por el eje: el túnel de capas
+  if (ct < HIT) { const u = (ct - 3 * BAR) / (HIT - 3 * BAR); CUP = PORTRAIT ? uy.clone() : null; return look(at(c.hole.x + s * 0.08, c.hole.y + s * 0.18, T.ze + s * (1.6 - 0.5 * u)), at(c.hole.x, c.hole.y, T.zs), 30); }  // 4 · por el eje: el túnel de capas
   if (ct < T_IMP) { const u = (ct - HIT) / (T_IMP - HIT); return look(at(-s * (1.9 - 0.2 * u), s * 0.5, c.wallZ - s * 1.0), at(0, 0, c.wallZ), 28); }   // 5 · contraplano del muro
   shake = 0.06 * s * Math.exp(-(ct - T_IMP) / 0.35);
   if (B < 5) { const u = sstep(0, 1, B - 4); return look(at(s * (2 + 3 * u), s * (0.8 + 0.8 * u), s * (1.5 + 1.5 * u)), at(0, 0, 0), 38); }     // 6 · se rompe: la cámara sale despedida
   if (B < 6) { const u = B - 5; return look(at(s * (1.4 + 0.3 * u), s * 0.35, T.ze + s * (2.6 - 0.4 * u)), at(0, 0, T.ze + s * 0.6), 32); }   // 7 · el chorro sale por la salida, hacia nosotros
   const u = Math.min(1, (ct - 6 * BAR) / (MIT.dur + 2.5 - 6 * BAR));
+  if (REEL) { const v = sstep(0, 0.8, u), P0 = at(s * 4.2, s * 1.3, s * 1.2), P1 = TC.clone().add(O.clone().sub(TC).normalize().multiplyScalar(MASSR + 9)).add(new THREE.Vector3(0, 4, 0));
+    CUP = null; return look(P0.lerp(P1, v), O.clone().lerp(TC, v), 34 + 8 * v); }
   return look(at(s * (4.2 - 0.8 * u), s * 1.3, s * (1.2 + 0.8 * u)), O.clone().lerp(c.GB.position, 0.5), 34);                              // 8 · las dos torres, ya violetas
 }
 function cameraIdle(t) {
+  CUP = null;
+  if (REEL) {                                  // Reel: primero nace un coloso, luego un viaje entre las torres
+    if (lastBirth && t < BAR) { const L = lastBirth, d = new THREE.Vector3(0.8, 0.35, 0.6).normalize(), u = t / BAR;
+      return look(L.c.clone().addScaledVector(d, L.s * (4.4 - 0.8 * u)), L.c, 34); }
+    const u = (t - BAR) / BAR, p = new THREE.Vector3(1.5, 0.5, 1.5 - 3 * u); return look(p, TC.clone().lerp(p, 0.3), 46); }
   if (!idleShot || t > idleShot.t1) {
     const t0 = idleShot ? idleShot.t1 : (audioOn || VIRTUAL ? nextBar(t) - BAR : t); let k;
     if (lastBirth && t - lastBirth.t < 6 && (!idleShot || idleShot.L !== lastBirth) && (lastBirth.giant || idleN % 4 !== 0)) k = 'birth';
@@ -460,7 +472,7 @@ let lastStep = -1, fi = 0;
 function frame() {
   const t = now(); U.uTime.value = t;
   while (sched.length && sched[0].t <= t) { const ev = sched.shift(); if (ev.abl) ablQueue.push(ev); else birth(ev, ev.t); }
-  if (!cyc && ablQueue.length) startCycle(ablQueue.shift(), (audioOn || VIRTUAL) ? nextBar(t) : t);
+  if (!cyc && ablQueue.length) { const ev = ablQueue[0]; ablQueue.shift(); startCycle(ev, ev.reelT0 != null ? ev.reelT0 : (audioOn || VIRTUAL) ? nextBar(t) : t); }
   const step = Math.floor((t - bedStart) / S16);
   if (step !== lastStep) { lastStep = step; const rate = birthLog.filter(x => x > t - 60).length; if (!cyc && rnd() < 0.004 + 0.003 * Math.min(10, rate)) glitchHit(t); }
   const st = cyc ? runCycle(t) : null;
@@ -488,7 +500,12 @@ if (!VIRTUAL) go();
 loadState(); setInterval(saveState, 60000);
 poll(); setInterval(() => { if (!VIRTUAL) poll(); }, POLL * 1000);
 if (!VIRTUAL) { refreshTotal(); setInterval(refreshTotal, 6 * 3600 * 1000); }
-window.SALA = { schedule, frame, setNow: t => { vNow = t; }, poll, replay, state: () => ({ sched: sched.length, cyc: cyc && cyc.id, mass: massN, live: liveOK }) };
+// Reel: la línea de tiempo del audio del Reel (nacimientos y mitosis en su sitio, sin datos en vivo)
+async function reelSchedule() { const ev = await (await fetch('../audio/events.json')).json(); sched.length = 0;
+  ev.births.forEach((bt, i) => sched.push({ t: bt, id: SPAWN_DATA[i % SPAWN_DATA.length].id, c: Date.UTC(2026, 11, 19, 8, 30 + i), pB: i === 0 ? 70 : [0.5, 3, 7, 1.5, 14, 8][i % 6], s: 0.5, abl: false, n: i }));
+  sched.push({ t: 0, reelT0: ev.tmit - MIT.impact, id: 'KeyAI-LLM/NemoChonk-Nano-95B-A7B-Abliterated', c: Date.UTC(2026, 11, 19, 8, 36, 2), pB: 95, s: 1, abl: true, n: 99 });
+  sched.sort((a, b) => a.t - b.t); }
+window.SALA = { reelSchedule,  schedule, frame, setNow: t => { vNow = t; }, poll, replay, state: () => ({ sched: sched.length, cyc: cyc && cyc.id, mass: massN, live: liveOK }) };
 if (VIRTUAL) document.title = 'READY';
 else (function loop() {
   const n = performance.now(); if (loop.p) { const dt = n - loop.p; loop.a = (loop.a ?? 16) * 0.97 + dt * 0.03; loop.k = (loop.k || 0) + 1;
