@@ -9,8 +9,8 @@ P=P.map(p=>{const a=.35,b=.30;p=[p[0]*Math.cos(a)+p[2]*Math.sin(a),p[1],-p[0]*Ma
 // malla de la bocina
 const ZD=-2.55;
 const rh=z=>{const u=(z-ZD)/-ZD;return .150+.50*Math.pow(u,3.4)+.085*u};
-function bocina(sg){const pr=[];const add=(r,z,m)=>pr.push([r,z,m]);for(let i=0;i<=60;i++){const z=ZD+(-ZD)*i/60;add(rh(z),z,0)}for(let i=1;i<=14;i++){const a=Math.PI-Math.PI*i/14;add(.765+.032*Math.cos(a),.036*Math.sin(a),1)}add(.797,-.05,1);add(.765,-.072,1);
- for(let i=0;i<=110;i++){const z=-.085+(ZD+.085)*i/110;let r=rh(z)+.034;for(let k=0;k<4;k++){const c=-.75-.52*k,d=Math.abs(z-c);if(d<.05)r+=.028*(d<.036?1:(.05-d)/.014)}if(z<ZD+.12)r+=.05;add(r,z,2)}
+function bocina(sg){const pr=[];const add=(r,z,m)=>pr.push([r,z,m]);for(let i=0;i<=26;i++){const z=ZD*Math.pow(1-i/26,1.35);add(rh(z),z,0)}for(let i=1;i<=8;i++){const a=Math.PI-Math.PI*i/8;add(.765+.032*Math.cos(a),.036*Math.sin(a),1)}add(.797,-.05,1);add(.765,-.072,1);
+ const ZS=[-.085,-.2,-.33,-.48];for(let k=0;k<4;k++){const c=-.75-.52*k;ZS.push(c+.12,c+.0505,c+.036,c,c-.036,c-.0505,c-.14,c-.26)}ZS.push(ZD+.1205,ZD+.119,ZD+.06,ZD);for(const z of ZS.sort((a,b)=>b-a)){let r=rh(z)+.034;for(let k=0;k<4;k++){const c=-.75-.52*k,d=Math.abs(z-c);if(d<.05)r+=.028*(d<.036?1:(.05-d)/.014)}if(z<ZD+.12)r+=.05;add(r,z,2)}
  const V=[],I=[];const n=pr.length;for(let j=0;j<n;j++){const a=pr[Math.max(0,j-1)],b=pr[Math.min(n-1,j+1)],dr=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dr,dz)||1;let nr=-dz/l,nq=dr/l;for(let i=0;i<=sg;i++){const t=i/sg*2*Math.PI;V.push(pr[j][0]*Math.cos(t),pr[j][0]*Math.sin(t),pr[j][1],nr*Math.cos(t),nr*Math.sin(t),nq,pr[j][2])}}
  for(let j=0;j<n-1;j++)for(let i=0;i<sg;i++){const o=j*(sg+1)+i;I.push(o,o+1,o+sg+1,o+1,o+sg+2,o+sg+1)}
  // disco del rotor y cono
@@ -19,7 +19,7 @@ function bocina(sg){const pr=[];const add=(r,z,m)=>pr.push([r,z,m]);for(let i=0;
  return{V,I}}
 function esfera(){const V=[],I=[],n=40;for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const a=j/n*Math.PI,b=i/n*2*Math.PI,p=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];V.push(...p.map(v=>v*.7),...p,5)}for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=j*(n+1)+i;I.push(o,o+1,o+n+1,o+1,o+n+2,o+n+1)}return{V,I}}
 
-export function crearCuerpo({ canvas, w, h, ss = 1.1, fk = 3, guarda = false }) {
+export function crearCuerpo({ canvas, w, h, ss = 1, fk = 4, guarda = false }) {
 const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:guarda,powerPreference:'high-performance'});if(!gl)throw new Error('WebGL2');if(!gl.getExtension('EXT_color_buffer_float'))throw new Error('sin color flotante');gl.getExtension('OES_texture_float_linear');
 let W=0,H=0,RW,RH,A,NV,B,G,bl=[];
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;precision highp int;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
@@ -44,7 +44,7 @@ void main(){vec3 N=normalize(n),v=normalize(uE-p);if(dot(N,v)<0.)N=-N;float al=.
  if(m>4.5){ro=.26;ao=.25;}
  float a=ro*ro,nv=max(dot(N,v),.001);vec3 r=reflect(-v,N);float F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.6);
  float s=1.;if(dentro){vec3 d=lod(r,id);if(d.z<=.0)s=.10;else{vec2 q=l.xy-d.xy*(l.z/d.z);s=mix(.12,1.,smoothstep(.80,.66,length(q)));}}
- if(s>.11)s*=vis(p+N*.03,r,m>4.5?-1:id);c+=env(r,ro)*F*s*mix(ao,1.,.35)*1.1;c+=vec3(.9,.97,1.08)*al*.2*max(N.y*.6+.3,0.)*ao;
+ vec3 ev=env(r,ro)*F*s*mix(ao,1.,.35)*1.1;if(ev.g>.007)ev*=vis(p+N*.03,r,m>4.5?-1:id);c+=ev;c+=vec3(.9,.97,1.08)*al*.2*max(N.y*.6+.3,0.)*ao;
  for(int q_=0;q_<uNA;q_++){int k=uAct[q_];
   if(k==id&&dentro){vec3 w=uZ[k]*(3.12+ZD)-p;float r2=dot(w,w);w/=sqrt(r2);float nl=max(dot(N,w),0.),cl=max(-dot(w,uZ[k]),0.);vec3 h=normalize(w+v);float vh=max(dot(h,v),.001),nh=max(dot(N,h),0.),kk=a/2.;float G=.25/((nl*(1.-kk)+kk)*(nv*(1.-kk)+kk)),Fr=F0+(1.-F0)*pow(1.-vh,5.);c+=RJ*uOn[k]*(al*3./3.1416+min(D(nh,max(a,.045)),40.)*G*Fr)*nl*cl*.246/(r2+.02);}
   else if(k!=id){vec3 w=uZ[k]*2.87-p;float r2=dot(w,w),L=sqrt(r2);if(L>7.)continue;w/=L;float cl=-dot(w,uZ[k]),nl=dot(N,w);if(cl<.02||nl<=0.)continue;vec3 h=normalize(w+v);c+=RJ*uOn[k]*(al/3.1416+min(D(max(dot(N,h),0.),max(a*1.35,.06)),12.)*.25*(F0+.9*pow(1.-max(dot(h,v),0.),5.)))*nl*cl*.055/(r2+.05)*ao;}}
@@ -57,12 +57,12 @@ void main(){vec2 s=(q*2.-1.)*uF;vec3 d=normalize(uVx*s.x+uVy*s.y-uVz);float T=mi
   for(int i=0;i<N;i++){float t=t0+(float(i)+j)*dl;vec3 l=a+b*t;if(l.z<0.)continue;float w=(l.z-za)*tg,r=length(l.xy)/w;if(r>1.)continue;float an=atan(l.y,l.x)*1.+uGi[k]*.698+l.z*.05,ra=.5+.5*sin(an*9.);ra=.10+2.5*pow(ra,10.)+.55*pow(.5+.5*sin(an*27.+1.),7.);vec3 g=uE+d*t;vec3 dr=uZ[k]*uT*.55;float hu=.16+1.9*pow(vn(g*.75-dr*.7),1.6)*(.35+1.3*vn(g*2.6-dr*2.3));
    float den=ra*hu*pow(1.-r*r,.75)*exp(-l.z*.12)*.55/(w*w),nu=hu*exp(-r*r*16.)*exp(-l.z*.16)*1.5/(w*w);c+=uOn[k]*(RJ*(den+nu*.8)*dl*.0098+vec3(1.,.30,.20)*nu*dl*.150);}}
  o=vec4(c,1);}`);
-const pC=prog(FS,`in vec2 q;out vec4 o;uniform sampler2D uC,uV;uniform vec2 uR,uS;uniform float uK;void main(){vec4 c=texture(uC,q);vec3 b=vec3(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++)b+=texture(uC,q+(vec2(x,y)-.5)*.5/uR).rgb;b*=.25;vec3 v=vec3(0);float w=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 u=q+vec2(x,y)/uS*.8;float d=texture(uC,u).a,k=exp(-abs(min(d,30.)-min(c.a,30.))*.9)*exp(-float(x*x+y*y)*.3);v+=texture(uV,u).rgb*k;w+=k;}vec2 s=(q*2.-1.)*vec2(1.,uR.y/uR.x);float g=c.a>100.?.0022*exp(-pow((s.x+.30)/.34,2.))*exp(-pow(s.y/.34,2.)):0.;o=vec4(b+v/w*uK+g*vec3(.8,.95,1.15),1);}`);
-const pBl=prog(FS,`in vec2 q;out vec4 o;uniform sampler2D uC;uniform vec2 uD;void main(){vec3 s=vec3(0);float w=0.;for(int i=-12;i<=12;i++){float k=exp(-float(i*i)/50.);s+=min(texture(uC,q+uD*float(i)).rgb,vec3(6.))*k;w+=k;}o=vec4(s/w,1);}`);
+const pC=prog(FS,`in vec2 q;out vec4 o;uniform sampler2D uC,uV;uniform vec2 uR,uS;uniform float uK;void main(){vec4 c=texture(uC,q);vec3 b=vec3(0);b=c.rgb;vec3 v=vec3(0);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 u=q+vec2(x,y)/uS*1.05;float d=texture(uC,u).a,k=exp(-abs(min(d,30.)-min(c.a,30.))*.9)*exp(-float(x*x+y*y)*.3);v+=texture(uV,u).rgb*k;w+=k;}vec2 s=(q*2.-1.)*vec2(1.,uR.y/uR.x);float g=c.a>100.?.0022*exp(-pow((s.x+.30)/.34,2.))*exp(-pow(s.y/.34,2.)):0.;o=vec4(b+v/w*uK+g*vec3(.8,.95,1.15),1);}`);
+const pBl=prog(FS,`in vec2 q;out vec4 o;uniform sampler2D uC;uniform vec2 uD;void main(){vec3 s=vec3(0);float w=0.;for(int i=-6;i<=6;i++){float k=exp(-float(i*i)/12.5);s+=min(texture(uC,q+uD*float(i)*2.).rgb,vec3(6.))*k;w+=k;}o=vec4(s/w,1);}`);
 const pF=prog(FS,`in vec2 q;out vec4 o;uniform sampler2D uC,uA,uB,uD,uTx;uniform float uTi,uFl;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec3 x=texture(uC,q).rgb*1.3;x=x*.95+(texture(uA,q).rgb*.07+texture(uB,q).rgb*.07+texture(uD,q).rgb*.06)*1.3;float rj=clamp((x.r-1.6*x.b)/(x.r+.02),0.,1.);x.gb*=1.-.62*rj;x=max(x-vec3(.0040,.0050,.0058),0.);x=1.-exp(-x*1.95);x=pow(x,vec3(1./1.85));x+=(h(gl_FragCoord.xy+fract(uTi)*71.)-.5)*.012;o=vec4(x,1);}`);
 
 const pX=prog(FS,`in vec2 q;out vec4 o;uniform sampler2D uC;uniform vec2 uR;float L(vec3 c){return dot(c,vec3(.45,.4,.15));}void main(){vec2 e=1./uR;vec3 m=texture(uC,q).rgb;float a=L(texture(uC,q+e*vec2(-1,-1)).rgb),b=L(texture(uC,q+e*vec2(1,-1)).rgb),c=L(texture(uC,q+e*vec2(-1,1)).rgb),d=L(texture(uC,q+e).rgb),M=L(m),lo=min(M,min(min(a,b),min(c,d))),hi=max(M,max(max(a,b),max(c,d)));if(hi-lo<.05){o=vec4(m,1);return;}vec2 v=vec2(-((a+b)-(c+d)),((a+c)-(b+d)));float r=max((a+b+c+d)*.03,.008),k=1./(min(abs(v.x),abs(v.y))+r);v=clamp(v*k,-8.,8.)*e;vec3 A=.5*(texture(uC,q+v*(-1./6.)).rgb+texture(uC,q+v*(1./6.)).rgb),B=A*.5+.25*(texture(uC,q-v*.5).rgb+texture(uC,q+v*.5).rgb);float l=L(B);o=vec4(l<lo||l>hi?A:B,1);}`);
-const MB=malla(bocina(56)),ME=malla(esfera()),va=gl.createVertexArray();
+const MB=malla(bocina(52)),ME=malla(esfera()),va=gl.createVertexArray();
 // humo: ruido 3D ya cocinado (en vivo solo se lee)
 const NO=(()=>{const n=32,a=new Float32Array(n*n*n);let s=7;for(let i=0;i<a.length;i++){s=(s*16807)%2147483647;a[i]=s/2147483647}const u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a[i]*255;const t=gl.createTexture();gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_3D,t);gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,n,n,n,0,gl.RED,gl.UNSIGNED_BYTE,u);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,k,gl.LINEAR);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,k,gl.REPEAT);return t})();
 let rb=null;const suelta=(x)=>{if(x){gl.deleteTexture(x.t);gl.deleteFramebuffer(x.fb)}};
