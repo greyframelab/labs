@@ -223,7 +223,7 @@ function startCycle(ev, t) {
     [[ringsA, G], [ringsB, GB]].forEach(([arr, par]) => { const n = 70, P = new Float32Array(n * 3), rr = Math.max(hole.r, s * 0.06);
       for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, d = rr * (0.92 + 0.35 * Math.pow(rnd(), 2)); P[i * 3] = hole.x + Math.cos(a) * d; P[i * 3 + 1] = hole.y + Math.sin(a) * d; P[i * 3 + 2] = z + (rnd() - 0.5) * 0.01; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-      const r = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(1, 0.75, 1), size: 0.022 * s, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const r = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(1, 0.75, 1), size: 0.016 * s, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
       par.add(r); arr.push(r); }); }
   const wallZ = T0.zs + Math.floor(L * 0.55) * T0.gap;
   const wall = glass(s, new THREE.Color(0.05, 0.05, 0.065), 1); wall.position.z = wallZ; G.add(wall);
@@ -258,8 +258,8 @@ function runCycle(t) {
   c.gl.forEach((g, i) => { if (i % 2 === 0) g.visible = true, g.material.color.copy(broken ? VIO : WHITE).multiplyScalar((broken ? 0.018 : 0.012) * gk); else { g.visible = broken; g.material.color.copy(VIO).multiplyScalar(0.018 * gk); } });
   // brasas: estallan en el corte, al rojo violeta, parpadean y se apagan en unos segundos
   const heat = broken ? Math.exp(-after / 1.3) : 0;
-  [...c.ringsA, ...c.ringsB].forEach((r, i) => { r.material.opacity = Math.min(1, heat * (0.75 + 0.25 * Math.sin(t * 37 + i * 1.7)));
-    r.material.color.setRGB(0.85, 0.35 + 0.3 * heat, 1).multiplyScalar(1 + 1.6 * heat); r.visible = heat > 0.01; });
+  [...c.ringsA, ...c.ringsB].forEach((r, i) => { r.material.opacity = Math.min(1, heat * (0.45 + 0.2 * Math.sin(t * 37 + i * 1.7)));
+    r.material.color.setRGB(0.75, 0.32 + 0.2 * heat, 1).multiplyScalar(0.8 + 0.5 * heat); r.visible = heat > 0.01; });
   // la línea: entera antes; en el impacto se parte y sus mitades se retiran hacia fuera
   const k0 = broken ? 1 - Math.exp(-after / 0.25) : 0, fade = broken ? Math.exp(-after / 1.4) : sstep(0, BAR, ct);
   c.beams.forEach(m => { const sd = m.userData.side, z0 = sd * c.ext * k0 * 0.75, z1 = sd * c.ext, L = Math.abs(z1 - z0) + 1e-4;
@@ -282,7 +282,7 @@ function runCycle(t) {
     HP.array.set([g.u, g.v, c.wallZ], k * 6 + 3); HCo.array.set([3 * hitK, 3 * hitK, 3 * hitK], k * 6 + 3);
   });
   P.needsUpdate = C.needsUpdate = HP.needsUpdate = HCo.needsUpdate = true;
-  c.wall.visible = !broken || after < 0.3; c.wall.material.color.setRGB(0.05, 0.05, 0.065).multiplyScalar((0.35 + 0.65 * gk) * broken ? Math.max(0, 1 - after / 0.3) * 3 : 1 + Math.min(1.6, flash * 0.12));
+  c.wall.visible = !broken || after < 0.3; c.wall.material.color.setRGB(0.035, 0.035, 0.045).multiplyScalar((0.35 + 0.65 * gk) * (broken ? Math.max(0, 1 - after / 0.3) * 1.5 : 1 + Math.min(1.2, flash * 0.08)));
   while (c.glIdx < MIT.glitch.length && c.t0 + MIT.glitch[c.glIdx] <= t) { glitchHit(c.t0 + MIT.glitch[c.glIdx], false); c.glIdx++; }
   if (ct > MIT.dur + 2.5) endCycle(t);
   return { ph, broken, after, ct };
