@@ -23,6 +23,8 @@ La señal que da nombre a la obra es la que anuncia el final. La sala la espera.
 - Gráfica integrada de Toni (AMD Radeon 0x1506) a 1080p: 21–31 ms por fotograma con 19 regiones encendidas (30 fps estables); a 918p, 14–22 ms. La primera versión tardaba 50–74 ms.
 - Sonido: renderizado fuera de línea 90 s con 3, 5, 19 y 0 regiones: sin cortes, y silencio total al llegar a cero.
 
+- Móvil (23 dic): en el teléfono de Toni no cargaba. El shader del cuerpo usaba 411 bloques de uniforms y WebGL2 solo garantiza 224; empaquetados, 155. Consola en vertical.
+
 ## Pendiente
 - Que lo vea alguien ucraniano antes de exponerla.
 - Escribir a los responsables de las fuentes para contarles el uso en sala.
