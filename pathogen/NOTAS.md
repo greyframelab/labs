@@ -27,6 +27,12 @@ Internet es un cuerpo. Cada URL de malware que se registra en URLhaus (abuse.ch)
 - Línea de sala más grande con frases que explican (cuerpo, luz blanca, verde, caída), según lo que acaba de pasar. El Reel sigue sin línea de texto.
 - Planos nuevos: SEGUIR (vuela tras el frente de la infección) y GRÚA (de la herida al cielo, revela las torres). Tras una mordida: HERIDA → PLACA → SEGUIR → GRÚA.
 
+## v4 (22 dic 2026): código y legibilidad
+- Toni: subir de nivel; el texto de abajo no se leía; visualmente le faltaba algo; pidió un visualizador de código.
+- Visualizador de código (`codigo.js`): columna lateral con el dato en bruto de URLhaus que se escribe a máquina (cada lectura de la API, el JSON de cada mordida en verde, cada caída `url_status: online → offline`, entradas del cuerpo en los ratos libres). La consola lo manda a la salida.
+- Línea de sala en la capa 2D: franja oscura degradada, sombra, letra más grande, frase verde que se descifra y dato debajo (como SPAWN #227).
+- Imagen: lluvia fina (verde cerca de la mordida, blanca fría en el resto) y reflejos de los haces en la carne mojada.
+
 ## Dato → pieza
 - URL nueva → MORDIDA: reverb invertida 1,7 s antes, cráter, fogonazo, onda de choque, haz que sube, esporas; la infección crece a 1,35 u/s; la placa sale de la carne con la URL. Director: HERIDA → PLACA → CENIT. Sonido: impacto, 808 que cae 5 semitonos, chapa granulada y la trama se enciende (~1 min).
 - URL viva → HAZ (hasta 44 a la vez + el de la herida principal).

@@ -1,11 +1,13 @@
 <!doctype html><html><head><meta charset="utf-8"><title>PATHOGEN · foto</title>
-<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="o"></canvas>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="o"></canvas><canvas id="v"></canvas>
 <script type="module">
 // fotograma suelto, determinista: ?plano=HERIDA&t=8&w=1600&h=900&calidad=ALTA&u=6 (u: segundos desde el corte)
 import { crearEscena } from '../escena.js';
 import { camara, frente } from '../director.js';
 import { aSitio } from '../datos.js';
 import { muestra } from '../muestra.js';
+import { crearCodigo, jsonDe } from '../codigo.js';
+import { desactiva } from '../infeccion.js';
 const Q = new URLSearchParams(location.search), W = +(Q.get('w') || 1600), H = +(Q.get('h') || 900), t = +(Q.get('t') || 8);
 try {
   const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: Q.get('calidad') || 'ALTA', fijo: true });
@@ -20,6 +22,15 @@ try {
   const cam = camara(pl, +(Q.get('u') || 6), [h.x, h.z], 1, pl === 'SEGUIR' ? frente(h, +(Q.get('u') || 4) / 8) : s ? [s.x, s.z] : null);
   if (Q.has('sintexto')) cam.texto = false;
   E.frame(t, cam); E.fin();
+  // capa 2D: columna de código y línea de sala (como en la sala)
+  const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d'); X.drawImage(document.getElementById('o'), 0, 0);
+  if (!Q.has('sintexto')) { const k = document.createElement('canvas'), C = crearCodigo(k); C.resize(W, H); const T0 = 100;
+    const otros = E.sitios().filter((x) => x !== h).slice(-3);
+    C.linea(jsonDe(otros[0], desactiva), '#8f939b', false, 1, T0 - 60); C.linea(jsonDe(otros[1], desactiva), '#5e636b', false, 1, T0 - 50);
+    C.linea('POST /v1/urls/recent/limit/100/\n→ 200 OK · 100 urls · 1 new', '#6f6c67', false, 1, T0 - 40);
+    C.linea('>> NEW MALWARE ADDRESS · bite()', '#39ff6a', true, 1.15, T0 - 30); C.linea(jsonDe(h, desactiva), '#7dffa0', true, 1, T0 - 29);
+    C.frase('GREEN IS THE NEWEST BITE: REPORTED 8 S AGO. THE INFECTION SPREADS FROM THE WOUND.', 'URLHAUS · ABUSE.CH  ·  2026-12-22 12:04:37 UTC  ·  347 ONLINE NOW  ·  37 TAKEN DOWN SINCE 10:00 UTC', '#39ff6a', T0 - 20);
+    C.pinta(T0); X.drawImage(k, 0, 0); }
   document.title = 'LISTO';
 } catch (e) { document.title = 'ERROR ' + e.message; console.error(e); }
 </script></body></html>

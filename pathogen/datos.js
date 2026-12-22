@@ -18,7 +18,7 @@ export function aSitio(u, nueva = false) {
     hora: hora(u.date_added), fecha: u.date_added || '', x, z, esc, int: 0.35 + ((h >>> 10) % 1000) / 1000 * 0.5, T: trazas(id, esc) };
 }
 
-export function crearDatos({ alSiembra, alNueva, alCae, alEstado, simulado = false, cada = 60 } = {}) {
+export function crearDatos({ alSiembra, alNueva, alCae, alEstado, alLectura, simulado = false, cada = 60 } = {}) {
   const APP = location.protocol === 'pathogen:';
   const SIM = simulado || !APP;
   const st = { vivo: false, simulado: SIM, fuente: SIM ? 'URLHAUS · SIMULATED' : 'URLHAUS · ABUSE.CH', lecturas: 0, conocidas: 0, online: 0, caidas: 0, nuevas: 0, error: '', sinClave: false, ultima: null };
@@ -56,19 +56,20 @@ export function crearDatos({ alSiembra, alNueva, alCae, alEstado, simulado = fal
       const j = await r.json();
       if (j.query_status !== 'ok') throw new Error(String(j.query_status || 'ERROR').toUpperCase());
       st.sinClave = false; st.vivo = true; st.error = ''; st.lecturas++; st.fuente = 'URLHAUS · ABUSE.CH';
-      aplica(j.urls || []);
+      const antes = st.conocidas; aplica(j.urls || []);
+      alLectura && alLectura({ n: (j.urls || []).length, nuevas: st.conocidas - antes, status: r.status });
     } catch (e) { st.vivo = false; st.error = String(e.message || e); st.fuente = 'OFFLINE · URLHAUS'; }
     estado();
   }
   if (SIM) {
     const M = muestra(110); let k = 70; st.vivo = true;
-    aplica(M.slice(0, 70)); st.lecturas = 1;
+    aplica(M.slice(0, 70)); st.lecturas = 1; setTimeout(() => alLectura && alLectura({ n: 100, nuevas: 70, status: 200, sim: true }), 0);
     setInterval(() => {   // una URL nueva cada ~20–35 s y, de vez en cuando, una caída
       const u = { ...M[k % M.length], id: M[k % M.length].id + (k >= M.length ? '-' + k : ''), url_status: 'online' }; k++;
       const todas = [...conocidas.entries()].filter(([, on]) => on);
       const urls = [u];
       if (Math.random() < 0.35 && todas.length) { const [id] = todas[Math.floor(Math.random() * todas.length)]; urls.push({ id, url: 'x', url_status: 'offline', date_added: '' }); }
-      aplica(urls); st.lecturas++; estado();
+      const antes = st.conocidas; aplica(urls); st.lecturas++; alLectura && alLectura({ n: 100, nuevas: st.conocidas - antes, status: 200, sim: true }); estado();
     }, 20000 + Math.random() * 15000);
     estado();
   } else { lee(); setInterval(lee, cada * 1000); }
