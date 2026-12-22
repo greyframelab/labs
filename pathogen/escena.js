@@ -204,6 +204,10 @@ void main(){
   c += G * B * bruma * 0.03;
   if (HP.w > 0.) c += G * aura(ro, rd, t, vec3(HP.x, 0.4, HP.y)) * 0.0022 * HP.w * (1. + 8. * exp(-HP.z / 0.5));
   c += haces(ro, rd, t);
+  // la carne mojada refleja los haces (como un asfalto con lluvia)
+  if (!esTorre && t < 90.) { vec3 rr = reflect(rd, n); if (rr.y > 0.02) {
+    float fr = fres(max(0., dot(n, v))) * (1. - smoothstep(40., 90., t)) * (enPlaca ? 0.3 : 1.);
+    c += haces(p + n * 0.03, rr, 80.) * fr * 3.2; } }
   o = vec4(c, dist);
 }`;
 
@@ -227,6 +231,29 @@ const PFS = `#version 300 es
 precision highp float; in float vA; in float vD; out vec4 o; uniform sampler2D S; uniform vec2 R;
 void main(){ float d = texture(S, gl_FragCoord.xy / R).a; if (vD > d) discard;
   vec2 c = gl_PointCoord - 0.5; float k = exp(-dot(c, c) * 9.); o = vec4(vec3(0.15, 1.0, 0.05) * vA * k * 3.5, 1); }`;
+const LVS = `#version 300 es
+precision highp float; uniform vec3 CP, CT; uniform float FOV, ASP, T; uniform vec4 HP; uniform vec2 R;
+out float vA; out float vD; out float vG;
+float h1(float x){ return fract(sin(x * 78.233) * 43758.5453); }
+void main(){
+  float id = floor(float(gl_VertexID) / 2.), cola = mod(float(gl_VertexID), 2.);
+  vec3 fw = normalize(CT - CP), rt = normalize(cross(vec3(0, 1, 0), fw)), up = cross(fw, rt);
+  vec3 c0 = CP + vec3(fw.x, 0, fw.z) * 14.;                      // caja de lluvia delante de la cámara
+  vec3 B = vec3(36., 22., 36.), s = vec3(h1(id), h1(id + 3.1), h1(id + 7.7));
+  float vel = 16. + 8. * h1(id + 11.);
+  vec3 b0 = c0 - B * 0.5;   // gotas fijas en el mundo, envueltas en la caja (no se mueven con la cámara)
+  vec3 p = vec3(b0.x + mod(s.x * 97. + T * 1.2 - b0.x, B.x), -1.0 + mod(s.y * B.y - T * vel, B.y), b0.z + mod(s.z * 113. - b0.z, B.z));
+  if (cola > 0.5) p += vec3(-0.035, 0.42, 0.) ;
+  vec3 q = p - CP; float z = dot(q, fw); vD = z;
+  float hd = length(p.xz - HP.xy); vG = exp(-hd * hd / 40.) * HP.w;
+  vA = (z > 0.5 ? 1. : 0.) * smoothstep(0.5, 3., z) * (1. - smoothstep(18., 30., z)) * (cola > 0.5 ? 0.15 : 1.);
+  vec2 sc = vec2(dot(q, rt), dot(q, up)) / max(z, 0.01) * FOV * 2.; sc.x /= ASP;
+  gl_Position = vec4(sc, 0, 1);
+}`;
+const LFS = `#version 300 es
+precision highp float; in float vA; in float vD; in float vG; out vec4 o; uniform sampler2D S; uniform vec2 R;
+void main(){ float d = texture(S, gl_FragCoord.xy / R).a; if (vD > d) discard;
+  vec3 c = mix(vec3(0.55, 0.62, 0.7) * 0.05, vec3(0.04, 1.0, 0.15) * 0.22, vG); o = vec4(c * vA, 1); }`;
 const UMBRAL = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S; uniform float U;
 void main(){ vec3 c = texture(S, uv).rgb; float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(U, U * 2.5, l), 1); }`;
@@ -277,7 +304,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const prog = (v, f, attr = ['p']) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); attr.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); p.u = {}; return p; };
   const U = (p, n) => (n in p.u ? p.u[n] : (p.u[n] = gl.getUniformLocation(p, n)));
-  const P = { esc: prog(VS, ESCENA), pts: prog(PVS, PFS, []), umb: prog(VS, UMBRAL), blur: prog(VS, BLUR), fin: prog(VS, FINAL), dof: prog(VS, DOF), cop: prog(VS, COPIA), acu: prog(VS, ACUMULA) };
+  const P = { esc: prog(VS, ESCENA), pts: prog(PVS, PFS, []), lluvia: prog(LVS, LFS, []), umb: prog(VS, UMBRAL), blur: prog(VS, BLUR), fin: prog(VS, FINAL), dof: prog(VS, DOF), cop: prog(VS, COPIA), acu: prog(VS, ACUMULA) };
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const vaoQ = gl.createVertexArray(); gl.bindVertexArray(vaoQ); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const vaoP = gl.createVertexArray();
@@ -473,7 +500,13 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     const pp = P.pts; gl.useProgram(pp);
     gl.uniform3fv(U(pp, 'CP'), c.cp); gl.uniform3fv(U(pp, 'CT'), c.ct); gl.uniform1f(U(pp, 'FOV'), c.fov); gl.uniform1f(U(pp, 'ASP'), W / H); gl.uniform1f(U(pp, 'T'), t);
     gl.uniform4f(U(pp, 'HP'), heroe ? heroe.x : 1e4, heroe ? heroe.z : 1e4, Math.max(0, edad), abre * hv); gl.uniform2f(U(pp, 'R'), W, H); tx(pp, 'S', 0, Fs.t);
-    gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, 0, 1400); gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
+    gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, 0, 1400);
+    // lluvia
+    const ll = P.lluvia; gl.useProgram(ll);
+    gl.uniform3fv(U(ll, 'CP'), c.cp); gl.uniform3fv(U(ll, 'CT'), c.ct); gl.uniform1f(U(ll, 'FOV'), c.fov); gl.uniform1f(U(ll, 'ASP'), W / H); gl.uniform1f(U(ll, 'T'), t);
+    gl.uniform4f(U(ll, 'HP'), heroe ? heroe.x : 1e4, heroe ? heroe.z : 1e4, Math.max(0, edad), abre * hv); gl.uniform2f(U(ll, 'R'), W, H); tx(ll, 'S', 0, Fs.t);
+    if (c.lluvia !== false) gl.drawArrays(gl.LINES, 0, 2 * 5200);
+    gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
     // bloom en dos escalas
     pase(P.umb, F.A, (p) => { tx(p, 'S', 0, F.M.t); gl.uniform1f(U(p, 'U'), 0.9); });
     bl(F.A, F.B, 1, 0); bl(F.B, F.A, 0, 1); bl(F.A, F.B, 2, 0); bl(F.B, F.A, 0, 2);
@@ -482,7 +515,7 @@ export function crearEscena({ canvas, w, h, calidad = 'ALTA', fijo = false, pasa
     bl(F.X1, F.X2, 3, 0); bl(F.X2, F.X1, 6, 0); bl(F.X1, F.X2, 10, 0);
     pase(P.fin, null, (p) => { tx(p, 'S', 0, F.M.t); tx(p, 'B1', 1, F.A.t); tx(p, 'B2', 2, F.D.t); tx(p, 'TX', 3, tex); tx(p, 'B3', 4, F.X2.t);
       gl.uniform2f(U(p, 'R'), W, H); gl.uniform1f(U(p, 'SEED'), fijo ? 1 : (t * 7.13) % 97);
-      gl.uniform1f(U(p, 'TXA'), c.texto === false ? 0 : 1); gl.uniform1f(U(p, 'FUN'), c.fundido == null ? 1 : c.fundido); });
+      gl.uniform1f(U(p, 'TXA'), c.texto === true ? 1 : 0); gl.uniform1f(U(p, 'FUN'), c.fundido == null ? 1 : c.fundido); });
   }
   return {
     frame, siembra, nueva, cae, poda,

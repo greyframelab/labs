@@ -7,6 +7,7 @@ import { crearEscena } from './escena.js';
 import { crearDirector, camara, NOMBRE, frente } from './director.js';
 import { crearDatos, aSitio } from './datos.js';
 import { desactiva } from './infeccion.js';
+import { crearCodigo, jsonDe } from './codigo.js';
 import { Motor, BPM } from './motor.js';
 const ch = new BroadcastChannel('voidloom-pathogen'), $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -31,6 +32,9 @@ export async function consola() {
   await new Promise((r) => setTimeout(r, 50));
   let [W, H] = tamano($('marco'));
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: 'BAJA' });
+  const C = crearCodigo($('cod')); C.resize(W, H);
+  // la columna de código: todo lo que se escribe aquí se manda también a la salida
+  const cod = (txt, col, glow = false, big = 1) => { C.linea(txt, col, glow, big); ch.postMessage({ tipo: 'cod', txt, col, glow, big }); };
   li(0).querySelector('.d').textContent = 'VISTA PREVIA · BAJA';
   const D = crearDirector();
   if (Q.get('plano')) D.fuerza(Q.get('plano').toUpperCase(), 0);
@@ -42,7 +46,8 @@ export async function consola() {
     alSiembra: (l) => { E.siembra(l); ch.postMessage({ tipo: 'siembra', l: l.map(crudo) }); },
     alNueva: (s) => mordidas.push(s),
     alCae: (id) => caidas.push(id),
-    alEstado: (s) => { st = s; } });
+    alEstado: (s) => { st = s; },
+    alLectura: (l) => cod(`POST /v1/urls/recent/limit/100/\n→ ${l.status} OK · ${l.n} urls · ${l.nuevas} new${l.sim ? '   // SIMULATED' : ''}`, '#6f6c67') });
   await new Promise((r) => { const k = setInterval(() => { if (st && (st.lecturas || st.error)) { clearInterval(k); r(); } }, 200); setTimeout(() => { clearInterval(k); r(); }, 12000); });
   const sim = st && st.simulado;
   li(1).querySelector('.d').textContent = sim ? 'SIMULADO · VALORES INVENTADOS' : st && st.vivo ? 'EN VIVO · ' + st.conocidas + ' URLS' : st && st.sinClave ? 'FALTA LA AUTH-KEY' : 'SIN SEÑAL';
@@ -84,7 +89,7 @@ export async function consola() {
     const h = E.heroe(); ch.postMessage({ tipo: 'estado', T0, l: E.sitios().filter((s) => s !== h).map(crudo), h: h ? crudo(h) : null, hb: h ? h.born : 0, caidas: E.sitios().filter((s) => s.down != null && s.down > -100).map((s) => [s.id, s.down]), linea: linea() });
     if (D.plan) ch.postMessage({ tipo: 'plan', plan: D.plan, T0 }); salidaAbierta = true; $('e-sal').textContent = 'ABIERTA'; } };
   addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && document.activeElement !== $('clave')) document.documentElement.requestFullscreen?.(); });
-  addEventListener('resize', () => { [W, H] = tamano($('marco')); E.resize(W, H); });
+  addEventListener('resize', () => { [W, H] = tamano($('marco')); E.resize(W, H); C.resize(W, H); });
 
   setInterval(() => {
     const s = DT.st, h = E.heroe();
@@ -94,12 +99,14 @@ export async function consola() {
     $('e-url').textContent = h ? desactiva(h.url) : '—'; $('e-cola').textContent = mordidas.length;
     const p = D.plan; if (p) { $('e-plano').textContent = NOMBRE[p.tipo]; $('e-c').textContent = Math.max(0, Math.round(p.t0 + p.dur - ahora())) + ' S'; }
     $('e-bpm').textContent = BPM + ' BPM';
-    const L = linea(); E.linea(L); ch.postMessage({ tipo: 'linea', L });
+    const L = linea(); E.linea(L); C.frase(L[0][0], L[1][0], L[0][1]); ch.postMessage({ tipo: 'linea', L });
     const CA = { vivas: s.online, caidas: s.caidas, desde: hhmm(arranque), ultimas: E.sitios().filter((x) => x.down == null).sort((a, b) => b.born - a.born || String(b.fecha).localeCompare(String(a.fecha))).slice(0, 9).map((x) => desactiva(x.url)) };
     if (JSON.stringify(CA) !== cartelPrev) { cartelPrev = JSON.stringify(CA); E.carteles(CA); ch.postMessage({ tipo: 'carteles', CA }); }
     if (motor) motor.actividad(Math.min(1, s.online / 80), actx.currentTime);
   }, 1000);
   setInterval(() => { if (E.poda(160)) ch.postMessage({ tipo: 'poda' }); }, 300000);
+  setInterval(() => { const l = E.sitios().filter((x) => x !== E.heroe()); if (!l.length) return; const s = l[Math.floor(Math.random() * l.length)];
+    cod(jsonDe(s, desactiva), s.down != null ? '#5e636b' : '#8f939b'); }, 7000);
   if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1500); }
 
   let planPrev = null, tPinta = 0; const pendientes = [];
@@ -110,14 +117,15 @@ export async function consola() {
       if (motor) motor.mordida(actx.currentTime + ANTICIPO);
       ch.postMessage({ tipo: 'nueva', u: crudo(s), tv });
     }
-    if (pendientes.length && t >= pendientes[0][1]) { const [s, tv] = pendientes.shift(); E.nueva(s, tv); D.mordida(); }
+    if (pendientes.length && t >= pendientes[0][1]) { const [s, tv] = pendientes.shift(); E.nueva(s, tv); D.mordida();
+      cod('>> NEW MALWARE ADDRESS · bite()', '#39ff6a', true, 1.15); cod(jsonDe(s, desactiva), '#7dffa0', true); }
     while (caidas.length) { const id = caidas.shift(), s = E.sitio(id); E.cae(id, t); ultCaida = t; ch.postMessage({ tipo: 'cae', id, t });
       if (s && s !== E.heroe()) D.caida([s.x, s.z]); if (motor) motor.caida(actx.currentTime + 0.05); }
     const plan = D.decide(t);
     if (plan !== planPrev) { planPrev = plan; ch.postMessage({ tipo: 'plan', plan, T0 }); }
     if (salidaAbierta && now - tPinta < 66) return;   // con la salida abierta, la vista previa va a 15 fps para dejar la GPU a la sala
     tPinta = now;
-    E.frame(t, camDe(E, plan, t));
+    E.frame(t, camDe(E, plan, t)); C.pinta();
   }
   requestAnimationFrame(bucle);
   setInterval(() => { const p = D.plan; if (p) ch.postMessage({ tipo: 'plan', plan: p, T0 }); }, 1000);
@@ -131,6 +139,7 @@ export async function salida() {
   const corte = (p) => { const k = p && p.t0; if (k !== kPlan) { kPlan = k; R.alCorte(); } };
   let [W, H] = dims(), T0 = null, plan = null, listo = false;
   const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() });
+  const C = crearCodigo($('cod')); C.resize(W, H);
   const pend = [];
   ch.onmessage = (e) => { const m = e.data || {};
     if (m.tipo === 'estado' && !listo) { listo = true; T0 = m.T0;
@@ -140,17 +149,18 @@ export async function salida() {
     if (m.tipo === 'siembra') E.siembra(m.l.map((u) => aSitio(u, u.nueva)));
     if (m.tipo === 'nueva') pend.push([aSitio(m.u, true), m.tv]);
     if (m.tipo === 'cae') E.cae(m.id, m.t);
-    if (m.tipo === 'linea') E.linea(m.L);
+    if (m.tipo === 'linea') { E.linea(m.L); C.frase(m.L[0][0], m.L[1][0], m.L[0][1]); }
+    if (m.tipo === 'cod') C.linea(m.txt, m.col, m.glow, m.big);
     if (m.tipo === 'carteles') E.carteles(m.CA);
     if (m.tipo === 'plan') { plan = m.plan; corte(plan); }
     if (m.tipo === 'poda') E.poda(160);
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola', nueva: true }); setInterval(() => { if (!listo) ch.postMessage({ tipo: 'hola' }); }, 2000);
-  addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
+  addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); C.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   let visto = false;
   function bucle(now) { requestAnimationFrame(bucle); if (!R.paso(now)) return; if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
     if (pend.length && t >= pend[0][1]) { const [s, tv] = pend.shift(); E.nueva(s, tv); }
-    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, camDe(E, plan, t)); }
+    if (!visto) { visto = true; $('carga').style.display = 'none'; } E.frame(t, camDe(E, plan, t)); C.pinta(); }
   requestAnimationFrame(bucle);
   window.__salida = { E, get plan() { return plan; }, get T0() { return T0; } };
 }
