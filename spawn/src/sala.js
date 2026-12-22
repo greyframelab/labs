@@ -151,7 +151,8 @@ const NPK = 120;
 const NSTRIP = 6, BARH = 0.12, BARA = 1.15, BAR_R = 0.36;                                   // franja curva: sigue la cara (arco de ±0,31 rad)
 const BLACK = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, side: THREE.DoubleSide });
 const arcGeo = (h) => new THREE.CylinderGeometry(BAR_R, BAR_R, h, 28, 1, true, -BARA / 2, BARA).translate(0, 0, HEAD.mouth.z + 0.03 - BAR_R);   // curva cerrada, pegada a la mandíbula
-function suture(face) { const st = [], h = BARH / NSTRIP;
+function suture(face) { return [];
+  const st = [], h = BARH / NSTRIP;
   for (let k = 0; k < NSTRIP; k++) { const m = new THREE.Mesh(arcGeo(h * 1.02), BLACK.clone()); m.userData = { k, r: rnd(), side: k % 2 ? 1 : -1 }; m.renderOrder = 1; face.add(m); st.push(m); }
   [-1, 1].forEach(e => { const m = new THREE.Mesh(arcGeo(0.008), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 1).multiplyScalar(1.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.userData = { edge: e }; m.renderOrder = 2; face.add(m); st.push(m); });
@@ -271,11 +272,28 @@ const glyphTex = (() => { const c = document.createElement('canvas'); c.width = 
   x.fillStyle = '#fff'; x.font = '500 18px "DejaVu Sans Mono", monospace'; x.textBaseline = 'middle'; [...GLYPHS].forEach((ch, i) => x.fillText(ch, i * 16 + 2, 12));
   const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.NearestFilter; return t; })();
 const dataPass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, glyphs: { value: glyphTex }, nG: { value: GLYPHS.length }, res: { value: new THREE.Vector2(W, H) }, time: { value: 0 }, gl: { value: 0 } },
+  uniforms: { mA: { value: new THREE.Vector4() }, mB: { value: new THREE.Vector4() }, kA: { value: 1 }, kB: { value: 0 }, tDiffuse: { value: null }, glyphs: { value: glyphTex }, nG: { value: GLYPHS.length }, res: { value: new THREE.Vector2(W, H) }, time: { value: 0 }, gl: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse, glyphs; uniform vec2 res; uniform float nG, time, gl; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, glyphs; uniform vec2 res; uniform float nG, time, gl, kA, kB; uniform vec4 mA, mB; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     vec3 src(vec2 uv){ return texture2D(tDiffuse, uv).rgb; }
+    // la censura: un mosaico de glitch sobre la boca (bloques pixelados, canales separados, algún bloque de color);
+    // al quitarla, los bloques se desprenden uno a uno y salen despedidos
+    // la censura, en el lenguaje de la pieza: la banda de la boca está desplazada en horizontal, con separación de color
+    // y arrastres (la cara «no cuadra» ahí). Al quitarla, la banda vuelve a su sitio de golpe y la boca queda alineada.
+    vec4 censor(vec2 uv, vec4 m, float on, float k){
+      if (on <= 0.) return vec4(0.);
+      float bh = m.w * 1.25, dy = (uv.y - m.y) / bh;
+      if (abs(dy) > 1. || abs(uv.x - m.x) > m.z * 4.5) return vec4(0.);
+      float sub = floor((dy + 1.) * 3.), tk = floor(time * 5.);                       // tres sub-bandas, cada una con su desplazamiento
+      float sh = (m.z * (1.1 + .9 * h(vec2(sub, 4.))) * (h(vec2(sub, 1.)) > .5 ? 1. : -1.) + (h(vec2(sub, tk)) - .5) * m.z * .35) * (1. - k);
+      vec2 s = uv - vec2(sh, 0.); float ca = (.006 + .01 * h(vec2(sub, tk + 2.))) * (1. - k);
+      vec3 col = vec3(src(s + vec2(ca, 0.)).r, src(s).g, src(s - vec2(ca, 0.)).b) * 1.35;
+      vec3 sm = vec3(0.); for (int q = 0; q < 26; q++) sm = max(sm, src(s - vec2(float(q) * 9. / res.x * sign(sh), 0.)) * (1. - float(q) / 26.));
+      col = max(col, sm * .75 * (1. - k));
+      float edge = smoothstep(.85, 1., abs(dy));
+      return vec4(col, (1. - edge) * on * (1. - k * k));
+    }
     void main(){
       vec2 uv = vUv, px = 1. / res; float tk = floor(time * 6.);
       float band = floor(uv.y * 90.), on = step(1. - (.05 + .6 * gl), h(vec2(band, tk))), shift = on * (h(vec2(band, tk + 3.)) - .5) * (.025 + .2 * gl); uv.x -= shift;
@@ -289,6 +307,8 @@ const dataPass = new ShaderPass({
       vec3 base = vec3(src(uv + vec2(ca, 0.)).r, src(uv).g, src(uv - vec2(ca, 0.)).b);
       vec3 tint = L0 > .002 ? cs / max(max(cs.r, max(cs.g, cs.b)), 1e-3) : vec3(.86, .9, 1.);
       vec3 c = base * (1. - codeZone * .6) + tint * gly * clamp(L0 * 2.6, 0., 1.2) * 1.6 * codeZone + smear * .85;
+      vec4 ca1 = censor(vUv, mA, kA > -.5 ? 1. : 0., max(kA, 0.)), cb1 = censor(vUv, mB, kB > -.5 ? 1. : 0., max(kB, 0.));
+      c = mix(c, ca1.rgb, ca1.a); c = mix(c, cb1.rgb, cb1.a);
       gl_FragColor = vec4(c, 1.);
     }` });
 composer.addPass(dataPass);
@@ -300,6 +320,15 @@ function faceTick(t) {
   WALL.forEach((o, i) => { o.material.uniforms.uGain.value = 0.13 + 0.08 * gateAt(t) * ((i % 3) / 2); });
   let gl = 0; for (const g of GLT) { const d = t - g; if (d >= 0 && d < 0.6) gl += Math.exp(-d / 0.08); }
   dataPass.uniforms.time.value = t; dataPass.uniforms.gl.value = Math.min(1, GLOBAL_GL + 0.6 * gl);
+  // dónde está cada boca en pantalla (tras mover la cámara): el rectángulo de la censura
+  const U2 = dataPass.uniforms; U2.kA.value = -1; U2.kB.value = -1;
+  if (cyc) { camera.updateMatrixWorld(); const rect = (face, slid) => { face.updateMatrixWorld(); const u = face.material.uniforms, off = slid ? u.uOff.value.clone().multiplyScalar(u.uSlide.value >= 0.999 ? 1 : 0) : new THREE.Vector3();
+      const P = v => v.clone().add(off).applyMatrix4(face.matrixWorld).project(camera), c0 = P(HEAD.mouth.clone().add(new THREE.Vector3(0, 0, 0.02)));
+      const a = P(HEAD.mouth.clone().add(new THREE.Vector3(-0.2, -0.065, 0.02))), b = P(HEAD.mouth.clone().add(new THREE.Vector3(0.2, 0.065, 0.02)));
+      return new THREE.Vector4(c0.x * .5 + .5, c0.y * .5 + .5, Math.max(0.01, Math.abs(b.x - a.x) * .25), Math.max(0.006, Math.abs(b.y - a.y) * .25)); };
+    const ct = t - cyc.t0, broken = ct >= MIT.impact, after = Math.max(0, ct - MIT.impact), ex = cyc.B.material.uniforms.uSlide.value;
+    if (cyc.A.material.uniforms.uReveal.value > 0.55) { U2.mA.value.copy(rect(cyc.A, false)); U2.kA.value = 0; }
+    if (ex >= 0.999) { U2.mB.value.copy(rect(cyc.B, true)); U2.kB.value = broken ? 1 - Math.exp(-after / 0.4) : 0; } }
 }
 
 const finish = new ShaderPass({
