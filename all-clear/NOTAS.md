@@ -18,6 +18,8 @@ La señal que da nombre a la obra es la que anuncia el final. La sala la espera.
 - `cuerpo.js`: WebGL2; haces a 1/3 de resolución con humo leído de una textura 3D; profundidad primero para no pintar dos veces.
 - `motor.js`: una sirena por región (dos coronas 5:6) + bucles a 110 BPM hechos con `tools/audio/stems.py`.
 
+- `pelicula.html` + `tools/audio/reel.py`: Reel 9:16 determinista (35 s) de la noche del 22 dic, con las 27 regiones.
+
 ## Comprobado (22 dic 2026)
 - Fuentes: vadimklimenko.com, siren.pp.ua y ubilling.net.ua responden sin clave; ninguna deja leerla desde otra página (CORS), probado desde el Chrome de Toni.
 - Gráfica integrada de Toni (AMD Radeon 0x1506) a 1080p: 21–31 ms por fotograma con 19 regiones encendidas (30 fps estables); a 918p, 14–22 ms. La primera versión tardaba 50–74 ms.
