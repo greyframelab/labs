@@ -6,7 +6,6 @@ Sustituye a los rostros (y antes a torres, red neuronal y células). Lo de abajo
 - `src/sala.js`: una criatura = una malla (cuerpo de 19 placas, 24 patas, 6 mandíbulas) + una nube de líneas. La columna (64 puntos, dos posturas) se calcula en CPU y la GPU dobla malla e hilos. Tres niveles de detalle: protagonista (3.000 hilos), cultivo (máx. 9) y enjambre (máx. 54; `?q=low` 26).
 - Ciclo de la copia: se teje la original → recorrido → cabeza → la copia sale hilo a hilo → impacto (9,23 s) → rotura → cabeza libre → se suma al enjambre.
 - Si el equipo no llega a ~48 fps, baja calidad sola en tres pasos (medio enjambre, sin bloom, resolución al 75 %).
-- `assets/LeePerrySmith.glb` ya no se usa.
 - **Por probar**: fluidez en una GPU real y proyección física.
 
 ## Concepto
