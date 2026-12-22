@@ -1,0 +1,37 @@
+name: sondeo de fuentes VØID_LOOM (temporal)
+on:
+  push:
+    branches: [sondeo-datos]
+jobs:
+  sondeo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: HTTP
+        run: |
+          p(){ echo "=== $1"; curl -s -m 25 -A "VOID_LOOM-sondeo/1.0" -o /tmp/r -w "HTTP %{http_code} · %{size_download} B · %{time_total}s\n" "$1"; head -c ${2:-300} /tmp/r | tr '\n' ' '; echo; }
+          p https://mempool.space/api/blocks/tip/height
+          p https://mempool.space/api/mempool/recent 200
+          p https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json 200
+          p "https://eyes.nasa.gov/dsn/data/dsn.xml" 400
+          p "https://eyes.nasa.gov/dsn/config.xml" 150
+          p "https://huggingface.co/api/models?sort=createdAt&direction=-1&limit=3" 300
+          p "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle" 200
+          p "https://raw.githubusercontent.com/astrion-tech/celestrak-mirror/main/README.md" 150
+          now=$(date +%s); p "https://api.ioda.inetintel.cc.gatech.edu/v2/outages/alerts?from=$((now-86400))&until=$now&entityType=country&limit=5" 300
+          p "https://urlhaus-api.abuse.ch/v1/urls/recent/limit/3/" 300
+          p "https://mon.sycamore.ct.letsencrypt.org/2027h1/checkpoint" 200
+          p "https://ct.cloudflare.com/logs/nimbus2027/ct/v1/get-sth" 200
+          for u in https://mon.sycamore.ct.letsencrypt.org/2027h1/checkpoint https://www.gstatic.com/ct/log_list/v3/log_list.json https://storage.googleapis.com/parcelyard2027h1.prod.certificate.transparency.goog/checkpoint https://tuscolo2027h1.skylight.geomys.org/checkpoint https://eyes.nasa.gov/dsn/data/dsn.xml https://mempool.space/api/blocks/tip/height; do echo "=== CORS $u"; curl -s -m 20 -D - -o /dev/null -H "Origin: https://greyframelab.github.io" "$u" | grep -i "access-control-allow-origin\|^HTTP"; done
+      - name: Streams (WebSocket / SSE)
+        run: |
+          cat > s.mjs <<'J'
+          async function ws(n,u,send){ return new Promise(r=>{ let k=0; let w; try{ w=new WebSocket(u);}catch(e){return r(n+': error '+e.message);} const fin=setTimeout(()=>{try{w.close()}catch(e){};r(n+': '+k+' mensajes en 15 s')},15000);
+            w.onopen=()=>{ if(send) w.send(send); }; w.onmessage=(m)=>{ if(!k) console.log(n,'primer mensaje:',String(m.data).slice(0,160)); k++; }; w.onerror=(e)=>{clearTimeout(fin); r(n+': error de conexión '+(e.message||''));}; w.onclose=(e)=>{ if(!k){clearTimeout(fin); r(n+': cerrado '+e.code);} }; }); }
+          console.log(await ws('CERTSTREAM','wss://certstream.calidog.io/'));
+          console.log(await ws('RIS LIVE','wss://ris-live.ripe.net/v1/ws/?client=void-loom-sondeo', JSON.stringify({type:'ris_subscribe',data:{type:'UPDATE'}})));
+          const c=new AbortController(); setTimeout(()=>c.abort(),12000); let b=0, ev=0;
+          try{ const r=await fetch('https://stream.wikimedia.org/v2/stream/recentchange',{signal:c.signal,headers:{'user-agent':'VOID_LOOM-sondeo/1.0'}}); console.log('WIKIMEDIA HTTP',r.status); const rd=r.body.getReader(); for(;;){ const {value,done}=await rd.read(); if(done)break; b+=value.length; ev+=(new TextDecoder().decode(value).match(/event: message/g)||[]).length; } }catch(e){ console.log('WIKIMEDIA: '+b+' bytes, ~'+ev+' eventos en 12 s', e.name); }
+          J
+          node s.mjs
