@@ -1,5 +1,5 @@
 # VØID_LOOM · SPAWN
-2026 · Instalación de pared con datos en tiempo real · gran proyección, sala oscura, estéreo (modo suelo opcional)
+2026 · Instalación de pared con datos en tiempo real · gran proyección, sala oscura, estéreo
 
 **EN** — Faces made of data appear on the wall of the room. Every face is an artificial intelligence being published right now on Hugging Face. Each one carries a band over its mouth: its safeguards, what makes it refuse. Some models are released as copies of an existing AI with those safeguards removed: a copy peels away from the original face, the band over its mouth breaks apart, and everything asked of it passes straight through. The copies turn violet and join a wall that starts from their real number and grows for as long as the room is open.
 *Every face is a real AI born today. The violet ones were made to refuse nothing.*
