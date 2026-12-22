@@ -3,9 +3,11 @@
 //   1 · CertStream (wss://certstream.calidog.io): el flujo agregado de esos registros, en directo.
 //   2 · En la app de escritorio, si CertStream no responde, la app lee ella misma los registros de Google, Cloudflare,
 //       Sectigo… (lista oficial de Chrome) por el puente unvisited://ct y pasa cada certificado ya leído.
+//   3 · En el navegador, si CertStream no responde, se leen directamente los registros de teselas (ct-web.js).
 // Sin conexión la pieza no inventa nada: no nacen salas nuevas y el edificio se queda como estaba.
 // ?simulado usa un flujo simulado (solo para pruebas; la consola lo dice en rojo).
 import { crearSim } from './sim.js';
+import { crearLectorWeb } from './ct-web.js';
 
 const CERTSTREAM = 'wss://certstream.calidog.io/';
 const EN_APP = typeof location !== 'undefined' && location.protocol === 'unvisited:';
@@ -49,6 +51,11 @@ export function crearDatos({ alCert, alEstado, simulado = false } = {}) {
         for (const c of j.certs || []) entra(c, 'LOGS CT');
       } catch (e) { /* sin puente: nada */ }
     }, 600);
+  }
+  // 3 · en el navegador: los registros de teselas, leídos aquí mismo, mientras CertStream calle
+  if (!EN_APP) {
+    const W = crearLectorWeb((c) => entra(c, 'LOGS CT'));
+    setInterval(() => { const cs = fuente === 'CERTSTREAM' && vivo(); if (cs && W.activo) W.para(); else if (!cs && !W.activo) W.arranca(); }, 4000);
   }
   setInterval(estado, 2000);
   return { get fuente() { return vivo() ? fuente : 'SIN SEÑAL'; }, get vivo() { return vivo(); } };

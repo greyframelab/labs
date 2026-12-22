@@ -10,13 +10,20 @@ const UA = { 'user-agent': 'VOID_LOOM-UNVISITED/1.0 (installation; greyframelab.
 function crearLectorCT(fetchFn) {
   let logs = [], i = 0, activo = false, timer = null, seq = 0, ultimaLista = 0;
   const cola = [], vistos = new Set();
+  // QUÉ REGISTROS LEER. Cada registro guarda los certificados que CADUCAN en su intervalo (no los emitidos en él): los que
+  // se emiten hoy caducan dentro de 3 meses o 1 año, así que se leen los registros cuyo intervalo cae entre hoy y dentro de
+  // 400 días. Antes se elegía el intervalo que contenía la fecha de hoy y, a final de año, esos registros ya no reciben casi
+  // nada: por eso la pieza se quedó sin certificados en diciembre de 2026.
+  // Se leen los dos tipos de la lista oficial: los clásicos (RFC 6962, get-sth / get-entries) y los de teselas
+  // (static-ct-api: checkpoint + tile/data), que es donde publican ya Let's Encrypt, Google y otros.
   async function cargaLista() {
     const r = await fetchFn(LISTA, { headers: UA }); if (!r.ok) throw new Error('lista ' + r.status);
-    const j = await r.json(), ahora = Date.now(), out = [];
-    for (const op of j.operators || []) for (const l of op.logs || []) {
-      const st = l.state || {}, ok = st.usable || st.qualified;
-      const ti = l.temporal_interval, enIntervalo = !ti || (Date.parse(ti.start_inclusive) <= ahora && ahora < Date.parse(ti.end_exclusive));
-      if (ok && enIntervalo && l.url) out.push({ url: l.url.replace(/\/?$/, '/'), nombre: l.description || op.name, tam: 0 });
+    const j = await r.json(), ahora = Date.now(), lejos = ahora + 400 * 864e5, out = [];
+    const vale = (l) => { const st = l.state || {}, ti = l.temporal_interval;
+      return (st.usable || st.qualified) && (!ti || (Date.parse(ti.end_exclusive) > ahora && Date.parse(ti.start_inclusive) < lejos)); };
+    for (const op of j.operators || []) {
+      for (const l of op.logs || []) if (vale(l) && l.url) out.push({ tipo: 'rfc', url: l.url.replace(/\/?$/, '/'), nombre: l.description || op.name, tam: 0 });
+      for (const l of op.tiled_logs || []) if (vale(l) && l.monitoring_url) out.push({ tipo: 'tesela', url: l.monitoring_url.replace(/\/?$/, '/'), nombre: l.description || op.name, tam: 0 });
     }
     logs = out; ultimaLista = ahora;
   }
@@ -37,11 +44,36 @@ function crearLectorCT(fetchFn) {
     const extra = Buffer.from(e.extra_data || '', 'base64'); if (extra.length < 3) return null;
     const n = extra.readUIntBE(0, 3); return lee(extra.subarray(3, 3 + n));
   }
+  // static-ct-api: índice de tesela en grupos de 3 cifras (x001/x234/067) y hoja TileLeaf
+  const rutaTesela = (n) => { const g = []; do { g.unshift(String(n % 1000).padStart(3, '0')); n = Math.floor(n / 1000); } while (n > 0); return g.map((x, k) => (k < g.length - 1 ? 'x' : '') + x).join('/'); };
+  function hojas(buf) {
+    const out = []; let o = 0;
+    const u24 = () => { const n = buf.readUIntBE(o, 3); o += 3; return n; }, u16 = () => { const n = buf.readUInt16BE(o); o += 2; return n; };
+    while (o + 10 <= buf.length) {
+      o += 8; const tipo = u16(); let der;
+      const salta = (n) => { o += n; };   // (o += u16() perdería el avance que hace la propia lectura)
+      if (tipo === 0) { const n = u24(); der = buf.subarray(o, o + n); o += n; salta(u16()); salta(u16()); }
+      else if (tipo === 1) { o += 32; salta(u24()); salta(u16()); const n = u24(); der = buf.subarray(o, o + n); o += n; salta(u16()); }
+      else break;
+      out.push(der);
+    }
+    return out;
+  }
+  async function pasoTesela(L) {
+    const ck = await (await fetchFn(L.url + 'checkpoint', { headers: UA })).text();
+    const tam = parseInt(ck.split('\n')[1], 10); if (!tam || tam === L.tam) return;
+    const idx = Math.floor((tam - 1) / 256), w = tam - idx * 256;
+    const r = await fetchFn(L.url + 'tile/data/' + rutaTesela(idx) + (w < 256 ? '.p/' + w : ''), { headers: UA }); if (!r.ok) return;
+    const ders = hojas(Buffer.from(await r.arrayBuffer())); L.tam = tam;
+    for (const der of ders.slice(-48)) mete(lee(der));
+  }
+  function mete(c) { if (!c || vistos.has(c.huella)) return; vistos.add(c.huella); c.seq = ++seq; cola.push(c); }
   async function paso() {
     if (!activo) return;
     try {
-      if (!logs.length || Date.now() - ultimaLista > 6 * 3600000) await cargaLista();
+      if (!logs.length || Date.now() - ultimaLista > 6 * 3600000) { try { await cargaLista(); } catch (e) { if (!logs.length) { timer = setTimeout(paso, 15000); return; } } }   // sin lista y sin red: reintento con calma
       const L = logs[i++ % logs.length];
+      if (L.tipo === 'tesela') { await pasoTesela(L); if (vistos.size > 50000) vistos.clear(); if (cola.length > 4000) cola.splice(0, cola.length - 4000); timer = setTimeout(paso, 300); return; }
       const sth = await (await fetchFn(L.url + 'ct/v1/get-sth', { headers: UA })).json(), tam = sth.tree_size;
       if (tam && tam !== L.tam) {
         const fin = tam - 1, ini = Math.max(L.tam || 0, tam - 48);
