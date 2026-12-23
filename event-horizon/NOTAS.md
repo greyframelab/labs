@@ -23,3 +23,6 @@ Pieza clave de VØID_LOOM para museo. Un agujero negro se traga en directo lo qu
 - Probar en sala con internet: las seis fuentes en vivo (desde el entorno de trabajo no se llega a ellas), ritmo real de eventos y recortes.
 - Probar ALTA con la GPU del PC de sala (340 pasos por píxel); si no llega a 60 fps, MEDIA.
 - El Reel se rodó en CPU (864×1536, reescalado a 1080×1920); se puede volver a rodar con GPU a 1080×1920.
+
+## Fluidez y nitidez (23 dic 2026)
+La escena va en dos pases. **GEO** sigue las geodésicas a media resolución (ALTA 0,5 · MEDIA 0,4 · BAJA 0,33 de la pantalla) y guarda dónde cae cada rayo en el disco; **TEXTO** dibuja las letras siempre a resolución completa, con filtro anisótropo. Si la GPU no llega, el ajuste automático solo baja GEO: la letra no pierde definición. El anillo de fotones y las estrellas son analíticos. El giro usa el reloj del refresco de pantalla, la vista previa de la consola baja a 4 fps con la salida abierta y el reloj de sala sube solo una franja a la GPU.

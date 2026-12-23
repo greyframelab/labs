@@ -145,7 +145,7 @@ export async function consola() {
   function bucle(now) {
     requestAnimationFrame(bucle); const t = ahora();
     const plan = tick();
-    if (salidaAbierta && now - tPinta < 66) return; tPinta = now;   // con la salida abierta, la vista previa va a 15 fps
+    if (salidaAbierta && now - tPinta < 250) return; tPinta = now;   // con la salida abierta, la vista previa va a 4 fps: la GPU es para la sala
     const u = jet ? t - jet.t0 : -1;
     E.frame(t, camara(plan.tipo, t - plan.t0, plan.s, W / H), { phi: fase(t), jet: jet ? chorro(u) : 0, jt: Math.max(0, u), hb: jet ? Uint32Array.from(jet.hb) : undefined, expo: jet ? flash(u) : 1, seco: !!plan.golpe, texto: SALA, gli: desgarro(TR.estado(t).gli, u) });
   }
@@ -173,8 +173,9 @@ export async function salida() {
     if (m.tipo === 'calidad') location.reload(); };
   ch.postMessage({ tipo: 'hola' }); setInterval(() => { if (T0 == null) ch.postMessage({ tipo: 'hola' }); }, 2000);
   addEventListener('resize', () => { [W, H] = dims(); E.resize(W, H); }); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
-  let visto = false;
-  function bucle() { requestAnimationFrame(bucle); if (T0 == null || !plan) return; const t = Date.now() / 1000 - T0;
+  let visto = false; const desfase = (Date.now() - performance.timeOrigin - performance.now()) / 1000;
+  function bucle(now) { requestAnimationFrame(bucle); if (T0 == null || !plan) return;
+    const t = (performance.timeOrigin + now) / 1000 - T0 + desfase;   // el reloj del refresco de pantalla, no el del sistema: el giro va a pasos iguales
     ESC.paso(t); const pr = D.decide(t); if (performance.now() - tPlan > 2500) plan = pr;
     if (!visto) { visto = true; $('carga').style.display = 'none'; }
     const u = jet ? t - jet.t0 : -1;

@@ -13,7 +13,7 @@ const Q = new URLSearchParams(location.search), n = (k, d) => (Q.has(k) ? +Q.get
 const W = n('w', 1280), H = n('h', 720), T = n('t', 150), SPP = n('spp', 4), J = Q.has('jet') ? +Q.get('jet') : -1;
 try {
   await Promise.all(['300', '400', '600'].map((w) => document.fonts.load(`${w} 40px "JetBrains Mono"`)));
-  const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', fijo: true }); E.pintor(pintaSala);
+  const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', fijo: true, geo: +(new URLSearchParams(location.search).get('geo') || 0) }); E.pintor(pintaSala);
   const TR = crearTrafico(); let tW = 0;
   const ESC = crearEscritor({ aplica: (r, p, b) => { E.escribe(r, p, b); if (b.length) TR.cae(tW); } }); let k = 0;
   for (let t = 0; t <= T; t += 0.1) { tW = t; for (let i = 0; i < 1; i++) ESC.entra({ ...MUESTRA.eventos[k++ % MUESTRA.eventos.length] }); ESC.paso(t); }
