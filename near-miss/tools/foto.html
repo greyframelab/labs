@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../sala.css"><style>html,body{margin:0;background:#000;overflow:hidden}#o{display:block}#sala{position:fixed}</style><canvas id="o"></canvas><div id="sala"></div>
 <script type="module">
 // fotos y rodaje de la sala: ?w&h&sala=0 · window.pareja(e, d) dibuja un cruce a d segundos de su instante · e = { a, ia, b, ib, t, km, v }
-import { crearCampo } from '../campo.js'; import { crearPareja, crearDirector } from '../director.js'; import { MEMORIA } from '../datos.js';
+import { crearCampo } from '../campo.js'; import { crearPareja, crearDirector, lejanas } from '../director.js'; import { MEMORIA } from '../datos.js';
 const Q = new URLSearchParams(location.search), w = +Q.get('w') || 960, h = +Q.get('h') || 540;
-try { const E = crearCampo({ canvas: document.getElementById('o'), w, h }); E.frame.todo = true; await E.listo(); const D = crearDirector({ asp: w / h }), M = new Map(); window.MEMORIA = MEMORIA;
-window.pareja = async (e, d, ti = d) => { const k = e.t + '·' + e.ia; if (!M.has(k)) M.set(k, [e]); D.pon(M.get(k)); const u = D.estado(e.t + d * 1000, ti); if (!u.p) return 'nada'; const x = E.prepara(u.p); await x.pr; const ok = E.frame(u); return ok + ' gl' + E.gl.getError() + ' ' + u.fase; };
+try { const E = crearCampo({ canvas: document.getElementById('o'), w, h, guarda: true, calidad: +Q.get('cal') || 0 }); E.frame.todo = false; await E.listo(); const D = crearDirector({ asp: w / h }), M = new Map(); window.MEMORIA = MEMORIA;
+window.pareja = async (e, d, ti = d) => { const k = e.t + '·' + e.ia; if (!M.has(k)) M.set(k, [e]); D.pon(M.get(k)); const u = D.estado(e.t + d * 1000, ti); if (!u.p) return 'nada'; const x = E.prepara(u.p); await x.pr; const t0 = performance.now(), ok = E.frame(u, window.TODOS ? lejanas(window.TODOS, e.t + d * 1000, e, u.abierta ? .5 : 1) : []); const px = new Uint8Array(4); E.gl.readPixels(0, 0, 1, 1, E.gl.RGBA, E.gl.UNSIGNED_BYTE, px); window.ms = performance.now() - t0; window.nl = window.TODOS ? lejanas(window.TODOS, e.t + d * 1000, e, 1).map((x) => x.map((y) => +y.toFixed(2)).join()).join(' | ') : ''; return ok + ' gl' + E.gl.getError() + ' ' + u.fase + ' ' + Math.round(window.ms) + ' ms ' + (window.nl || ''); };
 window.jpg = () => E.canvas.toDataURL('image/jpeg', .95).slice(23); window.listo = 'ok'; } catch (e) { window.listo = 'ERROR ' + e.message; }
 </script>

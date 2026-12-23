@@ -8,6 +8,6 @@
 *Esto no ha ocurrido.*
 
 Partitura: predicción de cruces de CelesTrak SOCRATES Plus, recalculada tres veces al día. La explosión es imaginada y las formas son una interpretación por tipo de objeto. No sirve para operar satélites.
-Sonido: NM-3 0X56 · D3BR1S (VØID_LOOM).
+Sonido: NM-4 0X00 · DR1FT (VØID_LOOM).
 
 **Aviso para la entrada** — EN: Darkness and flashes of light. ES: Oscuridad y destellos de luz.

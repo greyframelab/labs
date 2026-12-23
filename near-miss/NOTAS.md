@@ -17,11 +17,11 @@ El accidente que no ocurre. Dos objetos reales se cruzan; en el segundo de su di
 
 ## Cómo funciona
 - `datos.js`: `near-miss-datos.yml` lee CelesTrak cada 8 h y publica las próximas 40 h (GitHub se salta lecturas programadas) en la rama `near-miss-datos`; web y app leen esa copia. No cambiar la frecuencia: CelesTrak pide una descarga por actualización.
-- `director.js`: `programa()` elige qué cruces se abren (uno cada 40 s, con la sala a oscuras entre medias). Gana el más cercano; a igual distancia, el tipo menos visto, porque los Starlink son mayoría. En una lectura real de 17 h: 1.704 aperturas y 84 combinaciones de tipos. Los de menos de 500 m tienen prioridad. `crearPareja()` decide postura, encuadre y rotura con una semilla del propio cruce: consola y salida ven lo mismo.
-- `mallas/`: las 14 formas en malla (5 MB). Se generan con `tools/mallas/` a partir de `formas.c`.
+- `director.js`: `programa()` elige qué cruces se abren (uno cada 24 s de media). Gana el más cercano; a igual distancia, el tipo menos visto, porque los Starlink son mayoría. En una lectura real de 17 h: 2.571 aperturas y 87 combinaciones de tipos. Los de menos de 500 m tienen prioridad. `crearPareja()` decide postura, encuadre y rotura con una semilla del propio cruce: consola y salida ven lo mismo. La pareja siguiente empieza a llegar en cuanto se va la anterior, con la cámara pegada a uno de los dos: la sala no se queda a oscuras (se probó una espera de 14 s en negro y no funcionaba). `lejanas()`: los demás cruces son una luz al fondo en su segundo.
+- `mallas/`: las 14 formas en malla (6,5 MB; la «s» es la ligera, para sombras y trozos). Se generan con `tools/mallas/` a partir de `formas.c`.
 - `trozos.js`: rompe cada malla alrededor del impacto, en un worker: diminuto cerca, piezas enteras lejos.
-- `campo.js`: WebGL2. Trozos rígidos, una luz con sombra en seis direcciones y el aire marchado contra esa sombra.
-- `motor.js`: NM-3 0X56 · D3BR1S. Silencio, golpe, suspensión y el mismo golpe al revés. Los cruces que no se abren se oyen de lejos, cada uno en su instante.
+- `campo.js`: WebGL2. Trozos rígidos, una luz con sombra en seis direcciones y el aire marchado contra esa sombra. Dos calidades: la SALIDA empieza en LIGERA; si a los 25 s va a 60 fps sin bajar resolución, sube a ALTA; si se atasca, se queda en ligera. `?calidad=alta|ligera` la fija. Sin tarjeta, la ligera cuesta un tercio que la primera versión.
+- `motor.js`: NM-4 0X00 · DR1FT. Drones sin pulso: dos bucles de 31 y 43 s que no encajan. El filtro se abre mientras llegan; casi silencio, golpe hondo suspendido y el mismo golpe al revés. Los cruces que no se abren son tonos lejanos. Tomas: `tools/audio/osc_drones.py`. Sustituye a NM-3 (demasiado rítmica para Toni).
 - Fotos y rodaje: `tools/foto.js`. Sonido del Reel: `tools/audio/obra_reel.py`.
 
 ## Pendiente

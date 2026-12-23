@@ -1,7 +1,7 @@
 // VØID_LOOM · NEAR MISS — los TROZOS. Lee la malla de un objeto y la rompe alrededor de un punto: diminuto en el impacto, piezas enteras lejos.
 // Corre aparte (worker) para que la imagen no se pare. La misma semilla da siempre la misma rotura: consola y salida ven lo mismo.
 const M = new Map();
-async function malla(ty) {
+async function malla(ty) {   // ty: número de forma, con «s» detrás para la ligera
   if (M.has(ty)) return M.get(ty);
   const p = (async () => {
     const r = await fetch(new URL(`./mallas/${ty}.bin`, import.meta.url)); if (!r.ok) throw new Error('malla ' + ty);
@@ -12,12 +12,15 @@ async function malla(ty) {
   })(); M.set(ty, p); p.catch(() => M.delete(ty)); return p;
 }
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-// ty: forma · pt: punto del impacto en el cuerpo · K: número de trozos
-export async function rompe({ ty, pt, K, sem }) {
-  const { n, V, N, T, lo, hi } = await malla(ty), nt = T.length / 3, r = rng(sem), S = new Float32Array(K * 3), C = new Float32Array(nt * 3);
-  for (let i = 0; i < nt; i++) for (let k = 0; k < 3; k++) C[i * 3 + k] = (V[T[i * 3] * 3 + k] + V[T[i * 3 + 1] * 3 + k] + V[T[i * 3 + 2] * 3 + k]) / 3;
-  // semillas: probabilidad ~ 1/(d+.22)^2.8, por reservorio
-  { const P = Math.min(nt, 24000), key = new Float32Array(P), id = new Uint32Array(P); for (let i = 0; i < P; i++) { const j = Math.floor(r() * nt); id[i] = j; const d = Math.hypot(C[j * 3] - pt[0], C[j * 3 + 1] - pt[1], C[j * 3 + 2] - pt[2]); key[i] = Math.log(r() + 1e-12) * Math.pow(.22 + d, 2.8); } const o = [...id.keys()].sort((a, b) => key[b] - key[a]); for (let i = 0; i < K; i++) for (let k = 0; k < 3; k++) S[i * 3 + k] = C[id[o[i]] * 3 + k]; }
+// ty: forma · pt: punto del impacto en el cuerpo · K: número de trozos · fina: además de la ligera (que da las sombras), la malla de cerca
+export async function rompe({ ty, pt, K, sem, fina }) {
+  const L0 = await malla(ty + 's'), { V, T } = L0, nt = T.length / 3, r = rng(sem), S = new Float32Array(K * 3), c = (j, k) => (V[T[j * 3] * 3 + k] + V[T[j * 3 + 1] * 3 + k] + V[T[j * 3 + 2] * 3 + k]) / 3;
+  // semillas: probabilidad ~ 1/(d+.22)^2.8, por reservorio. Salen siempre de la ligera: todas las calidades se rompen igual
+  { const P = Math.min(nt, 24000), key = new Float32Array(P), id = new Uint32Array(P); for (let i = 0; i < P; i++) { const j = Math.floor(r() * nt); id[i] = j; const d = Math.hypot(c(j, 0) - pt[0], c(j, 1) - pt[1], c(j, 2) - pt[2]); key[i] = Math.log(r() + 1e-12) * Math.pow(.22 + d, 2.8); } const o = [...id.keys()].sort((a, b) => key[b] - key[a]); for (let i = 0; i < K; i++) for (let k = 0; k < 3; k++) S[i * 3 + k] = c(id[o[i]], k); }
+  const s = corta(L0, S, K); if (!fina) return { s, m: null }; return { s, m: corta(await malla(String(ty)), S, K) };
+}
+function corta({ n, V, N, T, lo, hi }, S, K) {
+  const nt = T.length / 3, C = new Float32Array(nt * 3); for (let i = 0; i < nt; i++) for (let k = 0; k < 3; k++) C[i * 3 + k] = (V[T[i * 3] * 3 + k] + V[T[i * 3 + 1] * 3 + k] + V[T[i * 3 + 2] * 3 + k]) / 3;
   // vecino más cercano con rejilla: cada celda guarda las semillas candidatas
   const g = 18, L = [0, 1, 2].map((k) => (hi[k] - lo[k]) / g + 1e-6), diag = Math.hypot(...L) / 2, cand = new Array(g * g * g), W = new Uint16Array(nt);
   const lista = (x, y, z) => { const q = (x * g + y) * g + z; if (cand[q]) return cand[q]; const c = [lo[0] + (x + .5) * L[0], lo[1] + (y + .5) * L[1], lo[2] + (z + .5) * L[2]], d = new Float32Array(K); let m = 1e9; for (let i = 0; i < K; i++) { d[i] = Math.hypot(S[i * 3] - c[0], S[i * 3 + 1] - c[1], S[i * 3 + 2] - c[2]); if (d[i] < m) m = d[i]; } const l = []; for (let i = 0; i < K; i++) if (d[i] <= m + 2 * diag + .08) l.push(i); return (cand[q] = l); }, cl = (x) => (x < 0 ? 0 : x > g - 1 ? g - 1 : x | 0);
@@ -34,4 +37,4 @@ export async function rompe({ ty, pt, K, sem }) {
   for (let i = 0; i < nv; i++) { const j = de[i], w = Math.max(0, dueño[i]); P[i * 4] = X[j * 3]; P[i * 4 + 1] = X[j * 3 + 1]; P[i * 4 + 2] = X[j * 3 + 2]; P[i * 4 + 3] = w; Q[i * 4] = N[j * 4]; Q[i * 4 + 1] = N[j * 4 + 1]; Q[i * 4 + 2] = N[j * 4 + 2]; Q[i * 4 + 3] = N[j * 4 + 3]; for (let k = 0; k < 3; k++) ce[w * 3 + k] += V[j * 3 + k]; q[w]++; }
   for (let i = 0; i < K; i++) for (let k = 0; k < 3; k++) ce[i * 3 + k] /= Math.max(1, q[i]); return { P, Q, I, ce };
 }
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = async (e) => { try { const r = await rompe(e.data); self.postMessage({ id: e.data.id, r }, [r.P.buffer, r.Q.buffer, r.I.buffer, r.ce.buffer]); } catch (x) { self.postMessage({ id: e.data.id, error: String(x.message || x) }); } };
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = async (e) => { try { const r = await rompe(e.data); self.postMessage({ id: e.data.id, r }, [r.s, r.m].filter(Boolean).flatMap((x) => [x.P.buffer, x.Q.buffer, x.I.buffer, x.ce.buffer])); } catch (x) { self.postMessage({ id: e.data.id, error: String(x.message || x) }); } };
