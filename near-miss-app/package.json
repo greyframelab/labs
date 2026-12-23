@@ -1,8 +1,8 @@
 {
   "name": "voidloom-near-miss",
   "productName": "VØID_LOOM NEAR MISS",
-  "version": "1.0.0",
-  "description": "VØID_LOOM · NEAR MISS · cada línea de luz es la distancia entre dos objetos que se cruzan en órbita en este segundo. Consola y salida al proyector.",
+  "version": "2.0.0",
+  "description": "VØID_LOOM · NEAR MISS · dos objetos reales se cruzan en órbita y la sala enseña el choque que no ocurre. Consola y salida al proyector.",
   "author": "VØID_LOOM",
   "license": "MIT",
   "main": "main.js",

@@ -71,4 +71,4 @@ jobs:
           gh release delete near-miss-app-latest --cleanup-tag -y || true
           gh release create near-miss-app-latest out/* --prerelease --target "$GITHUB_SHA" \
             --title "VØID_LOOM · NEAR MISS · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · NEAR MISS para Windows y Mac: cada línea de luz es la distancia entre dos objetos que se cruzan en órbita en ese segundo, según la predicción de CelesTrak SOCRATES Plus. Consola en tu pantalla y SALIDA sola en el proyector. Hay destellos. Instrucciones en near-miss-app/README.md."
+            --notes "App de escritorio de VØID_LOOM · NEAR MISS para Windows y Mac: dos objetos reales se cruzan en órbita, según la predicción de CelesTrak SOCRATES Plus, y la sala enseña el choque que no ocurre. Consola en tu pantalla y SALIDA sola en el proyector. Hay destellos. Instrucciones en near-miss-app/README.md."
