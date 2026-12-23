@@ -2,7 +2,7 @@
 # Se ejecuta al cambiar pathogen/ o pathogen-app/ en main, o a mano desde la pestaña Actions.
 # En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
 # Mete dentro todo el código. Necesita internet y la Auth-Key de abuse.ch (se pega en la consola) para leer URLhaus en vivo.
-# Deja los ejecutables en la release "pathogen-app-latest" del repo.
+# Deja los ejecutables en la release "pathogen-app-latest" del repo; cada sistema sube los suyos sin esperar al otro.
 name: VØID_LOOM · PATHOGEN · app
 
 on:
@@ -52,23 +52,18 @@ jobs:
             pathogen-app/dist/*.exe
             pathogen-app/dist/*.dmg
           if-no-files-found: error
-
-  publish:
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
+      # cada sistema publica lo suyo en cuanto compila: si GitHub no tiene máquinas Mac libres, Windows no espera (y al revés)
       - name: Release pathogen-app-latest
+        if: github.event_name != 'pull_request'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NOTAS: "App de escritorio de VØID_LOOM · PATHOGEN para Windows y Mac: internet es un cuerpo. Cada URL de malware que registra URLhaus (abuse.ch) lo muerde y la infección crece en pistas de circuito; la URL, desactivada, queda grabada en una placa. Cada URL viva levanta un haz y cada URL tumbada deja una cicatriz. Lee URLhaus en directo con tu Auth-Key de abuse.ch (se guarda cifrada solo en ese ordenador). Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en pathogen-app/README.md. Cada sistema se publica por separado: la fecha de cada archivo dice de cuándo es."
         run: |
-          ls -la out
-          gh release delete pathogen-app-latest --cleanup-tag -y || true
-          gh release create pathogen-app-latest out/* --prerelease --target "$GITHUB_SHA" \
-            --title "VØID_LOOM · PATHOGEN · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · PATHOGEN para Windows y Mac: internet es un cuerpo. Cada URL de malware que registra URLhaus (abuse.ch) lo muerde y la infección crece en pistas de circuito; la URL, desactivada, queda grabada en una placa. Cada URL viva levanta un haz y cada URL tumbada deja una cicatriz. Lee URLhaus en directo con tu Auth-Key de abuse.ch (se guarda cifrada solo en ese ordenador). Consola en tu pantalla y SALIDA sola en el proyector. Instrucciones en pathogen-app/README.md."
+          shopt -s nullglob
+          gh release view pathogen-app-latest >/dev/null 2>&1 \
+            || gh release create pathogen-app-latest --prerelease --target "$GITHUB_SHA" --title "VØID_LOOM · PATHOGEN · app de escritorio (última)" --notes "$NOTAS" \
+            || gh release view pathogen-app-latest >/dev/null      # la otra máquina la ha creado a la vez
+          gh release upload pathogen-app-latest dist/*.exe dist/*.dmg --clobber
+          gh release edit pathogen-app-latest --notes "$NOTAS"
