@@ -38,12 +38,12 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
   <div class="tit">VØID_LOOM · NEAR MISS</div>
   <div class="barra"><i id="carga-b"></i></div>
   <ol id="carga-l">
-    <li><span class="n">01</span><span>LOS OBJETOS</span><span class="d">—</span></li>
+    <li><span class="n">01</span><span>LA LUZ</span><span class="d">—</span></li>
     <li><span class="n">02</span><span>LOS CRUCES</span><span class="d">—</span></li>
     <li><span class="n">03</span><span>EL SONIDO</span><span class="d">—</span></li>
     <li><span class="n">04</span><span>LA SALA</span><span class="d">—</span></li>
   </ol>
-  <div class="pie"><span id="carga-t">SE COMPILAN LOS OBJETOS</span><span id="carga-s">0 S</span></div>
+  <div class="pie"><span id="carga-t">SE PREPARA LA LUZ</span><span id="carga-s">0 S</span></div>
 </div></div>
 <div id="consola">
   <div id="vista"><div id="marco"><canvas id="o"></canvas><div id="sala"></div></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
@@ -52,14 +52,15 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
     <div><h2>CRUCES EN ÓRBITA</h2>
       <div class="f">ESTADO <b id="e-modo">—</b></div>
       <div class="f">HORA UTC <b id="e-utc">—</b></div>
-      <div class="f">ÚLTIMO CRUCE <b id="e-ult">—</b></div>
+      <div class="f">PAREJA <b id="e-par">—</b></div>
+      <div class="f">DISTANCIA <b id="e-ult">—</b></div>
       <div class="f">SIGUIENTE <b id="e-prox">—</b></div>
-      <div class="f">PRÓXIMO A MENOS DE 500 M <b id="e-ext">—</b></div>
+      <div class="f">PRÓXIMA A MENOS DE 1 KM <b id="e-ext">—</b></div>
       <div class="f">CRUCES CARGADOS <b id="e-n">—</b></div>
       <div class="f">DATO LEÍDO <b id="e-hora">—</b></div>
       <div class="f">LECTURAS <b id="e-lec">—</b></div></div>
     <div><h2>LA PIEZA</h2>
-      <div class="f">EN PANTALLA <b id="e-vis">—</b></div>
+      <div class="f">MOMENTO <b id="e-vis">—</b></div>
       <div class="f">SONIDO <b id="e-son">—</b></div>
       <div class="f">VISTA PREVIA, FPS <b id="e-fps">—</b></div>
       <div class="f">SALIDA <b id="e-sal">—</b></div>
@@ -68,7 +69,7 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
     <button id="salida">ABRIR LA SALIDA</button>
     <button id="ensayo">ENSAYAR LOS 196 M</button>
     <label>VOLUMEN <input id="vol" type="range" min="0" max="1" step=".01" value=".8"></label>
-    <p class="nota">Cada línea de luz es la distancia mínima entre dos objetos que se cruzan en órbita en ese segundo. Los nombres, la hora y la distancia son la predicción de CelesTrak SOCRATES Plus, que se recalcula tres veces al día. Las formas son una interpretación por tipo de objeto; el tamaño y el sitio en pantalla son de la obra. A menos de 500 m, todo se apaga y queda solo esa pareja. Hay destellos: avisar en la entrada. Es una obra: no sirve para operar satélites.</p>
+    <p class="nota">La sala enseña el choque que no ocurre. Cada pareja es real: los nombres, la hora, la distancia y la velocidad son la predicción de CelesTrak SOCRATES Plus, que se recalcula tres veces al día. En el instante del cruce se abre la colisión que no fue, y se deshace. Cuanto más cerca pasan, más se abre; cuanto más rápido, más se dispersa. La explosión es imaginada y las formas, una interpretación por tipo de objeto. Los demás cruces se oyen de fondo. Hay destellos: avisar en la entrada. Es una obra: no sirve para operar satélites.</p>
   </div>
 </div>
 <script type="module">import { consola } from './main.js'; consola();</script>
