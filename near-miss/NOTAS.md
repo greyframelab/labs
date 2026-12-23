@@ -6,7 +6,7 @@ El accidente que no ocurre. Dos objetos reales se cruzan; en el segundo de su di
 ## Decisiones (con Toni)
 - Descartado por el camino: asteroides, relieve de máquina, láminas, rocas, y la primera versión publicada (muchas parejas unidas por líneas de luz: «ilustraba el dato»). También los anillos de escáner y el color por distancia («hemos perdido estética»).
 - Una pareja cada vez, en blanco y negro y con una sola luz, que sale del punto donde se habrían tocado.
-- Texto de sala mínimo: THIS DID NOT HAPPEN y, al deshacerse, MISSED BY y la distancia. `?sala=0` lo quita.
+- Texto de sala mínimo: THIS DID NOT HAPPEN y, al deshacerse, MISSED BY y la distancia. `?sala=0` lo quita. Y el dato en bruto, muy pequeño, en la esquina: siete cruces con su hora, distancia y velocidad; cada línea se enciende en su segundo, cuando suena. `?dato=0` lo quita.
 - Referencia que hay que citar de frente: Cornelia Parker, *Cold Dark Matter: An Exploded View* (1991). Aquello explotó; esto no.
 
 ## Qué es real y qué no
