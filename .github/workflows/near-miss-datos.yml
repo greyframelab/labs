@@ -1,7 +1,7 @@
 name: VØID_LOOM · NEAR MISS · lectura
 
 # CelesTrak recalcula SOCRATES Plus tres veces al día y pide una sola descarga por actualización. Este trabajo lo lee cada 8 h y publica una copia
-# mínima (las próximas 17 h) en la rama near-miss-datos (un solo commit, sin historial). La web y la app leen esa copia. Si CelesTrak responde mal, no insiste.
+# mínima (las próximas 40 h: GitHub se salta lecturas programadas, y así aguanta cuatro seguidas) en la rama near-miss-datos (un solo commit, sin historial). La web y la app leen esa copia. Si CelesTrak responde mal, no insiste.
 on:
   schedule:
     - cron: '41 5,13,21 * * *'
