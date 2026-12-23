@@ -30,7 +30,7 @@ B=B[:n]; B=np.tanh(1.1*B); B=hp(B,70); B+=verb(B,IR1,.75,130); saca('abismo',buc
 D=14.; n=int(D*SR); t=np.arange(n)/SR; B=bus(n,np.float64); place(B,k808(1.5,3.2,-7)*1.7,0); place(B,st2(seco(.7)),0); place(B,st2(chapa(F*2,9,.42)),0); place(B,st2(chapa(F*2.12,8,.24),-.5),.013); place(B,st2(chapa(F*2.83,7,.22),.5),.027); place(B,st2(chapa(F*5.66,4,.10),.2),.02)
 m=coro(12.5,(39,51,57,58,64),.02,7.)*.9; place(B,m,0); rz=reese(13,27,22,(170,700),71)*.20; rz*=(np.exp(-np.arange(len(rz))/SR/5.5)*np.minimum(1,np.arange(len(rz))/SR/.02))[:,None]; place(B,rz,0); ar=arco(F*4.24,12,77)*.22; ar*=np.sin(np.pi*np.linspace(0,1,len(ar))**.6)[:,None]; place(B,ar,.6)
 for i in range(9): g=trozo(.9+.25*i,.5*.93**i,i%2==1,2.1+.4*i); place(B,g*np.hanning(len(g))[:,None]*(.55*.86**i),.35+.95*i+.21*(i%3))
-B=B[:n]; B=np.tanh(1.05*B); B+=verb(B,IR1,.8,55); B*=np.minimum(1,(D-t)/4.5)[:,None]; saca('cuerpo',B[:n],-10.5)
+B=B[:n]; B=np.tanh(1.05*B); B+=verb(B,IR1,.8,55); B*=((.62+1.5*np.exp(-t/.42))*np.minimum(1,(D-t)/4.5))[:,None]; saca('cuerpo',B[:n],-10.5)
 # 4 · lejos: los demás cruces. Un tono hondo que asoma y se pierde en la sala; cinco alturas del mismo acorde
 for i,(k,p) in enumerate(((4,.5),(4.24,-.5),(5.66,.2),(6,-.3),(8,0))):
     D=5.; n=int(D*SR); t=np.arange(n)/SR; x=lp(chapa(F*k,4,.5),900+150*i); B=bus(n,np.float64); place(B,st2(x*np.minimum(1,np.arange(len(x))/SR/.012),p),0); g=trozo(1.4,.35,i%2==1,1.3*i); place(B,g*np.hanning(len(g))[:,None]*.5,.05); B=B[:n]; B=hp(B,90); B=B*.35+verb(B,IR1,1.3,130)[:n]; B*=np.minimum(1,(D-t)/2)[:,None]; saca('lejos_%d'%(i+1),B,-19)
