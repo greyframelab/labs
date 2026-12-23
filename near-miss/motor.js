@@ -1,4 +1,5 @@
-// VØID_LOOM · NEAR MISS — el SONIDO. NM-2 0X5C · M1SS. Cada cruce golpea en su instante exacto: más cerca, más fuerte. Debajo, dron en Fa# y ritmo roto a 92 BPM.
+// VØID_LOOM · NEAR MISS — el SONIDO. NM-3 0X56 · D3BR1S. Dark ambient glitch: dron y coro en Re#, casi sin batería, a 86 BPM. Cada cruce congela un trozo de la atmósfera
+// y lo repite cada vez más deprisa, en su instante exacto: más cerca, más corto y más fuerte.
 // Antes de un cruce a menos de 500 m, casi silencio; en el instante, el golpe grande; después vuelve todo a la vez.
 import { LIMITE, SOLO, CORTE } from './director.js';
 const TOMAS = ['dron', 'ritmo', 'cruce_1', 'cruce_2', 'cruce_3', 'chispa', 'vuelta'];
@@ -7,9 +8,9 @@ export class Motor {
   async carga() { await Promise.all(TOMAS.map(async (n) => { const r = await fetch(`./audio/${n}.mp3`); if (!r.ok) throw new Error(n); this.b[n] = await this.c.decodeAudioData(await r.arrayBuffer()); })); }
   arranca() {
     const c = this.c, g = (v, d) => { const x = c.createGain(); x.gain.value = v; x.connect(d); return x; }; this.sal = this.sal || g(.8, c.destination);
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 12; lim.knee.value = 4; lim.attack.value = .003; lim.release.value = .18; lim.connect(this.sal); this.hueco = g(1, lim); this.gr = g(.9, lim);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.ratio.value = 12; lim.knee.value = 4; lim.attack.value = .003; lim.release.value = .18; lim.connect(this.sal); this.hueco = g(1, lim); this.gr = g(.9, lim);
     // bucles sin costura: el mp3 trae un compás antes y otro después del tramo que se repite
-    const BAR = 240 / 92; for (const [n, v] of [['dron', .55], ['ritmo', .42]]) { const s = c.createBufferSource(); s.buffer = this.b[n]; s.loop = true; s.loopStart = BAR; s.loopEnd = BAR * 9; const q = g(0, this.hueco); s.connect(q); s.start(0, BAR); q.gain.setTargetAtTime(v, c.currentTime, 1.2); this[n] = q; }
+    const BAR = 240 / 86; for (const [n, v] of [['dron', .85], ['ritmo', .55]]) { const s = c.createBufferSource(); s.buffer = this.b[n]; s.loop = true; s.loopStart = BAR; s.loopEnd = BAR * 9; const q = g(0, this.hueco); s.connect(q); s.start(0, BAR); q.gain.setTargetAtTime(v, c.currentTime, 1.2); this[n] = q; }
     this.viva = true;
   }
   volumen(v) { if (!this.sal) { this.sal = this.c.createGain(); this.sal.connect(this.c.destination); } this.sal.gain.setTargetAtTime(v, this.c.currentTime, .05); }
