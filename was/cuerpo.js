@@ -30,7 +30,7 @@ void main(){
   // la cara: filas que nunca terminan de estar en su sitio
   vec2 cy=esB?uHb.xy:uHa.xy; float cara=smoothstep(cy.x-.004,cy.x+.004,Q.y)*smoothstep(cy.y+.004,cy.y-.004,Q.y)*smoothstep(.125,.095,abs(Q.x-.5)), bc=floor(Q.y*118.),lc=floor(Q.y*430.),tc=floor(uT*1.3+h(bc)*7.);
   float rc=h(bc*3.7+tc*.71+C.w),rd=h(bc*1.9+tc*1.3+C.w*5.); Q.x=mix(Q.x,.5+(Q.x-.5)*(.10+.55*rd)+(rd-.5)*.075,cara*step(.30,rc))+cara*(h(lc)-.5)*.010;
-  float D=.0016+.010*c*(.3+cae)+.0035*est+.0015*cara; vec3 t0=vec3(0.),t1=t0,t2=t0;
+  float D=.0003+.010*c*(.3+cae)+.0035*est+.0015*cara; vec3 t0=vec3(0.),t1=t0,t2=t0;
   if(Q.x>.004&&Q.x<.996&&Q.y>0.&&Q.y<1.){ vec2 dx=dFdx(p)/C.z,dy=dFdy(p)/C.z; dx.x*=1.5; dy.x*=1.5;
     if(esB){t0=textureGrad(uB,Q-vec2(D,0),dx,dy).rgb;t1=textureGrad(uB,Q,dx,dy).rgb;t2=textureGrad(uB,Q+vec2(D,0),dx,dy).rgb;}
     else{t0=textureGrad(uA,Q-vec2(D,0),dx,dy).rgb;t1=textureGrad(uA,Q,dx,dy).rgb;t2=textureGrad(uA,Q+vec2(D,0),dx,dy).rgb;} }
@@ -51,7 +51,7 @@ void main(){
 }`;
 export const FS_FIN = `#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform sampler2D a,g; uniform float uT; float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void main(){ vec3 c=texture(a,u).rgb*.94+texture(g,u).rgb*.80; float L=max(c.r,max(c.g,c.b)),t=1.-exp(-L*1.55); c=c/max(L,1e-5)*t; c+=pow(t,5.)*.24*(1.-c); c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.45); vec2 q=u-.5; c*=1.-.5*dot(q,q); c+=(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012; o=vec4(c,1.); }`;
+void main(){ vec3 c=texture(a,u).rgb*.94+texture(g,u).rgb*.66; float L=max(c.r,max(c.g,c.b)),t=1.-exp(-L*1.55); c=c/max(L,1e-5)*t; c+=pow(t,5.)*.24*(1.-c); c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.45); vec2 q=u-.5; c*=1.-.5*dot(q,q); c+=(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012; o=vec4(c,1.); }`;
 const VS = `#version 300 es
 layout(location=0) in vec2 q; out vec2 u; void main(){u=q*.5+.5;gl_Position=vec4(q,0.,1.);}`;
 const FS_B = `#version 300 es

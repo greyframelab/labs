@@ -13,11 +13,29 @@ piel,nt,o=nm('piel');p=pr(nt,Base_Color=(.020,.017,.017,1),Roughness=.34,Coat_We
 mono,nt,o=nm('mono');p=pr(nt,Base_Color=(.006,.006,.007,1),Roughness=.85,Specular_IOR_Level=.15);nt.links.new(p.outputs[0],o.inputs[0])
 # plástico translúcido: deja pasar, difunde y brilla; más opaco de canto
 pl,nt,o=nm('plastico');tr=nt.nodes.new('ShaderNodeBsdfTransparent');tr.inputs[0].default_value=(.86,.89,.93,1);tl=nt.nodes.new('ShaderNodeBsdfTranslucent');tl.inputs[0].default_value=(.80,.84,.90,1);df=nt.nodes.new('ShaderNodeBsdfDiffuse');df.inputs[0].default_value=(.30,.33,.38,1)
-gl=nt.nodes.new('ShaderNodeBsdfGlossy');gl.inputs['Roughness'].default_value=.13;lw=nt.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.45
+gl=nt.nodes.new('ShaderNodeBsdfGlossy');gl.inputs['Roughness'].default_value=.09;lw=nt.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.45
 a=nt.nodes.new('ShaderNodeMixShader');a.inputs[0].default_value=.12;nt.links.new(tl.outputs[0],a.inputs[1]);nt.links.new(df.outputs[0],a.inputs[2])
 r=nt.nodes.new('ShaderNodeMapRange');r.inputs[3].default_value=.36;r.inputs[4].default_value=.86;nt.links.new(lw.outputs['Facing'],r.inputs[0])
 b=nt.nodes.new('ShaderNodeMixShader');nt.links.new(r.outputs[0],b.inputs[0]);nt.links.new(tr.outputs[0],b.inputs[1]);nt.links.new(a.outputs[0],b.inputs[2])
 fr=nt.nodes.new('ShaderNodeFresnel');fr.inputs[0].default_value=1.42;c=nt.nodes.new('ShaderNodeMixShader');nt.links.new(fr.outputs[0],c.inputs[0]);nt.links.new(b.outputs[0],c.inputs[1]);nt.links.new(gl.outputs[0],c.inputs[2]);nt.links.new(c.outputs[0],o.inputs[0])
+# detalle fino: pliegues de film arrugado en el plástico, punto técnico en la malla de debajo
+def relieve(nt,capas):
+    tc=nt.nodes.new('ShaderNodeTexCoord');prev=None
+    for tipo,esc,fuerza,dist in capas:
+        if tipo=='vor':
+            t=nt.nodes.new('ShaderNodeTexVoronoi');t.feature='F1';t.inputs['Scale'].default_value=esc;n=nt.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=esc*.35;n.inputs['Detail'].default_value=3;nt.links.new(tc.outputs['Object'],n.inputs['Vector'])
+            mx=nt.nodes.new('ShaderNodeVectorMath');mx.operation='MULTIPLY_ADD';mx.inputs[1].default_value=(.09,.09,.09);nt.links.new(n.outputs['Color'],mx.inputs[0]);nt.links.new(tc.outputs['Object'],mx.inputs[2]);nt.links.new(mx.outputs[0],t.inputs['Vector']);sal=t.outputs['Distance']
+        elif tipo=='ruido':
+            t=nt.nodes.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=esc;t.inputs['Detail'].default_value=5;t.inputs['Roughness'].default_value=.6;nt.links.new(tc.outputs['Object'],t.inputs['Vector']);sal=t.outputs[0]
+        else:
+            t=nt.nodes.new('ShaderNodeTexWave');t.bands_direction='Z';t.inputs['Scale'].default_value=esc;t.inputs['Distortion'].default_value=.4;nt.links.new(tc.outputs['Object'],t.inputs['Vector']);sal=t.outputs['Fac']
+        b=nt.nodes.new('ShaderNodeBump');b.inputs['Strength'].default_value=fuerza;b.inputs['Distance'].default_value=dist;nt.links.new(sal,b.inputs['Height'])
+        if prev:nt.links.new(prev.outputs[0],b.inputs['Normal'])
+        prev=b
+    for n in nt.nodes:
+        if n.type in('BSDF_GLOSSY','BSDF_TRANSLUCENT','BSDF_DIFFUSE','BSDF_PRINCIPLED','FRESNEL'):nt.links.new(prev.outputs[0],n.inputs['Normal'])
+relieve(pl.node_tree,[('vor',16,.55,.012),('vor',44,.35,.004),('ruido',160,.18,.0012)])
+relieve(mono.node_tree,[('onda',95,.7,.0016)]);relieve(piel.node_tree,[('ruido',220,.25,.0008)])
 raiz=bpy.data.objects.new('raiz',None);sc.collection.objects.link(raiz)
 for n,m in(('x_b',piel),('x_u',mono),('x_c',pl),('x_h',pl)):
     q=bpy.data.objects.get(n)
@@ -41,5 +59,7 @@ if 1:
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
 ca=bpy.data.cameras.new('c');ca.lens=70;co=bpy.data.objects.new('c',ca);co.location=(0,-3.05,1.22);co.rotation_euler=(Vector((0,0,1.27))-co.location).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(co);sc.camera=co
 sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=spp;cy.use_adaptive_sampling=True;cy.adaptive_threshold=.015;cy.use_denoising=True;cy.max_bounces=12;cy.transparent_max_bounces=16;cy.transmission_bounces=8;cy.diffuse_bounces=5;cy.sample_clamp_indirect=6;cy.caustics_reflective=False
+if len(sys.argv)>5:
+    x0,x1,y0,y1=map(float,sys.argv[5].split(','));sc.render.use_border=True;sc.render.use_crop_to_border=True;sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=x0,x1,y0,y1
 sc.render.film_transparent=True;sc.render.resolution_x=W;sc.render.resolution_y=int(W*1.5);sc.render.resolution_percentage=100;sc.view_settings.view_transform='Raw'
 sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.color_depth='16';sc.render.filepath=f'{OUTD}/{I}.exr';bpy.ops.render.render(write_still=True)
