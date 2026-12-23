@@ -28,7 +28,7 @@ jobs:
         include:
           - os: windows-latest
             target: win
-          - os: macos-latest
+          - os: macos-15-intel   # las macos-latest (arm64) se quedan sin máquinas; aquí salen los dos .dmg igual
             target: mac
     runs-on: ${{ matrix.os }}
     defaults:
@@ -55,7 +55,8 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name != 'pull_request'
+    # publica lo que haya salido: si falla Mac, la de Windows no se queda esperando
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -68,6 +69,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -la out
+          ls out/*.exe out/*.dmg >/dev/null 2>&1 || ls out/*.exe >/dev/null
           gh release delete no-architect-app-latest --cleanup-tag -y || true
           gh release create no-architect-app-latest out/* --prerelease --target "$GITHUB_SHA" \
             --title "VØID_LOOM · NO ARCHITECT · app de escritorio (última)" \
