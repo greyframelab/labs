@@ -1,0 +1,37 @@
+name: VØID_LOOM · NEAR MISS · lectura
+
+# CelesTrak recalcula SOCRATES Plus tres veces al día y pide una sola descarga por actualización. Este trabajo lo lee cada 8 h y publica una copia
+# mínima (las próximas 17 h) en la rama near-miss-datos (un solo commit, sin historial). La web y la app leen esa copia. Si CelesTrak responde mal, no insiste.
+on:
+  schedule:
+    - cron: '41 5,13,21 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/near-miss-datos.yml', 'near-miss-datos/**']
+  pull_request:
+    paths: ['.github/workflows/near-miss-datos.yml', 'near-miss-datos/**', 'near-miss/datos.js']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: near-miss-datos-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  lectura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node near-miss-datos/lee.mjs
+      - name: Publicar
+        if: github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd salida && git init -q -b near-miss-datos && git config user.name "void-loom-bot" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "NEAR MISS · lectura $(date -u +%FT%TZ)" && git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" near-miss-datos

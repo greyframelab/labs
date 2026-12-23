@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:'JetBrains Mono';src:url(../fonts/jetbrains-mono-latin-600-normal.woff2)}html,body{margin:0;background:#000}</style><canvas id="o"></canvas>
+<script src="../void-loom-sting.js"></script>
+<script type="module">
+// VØID_LOOM · NEAR MISS — la PELÍCULA y el REEL, rodados con el motor de la sala. ?w=1920&h=1080 · ?w=1080&h=1920. window.cuadro(s) → JPG
+import { crearCampo } from '../campo.js'; import { crearPareja, pareja } from '../director.js'; import { MEMORIA } from '../datos.js'; import { H, V } from './pelicula/guion.js';
+const Q = new URLSearchParams(location.search), w = +Q.get('w') || 1920, h = +Q.get('h') || 1080, G = w > h ? H : V, { HIT, FIN, hk, zc } = G, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+try { const E = crearCampo({ canvas: document.getElementById('o'), w, h }); await E.listo();
+const Z = G.L.map((l, i) => Object.assign(crearPareja(MEMORIA[i], i, w / h, { a: l[1], sa: l[2], ra: l.slice(3, 6), b: l[6], sb: l[7], rb: l.slice(8, 11), dr: l.slice(11, 14), of: l.slice(14, 17) }), { tc: l[17] })), K = Z[hk].of;
+const mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+function estado(t) { const p = ss(0, HIT, t), q = ss(HIT - .2, FIN + .6, t), r0 = [-.55 + 1.1 * p, .35 - .55 * p, -3.2 + 3.6 * p], ro = mix(r0, [K[0] * .22 + .25 * Math.sin(t * .4), K[1] * .22 - .1, zc], q), ta = mix([r0[0] * .3, r0[1] * .3, -40], K, ss(HIT - .45, HIT - .05, t)), P = [];
+  Z.forEach((z, i) => { const a = t - z.tc; if (a < -.22) return; let lum = 1, go = 0; if (i !== hk && z.tc < HIT) { if (t > HIT - .46) lum = Math.exp(-(t - HIT + .46) / .035); if (t > FIN + .62) { lum = 1; go = Math.exp(-(t - FIN - .62) / .12); } } if (i === hk && t > FIN - .35 && t < FIN + .62) lum = Math.max(0, 1 - (t - FIN + .35) / .35); if (t > FIN + 1.55) lum = 0; if (lum > .004) P.push(pareja(z, a, lum, go)); });
+  return { ro, ta, roll: -.05 + .09 * p - .05 * q, fov: G.fov, sun: [-.6417, .7234, .2567], P, ti: t }; }
+const C = document.createElement('canvas'); C.width = w; C.height = h; const c = C.getContext('2d');
+window.cuadro = (t) => { if (t < 20) { E.frame(estado(t)); c.drawImage(E.canvas, 0, 0); } else { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); window.VL.drawSting(c, t - 20, { accent: '#6E97FF' }); } return C.toDataURL('image/jpeg', .94).slice(23); }; await document.fonts.load("600 20px 'JetBrains Mono'"); window.listo = 'ok'; } catch (e) { window.listo = 'ERROR ' + e.message; }
+</script>
