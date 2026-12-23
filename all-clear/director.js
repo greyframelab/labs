@@ -10,10 +10,10 @@ import { REG, N } from './regiones.js';
 export const BPM = 110, BAR = 240 / BPM;
 export const NOMBRE = { ANCHO: 'LAS 27', CERCA: 'EN ALERTA', SALTA: 'ALERTA NUEVA', CALLA: 'TERMINA UNA ALERTA', CLEAR: 'ALL CLEAR' };
 const dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nz = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const giro = (p, d) => { const v = cr(p, d), c = dt(p, d); if (c < -0.9999) return (x) => [x[0], -x[1], -x[2]]; return (x) => { const k = dt(v, x) / (1 + c), w = cr(v, x); return x.map((q, i) => q * c + w[i] + v[i] * k); }; };
-const rY = (p, a) => [p[0] * Math.cos(a) + p[2] * Math.sin(a), p[1], -p[0] * Math.sin(a) + p[2] * Math.cos(a)];
+export const giro = (p, d) => { const v = cr(p, d), c = dt(p, d); if (c < -0.9999) return (x) => [x[0], -x[1], -x[2]]; return (x) => { const k = dt(v, x) / (1 + c), w = cr(v, x); return x.map((q, i) => q * c + w[i] + v[i] * k); }; };
+export const rY = (p, a) => [p[0] * Math.cos(a) + p[2] * Math.sin(a), p[1], -p[0] * Math.sin(a) + p[2] * Math.cos(a)];
 // encuadres de cerca: hacia dónde mira la bocina, ojo, a dónde miramos, campo, exposición de los haces
-const CAM = [[[.93, .18, .32], [2.6, 1.1, 8.2], [3.5, .35, 1], 50], [[.55, .28, .79], [-.6, 1.7, 8.8], [2.3, .55, 2.2], 50], [[.02, .02, 1], [.25, .2, 6.6], [-.1, -.12, 3], 52, .17], [[.16, -.06, .98], [-1.5, .9, 7.4], [.75, -.35, 3], 58, .8], [[-.62, .36, .70], [.6, 1.9, 8.8], [-1.7, .7, 2.2], 52], [[.28, .93, .22], [1.2, -1.4, 8.6], [1.1, 3.5, .7], 54], [[-.72, -.1, .68], [-3.6, -1.2, 8.4], [-2.6, -.2, 2], 50], [[.80, -.42, .43], [.6, -3.0, 8.4], [2.5, -1.1, 1.4], 52]];
+export const CAM = [[[.93, .18, .32], [2.6, 1.1, 8.2], [3.5, .35, 1], 50], [[.55, .28, .79], [-.6, 1.7, 8.8], [2.3, .55, 2.2], 50], [[.02, .02, 1], [.25, .2, 6.6], [-.1, -.12, 3], 52, .17], [[.16, -.06, .98], [-1.5, .9, 7.4], [.75, -.35, 3], 58, .8], [[-.62, .36, .70], [.6, 1.9, 8.8], [-1.7, .7, 2.2], 52], [[.28, .93, .22], [1.2, -1.4, 8.6], [1.1, 3.5, .7], 54], [[-.72, -.1, .68], [-3.6, -1.2, 8.4], [-2.6, -.2, 2], 50], [[.80, -.42, .43], [.6, -3.0, 8.4], [2.5, -1.1, 1.4], 52]];
 const ANG = [[-.62, .14, 20.5], [-.1, -.16, 19.5], [-.85, .05, 19], [.18, .2, 20], [-.35, -.1, 19], [.45, .1, 20.5]];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 // mem[i] = { on, desde (ms), t1: cuándo arranca aquí, t0: cuándo calla aquí }
