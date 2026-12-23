@@ -11,12 +11,13 @@
 // Sin señal: la pieza sigue con lo último que leyó y lo dice (consola en rojo y línea de dato OFFLINE).
 import { lugar, trazas, hashStr } from './infeccion.js';
 import { muestra } from './muestra.js';
+import { tapa } from './tapa.js';
 
 const hora = (d) => { const m = /(\d\d:\d\d:\d\d)/.exec(d || ''); return m ? m[1] + ' UTC' : ''; };
 export function aSitio(u, nueva = false) {
   const id = String(u.id), [x, z] = lugar(id, nueva), h = hashStr('e' + id);
   const esc = nueva ? 0.72 : 0.42 + (h % 1000) / 1000 * 0.45;
-  return { id, nueva: !!nueva, url: u.url, online: u.url_status !== 'offline', threat: (u.threat || 'malware_download'), tags: (u.tags || []).filter(Boolean).slice(0, 3),
+  return { id, nueva: !!nueva, url: tapa(u.url), online: u.url_status !== 'offline', threat: (u.threat || 'malware_download'), tags: (u.tags || []).filter(Boolean).slice(0, 3),
     hora: hora(u.date_added), fecha: u.date_added || '', x, z, esc, int: 0.35 + ((h >>> 10) % 1000) / 1000 * 0.5, T: trazas(id, esc) };
 }
 
