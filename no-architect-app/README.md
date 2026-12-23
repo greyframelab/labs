@@ -1,6 +1,6 @@
 # VØID_LOOM · NO ARCHITECT · app de escritorio
 
-La pieza `no-architect/` empaquetada para Windows y Mac (Electron).
+RUNTIME 01: la pieza `no-architect/` empaquetada para Windows y Mac (Electron).
 
 - **Una sola ventana, el cuadro**, a pantalla completa. `F` entra y sale, `Escape` sale, y `Ctrl+Mayús+M` la mueve a la siguiente pantalla.
 - **Azar en directo y sin claves**: drand llega por el puente `noarchitect://api/` (solo lectura). Sin red sigue con un número de archivo y la tira de LED lo dice.

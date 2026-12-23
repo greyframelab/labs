@@ -1,5 +1,7 @@
-# VØID_LOOM · NO ARCHITECT
-Un edificio que nadie diseña: cada tres segundos un número público al azar (drand) decide cómo se rompe y qué luz entra. Un cuadro con su tira de LED, que enseña el código que se está ejecutando. Primero de una serie: el motor no cambia y el edificio sí.
+# VØID_LOOM · RUNTIME 01 · NO ARCHITECT
+Un edificio que nadie diseña: cada tres segundos un número público al azar (drand) decide cómo se rompe y qué luz entra. Un cuadro con su tira de LED, que enseña el código que se está ejecutando. 
+
+**RUNTIME** es el formato: un cuadro que solo existe mientras se ejecuta su código, con ese código a la vista debajo. El motor no cambia; la arquitectura, sí.
 
 - `index.html` la obra · clic o espacio empieza · `F` pantalla completa · `D` datos (fps, GPU, estado del azar)
 - `?edificio=01` qué edificio carga · `?archivo` sin red · `?auto` arranca sola · `?alto=720` fija la resolución · `?t=8.6` un fotograma fijo
