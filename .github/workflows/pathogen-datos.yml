@@ -1,0 +1,72 @@
+name: VØID_LOOM · PATHOGEN · lectura
+
+# URLhaus pide una Auth-Key y no deja leerse desde otra web. Este trabajo lee con el secreto URLHAUS_AUTH_KEY cada 5 min y publica una copia mínima
+# en la rama pathogen-datos (un solo commit, sin historial); la web la lee desde raw.githubusercontent.com y enseña su hora.
+# La app de escritorio no depende de esto: lee URLhaus en directo con la clave guardada en el PC de sala.
+# Igual que static-captura.yml: una ejecución larga (~5 h 40 min) que al terminar se relanza sola. Para pararlo: desactivar este workflow en Actions.
+on:
+  schedule:
+    - cron: '41 */6 * * *'       # respaldo
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pathogen-datos.yml', 'pathogen-datos/**']
+  pull_request:
+    paths: ['.github/workflows/pathogen-datos.yml', 'pathogen-datos/**', 'pathogen/datos.js']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: pathogen-datos-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  prueba:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
+        run: |
+          if [ -z "$URLHAUS_AUTH_KEY" ]; then echo 'falta el secreto URLHAUS_AUTH_KEY: la web seguirá en SIMULADO'; exit 0; fi
+          node pathogen-datos/lee.mjs && head -c 600 salida/recent.json
+  lectura:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Leer cada 5 min y publicar
+        env:
+          URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          if [ -z "$URLHAUS_AUTH_KEY" ]; then echo 'falta el secreto URLHAUS_AUTH_KEY: añádelo y lanza este workflow a mano'; exit 0; fi
+          echo "CONCLAVE=1" >> "$GITHUB_ENV"
+          INICIO=$(date +%s)
+          while [ $(( $(date +%s) - INICIO )) -lt 20400 ]; do
+            T0=$(date +%s)
+            rm -rf salida
+            if node pathogen-datos/lee.mjs; then
+              ( cd salida && git init -q -b pathogen-datos && git config user.name "void-loom-bot" \
+                && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+                && git add . && git commit -q -m "PATHOGEN · lectura $(date -u +%FT%TZ)" \
+                && git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" pathogen-datos ) && echo "publicada $(date -u +%T)"
+            fi
+            ESPERA=$(( 300 - ( $(date +%s) - T0 ) )); [ $ESPERA -gt 0 ] && sleep $ESPERA
+          done
+      - name: Relanzar
+        if: always() && env.CONCLAVE == '1'      # sin clave no se relanza
+        run: |
+          curl -s -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pathogen-datos.yml/dispatches" -d '{"ref":"main"}'
+          echo relanzada

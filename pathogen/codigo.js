@@ -6,6 +6,7 @@
 const MONO = '"JetBrains Mono","DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace';
 
 export function crearCodigo(canvas, { codigo = true, linea = true } = {}) {
+  let modo = 'LIVE';
   const x = canvas.getContext('2d');
   let W = canvas.width, H = canvas.height;
   const log = [];            // { txt, col, glow, big, t0 }
@@ -16,6 +17,7 @@ export function crearCodigo(canvas, { codigo = true, linea = true } = {}) {
     // una entrada nueva en la columna (se escribe a máquina)
     linea(txt, col = '#8f8c86', glow = false, big = 1, t0 = ahora()) { log.push({ txt: String(txt), col, glow, big, t0 }); while (log.length > 60) log.shift(); },
     frase(a, b, col = '#39ff6a', t0 = ahora()) { if (!frase || frase.a !== a) frase = { a, b, col, t0 }; },
+    modo(m) { modo = m; },
     vacio() { return !log.length; },
     pinta(t = ahora()) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
@@ -48,7 +50,7 @@ export function crearCodigo(canvas, { codigo = true, linea = true } = {}) {
         x.restore();
         // cabecera: se recorta al ancho disponible, nunca se sale de la pantalla
         const fc = Math.max(10, 11 * s); x.font = `500 ${fc}px ${MONO}`; x.fillStyle = '#6f6c67';
-        let cab = 'URLHAUS-API.ABUSE.CH  ·  RAW DATA  ·  LIVE'; if (x.measureText(cab).width > maxw) cab = 'URLHAUS · RAW DATA · LIVE';
+        let cab = 'URLHAUS-API.ABUSE.CH  ·  RAW DATA  ·  ' + modo; if (x.measureText(cab).width > maxw) cab = 'URLHAUS · ' + modo;
         x.fillText(cab, px, vert ? Z.top - 10 * s : H * 0.05);
       }
       // ---- línea de sala: abajo; si no cabe, salta de línea (nunca se estrecha la letra)
