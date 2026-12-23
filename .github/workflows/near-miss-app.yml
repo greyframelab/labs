@@ -52,23 +52,21 @@ jobs:
             near-miss-app/dist/*.exe
             near-miss-app/dist/*.dmg
           if-no-files-found: error
-
-  publish:
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
+      # cada sistema publica lo suyo en cuanto compila: si GitHub no tiene máquinas Mac libres, Windows no espera (y al revés)
       - name: Release near-miss-app-latest
+        if: github.event_name != 'pull_request'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NOTAS: "App de escritorio de VØID_LOOM · NEAR MISS para Windows y Mac. Dos objetos reales se cruzan en órbita, según la predicción de CelesTrak SOCRATES Plus, y la sala enseña el choque que no ocurre. Consola en tu pantalla y SALIDA sola en el proyector. Hay destellos. Instrucciones en near-miss-app/README.md. Cada sistema se publica por separado: la fecha de cada archivo dice de cuándo es."
         run: |
-          ls -la out
-          gh release delete near-miss-app-latest --cleanup-tag -y || true
-          gh release create near-miss-app-latest out/* --prerelease --target "$GITHUB_SHA" \
-            --title "VØID_LOOM · NEAR MISS · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · NEAR MISS para Windows y Mac: dos objetos reales se cruzan en órbita, según la predicción de CelesTrak SOCRATES Plus, y la sala enseña el choque que no ocurre. Consola en tu pantalla y SALIDA sola en el proyector. Hay destellos. Instrucciones en near-miss-app/README.md."
+          shopt -s nullglob
+          gh release view near-miss-app-latest >/dev/null 2>&1 \
+            || gh release create near-miss-app-latest --prerelease --target "$GITHUB_SHA" --title "VØID_LOOM · NEAR MISS · app de escritorio (última)" --notes "$NOTAS" \
+            || gh release view near-miss-app-latest >/dev/null      # la otra máquina la ha creado a la vez
+          gh release upload near-miss-app-latest dist/*.exe dist/*.dmg --clobber
+          # fuera los archivos de versiones anteriores de este mismo sistema
+          V=$(node -p "require('./package.json').version"); S=${{ matrix.target == 'win' && 'windows' || 'mac' }}
+          for f in $(gh release view near-miss-app-latest --json assets --jq '.assets[].name'); do case "$f" in *"-$V-$S"*) ;; *"-$S"*) gh release delete-asset near-miss-app-latest "$f" -y ;; esac; done
+          gh release edit near-miss-app-latest --notes "$NOTAS"
