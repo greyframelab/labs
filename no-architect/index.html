@@ -19,10 +19,10 @@ canvas{width:100vw;height:100vh;height:100dvh;display:block}
   const id = /^[\w-]+$/.test(Q.get('edificio') || '') ? Q.get('edificio') : '01', dir = 'edificios/' + id + '/';
   const pide = async (f, t) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return r[t](); };
   try {
-    const [ficha, score, led, v, i] = await Promise.all([pide(dir + 'ficha.json', 'json'), pide('partitura.json', 'json'), pide('fuente-led.json', 'json'), pide(dir + 'v.bin', 'arrayBuffer'), pide(dir + 'i.bin', 'arrayBuffer')]);
-    window.LEDFONT = led; window.PIEZA = { ...ficha, score, v, i, a: await pide(ficha.audio, 'arrayBuffer') };
+    const [ficha, led, v, i, kit, golpes, aire] = await Promise.all([pide(dir + 'ficha.json', 'json'), pide('fuente-led.json', 'json'), pide(dir + 'v.bin', 'arrayBuffer'), pide(dir + 'i.bin', 'arrayBuffer'), pide('audio/kit.json', 'json'), pide('audio/golpes.flac', 'arrayBuffer'), pide('audio/aire.flac', 'arrayBuffer')]);
+    window.LEDFONT = led; window.PIEZA = { ...ficha, v, i, sonido: { kit, golpes, aire } };
     ini.textContent = 'VØID_LOOM\nRUNTIME ' + id + ' · NO ARCHITECT' + '\n\nclic para empezar · click to start\n\nF pantalla completa · D datos\ndestellos de luz · flashing lights';
-    const s = document.createElement('script'); s.src = 'motor.js'; document.body.append(s);
+    for (const f of ['partitura.js', 'sonido.js', 'motor.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.body.append(s); });
   } catch (e) { ini.textContent = 'No se ha podido cargar la obra. Recarga la página.\n' + e.message; }
 })();
 </script>
