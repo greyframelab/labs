@@ -32,7 +32,10 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
 .f b.vivo{color:#7ea2ff!important}
 #mapa{display:grid;grid-template-columns:1fr 1fr;gap:1px 12px;margin-top:10px;font-size:9.5px;letter-spacing:.1em;color:#3f434b}#mapa .on{color:#7ea2ff}
 #carga li{white-space:nowrap}
-@media (max-width:820px){html,body{overflow:auto;height:auto}#consola{display:block}#vista{padding:0}#marco{aspect-ratio:auto;width:100%;height:78vh;height:78svh;max-height:none;border:0;border-bottom:1px solid #16181d}#vista .pie{display:none}#panel{border-left:0;padding:22px 18px 60px;overflow:visible}#salida{display:none}#panel h1{order:-2}#arrancar{order:-1}button{padding:15px 12px}#mapa{font-size:10.5px}}
+#mandos{display:flex;flex-direction:column;gap:10px}
+/* sin pantalla completa del navegador (iPhone): la imagen cubre la página y se sale tocando */
+#marco.llena{position:fixed!important;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;aspect-ratio:auto!important;border:0!important;z-index:8;background:#000}
+@media (max-width:820px){html,body{overflow:auto;height:auto}#consola{display:block}#vista{padding:0}#marco{aspect-ratio:auto;width:100%;height:78vh;height:78svh;max-height:none;border:0;border-bottom:1px solid #16181d}#vista .pie{display:none}#panel{border-left:0;padding:22px 18px 60px;overflow:visible}#salida{display:none}#panel h1{order:-2}#mandos{order:-1}button{padding:15px 12px}#mapa{font-size:10.5px}}
 </style></head><body>
 <div id="carga"><div class="caja">
   <div class="tit">VØID_LOOM · NEAR MISS</div>
@@ -49,6 +52,7 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
   <div id="vista"><div id="marco"><canvas id="o"></canvas><div id="sala"></div></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
   <div id="panel">
     <h1>VØID_LOOM · NEAR MISS</h1>
+    <div id="mandos"><button id="arrancar">ARRANCAR EL SONIDO</button><button id="salida">ABRIR LA SALIDA</button><button id="pantalla">PANTALLA COMPLETA</button></div>
     <div><h2>CRUCES EN ÓRBITA</h2>
       <div class="f">ESTADO <b id="e-modo">—</b></div>
       <div class="f">HORA UTC <b id="e-utc">—</b></div>
@@ -65,8 +69,6 @@ select{background:#000;border:1px solid #2a2e36;color:#c9cdd6;font:inherit;lette
       <div class="f">VISTA PREVIA, FPS <b id="e-fps">—</b></div>
       <div class="f">SALIDA <b id="e-sal">—</b></div>
     </div>
-    <button id="arrancar">ARRANCAR EL SONIDO</button>
-    <button id="salida">ABRIR LA SALIDA</button>
     <button id="ensayo">ENSAYAR LOS 196 M</button>
     <label>VOLUMEN <input id="vol" type="range" min="0" max="1" step=".01" value=".8"></label>
     <p class="nota">La sala enseña el choque que no ocurre. Cada pareja es real: los nombres, la hora, la distancia y la velocidad son la predicción de CelesTrak SOCRATES Plus, que se recalcula tres veces al día. En el instante del cruce se abre la colisión que no fue, y se deshace. Cuanto más cerca pasan, más se abre; cuanto más rápido, más se dispersa. La explosión es imaginada y las formas, una interpretación por tipo de objeto. Los demás cruces se oyen de fondo. Hay destellos: avisar en la entrada. Es una obra: no sirve para operar satélites.</p>
