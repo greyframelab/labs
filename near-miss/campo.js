@@ -12,7 +12,7 @@ float sombra(vec3 p,float bias){vec3 d=p-L,a=abs(d);float m;vec2 uv;float f;if(a
 const FT = N3+LUZ+`in vec3 P,N,q,nq;flat in float mt,cel;uniform vec3 ro;uniform float Il,Rl,TY,pol;out vec4 O;
 float cl(float x){return clamp(x,0.,1.);}
 float ggx(float nh,float r){float a=r*r*r*r;return a/(3.1416*pow(nh*nh*(a-1.)+1.,2.)+1e-6);}
-float rel(vec3 q,int m){if(m==1)return .055*abs(n3(q*4.2)-.5)+.020*abs(n3(q*11.+vec3(4,7,1))-.5)+.006*n3(q*27.);if(m==3)return .016*n3(q*9.)+.007*n3(q*31.);if(m==2)return .0022*n3(q*40.);return .0006*n3(q*20.);}
+float rel(vec3 q,int m){if(m==1){vec3 w=q+.10*vec3(n3(q*2.3),n3(q.yzx*2.3+5.),n3(q.zxy*2.3+9.));return .022*abs(n3(w*vec3(6.1,4.3,5.2))-.5)+.013*abs(n3(w.zxy*vec3(10.3,8.1,12.7)+3.)-.5)+.006*abs(n3(w.yzx*21.+7.)-.5);}if(m==3)return .012*n3(q*5.)+.0020*n3(q*23.);if(m==2)return .0009*n3(q*38.);return .0005*n3(q*20.);}
 void main(){int m=int(mt+.5);vec3 V=normalize(ro-P),ng=normalize(N),n=ng;bool den=pol>.5?gl_FrontFacing!=(pol<1.5):dot(ng,V)<0.;float px=length(fwidth(q));
  float e=max(.006,px),h0=rel(q,m);vec3 gr=vec3(rel(q+vec3(e,0,0),m)-h0,rel(q+vec3(0,e,0),m)-h0,rel(q+vec3(0,0,e),m)-h0)/e;
  // el relieve se calcula en el cuerpo y se lleva al mundo con la misma rotación del trozo

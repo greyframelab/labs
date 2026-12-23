@@ -27,7 +27,7 @@ export class Motor {
       h.cancelScheduledValues(a); h.setValueAtTime(1, a); h.linearRampToValueAtTime(.015, a + .06); h.setValueAtTime(.015, t + .05); h.linearRampToValueAtTime(.62, t + 2.2); h.setValueAtTime(.62, T1 - .5); h.linearRampToValueAtTime(0, T1); h.setValueAtTime(0, T1 + .4); h.linearRampToValueAtTime(1, T1 + 2.6);
       this.toca('chispa', t, .35 + .65 * k, 0, this.gr); this.toca('cruce_' + (1 + (p.e.ib % 3)), t, .5 + .5 * k, 0, this.gr); this.toca('reves', T1 - 3.4, .3 + .6 * k, 0, this.gr); this.gr.gain.setValueAtTime(.95, T1 - .01); this.gr.gain.linearRampToValueAtTime(0, T1 + .012); this.gr.gain.setValueAtTime(.95, T1 + 1.2); this.muda = T1 + .4; } }
     const ini = this.i0 && this.E === E ? this.i0 : 0; let i = ini; this.E = E; while (i < E.length && E[i].t < ahora - 50) i++; this.i0 = Math.max(0, i - 2);
-    for (; i < E.length && E[i].t < ahora + 900; i++) { const e = E[i], id = 'x' + e.t + '·' + e.ia; if (this.hechos.has(id) || (p && e === p.e)) continue; this.hechos.add(id); const r = (e.ia * 7919 + e.ib) % 1000 / 1000; this.toca('cruce_' + (1 + (e.ib % 3)), en(e.t), .05 + .13 * Math.max(0, (5 - e.km) / 5), r * 1.6 - .8, this.hueco); }
+    for (; i < E.length && E[i].t < ahora + 900; i++) { const e = E[i], id = 'x' + e.t + '·' + e.ia; if (this.hechos.has(id) || (p && e === p.e)) continue; this.hechos.add(id); const r = (e.ia * 7919 + e.ib) % 1000 / 1000; this.toca('cruce_' + (1 + (e.ib % 3)), en(e.t), .09 + .20 * Math.max(0, (5 - e.km) / 5), r * 1.6 - .8, this.hueco); }
     if (this.hechos.size > 900) this.hechos = new Set([...this.hechos].slice(-300));
   }
 }

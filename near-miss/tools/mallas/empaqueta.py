@@ -12,7 +12,7 @@ for ty in range(14):
         if len(T)<250000: break
         h*=max(1.04,(len(T)/240000)**.5)
     V=(V+lo).astype(np.float32);V=np.ascontiguousarray(V)
-    o=np.frombuffer(subprocess.run(['./campo_sdf',str(ty),'-'],input=V.tobytes(),capture_output=True).stdout,np.float32).reshape(-1,4);N=o[:,1:]/(np.linalg.norm(o[:,1:],axis=1,keepdims=True)+1e-9);M=o[:,0].astype(np.uint8)
+    o=np.frombuffer(subprocess.run(['./campo_sdf',str(ty),'-',f'{1.15*h:.5f}'],input=V.tobytes(),capture_output=True).stdout,np.float32).reshape(-1,4);N=o[:,1:]/(np.linalg.norm(o[:,1:],axis=1,keepdims=True)+1e-9);M=o[:,0].astype(np.uint8)
     lo2,hi2=V.min(0),V.max(0);P=np.round((V-lo2)/(hi2-lo2)*65535).astype(np.int64);dP=np.diff(P,axis=0,prepend=0)%65536
     f=T.reshape(-1).astype(np.int64);d=np.diff(f,prepend=0);z=np.where(d>=0,2*d,-2*d-1).astype(np.uint32);n8=np.round(N*127).astype(np.int8).view(np.uint8)
     pl=lambda a,nb:b''.join(((a>>(8*k))&255).astype(np.uint8).tobytes() for k in range(nb))

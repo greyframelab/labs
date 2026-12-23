@@ -3,7 +3,7 @@
 //   los dos vuelven a estar enteros y siguen. Cuanto más cerca pasan, más se abre y más dura. Cuanto más rápido, más se dispersa.
 //   Todo sale del cruce y de la hora: la misma hora da la misma imagen en consola y salida.
 import { NUBE } from './nube.js';
-export const LIMITE = 1, ANTES = 4.4, DESHACE = 1.3, DESPUES = 3.4;
+export const LIMITE = 1, PAUSA = 14, ANTES = 4.4, DESHACE = 1.3, DESPUES = 3.4;
 const cl = (x) => Math.max(0, Math.min(1, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mx = (a, b, k) => a + (b - a) * k;
 const nz = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -21,11 +21,14 @@ export const abierto = (km) => (km < .5 ? 10.5 : mx(4.6, 8.2, cl((5 - km) / 4.4)
 const fin = (e) => e.t + (abierto(e.km) + DESHACE + DESPUES) * 1000;
 // de todos los cruces, los que se abren: uno detrás de otro. Gana el más cercano; a igual distancia, el menos visto (los Starlink son mayoría).
 // Se cuenta desde el principio de cada hora, para que una lectura nueva no cambie lo que ya está pasando.
-export function programa(E, H = 3600e3) {
+export function programa(E, H = 3600e3, pausa = PAUSA) {
   const P = []; let i = 0;
+  // Entre uno y otro, la sala espera a oscuras: la espera también es la obra. Solo la acorta un cruce a menos de 500 m
   while (i < E.length) { const h = Math.floor(E[i].t / H) * H, F = []; while (i < E.length && E[i].t < h + H) F.push(E[i++]);
-    let t = h, a = 0, ult = []; for (;;) { const d = t + ANTES * 1000; while (a < F.length && F[a].t < d) a++; if (a >= F.length) break; let b = null, bs = 1e9, x5 = null;
-      for (let j = a; j < F.length && F[j].t < d + 34e3; j++) { const x = F[j]; if (fin(x) > h + H) break; if (x.km < .5 && (!x5 || x.km < x5.km)) x5 = x; }
+    let t = h, a = 0, ult = []; for (;;) { const d0 = t + ANTES * 1000, d = d0 + (t > h ? pausa * 1000 : 0); while (a < F.length && F[a].t < d0) a++; if (a >= F.length) break; let b = null, bs = 1e9, x5 = null;
+      for (let j = a; j < F.length && F[j].t < d + 26e3; j++) { const x = F[j]; if (fin(x) > h + H) break; if (x.km < .5 && (!x5 || x.km < x5.km)) x5 = x; }
+      if (x5 && x5.t < d + 12.5e3) { P.push(x5); ult = [tipo(x5.a, x5.ia), tipo(x5.b, x5.ib), ...ult].slice(0, 4); t = fin(x5); continue; }
+      while (a < F.length && F[a].t < d) a++; if (a >= F.length) break;
       for (let j = a; j < F.length && F[j].t < Math.max(d + 12.5e3, F[a].t + 1); j++) { const x = F[j]; if (fin(x) > h + H || (x5 && x !== x5 && fin(x) + ANTES * 1000 > x5.t)) continue; const A = tipo(x.a, x.ia), B = tipo(x.b, x.ib), st = (A < 2) + (B < 2), s = (x.km + .35) * [.8, 1.25, 2.6][st] * (x.v < 1 ? 1.6 : 1) * (1 + .45 * (ult.includes(A) + ult.includes(B))) * (x === x5 ? .01 : 1); if (s < bs) { bs = s; b = x; } }
       if (!b) b = x5; if (!b) { if (fin(F[a]) > h + H) break; b = F[a]; } P.push(b); ult = [tipo(b.a, b.ia), tipo(b.b, b.ib), ...ult].slice(0, 4); t = fin(b); } }
   return P;

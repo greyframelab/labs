@@ -2,7 +2,7 @@
 // CONSOLA: lee los cruces, suena la pieza y se ve una vista previa. SALIDA: la misma imagen a pantalla completa, en su proceso; las dos van por el reloj del dato.
 import { crearCampo } from './campo.js';
 import { crearDirector, programa, LIMITE } from './director.js';
-import { crearDatos, MEMORIA, BUCLE, LARGO, T_MEM } from './datos.js'; const P_MEM = programa(BUCLE);
+import { crearDatos, MEMORIA, BUCLE, LARGO, T_MEM } from './datos.js'; const P_MEM = programa(BUCLE, 3600e3, 5);
 import { Motor } from './motor.js';
 import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
 const ch = new BroadcastChannel('voidloom-near-miss'), $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SALA = Q.get('sala') !== '0';
@@ -12,7 +12,7 @@ export function sala(el) {
   el.innerHTML = '<p class="g"></p><p class="s"></p><p class="h"></p><p class="dato"></p>'; const [g, s, h, d] = el.children; let k0 = '';
   return { cruce(u) { const p = u && u.p, ve = p && u.d > 1.1 && u.d < p.dura + 4.2, k = ve ? p.id + (u.hecha ? '1' : '0') : ''; if (k === k0) return; k0 = k; el.classList.toggle('ve', !!ve); el.classList.toggle('hecha', !!(ve && u.hecha)); if (!ve) return;
       g.textContent = u.hecha ? 'MISSED BY ' + metros(p.e.km) : 'THIS DID NOT HAPPEN'; s.textContent = `${p.e.a} × ${p.e.b}`; h.textContent = `NORAD ${p.e.ia} × ${p.e.ib} · ${hms(p.e.tr || p.e.t)} UTC`; },
-    dato(m) { const T = { VIVO: 'NOW · PREDICTED BY CELESTRAK SOCRATES', MEMORIA: 'MEMORY · 22 DEC 2026, 21:00 UTC', ENSAYO: 'REHEARSAL' }[m] || ''; if (d.textContent !== T) d.textContent = T; d.className = 'dato ' + (m === 'VIVO' ? 'vivo' : ''); } };
+    dato(m, s) { const n = s > 0 && s < 100 ? `NEXT IN ${s} S · ` : '', T = n + { VIVO: (n ? '' : 'NOW · ') + 'PREDICTED BY CELESTRAK SOCRATES', MEMORIA: 'MEMORY · 22 DEC 2026, 21:00 UTC', ENSAYO: 'REHEARSAL' }[m]; if (d.textContent !== T) d.textContent = T; d.className = 'dato ' + (m === 'VIVO' ? 'vivo' : ''); } };
 }
 // reloj del dato: en vivo, la hora real; en memoria, aquellos dos minutos en bucle (se entra con la sala ya llena)
 const reloj = (mem, T0) => (mem ? T_MEM + 6e3 + ((Date.now() - T0) % (LARGO * 780)) : Date.now());
@@ -38,7 +38,7 @@ export async function consola() {
   setInterval(() => { if (!on) return; const f = fuente(); D.pon(f.P); const v = D.estado(f.t, 0); M.late(v.p || v.luego, f.E, f.t); }, 120); setInterval(manda, 60e3);
   let tP = 0, u = null, nF = 0, tF = performance.now(), fps = 0;
   function bucle(now) { requestAnimationFrame(bucle); if (now - tP < (performance.now() - tSal < 4000 ? 200 : 14)) return; tP = now; const f = fuente(); D.pon(f.P); u = D.estado(f.t, seg()); try { E.frame(u); } catch (e) { console.error(e); } nF++; if (TX) TX.cruce(u); } requestAnimationFrame(bucle);
-  setInterval(() => { const f = fuente(), t = performance.now(); fps = Math.round(nF * 1000 / (t - tF)); nF = 0; tF = t; TX && TX.dato(f.modo); const prox = f.P.find((x) => x.t > f.t), ext = f.P.find((x) => x.t > f.t && x.km < LIMITE), cr = u && u.p ? u.p.e : null, falta = (x) => { const s = Math.max(0, Math.round((x.t - f.t) / 1000)); return s > 90 ? Math.round(s / 60) + ' MIN' : s + ' S'; };
+  setInterval(() => { const f = fuente(), t = performance.now(); fps = Math.round(nF * 1000 / (t - tF)); nF = 0; tF = t; TX && TX.dato(f.modo, u && !u.p && u.luego ? Math.ceil((u.luego.e.t - f.t) / 1000) : 0); const prox = f.P.find((x) => x.t > f.t), ext = f.P.find((x) => x.t > f.t && x.km < LIMITE), cr = u && u.p ? u.p.e : null, falta = (x) => { const s = Math.max(0, Math.round((x.t - f.t) / 1000)); return s > 90 ? Math.round(s / 60) + ' MIN' : s + ' S'; };
     $('e-modo').textContent = { VIVO: 'EN DIRECTO', MEMORIA: 'MEMORIA', ENSAYO: 'ENSAYO' }[f.modo]; $('e-modo').className = f.modo === 'VIVO' ? 'vivo' : 'mem'; $('e-n').textContent = f.modo === 'VIVO' ? f.E.length.toLocaleString('es') : 25; $('e-hora').textContent = f.modo === 'VIVO' ? new Date(DT.hora).toISOString().slice(0, 16).replace('T', ' ') : '22 DIC 2026'; $('e-utc').textContent = f.modo === 'MEMORIA' ? hms(T_MEM + ((f.t - T_MEM) % LARGO)) : hms(f.t); $('e-lec').textContent = `${DT.lecturas} · ${DT.fallos} FALLOS`;
     $('e-ult').textContent = cr ? metros(cr.km) : '—'; $('e-par').textContent = cr ? `${cr.a} × ${cr.b}` : '—'; $('e-prox').textContent = prox ? falta(prox) : '—'; $('e-ext').textContent = ext ? `${metros(ext.km)} · ${falta(ext)}` : '—'; $('e-vis').textContent = u ? u.fase : '—'; $('e-son').textContent = on ? 'EN MARCHA' : 'PARADO'; $('e-sal').textContent = performance.now() - tSal < 4000 ? 'ABIERTA' + (inf ? ' · ' + inf : '') : 'CERRADA'; $('e-fps').textContent = fps; }, 1000);
   if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1200); } window.__nm = { E, D, DT, M };
@@ -51,5 +51,5 @@ export async function salida() {
   addEventListener('resize', () => R.resize()); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   // si la consola calla, la salida sigue con los cruces que ya tiene (15 minutos) y después con la memoria
   function bucle(now) { requestAnimationFrame(bucle); if (!m || !R.paso(now)) return; let mem = m.mem && m.modo !== 'ENSAYO', t = reloj(mem, m.T0); if (!mem && m.P && (!m.P.length || m.P[m.P.length - 1].t < t - 60e3)) { m = { ...m, mem: true, P: null, modo: 'MEMORIA' }; D.pon(P_MEM); TX && TX.dato('MEMORIA'); return; }
-    const u = D.estado(t, (Date.now() - m.T0) / 1000); const id = u.p ? u.p.id : ''; if (id !== ks) { ks = id; R.alCorte(); } E.frame(u); TX && TX.cruce(u); n++; } requestAnimationFrame(bucle);
+    const u = D.estado(t, (Date.now() - m.T0) / 1000); const id = u.p ? u.p.id : ''; if (id !== ks) { ks = id; R.alCorte(); } E.frame(u); if (TX) { TX.cruce(u); TX.dato(m.modo, !u.p && u.luego ? Math.ceil((u.luego.e.t - t) / 1000) : 0); } n++; } requestAnimationFrame(bucle);
 }

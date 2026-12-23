@@ -17,7 +17,7 @@ El accidente que no ocurre. Dos objetos reales se cruzan; en el segundo de su di
 
 ## Cómo funciona
 - `datos.js`: `near-miss-datos.yml` lee CelesTrak cada 8 h y publica las próximas 17 h en la rama `near-miss-datos`; web y app leen esa copia. No cambiar la frecuencia: CelesTrak pide una descarga por actualización.
-- `director.js`: `programa()` elige qué cruces se abren (uno cada 22 s de media). Gana el más cercano; a igual distancia, el tipo menos visto, porque los Starlink son mayoría. En una lectura real de 17 h: 2.731 aperturas y 87 combinaciones de tipos. Los de menos de 500 m tienen prioridad. `crearPareja()` decide postura, encuadre y rotura con una semilla del propio cruce: consola y salida ven lo mismo.
+- `director.js`: `programa()` elige qué cruces se abren (uno cada 40 s, con la sala a oscuras entre medias). Gana el más cercano; a igual distancia, el tipo menos visto, porque los Starlink son mayoría. En una lectura real de 17 h: 1.704 aperturas y 84 combinaciones de tipos. Los de menos de 500 m tienen prioridad. `crearPareja()` decide postura, encuadre y rotura con una semilla del propio cruce: consola y salida ven lo mismo.
 - `mallas/`: las 14 formas en malla (5 MB). Se generan con `tools/mallas/` a partir de `formas.c`.
 - `trozos.js`: rompe cada malla alrededor del impacto, en un worker: diminuto cerca, piezas enteras lejos.
 - `campo.js`: WebGL2. Trozos rígidos, una luz con sombra en seis direcciones y el aire marchado contra esa sombra.
