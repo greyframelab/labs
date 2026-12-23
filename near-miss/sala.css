@@ -7,8 +7,16 @@
 #sala.hecha .g{transition:none}
 #sala .g{bottom:12.2cqh;font-size:max(9px,3.4cqh);letter-spacing:-.01em}
 #sala .s{bottom:8.4cqh;font-size:max(7px,2.1cqh);color:#b9c1d0}
-#sala .h{bottom:5.4cqh;font-size:max(6px,1.6cqh);color:#7d8596}
-#sala .dato{right:5cqh;left:auto;bottom:5.4cqh;font-size:max(6px,1.4cqh);letter-spacing:.04em;color:rgba(225,232,250,.42)}
+#sala .h{bottom:5.4cqh;font-size:max(6px,1.6cqh);color:#98a0b0}
+#sala .dato{right:5cqh;left:auto;bottom:5.4cqh;font-size:max(6px,1.5cqh);letter-spacing:.02em;color:rgba(225,232,250,.6)}
 #sala .dato::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:currentColor;margin-right:.8em}
 #sala .dato.vivo::before{background:#fff}
-@container (max-aspect-ratio:1/1){#sala p{left:5cqw}#sala .g{font-size:5cqw;bottom:12.4cqh}#sala .s{font-size:2.9cqw;bottom:9.6cqh}#sala .h{font-size:2.4cqw;bottom:7.6cqh}#sala .dato{right:auto;left:5cqw;bottom:4.6cqh;font-size:2.1cqw}}
+/* el dato en bruto, para quien se acerque */
+#sala .lista{position:absolute;right:5cqh;bottom:9cqh;margin:0;padding:0;list-style:none;font-size:max(5px,1.4cqh);line-height:1.62;letter-spacing:.01em;white-space:pre;color:rgba(208,216,232,.62);width:64cqh}
+#sala .lista li{overflow:hidden;text-overflow:ellipsis;height:1.62em;transition:color 1.6s}
+#sala .lista .viene{color:rgba(208,216,232,.40)}
+#sala .lista .ya{color:#fff;transition:none}
+#sala .lista .abre{color:rgba(255,255,255,.92)}
+/* con el choque abierto, la imagen manda: solo queda encendida la pareja */
+#sala.ve:not(.hecha) .lista li:not(.abre){color:rgba(208,216,232,.2)}
+@container (max-aspect-ratio:1/1){#sala p{left:5cqw}#sala .g{font-size:5cqw;bottom:12.4cqh}#sala .s{font-size:2.9cqw;bottom:9.6cqh}#sala .h{font-size:2.4cqw;bottom:7.6cqh}#sala .dato{right:auto;left:5cqw;bottom:4.6cqh;font-size:2.1cqw}#sala .lista{right:auto;left:5cqw;top:4cqh;bottom:auto;width:90cqw;font-size:2.15cqw}}
