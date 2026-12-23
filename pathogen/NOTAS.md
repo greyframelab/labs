@@ -10,7 +10,7 @@ Internet es un cuerpo. Cada URL de malware que se registra en URLhaus (abuse.ch)
 - Render en GPU (WebGL2, sin librerías): campo de alturas con marcha de rayos (cables negros y húmedos), torres por intersección exacta, haces analíticos, esporas como puntos, profundidad de campo, bloom, antialias por acumulación con desfase subpíxel.
 - Acento único **verde terminal** (infección digital). Blanco frío para la luz y las cicatrices.
 - La URL se graba **desactivada** (`hxxp://…`), recortada a 52 caracteres. Es una dirección pública de una lista de bloqueo, pero nunca se puede copiar y abrir tal cual.
-- La clave de abuse.ch **nunca** va en la pieza ni en el repo: la app la guarda cifrada (`safeStorage`) en el ordenador de sala. La web va en SIMULADO con valores inventados (rangos de documentación 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 y dominios .invalid) y lo dice en la línea de dato.
+- La clave de abuse.ch **nunca** va en la pieza ni en el repo: la app la guarda cifrada (`safeStorage`) en el ordenador de sala. La web lee la copia real de la rama `pathogen-datos` (`.github/workflows/pathogen-datos.yml`, cada 5 min, con el secreto `URLHAUS_AUTH_KEY` del repo; sin ese secreto no hay copia). Si falta o tiene más de 30 min, va en SIMULADO con valores inventados (rangos de documentación 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 y dominios .invalid) y lo dice en la línea de dato.
 - Audio: receta **P4TH0G3N v1** con la ficha `ref - Access to Arasaka` (98 BPM medio tiempo, pedal en La#, todo por debajo de ~2 kHz, sin ruido). Validación: `PX-G 0X62 · P4TH0G3N`.
 
 ## v2 (11 dic 2026, tarde)
@@ -26,6 +26,14 @@ Internet es un cuerpo. Cada URL de malware que se registra en URLhaus (abuse.ch)
 - Placa en tres líneas: NEW MALWARE ADDRESS · REPORTED hh:mm:ss UTC / la dirección / ONLINE NOW · etiquetas · SOURCE URLHAUS · ABUSE.CH.
 - Línea de sala más grande con frases que explican (cuerpo, luz blanca, verde, caída), según lo que acaba de pasar. El Reel sigue sin línea de texto.
 - Planos nuevos: SEGUIR (vuela tras el frente de la infección) y GRÚA (de la herida al cielo, revela las torres). Tras una mordida: HERIDA → PLACA → SEGUIR → GRÚA.
+
+## v5 (23 dic 2026): más oscura, más viva, más rápida
+- Toni: audio más dark drones (Access to Arasaka); en la web solo salía SIMULATED y quiere dato real; mejorar mucho la imagen y el flujo, iba lenta.
+- **Audio:** masa grave de sierras y quinta, dron alto lejano, textura de chapa granulada, sin hats, paso bajo a 2,6 kHz. Ciclo de 32 compases con atmósfera y pasaje de 8.
+- **Imagen:** cada haz ilumina la carne donde se clava, niebla baja que se enciende, ciudad al fondo, y la mordida recorre el bosque de haces como una onda. Plano nuevo VUELO.
+- **Ritmo:** planos de 5 a 9 s (antes 12–18). Las 12 URLs más recientes de la primera lectura entran como mordidas con su hora real de registro.
+- **Rendimiento:** relieve horneado en textura, luz de los haces en un mapa pequeño, antialias temporal con reproyección. Medido por software (sin GPU): de 1,7 a 3,4 veces menos tiempo por fotograma que la v4.
+- **Móvil:** la salida tapaba la consola y el navegador la congelaba. Ahora, si la consola calla 6 s, la salida lee el dato y dirige los planos sola (sin sonido: el sonido vive en la consola).
 
 ## v4 (22 dic 2026): código y legibilidad
 - Toni: subir de nivel; el texto de abajo no se leía; visualmente le faltaba algo; pidió un visualizador de código.

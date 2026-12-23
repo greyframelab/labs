@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261222e">
+<link rel="stylesheet" href="site.css?v=20261223nn">
 </head>
 <body>
 <nav class="nav s" aria-label="Main">
@@ -132,8 +132,8 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="data.js?v=20261222e"></script>
-<script src="site.js?v=20261222e"></script>
+<script src="data.js?v=20261223nn"></script>
+<script src="site.js?v=20261223nn"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -225,7 +225,7 @@ player.addEventListener('ended',()=>{ const i=AUDIO.findIndex(x=>x.id===curT); i
 addEventListener('resize',()=>{ document.querySelectorAll('.trk.lv').forEach(el=>drawWave(el,1,AUDIO_LIVE.find(x=>x.id===el.dataset.lv))); document.querySelectorAll('.trk:not(.lv)').forEach(el=>{ const a=AUDIO.find(x=>x.id===el.dataset.id); drawWave(el,el.dataset.id===curT?player.currentTime/a.d:0); }); });
 
 /* citas */
-const QIDS=['was','event-horizon','overhead','unvisited','the-listener','unreachable','semilla','cortex'];
+const QIDS=['near-miss','all-clear','was','event-horizon','overhead','unvisited','the-listener','unreachable','semilla','cortex'];
 let QI=0, qTimer=0;
 document.getElementById('q-imgs').innerHTML=QIDS.map(id=>`<img data-id="${id}" src="img/${id}-2.jpg" alt="" loading="lazy">`).join('');
 document.getElementById('q-dots').innerHTML=QIDS.map(()=>'<i></i>').join('');
@@ -239,7 +239,7 @@ document.getElementById('q-prev').onclick=()=>{QI=(QI-1+QIDS.length)%QIDS.length
 document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote();qAuto();};
 
 /* hero */
-const REEL=['img/the-listener.jpg','img/unvisited.jpg','img/cortex.jpg','img/overhead.jpg','img/rostro.jpg','img/unreachable.jpg','img/semilla.jpg'];
+const REEL=['img/near-miss.jpg','img/all-clear.jpg','img/the-listener.jpg','img/unvisited.jpg','img/cortex.jpg','img/overhead.jpg','img/rostro.jpg','img/unreachable.jpg','img/semilla.jpg'];
 (function(){ const r=document.getElementById('reel'); r.innerHTML=REEL.map((s,i)=>`<figure${i?'':' class="on"'}><img src="${s}" alt=""${i?' loading="lazy"':''}></figure>`).join('');
   if(REDUCED) return; const f=[...r.children]; let i=0; setInterval(()=>{ f[i].classList.remove('on'); i=(i+1)%f.length; f[i].classList.add('on'); },7000); })();
 

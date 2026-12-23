@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>VØID_LOOM · ALL CLEAR · PELÍCULA</title><link rel="icon" href="data:,">
+<style>@font-face{font-family:"JBM";font-weight:600;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2")}html,body{margin:0;background:#000}canvas{display:block}#o{display:none}</style></head><body><canvas id="o"></canvas><canvas id="v"></canvas>
+<script>window.VL_SIZE = [+(new URLSearchParams(location.search).get('w') || 1080), +(new URLSearchParams(location.search).get('h') || 1920)];</script>
+<script src="void-loom-sting.js"></script>
+<script type="module">
+// Película determinista del Reel (9:16, 35 s). El sonido lo hace tools/audio/reel.py con las mismas marcas.
+// Es la noche real del 22 de diciembre de 2026 hasta las 22:11 de Kyiv, comprimida: el orden y las horas son los del dato, el ritmo no. Lo dice arriba.
+import { crearCuerpo, P } from './cuerpo.js'; import { CAM, giro, rY, BAR } from './director.js'; import { REG } from './regiones.js'; import { GOLPES_REEL } from './tools/reel-golpes.js';
+const Q = new URLSearchParams(location.search), W = VL_SIZE[0], H = VL_SIZE[1], FPS = +(Q.get('fps') || 24), FIN = 11 * BAR, ST = FIN + 5.6, ACC = '#FF1A1C';
+await document.fonts.load('600 40px JBM'); const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d'), E = crearCuerpo({ canvas: document.getElementById('o'), w: W, h: H, ss: +(Q.get('ss') || 1.2), fk: +(Q.get('fk') || 3), ms: 4, sg: 72, nv: 10, guarda: true });
+const I = (n) => REG.findIndex((r) => r.n === n), K = { LUHANSK: ['UNDER AIR-RAID ALERT', 'UNDER ALERT', 0], CRIMEA: ['ALERT SINCE 11 DEC 2022', '1,472 DAYS', 6], SEVASTOPOL: ['ALERT SINCE 11 DEC 2022', '1,472 DAYS', 7], DNIPRO: ['ALERT SINCE 16:36', '5 H 34 MIN', 4], ZAPORIZHZHIA: ['ALERT SINCE 18:26', '3 H 44 MIN', 1], DONETSK: ['ALERT SINCE 20:58', '1 H 12 MIN', 3], KHARKIV: ['ALERT SINCE 21:47', '23 MIN', 5], SUMY: ['ALERT SINCE 22:00', '10 MIN', 2], CHERNIHIV: ['ALERT SINCE 22:04', '7 MIN', 7] };
+const HIT = [['DNIPRO', 2], ['ZAPORIZHZHIA', 3], ['DONETSK', 4], ['KHARKIV', 5], ['SUMY', 6], ['CHERNIHIV', 7]], VIEJAS = ['LUHANSK', 'CRIMEA', 'SEVASTOPOL'], AN = [[-.55, .12, 20], [-.1, -.16, 19.5], [-.8, .05, 19], [.15, .2, 20], [-.35, -.1, 19], [-.2, .1, 19]];
+const T = []; const add = (b, o) => T.push({ b, ...o }); add(0, { k: 'LUHANSK', q: 0 }); add(1, { w: [-.62, .16, 21], tx: 'UKR' }); HIT.forEach(([k, b], i) => { add(b, { k, q: 0 }); add(b + .55, { w: AN[i], tx: 'N' }); });
+['LUHANSK', 'CRIMEA', 'DNIPRO', 'ZAPORIZHZHIA', 'DONETSK', 'KHARKIV', 'SUMY', 'CHERNIHIV'].forEach((k, i) => add(8 + i / 4, { k, q: 1 })); add(10, { w: [-.6, .14, 21.5], tx: 'N', fin: 1 }); T.sort((a, b) => a.b - b.b);
+const vel = (t, b, i) => { const d = t - b * BAR; if (d < 0) return 0; const per = (i % 2 ? 3 : 2) * BAR, tt = Math.min(t, FIN) - b * BAR, x = (1 - Math.exp(-tt / (1 + .15 * i) * 2.2)) * (.8 + .2 * Math.cos(2 * Math.PI * tt / per)); return t > FIN ? x * Math.exp(-(t - FIN) / 1.25) : x; }, br = (x) => .10 + 1.05 * Math.pow(Math.max(0, (x - .6) / .4), 1.4), nz = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
+function escena(t) {
+  t += 1e-5; const on = new Array(27).fill(0), gi = new Array(27).fill(0), b = t / BAR; let n = 3, som = 1, ult = null, kk = 0; const hueco = (d) => d < 0 && d > -BAR / 16 * 1.3;
+  for (const [k, h] of HIT) { const d = t - h * BAR; if (d >= 0) { n++; ult = k; som = Math.min(1, .03 + Math.pow(d / .9, 1.8)); } else if (hueco(d)) som = 0; } for (const h of [8, 10]) if (hueco(t - h * BAR)) som = 0;
+  for (const [c, g] of GOLPES_REEL) { const d = t - c; if (d >= 0 && d < .5) kk = Math.max(kk, g * Math.exp(-d / .09)); }
+  HIT.forEach(([k, h], i) => { const d = t - h * BAR; if (d < 0) return; const j = I(k), x = vel(t, h, i), esta = ult === k; let o = t > FIN ? Math.pow(x, 1.6) * .9 : d < 1.6 ? Math.max(br(x), .55 + .5 * Math.exp(-d / .5)) : br(x); on[j] = o * (1 + 2.4 * Math.exp(-d / .16)) * (esta ? (som === 0 ? 0 : 1) : som) * (1 + .35 * kk); gi[j] = j + d * 1.1; });
+  VIEJAS.forEach((k, i) => { const j = I(k), x = .8 + .2 * Math.cos(2 * Math.PI * (Math.min(t, FIN) + 6) / ((4 + i) * BAR) + i * 1.1); let o = .22 + .8 * Math.pow((x - .6) / .4, 1.3); if (t > FIN) { o *= Math.exp(-(t - FIN) / .8); const d = t - FIN - 3.7; if (d > 0) { const w = 1 - Math.exp(-Math.pow(d / 1.3, 1.7)); o = 1.3 * w * w * (i ? .5 : 1); } } on[j] = o * som * (t < FIN ? 1 + .35 * kk : 1); gi[j] = j + t * .9; });
+  let s = T[0]; for (const q of T) if (q.b <= b + 1e-4) s = q; const i = T.indexOf(s), u = t - s.b * BAR; let L = null, o;
+  if (s.k) L = [s.k, K[s.k][s.q]]; else if (s.tx === 'UKR') L = ['UKRAINE', '27 REGIONS. ONE SIREN EACH.']; else if (t < FIN) L = [`${n} OF 27`, 'REGIONS UNDER AIR-RAID ALERT']; if (t > FIN + 1 && t < FIN + 3.7) L = ['ALL CLEAR', 'THIS WORK ENDS WHEN ALL 27 GO SILENT']; if (t > FIN + 3.9) L = ['NOT YET', 'LUHANSK: STILL UNDER ALERT'];
+  if (s.k) { const [d, e, g0, f, ex = 1] = CAM[K[s.k][2]], m = nz(d), g = g0.map((x, q) => x * .5 + m[q] * 3.12 * .5), R = giro(P[I(s.k)], nz(d)), a = (.06 + .05 * Math.exp(-u / .3)) * (u - .3) * (d[0] < 0 ? -1 : 1), dz = 1 - .035 * u - .03 * kk + .19 * Math.exp(-u / .22); o = { rot: (p) => rY(R(p), a), e: e.map((x, q) => g[q] + (x - g[q]) * dz), t: g, fov: f * (ex < .5 ? .92 : .76), ex }; }
+  else { const [y, p, D] = s.w; if (s.fin) { const x = Math.min(u, FIN - s.b * BAR), z = Math.max(0, t - FIN); o = { yaw: y + .13 * x + .03 * z, pit: p - .02 * x, dist: D - .7 * x - .06 * z - .35 * kk * (t < FIN) }; } else o = { yaw: y + .32 * u * (i % 4 < 2 ? 1 : -1), pit: p, dist: D + 2.2 * Math.exp(-u / .2) - .5 * u - .35 * kk }; }
+  return { on, gi, ti: t, L, ...o };
+}
+const letra = (s, x, y, z, tr, c = '#f6f6f6') => { X.font = `600 ${z}px JBM`; X.fillStyle = c; for (const h of s) { X.fillText(h, x, y); x += X.measureText(h).width + tr * z; } return x; };
+window.GUION = { dur: ST + VL.STING_DUR, fin: ST };
+window.render = (f, q = 0.95) => {
+  const t = f / FPS, e = W / 1080; X.globalCompositeOperation = 'source-over'; X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  if (t < ST) { const s = escena(t), k = Math.max(0, Math.min(1, (ST - t) / .5)); E.frame(s); X.globalAlpha = k; X.drawImage(E.canvas, 0, 0); X.textBaseline = 'alphabetic';
+    if (s.L) { const g = X.createLinearGradient(0, 1130 * e, 0, 1560 * e); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); X.fillStyle = g; X.fillRect(0, 1130 * e, W, H); const z = Math.min(172, 950 / (s.L[0].length * .56)); letra(s.L[0], 60 * e, 1430 * e, z * e, -.04); letra(s.L[1], 64 * e, 1500 * e, Math.min(44, 950 / (s.L[1].length * .605)) * e, .005); }
+    const f0 = 'NIGHT OF 22 DEC 2026'; X.font = `600 ${26 * e}px JBM`; X.fillStyle = 'rgba(246,246,246,.62)'; X.fillText(f0, 64 * e, 250 * e); X.globalAlpha = 1; }
+  else { X.globalCompositeOperation = 'lighter'; VL.drawSting(X, t - ST, { accent: ACC }); }
+  return v.toDataURL('image/jpeg', q);
+};
+document.title = 'LISTO';
+</script></body></html>

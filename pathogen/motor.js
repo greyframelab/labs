@@ -48,7 +48,7 @@ export class Motor {
     const bq = (type, f, q = 0.7) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }; this.bq = bq;
     this.master = g(0.6);
     this.agua = bq('lowpass', 9000, 0.9);
-    const lp = bq('lowpass', 4200, 0.6);
+    const lp = bq('lowpass', 2600, 0.6);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 3; comp.attack.value = 0.015; comp.release.value = 0.35;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 20; lim.knee.value = 0; lim.attack.value = 0.001; lim.release.value = 0.12;
     this.salida = g(1);
@@ -56,7 +56,7 @@ export class Motor {
     this.rev = c.createConvolver(); this.rev.buffer = respuesta(c, 6.0, 1700, 0.03, this.R);
     this.revS = c.createConvolver(); this.revS.buffer = respuesta(c, 1.2, 3000, 0.008, this.R);
     this.sendL = g(1); this.sendS = g(1); this.sendL.connect(this.rev); this.sendS.connect(this.revS);
-    const wl = g(0.7), ws = g(0.35); this.rev.connect(wl); this.revS.connect(ws); wl.connect(this.master); ws.connect(this.master);
+    const wl = g(0.85), ws = g(0.3); this.rev.connect(wl); this.revS.connect(ws); wl.connect(this.master); ws.connect(this.master);
     // bus de batería con saturación paralela (para que el bombo se oiga en altavoces pequeños)
     this.bat = g(1); this.batF = bq('lowpass', 16000, 0.7); this.batG = g(1); this.bat.connect(this.batF); this.batF.connect(this.batG); this.batG.connect(this.master);
     const sp = c.createWaveShaper(); sp.curve = curva(3.5); const sph = bq('highpass', 180), spg = g(0.75);
@@ -77,18 +77,25 @@ export class Motor {
     const mg = c.createChannelMerger(2), dly = c.createDelay(0.05); dly.delayTime.value = 0.011; mg.connect(this.master); this.ancho = g(1);
     this.ancho.connect(mg, 0, 0); this.ancho.connect(dly); dly.connect(mg, 0, 1);
     const ent = g(0); ent.gain.setValueAtTime(0, t0); ent.gain.linearRampToValueAtTime(1, t0 + 4); ent.connect(this.ancho);
-    const lv = g(0.35); ent.connect(lv); lv.connect(this.sendL); this.ent = ent;
+    const lv = g(0.55); ent.connect(lv); lv.connect(this.sendL); this.ent = ent;
     // DRON aditivo en pedal: parciales por un formante que barre (periodo 48 s)
-    const d = g(0.1), form = bq('bandpass', 420, 1.2), dl = bq('lowpass', 2000), dsum = g(1);
+    const d = g(0.17), form = bq('bandpass', 380, 1.4), dl = bq('lowpass', 1400), dsum = g(1);
     for (let k = 1; k <= 18; k++) { const f = F0 * k; if (f > 1900) break; this.osc('sine', f, t0, dl, 0.8 / k ** 0.85); }
     for (const [f, v] of [[F0 * 2, 1], [F0 * 2 * 1.004, 0.8], [F0 * 3, 0.5]]) this.osc('sawtooth', f, t0, form, v * 0.3);
     dl.connect(dsum); form.connect(dsum); dsum.connect(d); d.connect(ent);
     this.lfo(form.frequency, 48, 300, 420, t0);
     // SOMBRA: segunda menor y tritono, respiran despacio
-    const so = g(0.07); this.lfo(so.gain, 41, 0.05, 0.07, t0); so.connect(ent);
+    const so = g(0.1); this.lfo(so.gain, 41, 0.07, 0.1, t0); so.connect(ent);
     for (const [m, v] of [[P + 13, 1], [P + 18, 0.6], [P + 25, 0.3]]) this.osc('sine', hz(m), t0, so, v);
     // SUB
-    this.sub = g(0.07); this.osc('sine', F0, t0, this.sub, 1); this.sub.connect(ent);
+    this.sub = g(0.1); this.osc('sine', F0, t0, this.sub, 1); this.sub.connect(ent);
+    // MASA GRAVE (Detection): racimo de sierras en el pedal y la quinta, filtro que respira cada 37 s
+    this.masa = g(0.09); const mf = bq('lowpass', 180, 1.1), mw = c.createWaveShaper(); mw.curve = curva(1.3);
+    for (const [f, ct] of [[F0, -9], [F0, 7], [F0 * 1.5, -4], [F0 * 1.5, 5], [F0 * 2, 0]]) { const o = this.osc('sawtooth', f, t0, mf, f > F0 * 1.9 ? 0.12 : 0.22); o.detune.value = ct; }
+    mf.connect(mw); mw.connect(this.masa); this.masa.connect(ent); this.lfo(mf.frequency, 37, 110, 190, t0); this.lfo(this.masa.gain, 23, 0.035, 0.09, t0);
+    // DRON ALTO lejano: novena menor y quinta muy suaves, solo a la sala larga (el aire de la herida)
+    const al = g(0.045), alf = bq('lowpass', 900, 0.5); for (const [m, ct] of [[P + 31, -5], [P + 37, 6], [P + 43, -3]]) { const o = this.osc('triangle', hz(m), t0, alf, 0.5); o.detune.value = ct; }
+    alf.connect(al); al.connect(this.sendL); this.lfo(al.gain, 53, 0.03, 0.045, t0);
     // PAD de sierras desafinadas (La# menor) en dos filtros; la actividad lo abre
     this.pad = g(0.06); this.padF = bq('lowpass', 430, 0.6); const p2 = bq('lowpass', 1300, 0.5); this.padF.connect(p2); p2.connect(this.pad); this.pad.connect(ent);
     for (const m of [P + 12, P + 15, P + 19, P + 24]) for (const det of [-7, -2, 3, 8]) { const o = this.osc('sawtooth', hz(m), t0, this.padF, 0.12); o.detune.value = det; }
@@ -107,7 +114,7 @@ export class Motor {
   // cuántas URLs vivas hay (0..1): abre el pad y llena la trama
   actividad(a, t) {
     this.act = Math.max(0, Math.min(1, a)); if (!this.padF) return;
-    this.padF.frequency.setTargetAtTime(380 + 700 * this.act, t, 6); this.pad.gain.setTargetAtTime(0.07 + 0.05 * this.act, t, 6);
+    this.padF.frequency.setTargetAtTime(300 + 420 * this.act, t, 6); this.pad.gain.setTargetAtTime(0.06 + 0.04 * this.act, t, 6);
   }
 
   // ---------------------------------------------------------------- instrumentos
@@ -153,6 +160,9 @@ export class Motor {
     p.pan.value = pan; b.connect(f); f.connect(e); e.connect(p); p.connect(this.master); const s = this.g(0.5); e.connect(s); s.connect(this.sendL);
     b.start(t, Math.min(pos, buf.duration - 0.1), dur * rate + 0.01); b.stop(t + dur + 0.02);
   }
+  textura(t, v) {   // chapa de Karplus granulada a 1/4 de velocidad: el metal húmedo de fondo, un compás
+    for (let k = 0; k < 10; k++) { const tk = t + this.R() * this.BAR; this.grano(this.chapa[k % 3], tk, 0.25, 0.12 + this.R() * 0.3, this.R() * 1.5, v * (0.6 + this.R() * 0.4), this.R() * 1.4 - 0.7); }
+  }
   glis(t, semis = 5, dur = 2.4, vel = 1) {      // 808 con glissando: la infección baja al cuerpo
     const c = this.ctx, o = c.createOscillator(), o2 = c.createOscillator(), ws = c.createWaveShaper(), e = this.g(0), m2 = this.g(0.35);
     const f = F0 * 2; ws.curve = curva(1.7);
@@ -192,14 +202,14 @@ export class Motor {
   }
 
   // ---------------------------------------------------------------- estructura en bloques (como los temas de la ficha)
-  // ciclo de 24 compases (~59 s): ATMÓSFERA 4 · BLOQUE A 8 · PASAJE 4 · BLOQUE B 8. Siempre hay pulso.
+  // ciclo de 32 compases (~78 s): ATMÓSFERA 8 · BLOQUE A 8 · PASAJE 8 · BLOQUE B 8. Los drones mandan; siempre hay pulso.
   // Una mordida salta al bloque siguiente con batería; una caída hunde un compás bajo el agua.
-  seccion(b) { const k = b % 24; return k < 4 ? 'ATMOS' : k < 12 ? 'A' : k < 16 ? 'PASAJE' : 'B'; }
+  seccion(b) { const k = b % 32; return k < 8 ? 'ATMOS' : k < 16 ? 'A' : k < 24 ? 'PASAJE' : 'B'; }
   programa(hasta) {
     while (this.next < hasta) {
       const t = this.next, S = this.S16, B = this.BAR, BT = this.BEAT;
-      if (this.salto && t >= this.salto) { const k = this.bar % 24; if (k < 4 || (k >= 12 && k < 16)) this.bar += (k < 4 ? 4 - k : 16 - k); this.salto = 0; }
-      const b = this.bar, sec = this.seccion(b), k = b % 24, prev = this.seccion(b - 1);
+      if (this.salto && t >= this.salto) { const k = this.bar % 32; if (k < 8 || (k >= 16 && k < 24)) this.bar += (k < 8 ? 8 - k : 24 - k); this.salto = 0; }
+      const b = this.bar, sec = this.seccion(b), k = b % 32, prev = this.seccion(b - 1);
       const calla = this.pausa && t < this.pausa, R = this.R;
       // transiciones: tape-stop al entrar al pasaje, vuelta con la batería abierta
       if (sec === 'PASAJE' && prev !== 'PASAJE') { const f = this.batF.frequency; f.setValueAtTime(16000, t - 0.6); f.exponentialRampToValueAtTime(160, t + 0.05); this.batG.gain.setValueAtTime(1, t - 0.2); this.batG.gain.linearRampToValueAtTime(0, t + 0.1);
@@ -208,12 +218,13 @@ export class Motor {
       const P2 = PUERTA[b % 2], gg = this.reeseG.gain;
       if (!calla) {
         if (sec === 'ATMOS') {   // atmósfera: el bombo en el 1, latido sordo y clics sueltos
-          this.bombo(t + 0.004, 0.6, 0.5, 120); this.latido(t + 2 * BT + 0.06, 0.3);
-          for (let st = 3; st < 16; st += 5) if (R() < 0.6) this.clic(t + st * S, 1700 + R() * 400, 0.05, R() - 0.5);
-          if (k === 3) for (let j = 0; j < 3; j++) this.bombo(t + 12 * S + j * (4 * S / 3), 0.6, 0.16, 140);
-          this.bajo(t, 0, 2.2, k % 2 ? -3 : 0, 0.8);
+          this.bombo(t + 0.004, 0.55, 0.7, 110); if (k % 2) this.latido(t + 2 * BT + 0.06, 0.26);
+          for (let st = 3; st < 16; st += 5) if (R() < 0.4) this.clic(t + st * S, 1500 + R() * 300, 0.04, R() - 0.5);
+          if (k === 7) for (let j = 0; j < 3; j++) this.bombo(t + 12 * S + j * (4 * S / 3), 0.6, 0.16, 130);
+          if (k % 2 === 0) this.bajo(t, 0, 3.4, k % 4 ? -3 : 0, 0.8);
+          this.textura(t, 0.12);
         } else if (sec === 'PASAJE') {   // pasaje: sin batería; el 808 largo con glissando y el coro
-          if (k === 12 || k === 14) this.bajo(t, k === 12 ? 1 : -2, 3.6, -5, 0.9);
+          if (k % 2 === 0) this.bajo(t, [1, -2, 0, -5][(k >> 1) % 4], 3.6, -5, 0.9); this.textura(t, 0.18);
           for (let st = 0; st < 16; st += 4) if (R() < 0.35) this.clic(t + st * S + S * 2, 1700 + R() * 300, 0.035, R() - 0.5);
         } else {   // bloques: breakbeat roto, golpe seco en el 3, clics y hats, 808 que se desvía
           const duro = sec === 'B', pat = PATRON[b % PATRON.length];
@@ -222,15 +233,15 @@ export class Motor {
           if (b % 2 === 1) this.seco(t + 15 * S, 0.35);
           if (duro && b % 4 === 2) this.seco(t + 11 * S, 0.5);
           const tp = CLICS[b % 3];
-          for (let st = 0; st < 16; st++) { if (tp[st] && R() < 0.55 + 0.4 * this.act) this.clic(t + st * S + (R() - 0.5) * 0.004, 1700 + R() * 400, 0.06 + R() * 0.05, R() * 1.2 - 0.6);
-            if (st % 2 === 1 && R() < (duro ? 0.7 : 0.45)) this.hat(t + st * S + 0.003, 0.6 + R() * 0.4); }
+          for (let st = 0; st < 16; st++) { if (tp[st] && R() < 0.4 + 0.3 * this.act) this.clic(t + st * S + (R() - 0.5) * 0.004, 1500 + R() * 300, 0.05 + R() * 0.04, R() * 1.2 - 0.6);
+          }
           const notas = [[0, 0, 1.1, 0], [10, b % 4 === 3 ? 1 : 0, 0.6, 0], [6, -2, 0.5, 0]];
           for (const [st, sm, d, sl] of notas) if (pat.includes(st) || st === 0) this.bajo(t + st * S, sm, d, b % 8 === 7 && st === 10 ? -5 : sl, 0.85);
           if (duro) { for (let st = 0; st < 16; st++) gg.setTargetAtTime(P2[st] ? 1 : 0, t + st * S, 0.003); this.reese.gain.setTargetAtTime(0.16, t, 0.2); }
           else this.reese.gain.setTargetAtTime(0, t, 0.4);
           if (b % 4 === 3) for (let j = 0; j < 3; j++) this.bombo(t + 12 * S + j * (4 * S / 3), 0.7, 0.16, 140);   // ráfaga en tresillo
           if (duro && b % 8 === 7) for (let j = 0; j < 8; j++) this.bombo(t + 14 * S + j * (S / 4), 0.35 + j * 0.06, 0.08, 160);   // stutter a 1/64
-          const tg = this.tremG.gain; for (let st = 0; st < 16; st++) tg.setTargetAtTime(st % 2 ? 0.2 : 1, t + st * S, 0.004);
+          this.textura(t, 0.07); const tg = this.tremG.gain; for (let st = 0; st < 16; st++) tg.setTargetAtTime(st % 2 ? 0.2 : 1, t + st * S, 0.004);
         }
       } else this.reese.gain.setTargetAtTime(0, t, 0.05);
       this.next += B; this.bar++;
