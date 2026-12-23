@@ -16,7 +16,7 @@ La señal que da nombre a la obra es la que anuncia el final. La sala la espera.
 - La app lee cada 15 s por su puente. La web no puede (CORS): `.github/workflows/all-clear-datos.yml` publica una lectura cada 5 min en la rama `all-clear-datos`. La sala enseña «LIVE» o «READ AT hh:mm KYIV».
 - `director.js`: ANCHO, CERCA, SALTA, CALLA, CLEAR, siempre en compás. `vueltas()` es la curva del rotor: la usan la luz y el sonido.
 - `cuerpo.js`: WebGL2; haces a 1/3 de resolución con humo leído de una textura 3D; profundidad primero para no pintar dos veces.
-- `motor.js`: una sirena por región (dos coronas 5:6) + bucles a 110 BPM hechos con `tools/audio/stems.py`.
+- `motor.js`: una sirena por región (dos coronas 5:6) y nada más (23 dic, a petición de Toni: fuera ritmo, clics, bajo y dron). La que salta suena cerca y se va alejando. Los bucles de `audio/` y `tools/audio/stems.py` ya no se usan.
 
 - `pelicula.html` + `tools/audio/reel.py`: Reel 9:16 determinista (35 s) de la noche del 22 dic, con las 27 regiones.
 

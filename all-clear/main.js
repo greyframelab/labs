@@ -27,16 +27,18 @@ export async function consola() {
   const crono = setInterval(() => { $('carga-s').textContent = Math.round(ahora()) + ' S'; }, 250), tam = () => { const r = $('marco').getBoundingClientRect(), k = Math.min(Math.min(2, devicePixelRatio || 1), 1000 / Math.max(1, r.width, r.height)); return [Math.round(r.width * k), Math.round(r.height * k)]; };
   paso(0, 'SE LEVANTA EL CUERPO', N + ' BOCINAS'); let E; try { const [w, h] = tam(); E = crearCuerpo({ canvas: $('o'), w, h, ss: 1, fk: 4 }); } catch (e) { console.error('[MENSAJERO_GPU_FALLO] ' + (e.message || e)); $('carga-t').textContent = /WebGL2/.test(e.message) ? 'SIN WEBGL2' : 'ERROR AL CARGAR'; const x = document.createElement('div'); x.className = 'nota'; x.textContent = String(e.message || e).slice(0, 300); $('carga-t').parentNode.after(x); return; }
   let motor = null, actx = null, prev = null, est = null, ensayo = 0, quieto = 0; const TX = SALA ? sala($('sala')) : null;
-  const todo = () => ({ tipo: 'todo', T0, mem: D.mem, plan: D.plan, prev, s: info1(), off: motor ? motor.base - (actx.currentTime - ahora()) : null });
+  const todo = () => ({ tipo: 'todo', T0, mem: D.mem, plan: D.plan, prev, s: info1(), k: +$('txt').value, off: motor ? motor.base - (actx.currentTime - ahora()) : null });
   const info1 = () => ({ modo: Date.now() < ensayo ? 'ENSAYO' : est ? est.modo : '', hora: est ? est.hora : 0, mem: !!est && est.modo === 'MEMORIA' }), hoy = () => (est && est.modo === 'MEMORIA' ? est.hora + 40e3 : Date.now());
   const D = crearDirector({ alPlan: (p) => { if (motor) motor.plan(p, D.mem, ahora()); } }); let pAnt = null;
   paso(1, 'LEYENDO LAS ALERTAS', SIM ? 'MEMORIA' : '…');
   const DT = crearDatos({ simulado: SIM, alEstado: (s) => { est = s; if (Date.now() > quieto && s.r) { D.dato(s.r, ahora(), s.modo === 'MEMORIA' && !D.plan); } } });
   await DT.listo; li(1).lastElementChild.textContent = { VIVO: 'EN VIVO', LECTURA: 'HACE ' + Math.max(1, Math.round((Date.now() - DT.hora) / 60000)) + ' MIN' }[DT.modo] || DT.modo;
-  paso(2, 'ARRANCAN LOS ROTORES', '5 TOMAS'); actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 }); const M = new Motor(actx); let sonOK = true; await M.carga().catch((e) => { sonOK = false; console.error(e); li(2).lastElementChild.textContent = 'ERROR'; });
+  paso(2, 'ARRANCAN LOS ROTORES', N + ' SIRENAS'); actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 }); const M = new Motor(actx); let sonOK = true; await M.carga().catch((e) => { sonOK = false; console.error(e); li(2).lastElementChild.textContent = 'ERROR'; });
   paso(3, 'LISTO', 'CONSOLA · SALIDA'); li(3).className = 'ok'; clearInterval(crono); $('carga').classList.add('fuera'); setTimeout(() => ($('carga').style.display = 'none'), 1000);
   function arrancar() { if (motor || !sonOK) return; $('arrancar').disabled = true; $('arrancar').textContent = 'EN MARCHA'; actx.resume(); motor = M; motor.volumen(+$('vol').value); motor.arranca(ahora(), D.mem); setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000); }
   $('arrancar').onclick = arrancar; $('vol').oninput = () => motor && motor.volumen(+$('vol').value);
+  // tamaño del texto de sala: se ajusta delante de la pared y se recuerda
+  try { $('txt').value = localStorage.getItem('all-clear-texto') || 1; } catch (e) {} const talla = () => { $('sala').style.setProperty('--k', $('txt').value); ch.postMessage(todo()); }; $('txt').oninput = () => { try { localStorage.setItem('all-clear-texto', $('txt').value); } catch (e) {} talla(); }; talla();
   $('salida').onclick = () => abreSalida('salida.html' + location.search, 'all-clear', 'popup,width=1280,height=720');
   // ensayo: una alerta de prueba, dicha como tal en pantalla. Después vuelve el dato
   const ensaya = (on) => { const L = D.mem.map((m, i) => i).filter((i) => D.mem[i].on !== on); if (!L.length || D.cola) return; quieto = Date.now() + 14000; ensayo = Date.now() + 32000; const i = L[Math.floor(Math.random() * L.length)]; D.dato(D.mem.map((m, j) => (j === i ? { on, desde: on ? Date.now() : null } : { on: m.on, desde: m.desde })), ahora()); setTimeout(() => est && D.dato(est.r, ahora()), 14200); };
@@ -45,7 +47,7 @@ export async function consola() {
   addEventListener('keydown', (e) => { if (/^f$/i.test(e.key)) $('marco').requestFullscreen?.(); }); addEventListener('resize', () => E.resize(...tam())); document.addEventListener('fullscreenchange', () => E.resize(...tam()));
   const tick = () => { const p = D.decide(ahora()); if (p !== pAnt) { prev = pAnt; pAnt = p; ch.postMessage(todo()); } if (motor) motor.late(ahora(), D.mem); return p; };
   setInterval(tick, 50);
-  let tP = 0; function bucle(now) { requestAnimationFrame(bucle); const p = tick(), t = ahora(); if (!p || now - tP < (performance.now() - tSal < 4000 ? 200 : 14)) return; tP = now; const s = estado(p, prev, D.mem, t, motor ? motor.golpe(t) : 0); E.frame(s); if (TX) TX.plan(s.p, s.n, t, hoy()); } requestAnimationFrame(bucle);
+  let tP = 0; function bucle(now) { requestAnimationFrame(bucle); const p = tick(), t = ahora(); if (!p || now - tP < (performance.now() - tSal < 4000 ? 200 : 14)) return; tP = now; const s = estado(p, prev, D.mem, t); E.frame(s); if (TX) TX.plan(s.p, s.n, t, hoy()); } requestAnimationFrame(bucle);
   setInterval(() => { ch.postMessage(todo()); const s = info1(); TX && TX.dato(s); const p = D.plan, n = D.mem.filter((m) => m.on).length;
     $('e-modo').textContent = { VIVO: 'EN VIVO', LECTURA: 'LECTURA DEL REPO', ANTIGUA: 'LECTURA ANTIGUA' }[s.modo] || s.modo; $('e-modo').className = /VIVO|LECTURA/.test(s.modo) ? 'vivo' : 'mem'; $('e-fuente').textContent = est ? est.fuente.toUpperCase() : '—'; $('e-hora').textContent = s.hora ? hm(s.hora) : '—'; $('e-n').textContent = `${n} / ${N}`; $('e-lec').textContent = est ? `${est.lecturas} · ${est.fallos} FALLOS` : '—';
     if (p) $('e-plano').textContent = NOMBRE[p.tipo] + (p.i != null ? ' · ' + REG[p.i].n : ''); $('e-cola').textContent = D.cola; $('e-son').textContent = motor ? 'EN MARCHA' : 'PARADO'; $('e-sal').textContent = performance.now() - tSal < 4000 ? 'ABIERTA' + (inf ? ' · ' + inf : '') : 'CERRADA';
@@ -56,11 +58,10 @@ export async function consola() {
 export async function salida() {
   soySalida('all-clear'); let m = null, E = null; const TX = SALA ? sala($('sala')) : null, R = crearRitmo({ alCambiar: (w, h) => E && E.resize(w, h) }), [w, h] = R.dims();
   try { E = crearCuerpo({ canvas: $('o'), w, h }); } catch (e) { console.error('[MENSAJERO_GPU_FALLO] ' + (e.message || e)); return; }
-  let kp = null, ok = false, n = 0, tn = performance.now(), hoyD = 0; const { golpes } = await import('./motor.js');
-  ch.onmessage = (e) => { const x = e.data || {}; if (x.tipo !== 'todo' || !x.plan) return; m = x; if (kp !== x.plan.t0) { kp = x.plan.t0; R.alCorte(); } hoyD = x.s.mem ? x.s.hora + 40e3 : 0; TX && TX.dato(x.s); };
+  let kp = null, ok = false, n = 0, tn = performance.now(), hoyD = 0;
+  ch.onmessage = (e) => { const x = e.data || {}; if (x.tipo !== 'todo' || !x.plan) return; m = x; if (kp !== x.plan.t0) { kp = x.plan.t0; R.alCorte(); } hoyD = x.s.mem ? x.s.hora + 40e3 : 0; TX && TX.dato(x.s); if (x.k) $('sala').style.setProperty('--k', x.k); };
   const hola = () => { const t = performance.now(), fps = Math.round(n * 1000 / (t - tn)); n = 0; tn = t; ch.postMessage(m ? { tipo: 'aqui', info: `${E.canvas.height}P · ${fps} FPS` } : { tipo: 'hola' }); }; hola(); setInterval(hola, 1500);
   addEventListener('resize', () => R.resize()); addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
   // si la consola calla, el cuerpo sigue con lo último que supo
-  function bucle(now) { requestAnimationFrame(bucle); if (!m || !R.paso(now)) return; if (!ok) { ok = true; $('carga').style.display = 'none'; } const t = Date.now() / 1000 - m.T0, s = estado(m.plan, m.prev, m.mem, t, m.off != null ? golpes(t, s_n(m.mem)) : 0); E.frame(s); TX && TX.plan(s.p, s.n, t, hoyD || Date.now()); n++; } requestAnimationFrame(bucle);
+  function bucle(now) { requestAnimationFrame(bucle); if (!m || !R.paso(now)) return; if (!ok) { ok = true; $('carga').style.display = 'none'; } const t = Date.now() / 1000 - m.T0, s = estado(m.plan, m.prev, m.mem, t); E.frame(s); TX && TX.plan(s.p, s.n, t, hoyD || Date.now()); n++; } requestAnimationFrame(bucle);
 }
-const s_n = (mem) => mem.filter((x) => x.on).length;

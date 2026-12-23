@@ -2,9 +2,10 @@
 @font-face{font-family:"JBM";font-weight:600;font-display:block;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2")}
 #sala{position:absolute;inset:0;pointer-events:none;container-type:size;color:#f6f6f6;font:600 11px/1 "JBM",ui-monospace,Menlo,monospace}
 #sala p{position:absolute;margin:0;left:6cqh}
-#sala .g{bottom:12.4cqh;font-size:15.5cqh;letter-spacing:-.045em;line-height:.8;white-space:nowrap}
-#sala .s{bottom:6.4cqh;font-size:3.9cqh;letter-spacing:.01em;white-space:nowrap}
-#sala .dato{left:auto;right:6cqh;top:6cqh;font-size:max(7px,1.7cqh);letter-spacing:.04em;color:rgba(246,246,246,.55)}
+/* tamaño pensado para pared; --k lo cambia el mando TEXTO de la consola */
+#sala .g{bottom:calc(6.4cqh + 4.4cqh*var(--k,1));font-size:calc(8.4cqh*var(--k,1));letter-spacing:-.045em;line-height:.8;white-space:nowrap}
+#sala .s{bottom:6.4cqh;font-size:calc(2.4cqh*var(--k,1));letter-spacing:.01em;white-space:nowrap}
+#sala .dato{left:auto;right:6cqh;top:6cqh;font-size:max(7px,calc(1.35cqh*var(--k,1)));letter-spacing:.04em;color:rgba(246,246,246,.55)}
 #sala .dato::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:currentColor;margin-right:.8em}
 #sala .dato.vivo::before{background:#ff1a1c}
-@container (max-aspect-ratio:1/1){#sala .g{font-size:11.4cqw;bottom:9cqh}#sala .s{font-size:3cqw;bottom:6.4cqh}#sala p{left:5cqw}#sala .dato{right:5cqw;left:auto;top:4cqh}}
+@container (max-aspect-ratio:1/1){#sala .g{font-size:calc(11.4cqw*var(--k,1));bottom:calc(6.4cqh + 5.4cqw*var(--k,1))}#sala .s{font-size:calc(3cqw*var(--k,1));bottom:6.4cqh}#sala p{left:5cqw}#sala .dato{right:5cqw;left:auto;top:4cqh}}
