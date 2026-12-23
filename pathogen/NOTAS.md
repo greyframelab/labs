@@ -27,6 +27,9 @@ Internet es un cuerpo. Cada URL de malware que se registra en URLhaus (abuse.ch)
 - Línea de sala más grande con frases que explican (cuerpo, luz blanca, verde, caída), según lo que acaba de pasar. El Reel sigue sin línea de texto.
 - Planos nuevos: SEGUIR (vuela tras el frente de la infección) y GRÚA (de la herida al cielo, revela las torres). Tras una mordida: HERIDA → PLACA → SEGUIR → GRÚA.
 
+## Nombres de cuenta (23 dic 2026)
+- Con dato real, muchas direcciones son de GitHub y llevan el usuario de una persona, a veces con la cuenta robada. `tapa.js` tapa la cuenta y el proyecto (`██████`) en la pieza, en la app y en la copia pública. El servicio, el archivo, la hora y el estado siguen siendo reales.
+
 ## v5 (23 dic 2026): más oscura, más viva, más rápida
 - Toni: audio más dark drones (Access to Arasaka); en la web solo salía SIMULATED y quiere dato real; mejorar mucho la imagen y el flujo, iba lenta.
 - **Audio:** masa grave de sierras y quinta, dron alto lejano, textura de chapa granulada, sin hats, paso bajo a 2,6 kHz. Ciclo de 32 compases con atmósfera y pasaje de 8.

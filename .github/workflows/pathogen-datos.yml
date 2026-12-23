@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/pathogen-datos.yml', 'pathogen-datos/**']
+    paths: ['.github/workflows/pathogen-datos.yml', 'pathogen-datos/**', 'pathogen/tapa.js']
   pull_request:
-    paths: ['.github/workflows/pathogen-datos.yml', 'pathogen-datos/**', 'pathogen/datos.js']
+    paths: ['.github/workflows/pathogen-datos.yml', 'pathogen-datos/**', 'pathogen/datos.js', 'pathogen/tapa.js']
 
 permissions:
   contents: write
