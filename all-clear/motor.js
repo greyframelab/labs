@@ -1,44 +1,42 @@
-// VØID_LOOM · ALL CLEAR — el SONIDO. 4L-CL 0X6E · W41L. Una sirena mecánica por región en alerta: dos coronas de agujeros en proporción 5:6,
-// como las de verdad, afinadas en Re menor. Su tono sigue la misma curva que la luz (director.vueltas). Debajo, ritmo roto a 110 BPM que
-// se espesa cuando hay más regiones a la vez. Cuando no queda ninguna, silencio.
-import { BAR, vueltas } from './director.js';
-import { GOLPES } from './audio/golpes.js';
+// VØID_LOOM · ALL CLEAR — el SONIDO: solo sirenas. Una por región en alerta y nada más. Cuando no queda ninguna, silencio.
+// Cada sirena es una mecánica de verdad: un rotor con dos coronas de agujeros en proporción 5:6 que corta el aire. Al coger vueltas sube el tono,
+// se abre el timbre y late el corte de las palas; al soltarla, pierde vueltas y se apaga sola. Su curva es la de la luz (director.vueltas).
+// La que acaba de saltar suena cerca. Con los minutos se va alejando: más sala, menos detalle, como se oye una ciudad de noche.
+import { vueltas } from './director.js';
 import { N } from './regiones.js';
-const TOMAS = ['ritmo_1', 'ritmo_2', 'bajo', 'golpe'], NOTA = [110, 146.83, 220, 174.61, 293.66, 146.83, 130.81, 220, 110], L8 = 8 * BAR, clamp = (x) => Math.max(0, Math.min(1, x));
-export const nivel2 = (n) => clamp((n - 4) / 4);
-export function golpes(t, n) { if (!n) return 0; const q = ((t % L8) + L8) % L8, a = nivel2(n); let k = 0; for (const [nom, w] of [['ritmo_1', 1 - a], ['ritmo_2', a]]) if (w > 0) for (const [c, g] of GOLPES[nom]) { const d = q - c; if (d >= 0 && d < 0.5) k = Math.max(k, g * w * Math.exp(-d / 0.09)); } return k; }
+const NOTA = [110, 146.83, 220, 87.31, 293.66, 146.83, 130.81, 174.61, 73.42, 220, 98];   // la corona grave; la otra va una tercera menor por encima
 export class Motor {
-  constructor(ctx) { this.ctx = ctx; this.b = {}; }
-  async carga() { await Promise.all(TOMAS.map(async (n) => { const r = await fetch(`./audio/${n}.mp3`); if (!r.ok) throw new Error(n); this.b[n] = await this.ctx.decodeAudioData(await r.arrayBuffer()); })); }
-  arranca(t, mem) {
+  constructor(ctx) { this.ctx = ctx; }
+  async carga() {}
+  arranca(t) {
     const c = this.ctx, g = (v, d) => { const x = c.createGain(); x.gain.value = v; x.connect(d); return x; }; this.base = c.currentTime - t;
-    this.sal = this.sal || g(0.74, c.destination); const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.knee.value = 4; lim.attack.value = 0.003; lim.release.value = 0.16; lim.connect(g(0.76, this.sal));
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 9000; lp.connect(lim); this.hueco = g(1, lp); this.golpeG = g(0.9, lp);
-    // sala: respuesta oscura de hormigón, calculada una vez
-    const n = Math.round(4.6 * c.sampleRate), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const e = i / c.sampleRate, a = 0.05 + 0.17 * Math.exp(-e / 1.1); y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.exp(-e / 1.25) * Math.min(1, e / 0.018); } }
-    const cv = c.createConvolver(); cv.buffer = ir; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; cv.connect(hp); hp.connect(g(0.55, this.hueco)); this.env = g(1, cv);
-    this.sir = g(0.62, this.hueco); this.sir.connect(this.env); const fs = c.createBiquadFilter(); fs.type = 'lowpass'; fs.frequency.value = 1500; fs.Q.value = 0.4; fs.connect(this.sir); this.fs = fs;
-    // dron en Re
-    this.dr = g(0, this.hueco); [36.71, 73.42, 73.6, 110.1, 146.5].forEach((f, i) => { const o = c.createOscillator(), a = g([0.5, 0.3, 0.26, 0.1, 0.06][i], this.dr); o.frequency.value = f; const l = c.createOscillator(), la = g([0, 0.1, 0.12, 0.06, 0.05][i], a.gain); l.frequency.value = 0.031 + i * 0.017; l.connect(la); l.start(); o.connect(a); o.start(); });
-    // bucles, en el mismo compás que la imagen
-    this.g = {}; const en = c.currentTime + 0.15, fase = ((en - this.base) % L8 + L8) % L8; for (const [nom, v] of [['ritmo_1', 0], ['ritmo_2', 0], ['bajo', 0]]) { const s = c.createBufferSource(); s.buffer = this.b[nom]; s.loop = true; s.loopStart = BAR; s.loopEnd = 9 * BAR; this.g[nom] = g(v, this.hueco); s.connect(this.g[nom]); s.start(en, BAR + fase); }
-    const re = [0, 0], im = [0, 0]; [1, 2, 3, 4, 5, 7].forEach((h) => { im[h] = Math.cos(h * 0.7) / h ** 1.25; re[h] = Math.sin(h * 0.7) / h ** 1.25; }); for (let i = 0; i < 8; i++) { re[i] = re[i] || 0; im[i] = im[i] || 0; } this.onda = c.createPeriodicWave(new Float32Array(re), new Float32Array(im)); this.v = new Array(N).fill(null);
+    this.sal = this.sal || g(0.8, c.destination); const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 6; lim.knee.value = 10; lim.attack.value = 0.02; lim.release.value = 0.4; lim.connect(g(0.9, this.sal));
+    this.hueco = g(1, lim);
+    // sala: hormigón grande y oscuro, calculada una vez
+    const n = Math.round(6.5 * c.sampleRate), ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { const e = i / c.sampleRate, a = 0.04 + 0.2 * Math.exp(-e / 0.9); y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.exp(-e / 1.7) * Math.min(1, e / 0.03); } }
+    const cv = c.createConvolver(); cv.buffer = ir; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95; cv.connect(hp); hp.connect(g(0.6, this.hueco)); this.env = cv; const h2 = c.createBiquadFilter(); h2.type = 'highpass'; h2.frequency.value = 70; h2.connect(this.hueco); this.seco = g(1, h2);
+    const H = [0, 1, 0.42, 0.30, 0.17, 0.13, 0.05, 0.07, 0.03], re = new Float32Array(H.length), im = new Float32Array(H.length); H.forEach((a, h) => { im[h] = a * Math.cos(h * 0.7); re[h] = a * Math.sin(h * 0.7); }); this.onda = c.createPeriodicWave(re, im); this.v = new Array(N).fill(null);
   }
   volumen(v) { if (!this.sal) { this.sal = this.ctx.createGain(); this.sal.connect(this.ctx.destination); } this.sal.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  golpe(t) { return golpes(t, this.n || 0); }
-  // apagón y golpe de una alerta nueva, en el compás exacto
-  plan(p, mem, t) {
-    const c = this.ctx, en = this.base + p.t0; if (p.tipo !== 'SALTA' && p.tipo !== 'CLEAR') return; const h = this.hueco.gain; if (p.tipo === 'CLEAR') return;
-    h.cancelScheduledValues(c.currentTime); h.setValueAtTime(1, Math.max(c.currentTime, en - 0.26)); h.linearRampToValueAtTime(0.0001, Math.max(c.currentTime + 0.01, en - 0.235)); h.setValueAtTime(0.0001, en - 0.004); h.linearRampToValueAtTime(1, en + 0.004);
-    const s = c.createBufferSource(); s.buffer = this.b.golpe; s.playbackRate.value = 1; s.connect(this.golpeG); s.start(Math.max(c.currentTime, en - 0.02));
+  // antes de una alerta nueva, todas callan un instante
+  plan(p) {
+    if (p.tipo !== 'SALTA') return; const c = this.ctx, en = this.base + p.t0, h = this.hueco.gain, a = Math.max(c.currentTime, en - 0.34);
+    h.cancelScheduledValues(c.currentTime); h.setValueAtTime(1, a); h.linearRampToValueAtTime(0.0001, Math.max(a + 0.01, en - 0.24)); h.setValueAtTime(0.0001, Math.max(a + 0.02, en - 0.03)); h.linearRampToValueAtTime(1, en + 0.05);
+  }
+  voz(i) {
+    const c = this.ctx, g = (v, d) => { const x = c.createGain(); x.gain.value = v; x.connect(d); return x; }, p = c.createStereoPanner(); p.pan.value = (i / (N - 1) - 0.5) * 1.7;
+    const seco = g(0, this.seco), sala = g(0, this.env); p.connect(seco); p.connect(sala); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 200; f.Q.value = 0.6; f.connect(p); const corte = g(0.86, f);
+    const osc = (tipo, amp) => { const o = c.createOscillator(); if (tipo) o.setPeriodicWave(this.onda); o.frequency.value = 10; o.connect(g(amp, corte)); o.start(); return o; };
+    const pala = c.createOscillator(), hondo = g(0.14, corte.gain); pala.frequency.value = 1; pala.connect(hondo); pala.start();   // las palas trocean el aire
+    return { o: [osc(1, 0.5), osc(1, 0.42), osc(0, 0.34)], pala, f, seco, sala };
   }
   late(t, mem) {
-    const c = this.ctx, en = c.currentTime + 0.06, ta = t + 0.06; let n = 0; mem.forEach((m) => { if (m.t1 != null && ta >= m.t1 && (m.t0 == null || ta < m.t0)) n++; }); this.n = n; const a = nivel2(n), on = n ? 1 : 0, pone = (x, v, k = 0.4) => x.gain.setTargetAtTime(v, en, k);
-    pone(this.g.ritmo_1, on * (1 - a) * 0.56); pone(this.g.ritmo_2, on * a * 0.54); pone(this.g.bajo, on * (0.10 + 0.24 * clamp((n - 3) / 9)), 1.2); pone(this.dr, on * 0.15, 1.5); this.fs.frequency.setTargetAtTime(1150 + 40 * Math.min(12, n), en, 1);
-    const norma = 1 / Math.sqrt(1 + 0.42 * n);
+    if (!this.v) return; const c = this.ctx, en = c.currentTime + 0.06, ta = t + 0.06; let n = 0; mem.forEach((m) => { if (m.t1 != null && ta >= m.t1 && (m.t0 == null || ta < m.t0)) n++; }); const norma = 0.24 / Math.sqrt(1 + 0.24 * n);
     mem.forEach((m, i) => { const w = vueltas(m, i, ta); let v = this.v[i];
-      if (w < 0.012) { if (v) { v.a.gain.setTargetAtTime(0, en, 0.1); v.o.forEach((o) => o.stop(en + 1)); this.v[i] = null; } return; }
-      if (!v) { const p = c.createStereoPanner(); p.pan.value = (i / (N - 1) - 0.5) * 1.6; p.connect(this.fs); const g = c.createGain(); g.gain.value = 0; g.connect(p); v = this.v[i] = { a: g, o: [1, 1.2].map((r, k) => { const o = c.createOscillator(); o.setPeriodicWave(this.onda); o.frequency.value = 20; const q = c.createGain(); q.gain.value = k ? 0.8 : 1; o.connect(q); q.connect(g); o.start(); return o; }) }; }
-      const f = NOTA[i % NOTA.length] * (1 + 0.004 * Math.sin(i * 2.3)); v.o[0].frequency.setTargetAtTime(f * w, en, 0.03); v.o[1].frequency.setTargetAtTime(f * 1.2 * w, en, 0.03); const nueva = Math.exp(-Math.max(0, ta - m.t1) / 6); v.a.gain.setTargetAtTime(Math.pow(w, 1.6) * (norma + 0.55 * nueva) * (f > 250 ? 0.75 : 1), en, 0.05); });
+      if (w < 0.012) { if (v) { v.seco.gain.setTargetAtTime(0, en, 0.1); v.sala.gain.setTargetAtTime(0, en, 0.1); [...v.o, v.pala].forEach((o) => o.stop(en + 1)); this.v[i] = null; } return; }
+      if (!v) v = this.v[i] = this.voz(i);
+      const edad = Math.max(0, ta - m.t1), cerca = Math.exp(-edad / 26), f = NOTA[i % NOTA.length] * (1 + 0.004 * Math.sin(i * 2.3)) * (1 + 0.0022 * Math.sin(ta * 0.41 + i * 1.7)) * w, k = 0.035, a = Math.pow(w, 1.7) * norma * (NOTA[i % NOTA.length] > 250 ? 0.7 : 1);
+      v.o[0].frequency.setTargetAtTime(f, en, k); v.o[1].frequency.setTargetAtTime(f * 1.2, en, k); v.o[2].frequency.setTargetAtTime(f / 2, en, k); v.pala.frequency.setTargetAtTime(Math.max(0.5, f / 11), en, k);
+      v.f.frequency.setTargetAtTime(160 + (620 + 900 * cerca) * w * w, en, 0.06); v.seco.gain.setTargetAtTime(a * (0.30 + 1.05 * cerca), en, 0.06); v.sala.gain.setTargetAtTime(a * (0.95 + 0.35 * cerca), en, 0.06); });
   }
 }
