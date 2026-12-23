@@ -1,4 +1,5 @@
 // VØID_LOOM · ALL CLEAR — las 27 regiones de Ucrania (24 óblast, la República Autónoma de Crimea, Kyiv y Sevastopol), de oeste a este.
+// sinFecha: las fuentes no coinciden en cuándo empezó su alerta (4 abr 2022 / 1 nov 2026), así que la sala dice que está en alerta, no desde cuándo
 // uk = cómo la llaman las fuentes · n = cómo se lee en la sala · id = regionId de la API oficial · d = rango de regionId de sus distritos
 export const REG = [
   { id: 11, uk: 'Закарпатська область', n: 'ZAKARPATTIA', d: [61, 66] },
@@ -27,6 +28,6 @@ export const REG = [
   { id: 12, uk: 'Запорізька область', n: 'ZAPORIZHZHIA', d: [145, 149] },
   { id: 22, uk: 'Харківська область', n: 'KHARKIV', d: [122, 128] },
   { id: 28, uk: 'Донецька область', n: 'DONETSK', d: [49, 56] },
-  { id: 16, uk: 'Луганська область', n: 'LUHANSK', d: [84, 87] },
+  { id: 16, uk: 'Луганська область', n: 'LUHANSK', d: [84, 87], sinFecha: true },
 ];
 export const N = REG.length;

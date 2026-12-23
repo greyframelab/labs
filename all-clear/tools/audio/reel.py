@@ -6,7 +6,7 @@ import voidlib,json;voidlib.rng=rng=np.random.default_rng(110);AQUI=os.path.dirn
 BPM=110;B=60/BPM;BAR=4*B;S=B/4;FIN=11*BAR;ST=FIN+5.6;D=ST+5.5;n=int(D*SR);t=np.arange(n)/SR;P=36.71
 lp=lambda x,f,o=2:signal.sosfilt(signal.butter(o,f,output='sos',fs=SR),x,axis=0);hp=lambda x,f,o=2:signal.sosfilt(signal.butter(o,f,'high',output='sos',fs=SR),x,axis=0)
 ENV=lambda p:auto(n,p)
-HIT=[('ZAP',2,.45,1.0),('DON',3,.75,.5),('KHA',4,.55,1.189),('DNI',5,.30,.75),('SUM',6,.1,1.0),('CHE',7,-.1,1.335)]
+HIT=[('DNI',2,.30,1.0),('ZAP',3,.45,.5),('DON',4,.75,1.189),('KHA',5,.55,.75),('SUM',6,.1,1.0),('CHE',7,-.1,1.335)]
 # --- sirena mecánica: el rotor coge vueltas, ondea y al final se para
 def sirena(t0,f1,per,ph0=0,sube=1.5):
     d=np.maximum(0,t-t0);r=1-np.exp(-d/sube*2.2);w=.80+.20*np.cos(2*np.pi*d/per+ph0+np.pi*0)

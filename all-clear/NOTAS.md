@@ -27,6 +27,8 @@ La señal que da nombre a la obra es la que anuncia el final. La sala la espera.
 
 - Móvil (23 dic): en el teléfono de Toni no cargaba. El shader del cuerpo usaba 411 bloques de uniforms y WebGL2 solo garantiza 224; empaquetados, 155. Consola en vertical.
 
+- Fechas (23 dic): Luhansk sale sin fecha porque las fuentes no coinciden (4 abr 2022 en vadimklimenko.com, 1 nov 2026 en siren.pp.ua). Horas de la noche del 22 contadas desde el primer distrito en alerta: Dnipro 16:36, Sumy 22:00, Chernihiv 22:04 (ubilling.net.ua daba la de otro distrito).
+
 ## Pendiente
 - Que lo vea alguien ucraniano antes de exponerla.
 - Escribir a los responsables de las fuentes para contarles el uso en sala.
