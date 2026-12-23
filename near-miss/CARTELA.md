@@ -8,6 +8,6 @@
 *Mientras haya luz, no han chocado.*
 
 Partitura: predicción de cruces de CelesTrak SOCRATES Plus, recalculada tres veces al día. Los nombres, la hora y la distancia son los suyos. Las formas son una interpretación por tipo de objeto; su tamaño y su sitio en la imagen son de la obra. No sirve para operar satélites.
-Sonido: NM-2 0X5C · M1SS (VØID_LOOM).
+Sonido: NM-3 0X56 · D3BR1S (VØID_LOOM).
 
 **Aviso para la entrada** — EN: Darkness and flashes of light. ES: Oscuridad y destellos de luz.

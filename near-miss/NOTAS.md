@@ -19,7 +19,7 @@ Accidentes que no ocurren. La luz es la distancia que separa a dos objetos en ó
 - `datos.js`: `near-miss-datos.yml` lee CelesTrak cada 8 h y publica las próximas 17 h en la rama `near-miss-datos`; web y app leen esa copia. La app, si falta, descarga CelesTrak una vez y guarda el fichero. CelesTrak pide una descarga por actualización y no insistir si algo falla: no cambiar la frecuencia.
 - `director.js`: coloca cada pareja con puntos de superficie (`nube.js`) para que su distancia mínima sea la del dato. Todo sale del reloj: consola y salida dibujan lo mismo.
 - `campo.js`: WebGL2; cada objeto es una fórmula (`formas.js`) trazada solo en su rectángulo de pantalla.
-- `motor.js`: dron y ritmo a 92 BPM en bucle, y un golpe en el instante exacto de cada cruce. Tomas hechas con `tools/audio/`.
+- `motor.js`: NM-3 0X56 · D3BR1S. Dron, coro y cortes de materia a 86 BPM en bucle; cada cruce rompe la atmósfera en su instante exacto. Tomas: `tools/audio/osc_stems.py`; película y Reel: `osc_peli.py`. La primera versión (92 BPM, más batería) se cambió a petición de Toni: más oscura, más glitch.
 - Película y Reel: `tools/rueda.js`, con el mismo motor. Los 25 cruces del 22 dic, 108 s comprimidos en 15.
 
 ## Pendiente
