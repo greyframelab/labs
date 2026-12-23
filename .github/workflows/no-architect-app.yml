@@ -1,0 +1,74 @@
+# VØID_LOOM · NO ARCHITECT · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar no-architect/ o no-architect-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro todo el código. El azar público (drand) necesita internet; sin red sigue con el número de archivo y el LED lo dice.
+# Deja los ejecutables en la release "no-architect-app-latest" del repo.
+name: VØID_LOOM · NO ARCHITECT · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['no-architect/**', 'no-architect-app/**', '.github/workflows/no-architect-app.yml']
+  pull_request:
+    paths: ['no-architect/**', 'no-architect-app/**', '.github/workflows/no-architect-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: no-architect-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: no-architect-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: no-architect-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-no-architect-${{ matrix.target }}
+          path: |
+            no-architect-app/dist/*.exe
+            no-architect-app/dist/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release no-architect-app-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release delete no-architect-app-latest --cleanup-tag -y || true
+          gh release create no-architect-app-latest out/* --prerelease --target "$GITHUB_SHA" \
+            --title "VØID_LOOM · NO ARCHITECT · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · NO ARCHITECT para Windows y Mac: un edificio que nadie diseña. Cada tres segundos un número público al azar decide cómo se rompe y qué luz entra. Un cuadro con su pantalla LED. Aviso: destellos de luz. Instrucciones en no-architect-app/README.md."

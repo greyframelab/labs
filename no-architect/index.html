@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VØID_LOOM · RUNTIME 01 · NO ARCHITECT</title>
+<meta name="description" content="A building nobody designs: every three seconds a public random number decides how it breaks and which light gets in. Image, sound and the code on the LED strip follow the same score.">
+<meta name="theme-color" content="#000000">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{width:100vw;height:100vh;height:100dvh;display:block}
+#i{position:fixed;inset:0;display:grid;place-items:center;color:#9aa5ae;font:15px/1.6 Consolas,Menlo,monospace;cursor:pointer;text-align:center;white-space:pre-line;background:#0009;padding:24px}
+#d{position:fixed;left:16px;top:16px;display:none;color:#cfe;font:15px/1.5 Consolas,Menlo,monospace;white-space:pre-wrap;background:#000c;padding:12px 16px}
+</style>
+<canvas id="c"></canvas><div id="i">VØID_LOOM</div><div id="d"></div>
+<script>
+// El edificio es un paquete aparte: ?edificio=01 carga edificios/01/. El motor no sabe nada de él.
+(async () => {
+  const Q = new URLSearchParams(location.search), ini = document.getElementById('i');
+  const id = /^[\w-]+$/.test(Q.get('edificio') || '') ? Q.get('edificio') : '01', dir = 'edificios/' + id + '/';
+  const pide = async (f, t) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return r[t](); };
+  try {
+    const [ficha, score, led, v, i] = await Promise.all([pide(dir + 'ficha.json', 'json'), pide('partitura.json', 'json'), pide('fuente-led.json', 'json'), pide(dir + 'v.bin', 'arrayBuffer'), pide(dir + 'i.bin', 'arrayBuffer')]);
+    window.LEDFONT = led; window.PIEZA = { ...ficha, score, v, i, a: await pide(ficha.audio, 'arrayBuffer') };
+    ini.textContent = 'VØID_LOOM\nRUNTIME ' + id + ' · NO ARCHITECT' + '\n\nclic para empezar · click to start\n\nF pantalla completa · D datos\ndestellos de luz · flashing lights';
+    const s = document.createElement('script'); s.src = 'motor.js'; document.body.append(s);
+  } catch (e) { ini.textContent = 'No se ha podido cargar la obra. Recarga la página.\n' + e.message; }
+})();
+</script>
+</html>
