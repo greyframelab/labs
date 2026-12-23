@@ -1,6 +1,8 @@
 /* texto de sala: un nombre grande y una línea. La letra que nombra la región es la mitad de la obra */
 @font-face{font-family:"JBM";font-weight:600;font-display:block;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2")}
 #sala{position:absolute;inset:0;pointer-events:none;container-type:size;color:#f6f6f6;font:600 11px/1 "JBM",ui-monospace,Menlo,monospace}
+/* sombra solo detrás del texto: sobre el metal también se tiene que leer */
+#sala::before{content:"";position:absolute;left:0;bottom:0;width:calc(62cqw*var(--k,1));height:calc(46cqh*var(--k,1));background:radial-gradient(ellipse 100% 100% at 0 100%,rgba(0,0,0,.88) 0,rgba(0,0,0,.72) 38%,rgba(0,0,0,0) 100%)}
 #sala p{position:absolute;margin:0;left:6cqh}
 /* tamaño pensado para pared; --k lo cambia el mando TEXTO de la consola */
 #sala .g{bottom:calc(6.4cqh + 4.4cqh*var(--k,1));font-size:calc(8.4cqh*var(--k,1));letter-spacing:-.045em;line-height:.8;white-space:nowrap}

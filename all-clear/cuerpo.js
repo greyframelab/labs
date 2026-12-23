@@ -20,7 +20,7 @@ function bocina(sg){const pr=[];const add=(r,z,m)=>pr.push([r,z,m]);for(let i=0;
  return{V,I}}
 function esfera(){const V=[],I=[],n=40;for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const a=j/n*Math.PI,b=i/n*2*Math.PI,p=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];V.push(...p.map(v=>v*.7),...p,5)}for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=j*(n+1)+i;I.push(o,o+1,o+n+1,o+1,o+n+2,o+n+1)}return{V,I}}
 
-export function crearCuerpo({ canvas, w, h, ss = 1, fk = 4, guarda = false, ms = 4, sg = 60, pre = true, nv = 10 }) {
+export function crearCuerpo({ canvas, w, h, ss = 1, fk = 4, guarda = false, ms = 2, sg = 44, pre = true, nv = 6 }) {
 const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:guarda,powerPreference:'high-performance'});if(!gl)throw new Error('WebGL2');if(!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))throw new Error('sin color flotante');gl.getExtension('OES_texture_float_linear');
 const NM=Math.min(ms,Math.max(0,...(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)||[0])));let AM=null,rc=null,W=0,H=0,RW,RH,A,NV,B,G,bl=[];
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
