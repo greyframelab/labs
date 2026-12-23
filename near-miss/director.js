@@ -3,7 +3,7 @@
 //   los dos vuelven a estar enteros y siguen. Cuanto más cerca pasan, más se abre y más dura. Cuanto más rápido, más se dispersa.
 //   Todo sale del cruce y de la hora: la misma hora da la misma imagen en consola y salida.
 import { NUBE } from './nube.js';
-export const LIMITE = 1, PAUSA = 14, ANTES = 4.4, DESHACE = 1.3, DESPUES = 3.4;
+export const LIMITE = 1, PAUSA = 1.5, ANTES = 4.4, VIENE = 17, DESHACE = 1.3, DESPUES = 3.4;
 const cl = (x) => Math.max(0, Math.min(1, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mx = (a, b, k) => a + (b - a) * k;
 const nz = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -23,7 +23,6 @@ const fin = (e) => e.t + (abierto(e.km) + DESHACE + DESPUES) * 1000;
 // Se cuenta desde el principio de cada hora, para que una lectura nueva no cambie lo que ya está pasando.
 export function programa(E, H = 3600e3, pausa = PAUSA) {
   const P = []; let i = 0;
-  // Entre uno y otro, la sala espera a oscuras: la espera también es la obra. Solo la acorta un cruce a menos de 500 m
   while (i < E.length) { const h = Math.floor(E[i].t / H) * H, F = []; while (i < E.length && E[i].t < h + H) F.push(E[i++]);
     let t = h, a = 0, ult = []; for (;;) { const d0 = t + ANTES * 1000, d = d0 + (t > h ? pausa * 1000 : 0); while (a < F.length && F[a].t < d0) a++; if (a >= F.length) break; let b = null, bs = 1e9, x5 = null;
       for (let j = a; j < F.length && F[j].t < d + 26e3; j++) { const x = F[j]; if (fin(x) > h + H) break; if (x.km < .5 && (!x5 || x.km < x5.km)) x5 = x; }
@@ -54,7 +53,7 @@ export function crearPareja(e, asp = 16 / 9) {
   // encuadre: que la pareja llene la pared
   const X = [], Y = []; for (const o of [A, B]) for (const p of PTS[o.ty]) { const q = ap(o.m, [p[0] - o.pt[0], p[1] - o.pt[1], p[2] - o.pt[2]]).map((x, i) => x * o.s + o.eje[i]); X.push(q[0]); Y.push(q[1]); } const pc = (a, f) => a.slice().sort((x, y) => x - y)[Math.floor(f * (a.length - 1))], x0 = pc(X, .08), x1 = pc(X, .92), y0 = pc(Y, .08), y1 = pc(Y, .92), th = Math.tan((V ? 50 : 42) * Math.PI / 360);
   const cx = (x0 + x1) / 2 * .55, cy = (y0 + y1) / 2 * .55, R = Math.max(6.2, Math.min(13, 1.04 * Math.max((Math.max(x1 - cx, cx - x0)) / (th * asp), Math.max(y1 - cy, cy - y0) / th) + 1.2)); const c = cl((5 - e.km) / 4.8);
-  return { id: e.t + '·' + e.ia, e, A, B, R, ta: [cx, cy, 0], fov: V ? 50 : 42, giro: (r() < .5 ? -1 : 1) * (.26 + .12 * r()), alza: (r() - .5) * .9, abre: mx(.40, .95, Math.pow(c, .8)), fuerza: 1.5 * fv, dura: e.dura || abierto(e.km) };
+  const cA = [0, 1, 2].map((i) => { let m = 0; for (const q of PTS[A.ty]) m += ap(A.m, q.map((x, j) => x - A.pt[j]))[i]; return m / PTS[A.ty].length * A.s + A.eje[i]; }); return { id: e.t + '·' + e.ia, e, A, B, cA, R, ta: [cx, cy, 0], fov: V ? 50 : 42, giro: (r() < .5 ? -1 : 1) * (.26 + .12 * r()), alza: (r() - .5) * .9, abre: mx(.40, .95, Math.pow(c, .8)), fuerza: 1.5 * fv, dura: e.dura || abierto(e.km) };
 }
 export function crearDirector({ asp = 16 / 9 } = {}) {
   let P = [], A = asp, sig = 0; const M = new Map(), de = (e) => { const k = e.t + '·' + e.ia; let p = M.get(k); if (!p) { p = crearPareja(e, A); M.set(k, p); if (M.size > 12) M.delete(M.keys().next().value); } return p; };
@@ -63,11 +62,19 @@ export function crearDirector({ asp = 16 / 9 } = {}) {
     // ahora: ms del reloj del dato
     estado(ahora, tR = 0) {
       while (sig > 0 && P[sig - 1] && fin(P[sig - 1]) > ahora) sig--; while (sig < P.length && fin(P[sig]) <= ahora) sig++; const e = P[sig], x = P[sig + 1]; const luego = x && x.t - ahora < 60e3 ? de(x) : null; if (!e) return { p: null, luego: null, ti: tR, fase: 'NADA' };
-      const p = de(e), d = (ahora - e.t) / 1000; if (d < -ANTES) return { p: null, luego: p, ti: tR, fase: 'ESPERA', falta: -d };
+      const p = de(e), d = (ahora - e.t) / 1000, a0 = sig ? fin(P[sig - 1]) : -1e15, ini = -Math.min(VIENE, Math.max(ANTES, (e.t - a0) / 1000)); if (d < ini) return { p: null, luego: p, ti: tR, fase: 'ESPERA', falta: -d };
       const T1 = p.dura + DESHACE, re = cl((d - p.dura) / DESHACE), m = p.abre; let E = d <= 0 ? 0 : m * (.62 * (1 - Math.exp(-d / .16)) + .38 * (1 - Math.exp(-d / 1.1))) + .034 * m * d; E *= 1 - Math.pow(re, 3.2); if (d >= T1) E = 0;
-      const tau = d < 0 ? d : d > T1 ? d - T1 : 0, ab = ss(0, .06, E), f = ss(-1, p.dura, d), an = p.giro * (2 * f - 1) + p.giro * .16 * ss(p.dura, T1 + 3, d), z = p.R * (1.16 - .16 * ss(-ANTES, p.dura, d) + .15 * ss(p.dura, T1 + 2.8, d)), cerca = Math.exp(-Math.abs(tau) * 1.3), en = ss(-ANTES, -ANTES + 1.5, d) * (1 - ss(T1 + 1.7, T1 + DESPUES, d));
-      return { p, luego, d, E, tau, ti: tR, abierta: d > 0 && d < T1, hecha: d >= T1, fase: d < 0 ? 'LLEGAN' : d < p.dura ? 'ABIERTO' : d < T1 ? 'SE DESHACE' : 'SIGUEN', ro: [p.ta[0] * .6 + Math.sin(an) * z, p.ta[1] * .6 + p.alza * Math.cos(an * 2) + .4, Math.cos(an) * z], ta: p.ta, fov: p.fov, roll: .05 * Math.sin(p.e.ia + d * .12),
-        Il: mx(5 * cerca, 19, ab) * (1 + 3.2 * (d > 0 ? Math.exp(-d / .14) : 0) + (d > T1 ? 2.6 * Math.exp(-(d - T1) / .14) : 0)) * en, Rl: mx(.62, .24, ab) * en, Iv: mx(.10 * cerca, .115, ab) * en };
+      // llegan desde que se va la pareja anterior: primero la cámara va pegada a uno de los dos, recorriéndolo; luego se abre y aparece el otro
+      const tau = d < 0 ? -2.1 * (1 - Math.exp(d / 2.1)) : d > T1 ? d - T1 : 0, dg = d < 0 ? d : d > T1 ? d - T1 : 0, gr = dg * Math.abs(dg) / (Math.abs(dg) + 2.5), ab = ss(0, .06, E), v = 1 - ss(ini * .62, -.9, d), cerca = Math.exp(-Math.abs(tau) * 1.1), en = ss(ini, ini + 1.8, d) * (1 - ss(T1 + 1.9, T1 + DESPUES, d));
+      const f = ss(-1, p.dura, d), an = p.giro * (2 * f - 1) + p.giro * .16 * ss(p.dura, T1 + 3, d) - p.giro * 2.3 * v, z = p.R * (1.04 - .24 * ss(.2, p.dura, d) + .34 * ss(p.dura, T1 + 2.6, d)) * (1 - v) + v * Math.max(3.9, p.R * .55), q = p.cA.map((x, i) => x + p.A.w[i] * tau), ta = p.ta.map((x, i) => x + (q[i] - x) * v), al = p.alza * Math.cos(an * 2) + .4;
+      return { p, luego, d, E, tau, gira: gr, ti: tR, abierta: d > 0 && d < T1, hecha: d >= T1, fase: d < 0 ? 'LLEGAN' : d < p.dura ? 'ABIERTO' : d < T1 ? 'SE DESHACE' : 'SIGUEN', ro: [ta[0] * mx(.6, 1, v) + Math.sin(an) * z, ta[1] * mx(.6, 1, v) + al * mx(1, .8, v), ta[2] + Math.cos(an) * z], ta, fov: p.fov, roll: .05 * Math.sin(p.e.ia + d * .12) + .16 * v * Math.sign(p.giro),
+        Il: mx(5 * cerca, 19, ab) * (1 + 3.2 * (d > 0 ? Math.exp(-d / .14) : 0) + (d > T1 ? 2.6 * Math.exp(-(d - T1) / .14) : 0)) * en, Rl: mx(mx(.62, .74, v), .24, ab) * en, Iv: mx(.10 * cerca, .115, ab) * en, foco: [-3.4 + 5.2 * Math.sin(d * .23 + p.e.ib), 3.6 + 1.2 * Math.sin(d * .17), 2.2 + 1.6 * Math.cos(d * .23 + p.e.ib)] };
     },
   };
+}
+// los cruces que no se abren: una luz lejana en su segundo exacto [x, y en pantalla, distancia, brillo], más viva cuanto más cerca pasan. E: todos los cruces, por hora
+let iL = 0, EL = null;
+export function lejanas(E, t, abre, k = 1) {
+  if (!E || !E.length) return []; if (E !== EL) { EL = E; iL = 0; } while (iL > 0 && E[iL - 1].t > t - 5200) iL--; while (iL < E.length && E[iL].t < t - 5200) iL++; const o = [];
+  for (let i = iL; i < E.length && E[i].t <= t; i++) { const e = E[i]; if (abre && e.t === abre.t && e.ia === abre.ia) continue; const s = (t - e.t) / 1000, r = rng((e.ia * 13 + e.ib * 7) | 0), I = k * (1 - Math.exp(-s / .03)) * (.75 * Math.exp(-s / .5) + .45 * Math.exp(-s / 1.7)) * (.35 + 1.0 * Math.pow(cl((5 - e.km) / 5), 1.3)); if (I > .006) o.push([(r() * 2 - 1) * .94, -.45 + 1.38 * r(), 24 + 14 * r(), I]); } return o;
 }
