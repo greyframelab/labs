@@ -46,6 +46,17 @@ Referencias de Toni (24 dic 2026): Autechre, Access to Arasaka, Squarepusher y A
 - El cambio automático de sonidos solo ocurre en SOLO. En LIVE los sonidos los elige quien toca.
 - Medido en SOLO, 230 s: 43 mutaciones, -13,9 LUFS, pico -2,5 dB.
 
+## Causa e IDM quirúrgico (v10 a v13 del motor, app 1.2)
+Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha ido de estilo, IDM quirúrgico", "IDM random muy bien hecho", "me importa el nivel de audio".
+- **Causa:** la música solo cambia cuando le pasa algo a un cable (`causa()`): entra, se gasta (la mitad de su vida) o se rompe. Ya no hay reloj de azar.
+  - Se rompe BASS: cae la tonalidad. DRONE: baja el tempo. KICK: se reescribe el bombo. PAD: cambia el tono. TICK, BODY, SYNTH, RESO y FOLD cambian lo suyo.
+  - Un cable nuevo hereda la manera de tocar del último que se rompió, o contagia al módulo en el que entra.
+- **Se ve:** descarga violeta desde el cable roto hasta los módulos que cambian. La altura de la máquina es su tonalidad. Un módulo con el cable gastado tiembla.
+- **Azar con oficio:** cada cable escribe su patrón al azar con reglas (`EDK`, `pista()`), lo repite, y `corrompe()` cambia golpes según el desgaste.
+- **SOLO y sala:** si no pasa nada, la máquina tira de un cable (`tira()`): primero cruje en violeta y un compás después salta.
+- **Lenguaje:** STATIC v3. Bombo clavado en 1 y 9 más un ciclo de 11, ráfagas de datos, bajo FM corto con glide, silencios escritos. Sin batería tocada, melodía ni acordes en SOLO; ese arsenal sigue disponible a mano en LIVE.
+- **Medido:** contraste entre golpe y fondo de 17,2 dB (STATIC: 17,7). SOLO a -13,7 LUFS y pico -2 dB.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
