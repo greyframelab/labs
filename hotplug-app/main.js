@@ -76,7 +76,11 @@ function buildMenu() {
   const t = [
     ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · HOTPLUG' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
     { label: 'Hotplug', submenu: [
-      { label: 'Modo sala (arranca sola en SOLO, a pantalla completa y sin botones)', type: 'checkbox', checked: cfg.concierto, click: (m) => { cfg.concierto = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo sala activado' : 'Modo sala desactivado'); } },
+      { label: 'Modo sala (para exposición: sola, sin textos y con suelo que recuerda)', type: 'checkbox', checked: cfg.concierto, click: (m) => { cfg.concierto = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo sala activado' : 'Modo sala desactivado'); } },
+      ...(CONCERT ? [{ label: 'Vaciar el suelo (exposición nueva)…', click: async () => {
+        const a = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Vaciar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Vaciar el suelo de HOTPLUG?', detail: 'Se borran todos los cables que han caído hasta ahora. No se puede deshacer.' });
+        if (a.response === 0 && win) win.loadURL(pageURL() + '&vaciar');
+      } }] : []),
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
       ...(mac ? [] : [{ type: 'separator' }, { label: 'Salir', accelerator: 'Ctrl+Q', click: () => (win ? win.close() : app.quit()) }]),
     ] },
