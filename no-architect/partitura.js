@@ -1,4 +1,4 @@
-// VØID_LOOM · RUNTIME · partitura. Cada compas (3 s) sale entero de un numero publico: golpes, planos, luz, apagones y saltos.
+// VØID_LOOM · FALLING APART · partitura. Cada compas (3 s) sale entero de un numero publico: golpes, planos, luz, apagones y saltos.
 // La leen la imagen, el sonido y la tira de LED: por eso van siempre a la vez, y por eso no hay dos iguales.
 window.crearPartitura = ({ Az, sha, bhex, NC }) => {
 const ST = .1875, HS = [.35, .6, .9, 1.6, 2.4, 3.6, 5.5];
@@ -33,5 +33,6 @@ function compas(n, num, abs) { const s = num.rand, id = 'des' + abs, a = new Az(
   { const o = CUT.filter(c => !D.some(d => c[0] >= d[0] - .15 && c[0] < d[1])); CUT.length = 0; CUT.push(...o); }
   H = H.filter(h => !D.some(d => h[0] >= d[0] - .004 && h[0] < d[1])).sort((x, y) => x[0] - y[0]); { const O = []; for (const h of H) { const u = O[O.length - 1]; if (!u || h[0] - u[0] > .028) O.push(h); else if (h[1] > u[1]) u[1] = h[1]; } H = O; } if (r === 4 || r === 5) pico = H.map(h => [...h]);
   const hi = ow.map(o => Math.min(H.length - 1, Math.floor(o * H.length))), M = r === 0 ? mascara(l, 6, .5) : r === 1 ? mascara(l, l.c([2, 3, 4]), 1.6) : r === 7 ? mascara(l, 3, 1.5) : mascara(l, l.c([3, 4, 5]), l.r(.85, 1.35));
-  return { n, abs, id, num, r, nf, nueva: nf === 0, fin, k0, modo, amp, T, A, ex, hi, th: hi.map(i => 3 * n + H[i][0]), H, CUT, D, W, M, wk: WK[r] * l.r(.8, 1.25), dis: l.r(.75, 1.5), pn: barajar(l, [0, 1, 2, 3, 4, 5, 6]), pt: [ST * l.c([7, 8, 9]), ST * l.c([11, 12])], hash: bhex(sha(Uint8Array.from([...s, ...new TextEncoder().encode(id), 0, 0, 0, 0]))), ev: null }; }
+  const otros = barajar(p, [...PLANOS[r], ...'ECDK']);   // de recambio, por si un plano sale a oscuras
+  return { otros, n, abs, id, num, r, nf, nueva: nf === 0, fin, k0, modo, amp, T, A, ex, hi, th: hi.map(i => 3 * n + H[i][0]), H, CUT, D, W, M, wk: WK[r] * l.r(.8, 1.25), dis: l.r(.75, 1.5), pn: barajar(l, [0, 1, 2, 3, 4, 5, 6]), pt: [ST * l.c([7, 8, 9]), ST * l.c([11, 12])], hash: bhex(sha(Uint8Array.from([...s, ...new TextEncoder().encode(id), 0, 0, 0, 0]))), ev: null }; }
 return { hasta(n, num, base) { while (!L.length || L[L.length - 1].n < n) { const k = L.length ? L[L.length - 1].n + 1 : 0; L.push(compas(k, num(k), base + k)); if (L.length > 400) L.shift(); } return this.de(n); }, de(n) { return L.find(c => c.n === n) || L[0]; }, get L() { return L; } }; };
