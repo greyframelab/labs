@@ -115,8 +115,8 @@ let WAS=0;function gyro(t){const w=S.world||0,e=ENG?ENG.mode=='LIVE'?ENG.energy:
 const euc=(k,n,i)=>(i*k)%n<k,TA=Math.PI*2;
 const stepPos=t=>{const f=SPT(t),i=Math.floor(f),x=f-i;return i-1+1-Math.pow(1-cl(x/.55),4)};
 function rings(t){const st=Math.floor(SPT(t)),fr=SPT(t)-st,sp=stepPos(t);
- CLIP=FL;gyro(t);for(const nn of[5,7,11,13,16]){YAW=YV[nn];CUR=nn;const R=RR[nn],z0=RZ[nn],used=live(t,c=>c.kind=='ctl'&&c.src=='R'+nn).length>0,I=SEL=='R'+nn?1.8:used?1:/^R/.test(SEL||'')?.3:.16,rot=-TA*(sp+.5)/nn;
-  for(let i=0;i<nn;i++){const a0=TA*i/nn+rot+.016,a1=TA*(i+1)/nn+rot-.016,hit=euc(S.rings[nn],nn,i),now=i==st%nn,ago=((st-i)%nn+nn)%nn,g=hit?Math.exp(-(ago+fr)*.55):0;
+ CLIP=FL;gyro(t);for(const nn of[5,7,11,13,16]){YAW=YV[nn];CUR=nn;const R=RR[nn],z0=RZ[nn],used=live(t,c=>c.kind=='ctl'&&c.src=='R'+nn).length>0,I=SEL=='R'+nn?1.8:used?1:/^R/.test(SEL||'')?.3:.16,rot=-TA*(sp-Math.floor(st/64)*64+.5)/nn;
+  for(let i=0;i<nn;i++){const a0=TA*i/nn+rot+.016,a1=TA*(i+1)/nn+rot-.016,sq=st-Math.floor(st/64)*64,hit=nn==16&&S.k16?S.k16.includes(i):euc(S.rings[nn],nn,i),now=i==sq%nn,ago=((sq-i)%nn+nn)%nn,g=hit?Math.exp(-(ago+fr)*.55):0;
    const nh=Math.max(3,Math.round((a1-a0)*R/(.042/Math.min(1,QL+.2))));
    if(hit){for(let k=0;k<=nh;k++){const a=mix(a0,a1,k/nh),edge=k==0||k==nh;sg(ringPt(R,a,z0),ringPt(R-.55,a,z0),.013,(edge?.75:.13)*I+(k%2?1.5:3.2)*g*g*used)}
     for(let d=0;d<9;d++){const zz=z0-d*.1;let p=ringPt(R-.55,a0,zz);const q=6;for(let k=1;k<=q;k++){const b=ringPt(R-.55,mix(a0,a1,k/q),zz);sg(p,b,.009,(.30*I+1.5*g*used)*Math.pow(.8,d));p=b}}

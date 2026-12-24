@@ -19,6 +19,14 @@
 - Suelo: 440 cables enteros (200 en vertical) y el resto, sedimento en una rejilla de 96 × 40. La altura crece con lo acumulado.
 - En el navegador normal (SOLO y LIVE) el suelo inicial sigue siendo decorado; solo la sala tiene memoria.
 
+## Composición (v5 del motor)
+- Frases de cuatro y ocho compases. Los anillos ya no rotan en cada compás: se realinean cada cuatro, y el tambor muestra el patrón que suena.
+- Cada ocho compases la frase cierra con un remate, sin repetir el anterior: silencio, redoble, caída del bombo o golpe con repeticiones que se apagan.
+- Bajo con motivo propio: vuelve cada dos compases, cambia el final en la cuarta vuelta y sigue el acorde.
+- Dinámica por golpe: más flojo es también más oscuro. Bombo afinado para cada mundo.
+- Esquirlas del pad al fondo de la sala, siempre en los mismos huecos de la frase.
+- Medido: SOLO -13,5 LUFS y pico -2,2 dB. Mundos entre -12,9 y -14,3 LUFS.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
