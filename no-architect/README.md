@@ -1,7 +1,7 @@
-# VØID_LOOM · RUNTIME 01 · NO ARCHITECT
+# VØID_LOOM · FALLING APART 01 · NO ARCHITECT
 Un edificio que nadie diseña: cada tres segundos un número público al azar (drand) escribe el compás entero: cómo se rompe, qué suena, qué cámara entra y por dónde llega la luz. Ningún compás se repite. Un cuadro con su tira de LED, que enseña el código que se está ejecutando. 
 
-**RUNTIME** es el formato: un cuadro que solo existe mientras se ejecuta su código, con ese código a la vista debajo. El motor no cambia; la arquitectura, sí.
+**FALLING APART** es el formato: un cuadro que se deshace sin fin y nunca igual, con el código que lo deshace a la vista debajo. El motor no cambia; la arquitectura, sí.
 
 - `index.html` la obra · clic o espacio empieza · `F` pantalla completa · `D` datos (fps, GPU, estado del azar)
 - `?edificio=01` qué edificio carga · `?archivo` sin red · `?auto` arranca sola · `?alto=720` fija la resolución · `?t=8.6` un fotograma fijo

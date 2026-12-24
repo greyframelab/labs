@@ -1,4 +1,4 @@
-// VØID_LOOM · RUNTIME · sonido en directo. No hay ninguna pista grabada: cada compas se toca desde su partitura.
+// VØID_LOOM · FALLING APART · sonido en directo. No hay ninguna pista grabada: cada compas se toca desde su partitura.
 window.crearSonido = async (ctx, { kit, golpes, aire, Az, salida = ctx.destination, base = '' }) => {
 const [G, AI] = await Promise.all([ctx.decodeAudioData(golpes), ctx.decodeAudioData(aire)]); await ctx.audioWorklet.addModule(base + 'fractura.js');
 const sr = ctx.sampleRate, buf = (n, B, o, d) => { const a = Math.round(o * B.sampleRate), l = Math.round(d * B.sampleRate), b = ctx.createBuffer(2, l, B.sampleRate); for (let c = 0; c < 2; c++) b.copyToChannel(B.getChannelData(Math.min(c, B.numberOfChannels - 1)).subarray(a, a + l), c); return b; };

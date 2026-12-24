@@ -1,4 +1,4 @@
-// VØID_LOOM · RUNTIME · los saltos de tiempo, sobre la mezcla entera y a la vez que en la imagen (a partir de SEVER · FRACTURE),
+// VØID_LOOM · FALLING APART · los saltos de tiempo, sobre la mezcla entera y a la vez que en la imagen (a partir de SEVER · FRACTURE),
 // los apagones en seco y un limitador al final.
 class Fractura extends AudioWorkletProcessor {
   constructor() { super(); this.N = sampleRate * 3 | 0; this.b = [new Float32Array(this.N), new Float32Array(this.N)]; this.w = 0; this.q = []; this.ev = null; this.g = []; this.gv = 1; this.D = 144; this.dl = [new Float32Array(this.D), new Float32Array(this.D)]; this.lg = 1; this.i = 0; this.pk = new Float32Array(this.D);
