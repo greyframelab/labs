@@ -29,6 +29,15 @@
 - Juego A: golpes de STATIC v3 (k_tight, k_fm, s_gate, s_fmlo, h_fmlo, mic1), recortados.
 - Batería seca. La sala se cierra con la energía y se abre cuando la máquina calla.
 
+## Un mundo, una lógica (v7 del motor)
+Referencias de Toni (24 dic 2026): Autechre, Access to Arasaka, Squarepusher y Aphex Twin. Se toma el lenguaje, nunca melodías ni samples. Los nombres no aparecen en la obra ni en la app.
+- HALT, 96 (Autechre): seco, polimetría que muta, edición por golpe, bajo FM cortado.
+- SINK, 86 (Access to Arasaka): medio tiempo, armonía en pedal, grave largo afinado que resbala, golpe seco en el 3, tresillos de bombo, clics finos, pad que tiembla y sala oscura.
+- FRACTURE, 160 (Squarepusher): batería con golpes sueltos de orquesta y 909, trozos del propio bus reordenados, y bajo de dedo protagonista con carreras.
+- LATTICE, 124 (Aphex Twin): percusión muy detallada contra una melodía frágil con cinta. Cada 16 compases la batería desaparece dos y queda la melodía.
+- Al entrar en un mundo, bombo, cuerpo, ticks y bajo vuelven a su juego propio; los sonidos B, C y D siguen a mano.
+- Medido en LIVE con energía 0,85: los cuatro entre -12,7 y -13,5 LUFS. SINK pierde 8,7 dB en altavoz de móvil (es grave a propósito).
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
