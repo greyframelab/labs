@@ -57,6 +57,15 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - **Lenguaje:** STATIC v3. Bombo clavado en 1 y 9 más un ciclo de 11, ráfagas de datos, bajo FM corto con glide, silencios escritos. Sin batería tocada, melodía ni acordes en SOLO; ese arsenal sigue disponible a mano en LIVE.
 - **Medido:** contraste entre golpe y fondo de 17,2 dB (STATIC: 17,7). SOLO a -13,7 LUFS y pico -2 dB.
 
+## Ningún arranque ni sonido se repite (v14 y v15 del motor, app 1.3)
+- Toni (25 dic 2026): "¿siempre suena igual al principio?", "¿siempre son los mismos sonidos?", "tiene que ser variado y random", y recuperar la groovebox 909.
+- `apertura()`: mundo, tono, sonidos, orden de los módulos y forma de entrar (goteo, golpe o bloques), al azar en cada arranque.
+- `NACE`: el 72 % de los cables que nacen en SOLO sintetizan su propio sonido (FM, modal, sincronía) en menos de 20 ms. El resto usa el banco.
+- Modelos por síntesis de 909, 808 y 606 (bombo, caja, aro, tom y platillo) con afinación, caída y saturación al azar.
+- DRONE y PAD se calculan fuera del hilo principal; mientras tanto sigue sonando el anterior.
+- En LIVE es el sonido I de KICK, BODY, TICK, BASS, SYNTH, PAD y DRONE: cada vez que se llega a él, nace uno nuevo.
+- Medido: contraste de 17,0 dB (STATIC: 17,7).
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
