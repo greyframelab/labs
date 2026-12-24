@@ -1,10 +1,10 @@
-# VØID_LOOM · HOTPLUG · estado (24 dic 2026)
+# VØID_LOOM · HOTPLUG · estado (24 dic 2026, v1.1)
 
 **Concepto**: una máquina que solo sigue viva si se desconecta de sí misma. El sonido desgasta cada cable que atraviesa; cuando se parte, tiene que encontrar otro camino. Los cables muertos se quedan en el suelo.
 
 ## Archivos
 - `index.html`: imagen (WebGL2 propio) e interacción. `engine.js`: sonido, secuenciador, desgaste, mundos y modo SOLO. `worklets.js`: FOLD (re-secuenciado) y la señal real que dibuja la imagen. `midi.js`: DDJ-200. `snd/`: banco propio renderizado (78 sonidos).
-- `?concierto`: arranca sola en SOLO y sin botones (modo sala de la app).
+- `?concierto`: modo sala (exposición). Sola, sin textos, sin final, desgaste sin acelerar y suelo guardado en IndexedDB (`hotplug-suelo`). `?concierto&vaciar` borra el suelo.
 
 ## Decisiones
 - Instrumento IDM en la línea de la referencia que pasó Toni, con huella propia: tambor de cinco anillos (16, 13, 11, 7 y 5), desgaste real y suelo de cables muertos.
@@ -12,6 +12,39 @@
 - Violeta = desgaste. El resto, blanco y negro.
 - Los textos mínimos de los módulos son una excepción a la norma de "sin HUD": aquí la interfaz es la obra.
 - Sin breaks de terceros ni golpes de tráiler: el banco usa golpes sueltos de DAEMON y síntesis propia.
+
+## Modo sala (v1.1)
+- Sin final: decisión de Toni (24 dic 2026).
+- `E.force`: cada cable nuevo gasta uno. A cero, la máquina no se repara y cae sola. Al resucitar recibe entre 9 y 70. Un cable en silencio se seca poco a poco, para que la máquina no se quede atascada.
+- Suelo: 440 cables enteros (200 en vertical) y el resto, sedimento en una rejilla de 96 × 40. La altura crece con lo acumulado.
+- En el navegador normal (SOLO y LIVE) el suelo inicial sigue siendo decorado; solo la sala tiene memoria.
+
+## Composición (v6 del motor, IDM)
+- La v5 (frases, motivo y redobles) se descartó: Toni dijo que no era muy IDM.
+- Polimetría libre: los anillos de 13, 11, 7 y 5 corren sin realinearse contra el de 16. El acento del cuerpo cambia de sitio en cada compás.
+- Carriles de edición por golpe (repeticiones, pasos, rampa de tono, forma), de longitudes que no encajan con los anillos. Todo está escrito en `IDM`, una tabla por mundo; el azar solo toca dinámica y alturas del bajo.
+- Microtiming escrito por paso y mundo (`mt`, en ms).
+- Cortes cada cuatro compases: grupos de 5, 7, 9 u 11, pelota que rebota o hueco. Sin redobles de caja en crescendo.
+- Pliegues (FOLD) escritos por compás, incluido el que acelera de 1/16 a 1/128. Se alternan para dejar aire.
+- Juego A: golpes de STATIC v3 (k_tight, k_fm, s_gate, s_fmlo, h_fmlo, mic1), recortados.
+- Batería seca. La sala se cierra con la energía y se abre cuando la máquina calla.
+
+## Un mundo, una lógica (v7 del motor)
+Referencias de Toni (24 dic 2026): Autechre, Access to Arasaka, Squarepusher y Aphex Twin. Se toma el lenguaje, nunca melodías ni samples. Los nombres no aparecen en la obra ni en la app.
+- HALT, 96 (Autechre): seco, polimetría que muta, edición por golpe, bajo FM cortado.
+- SINK, 86 (Access to Arasaka): medio tiempo, armonía en pedal, grave largo afinado que resbala, golpe seco en el 3, tresillos de bombo, clics finos, pad que tiembla y sala oscura.
+- FRACTURE, 160 (Squarepusher): batería con golpes sueltos de orquesta y 909, trozos del propio bus reordenados, y bajo de dedo protagonista con carreras.
+- LATTICE, 124 (Aphex Twin): percusión muy detallada contra una melodía frágil con cinta. Cada 16 compases la batería desaparece dos y queda la melodía.
+- Al entrar en un mundo, bombo, cuerpo, ticks y bajo vuelven a su juego propio; los sonidos B, C y D siguen a mano.
+- Medido en LIVE con energía 0,85: los cuatro entre -12,7 y -13,5 LUFS. SINK pierde 8,7 dB en altavoz de móvil (es grave a propósito).
+
+## Arsenal y organismo (v8 y v9 del motor)
+- Módulo nuevo SYNTH (escucha un anillo; va a OUT, RESO o FOLD). Tecla 9. DDJ: SHIFT + pad derecho 6 suena o calla, SHIFT + pad derecho 7 cambia de sonido.
+- Ocho sonidos (A-H) en KICK, BODY, TICK, BASS, SYNTH, PAD y DRONE; cuatro en RESO y FOLD. Síntesis propia y capas del banco de DAEMON (Surge XT, VSCO 2 CE, Freesound CC0).
+- Toni pidió que no estuviera todo en Sol, que cambiara sin parar y que no fuera tan cuadriculado. Los mundos son puntos de partida: cada voz lleva su ADN (`D`) y se contagia de otros mundos.
+- `muta()` elige cada 1-3 compases entre tono, modo, bombo escrito al vuelo, giro de anillos, tempo, arrastre, frase, pliegues, melodía y momento frágil. El tono cambia como mucho cada 3-7 compases.
+- El cambio automático de sonidos solo ocurre en SOLO. En LIVE los sonidos los elige quien toca.
+- Medido en SOLO, 230 s: 43 mutaciones, -13,9 LUFS, pico -2,5 dB.
 
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
