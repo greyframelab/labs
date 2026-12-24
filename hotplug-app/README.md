@@ -1,0 +1,18 @@
+# VØID_LOOM · HOTPLUG · app de escritorio
+
+La pieza `hotplug/` empaquetada para Windows y Mac (Electron). Instrumento IDM: el cableado es la partitura y el sonido gasta cada cable hasta que se parte.
+
+- **SOLO**: la máquina se cablea sola, se agota, se queda con un único cable y resucita en otro mundo.
+- **LIVE**: cableas tú. Arrastra un módulo al suelo para que suene, a otro para transformarlo, o un anillo a KICK, BODY, TICK o BASS para cambiar su ritmo. Repetir el gesto lo desenchufa.
+- **Cuatro mundos**: HALT (88), SINK (70), FRACTURE (146, a medio tiempo) y LATTICE (112). Toca el centro del tambor para cambiar.
+- **Energía y brillo**: arrastra desde el centro (arriba y abajo, energía; a los lados, brillo).
+- **Teclado**: `1`–`8` módulos · `Q W E R T` anillos · `0` suelo · `N` mundo · espacio repetir · `X` cortar · `C` reconectar · flechas energía · `M` SOLO / LIVE.
+- **DDJ-200** (permiso MIDI ya concedido):
+  - Pads izquierdos: módulos. Uno solo suena o se calla; mantén uno y pulsa otro para enchufarlos. SHIFT + pad cambia su sonido (A, B, C, D).
+  - Pads derechos: anillos 16, 13, 11, 7 y 5 · mundo · reconectar · cortar. Mantén un anillo y pulsa un módulo para que lo escuche.
+  - Fader izquierdo: brillo. Fader derecho: energía. PLAY: SOLO / LIVE. CUE: repetir. SYNC: mundo.
+- **Modo sala** (menú Hotplug): arranca sola en SOLO, a pantalla completa y sin botones. También "Abrir al encender el ordenador".
+
+Se genera sola con GitHub Actions (`.github/workflows/hotplug-app.yml`) al cambiar `hotplug/` o `hotplug-app/` en main. Los ejecutables quedan en la release `hotplug-app-latest`.
+
+A mano: `npm ci && npm start` (prueba) · `npm run dist:win` / `npm run dist:mac`.
