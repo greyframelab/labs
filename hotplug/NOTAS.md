@@ -19,13 +19,15 @@
 - Suelo: 440 cables enteros (200 en vertical) y el resto, sedimento en una rejilla de 96 × 40. La altura crece con lo acumulado.
 - En el navegador normal (SOLO y LIVE) el suelo inicial sigue siendo decorado; solo la sala tiene memoria.
 
-## Composición (v5 del motor)
-- Frases de cuatro y ocho compases. Los anillos ya no rotan en cada compás: se realinean cada cuatro, y el tambor muestra el patrón que suena.
-- Cada ocho compases la frase cierra con un remate, sin repetir el anterior: silencio, redoble, caída del bombo o golpe con repeticiones que se apagan.
-- Bajo con motivo propio: vuelve cada dos compases, cambia el final en la cuarta vuelta y sigue el acorde.
-- Dinámica por golpe: más flojo es también más oscuro. Bombo afinado para cada mundo.
-- Esquirlas del pad al fondo de la sala, siempre en los mismos huecos de la frase.
-- Medido: SOLO -13,5 LUFS y pico -2,2 dB. Mundos entre -12,9 y -14,3 LUFS.
+## Composición (v6 del motor, IDM)
+- La v5 (frases, motivo y redobles) se descartó: Toni dijo que no era muy IDM.
+- Polimetría libre: los anillos de 13, 11, 7 y 5 corren sin realinearse contra el de 16. El acento del cuerpo cambia de sitio en cada compás.
+- Carriles de edición por golpe (repeticiones, pasos, rampa de tono, forma), de longitudes que no encajan con los anillos. Todo está escrito en `IDM`, una tabla por mundo; el azar solo toca dinámica y alturas del bajo.
+- Microtiming escrito por paso y mundo (`mt`, en ms).
+- Cortes cada cuatro compases: grupos de 5, 7, 9 u 11, pelota que rebota o hueco. Sin redobles de caja en crescendo.
+- Pliegues (FOLD) escritos por compás, incluido el que acelera de 1/16 a 1/128. Se alternan para dejar aire.
+- Juego A: golpes de STATIC v3 (k_tight, k_fm, s_gate, s_fmlo, h_fmlo, mic1), recortados.
+- Batería seca. La sala se cierra con la energía y se abre cuando la máquina calla.
 
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
