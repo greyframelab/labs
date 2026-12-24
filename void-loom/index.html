@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261224fa">
+<link rel="stylesheet" href="site.css?v=20261224sa">
 </head>
 <body>
 <nav class="nav s" aria-label="Main">
@@ -132,8 +132,8 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="data.js?v=20261224fa"></script>
-<script src="site.js?v=20261224fa"></script>
+<script src="data.js?v=20261224sa"></script>
+<script src="site.js?v=20261224sa"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -162,7 +162,7 @@ window.PAGE_ES={
 const workURL=id=>`obras/${id}/`;
 function card(id){ const w=WORKS[id], L=w[LANG];
   return `<a class="card" href="${workURL(id)}" style="--acc:${w.acc}"><div class="im"><img src="${w.img}" alt="" loading="lazy">${w.live?`<span class="lv s"><i></i>${UI[LANG].live}</span>`:''}</div>
-   <div class="mt"><span class="k s">${UI[LANG].act} ${ACTOF[id]} · ${esc(L.kind)}</span><h3>${esc(w.t)}</h3><p>${esc(L.line)}</p></div><span class="go s">${UI[LANG].enter} →</span></a>`; }
+   <div class="mt"><span class="k s">${esc(L.kind)}</span><h3>${esc(w.t)}</h3><p>${esc(L.line)}</p></div><span class="go s">${UI[LANG].enter} →</span></a>`; }
 function render(){
   document.getElementById('grid-inst').innerHTML=INSTALL.map(card).join('');
   document.getElementById('n-inst').textContent=INSTALL.length;
