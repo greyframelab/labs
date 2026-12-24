@@ -38,6 +38,14 @@ Referencias de Toni (24 dic 2026): Autechre, Access to Arasaka, Squarepusher y A
 - Al entrar en un mundo, bombo, cuerpo, ticks y bajo vuelven a su juego propio; los sonidos B, C y D siguen a mano.
 - Medido en LIVE con energía 0,85: los cuatro entre -12,7 y -13,5 LUFS. SINK pierde 8,7 dB en altavoz de móvil (es grave a propósito).
 
+## Arsenal y organismo (v8 y v9 del motor)
+- Módulo nuevo SYNTH (escucha un anillo; va a OUT, RESO o FOLD). Tecla 9. DDJ: SHIFT + pad derecho 6 suena o calla, SHIFT + pad derecho 7 cambia de sonido.
+- Ocho sonidos (A-H) en KICK, BODY, TICK, BASS, SYNTH, PAD y DRONE; cuatro en RESO y FOLD. Síntesis propia y capas del banco de DAEMON (Surge XT, VSCO 2 CE, Freesound CC0).
+- Toni pidió que no estuviera todo en Sol, que cambiara sin parar y que no fuera tan cuadriculado. Los mundos son puntos de partida: cada voz lleva su ADN (`D`) y se contagia de otros mundos.
+- `muta()` elige cada 1-3 compases entre tono, modo, bombo escrito al vuelo, giro de anillos, tempo, arrastre, frase, pliegues, melodía y momento frágil. El tono cambia como mucho cada 3-7 compases.
+- El cambio automático de sonidos solo ocurre en SOLO. En LIVE los sonidos los elige quien toca.
+- Medido en SOLO, 230 s: 43 mutaciones, -13,9 LUFS, pico -2,5 dB.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
