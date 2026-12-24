@@ -8,6 +8,7 @@ Un edificio que nadie diseña: cada tres segundos un número público al azar (d
 - `partitura.js` escribe cada compás de 3 s desde un número público: golpes, planos, luz, apagones y saltos. La leen la imagen, el sonido y el LED
 - `motor.js` la imagen (WebGL2), no sabe nada del edificio · `sonido.js` el sonido en directo, sin pista grabada · `fractura.js` saltos de tiempo y limitador
 - `audio/` sonidos sueltos (`golpes.flac`, `aire.flac`) y su índice; salen de `tools/kit.py`. Breaks del banco de SEVER: créditos en `sever/snd/fs/CREDITS.md`
+- `tools/grabar/` cómo se saca un Reel (vídeo, sonido y firma) · `tools/hornear.py` cómo entra otro edificio
 - `edificios/<id>/` cada arquitectura: `v.bin`, `i.bin` y `ficha.json`
 
 ## Añadir otro edificio
