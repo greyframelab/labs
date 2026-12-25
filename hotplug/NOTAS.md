@@ -81,6 +81,14 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - Esquirlas del pad más graves: eran las que cantaban.
 - Medido: repetición a dos compases de 0,14 a entre 0,33 y 0,41 según la toma (STATIC: 0,54). Batería por encima de 900 Hz: 27,8 dB entre golpe y fondo.
 
+## Continuo (v19 del motor, app 1.6)
+- Toni (25 dic 2026): "¿y si no hay caída? Añade un modo by default continuo, que vaya cambiando infinitamente", "que sea muy variado".
+- CONTINUO es el modo por defecto, también en la sala: sin caídas ni silencios. Los cables se siguen rompiendo, pero la máquina repone hasta tres por compás.
+- Cada 5 a 8 cables rotos pasa a otro mundo sin golpe (`deriva()`): el tempo se desliza y las voces cambian de una en una.
+- Carácter de cada tramo (`D.car`): roto, recto, medio tiempo, denso, mínimo y tres contra cuatro. No se repite ninguno hasta haber pasado por los seis; entre mundos vecinos, va al que hace más que no visita.
+- CAÍDA es la versión 1.5: botón, tecla D, `?caida` (vale con `?concierto`) o el menú de la app.
+- Medido en 270 s: seis caracteres, cuatro mundos, 56 sonidos nuevos, ningún hueco de más de un segundo en el total. Repetición, tolerando el cambio de tempo: 0,41 y 0,51 según la toma (v18, 0,41).
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
