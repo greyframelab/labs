@@ -100,8 +100,13 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - Toni (25 dic 2026), sobre los rótulos de la 1.7: "hemos perdido estética, me gustaba más antes", "vuelve a los visuales", "mejora los visuales".
 - Fuera los rótulos en HTML, las etiquetas violetas y la caja de la guía. No volver a poner texto de interfaz sobre la pieza.
 - La ayuda aparece solo al arrastrar o en la guía, y con la letra y la luz de la pieza: nombre y esquinas de los destinos, ondas en el suelo.
-- Director de cámara (`PLANO`, `camS`): total, cable más gastado, tambor, módulo y suelo; corta en el compás. Ahora también en vertical, que antes era un plano fijo. En la sala, planos el doble de largos. LIVE sigue de frente.
+- La 1.8 llevaba un director de cámara con cortes en el compás. Retirado en la 1.9.
 - Cables más densos, más brillo y tambor en reposo más visible.
+
+## Un solo plano (app 1.9)
+- Toni (25 dic 2026): "¿pero cambiarías de plano?", "o igual nunca". Decidido: nunca.
+- CONTINUO, CAÍDA y sala: un único plano general, sin cortes ni acercamientos, con una deriva de más de un minuto por ciclo (`cam()`). También en escritorio, que cambiaba de plano desde el principio.
+- Todo lo que se mueve lo mueve el sonido. Los planos cercanos quedan para el Reel.
 
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
