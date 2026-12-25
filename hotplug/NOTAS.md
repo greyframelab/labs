@@ -89,6 +89,13 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - CAÍDA es la versión 1.5: botón, tecla D, `?caida` (vale con `?concierto`) o el menú de la app.
 - Medido en 270 s: seis caracteres, cuatro mundos, 56 sonidos nuevos, ningún hueco de más de un segundo en el total. Repetición, tolerando el cambio de tempo: 0,41 y 0,51 según la toma (v18, 0,41).
 
+## LIVE se explica solo (app 1.7)
+- Toni (25 dic 2026): "no acabo de entender cómo funciona en modo live", "intento enchufar el anillo al suelo y no puedo" y pregunta por la duración de cada conexión.
+- Fallo corregido: KICK, TICK, BODY, BASS y SYNTH no sonaban en el suelo si no tenían anillo. Ahora entran con el de 16 (`link()` en `ui.js`).
+- Anillo al suelo: se enchufa al primer módulo libre, que suena. Módulo a RESO o FOLD: ese módulo va también al suelo.
+- Guía de cuatro gestos (`PASOS`) con cable fantasma, nombres legibles en HTML y destinos encendidos. Mientras dura, los cables no se gastan. No sale en la sala.
+- Desgaste en LIVE a la mitad (`wearK` .4): medido, de uno a cuatro minutos según la voz.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
