@@ -66,6 +66,13 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - En LIVE es el sonido I de KICK, BODY, TICK, BASS, SYNTH, PAD y DRONE: cada vez que se llega a él, nace uno nuevo.
 - Medido: contraste de 17,0 dB (STATIC: 17,7).
 
+## Sin campanas, fondo oscuro (v16 del motor, app 1.4)
+- Toni (25 dic 2026): "quita las campanas, dark synths y drones Access to Arasaka", "pero que siga siendo IDM".
+- La mayoría de las campanas venían de los cables: enchufar y romper sonaban a metal. Ahora son golpe sordo y descarga seca.
+- SYNTH: reese, sierras filtradas, coro y FM grave, una octava más abajo; notas largas y pocas. PAD: acordes menores de sierras. DRONE: aditivo con formante que barre, sombra de segunda menor y tritono, coro lejano. Todo el fondo por debajo de unos 700 Hz y apartado por el bombo.
+- RESO pasa de cuerpo metálico a cámara oscura. Fuera metales, yunques y pitidos de SOLO.
+- La batería no cambia de lenguaje. Medido por encima de 900 Hz: 27,2 dB entre golpe y fondo (STATIC: 26,2). Tonos puros por minuto: de 76 a 26.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
