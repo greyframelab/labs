@@ -96,6 +96,13 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - Guía de cuatro gestos (`PASOS`) con cable fantasma, nombres legibles en HTML y destinos encendidos. Mientras dura, los cables no se gastan. No sale en la sala.
 - Desgaste en LIVE a la mitad (`wearK` .4): medido, de uno a cuatro minutos según la voz.
 
+## Vuelve la imagen de antes y sube el nivel (app 1.8)
+- Toni (25 dic 2026), sobre los rótulos de la 1.7: "hemos perdido estética, me gustaba más antes", "vuelve a los visuales", "mejora los visuales".
+- Fuera los rótulos en HTML, las etiquetas violetas y la caja de la guía. No volver a poner texto de interfaz sobre la pieza.
+- La ayuda aparece solo al arrastrar o en la guía, y con la letra y la luz de la pieza: nombre y esquinas de los destinos, ondas en el suelo.
+- Director de cámara (`PLANO`, `camS`): total, cable más gastado, tambor, módulo y suelo; corta en el compás. Ahora también en vertical, que antes era un plano fijo. En la sala, planos el doble de largos. LIVE sigue de frente.
+- Cables más densos, más brillo y tambor en reposo más visible.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
