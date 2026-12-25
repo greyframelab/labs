@@ -1,7 +1,7 @@
 {
   "name": "voidloom-hotplug",
   "productName": "VØID_LOOM HOTPLUG",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "VØID_LOOM · HOTPLUG · instrumento IDM que se toca enchufando cables. El sonido gasta cada cable hasta que se parte. Toca solo (SOLO) o lo cableas tú (LIVE) con el ratón, el teclado o una DDJ-200.",
   "author": "VØID_LOOM",
   "license": "MIT",

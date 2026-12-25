@@ -73,6 +73,14 @@ Esto sustituye a la v7, la v8 y la v9 en lo musical. Toni (24 dic 2026): "se ha 
 - RESO pasa de cuerpo metálico a cámara oscura. Fuera metales, yunques y pitidos de SOLO.
 - La batería no cambia de lenguaje. Medido por encima de 900 Hz: 27,2 dB entre golpe y fondo (STATIC: 26,2). Tonos puros por minuto: de 76 a 26.
 
+## Groove y la caída (v17 y v18 del motor, app 1.5)
+- Toni (25 dic 2026): "menos caótica y más rítmica, siguiendo con el IDM, que se pueda escuchar mejor", "que la gente entre en la sala y sea espectacular".
+- Bucle de dos compases: los anillos se realinean cada 32 pasos (también en la imagen), bombo con grooves escritos, contratiempo fijo, pulso de corcheas y bajo con la misma frase. Las ediciones van sobre todo en los compases 4 y 8.
+- Tempo firme, bloques de 24 a 40 compases, y los cables se arrancan al final de la frase. Lo nuevo entra en el compás siguiente.
+- La caída (`caida()`): cada 14 a 30 compases cruje el cable del bombo, se arranca en el uno, la sala se apaga uno o dos compases con el drone y todo vuelve con golpe, fogonazo y onda.
+- Esquirlas del pad más graves: eran las que cantaban.
+- Medido: repetición a dos compases de 0,14 a entre 0,33 y 0,41 según la toma (STATIC: 0,54). Batería por encima de 900 Hz: 27,8 dB entre golpe y fondo.
+
 ## Pendiente de la prueba de Toni
 - Sonido: nivel musical de cada mundo y de los sonidos A, B, C y D.
 - Duración de los cables: ¿tensión o estorbo?
