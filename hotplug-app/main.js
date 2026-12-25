@@ -22,7 +22,7 @@ const CFG_FILE = path.join(app.getPath('userData'), 'ajustes.json');
 const cfg = Object.assign({ concierto: false }, (() => { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) { return {}; } })());
 const saveCfg = () => { try { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2)); } catch (e) {} };
 const CONCERT = cfg.concierto || process.argv.includes('--concierto');
-const pageURL = () => 'hotplug://app/index.html' + (CONCERT ? '?concierto' : '');
+const pageURL = () => 'hotplug://app/index.html' + '?' + [CONCERT ? 'concierto' : '', cfg.caida ? 'caida' : ''].filter(Boolean).join('&');
 
 let win = null, quitting = false;
 
@@ -81,6 +81,7 @@ function buildMenu() {
         const a = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Vaciar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Vaciar el suelo de HOTPLUG?', detail: 'Se borran todos los cables que han caído hasta ahora. No se puede deshacer.' });
         if (a.response === 0 && win) win.loadURL(pageURL() + '&vaciar');
       } }] : []),
+      { label: 'Con caídas (la máquina se apaga y vuelve de golpe)', type: 'checkbox', checked: !!cfg.caida, click: (m) => { cfg.caida = m.checked; saveCfg(); if (win) win.loadURL(pageURL()); } },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
       ...(mac ? [] : [{ type: 'separator' }, { label: 'Salir', accelerator: 'Ctrl+Q', click: () => (win ? win.close() : app.quit()) }]),
     ] },
