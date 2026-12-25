@@ -5,6 +5,9 @@ La pieza `hotplug/` empaquetada para Windows y Mac (Electron). Instrumento IDM: 
 - **CONTINUO** (por defecto): la máquina se cablea sola sin parar. Los cables se rompen y se reponen, y la música pasa de un mundo a otro sin caídas ni silencios.
 - **CAÍDA**: cada cierto tiempo se arranca el cable del bombo, la sala se apaga y todo vuelve de golpe. En el modo sala se activa desde el menú Hotplug, "Con caídas".
 - **LIVE**: cableas tú. Arrastra un módulo al suelo para que suene, a otro para transformarlo, o un anillo a KICK, BODY, TICK o BASS para cambiar su ritmo. Repetir el gesto lo desenchufa.
+  - La primera vez, una guía de cuatro gestos lo enseña. Se repite con el botón **Guía**.
+  - Al arrastrar se encienden los destinos posibles. Un módulo suena en cuanto lo llevas al suelo, y un anillo llevado al suelo entra por el primer módulo libre.
+  - Los cables aguantan entre uno y cuatro minutos, según lo que suene por ellos.
 - **Cuatro mundos**: HALT (96), SINK (78), FRACTURE (138) y LATTICE (112). Toca el centro del tambor para cambiar.
 - **Energía y brillo**: arrastra desde el centro (arriba y abajo, energía; a los lados, brillo).
 - **Teclado**: `1`–`8` módulos · `Q W E R T` anillos · `0` suelo · `N` mundo · espacio repetir · `X` cortar · `C` reconectar · flechas energía · `M` CONTINUO / LIVE · `D` con o sin caídas.
