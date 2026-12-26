@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261226a">
+<link rel="stylesheet" href="site.css?v=20261226b">
 </head>
 <body>
 <nav class="nav s" aria-label="Main">
@@ -34,7 +34,7 @@
 <header class="hero" id="top">
   <div class="reel" id="reel" aria-hidden="true"></div>
   <h1 class="word writing" aria-label="VØID_LOOM"><span data-mx="VØID_LOOM" data-write="1"></span></h1>
-  <p class="now s" id="nowline"></p>
+  <div class="now s"><p id="nowline"></p><div class="dots" id="h-dots"></div></div>
   <div class="bar s"><span data-i="hero.l">Installations driven by live data</span><a href="#intro" class="grey" style="text-decoration:none" data-i="hero.r">↓ See the works</a></div>
 </header>
 
@@ -132,8 +132,9 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="data.js?v=20261226a"></script>
-<script src="site.js?v=20261226a"></script>
+<script src="hero.js?v=20261226b"></script>
+<script src="data.js?v=20261226b"></script>
+<script src="site.js?v=20261226b"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -175,7 +176,7 @@ function render(){
     return `<div class="row"><span class="s grey">${fmt(d)}</span><a class="t" href="${workURL(id)}" style="text-decoration:none">${esc(t)}</a><p>${esc(w[LANG].kind)} · Windows / macOS</p>
       <span class="d"><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${w.open}"><i>${UI[LANG].dl}</i></a></span></div>`; }).join('');
   try{ renderTracks(); }catch(e){ console.error('audio',e); }
-  renderQuote(); testigoText();
+  renderQuote(); testigoText(); renderHero();
 }
 
 /* AUDIO: reproductor propio, una pista a la vez; la forma de onda viene precalculada en data.js */
@@ -239,9 +240,13 @@ document.getElementById('q-prev').onclick=()=>{QI=(QI-1+QIDS.length)%QIDS.length
 document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote();qAuto();};
 
 /* hero */
-const REEL=['img/blind-spot.jpg','img/panopticon.jpg','img/no-architect.jpg','img/near-miss.jpg','img/all-clear.jpg','img/the-listener.jpg','img/unvisited.jpg','img/cortex.jpg','img/overhead.jpg','img/rostro.jpg','img/unreachable.jpg','img/semilla.jpg'];
-(function(){ const r=document.getElementById('reel'); r.innerHTML=REEL.map((s,i)=>`<figure${i?'':' class="on"'}><img src="${s}" alt=""${i?' loading="lazy"':''}></figure>`).join('');
-  if(REDUCED) return; const f=[...r.children]; let i=0; setInterval(()=>{ f[i].classList.remove('on'); i=(i+1)%f.length; f[i].classList.add('on'); },7000); })();
+const REEL=['blind-spot','all-clear','no-architect','rostro','panopticon','near-miss','cortex','the-listener','unreachable','semilla','overhead','unvisited'];
+let HI=0; const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),REEL.map(id=>`img/${id}.jpg`),i=>{ HI=i; renderHero(); });
+function renderHero(){ const id=REEL[HI], w=WORKS[id], el=document.getElementById('nowline'); if(!w) return;
+  el.innerHTML=`<a href="${workURL(id)}"><b>${esc(w.t)}</b><span>${esc(w[LANG].kind)}</span></a>`;
+  document.getElementById('h-dots').innerHTML=REEL.map((r,k)=>`<button type="button" aria-label="${esc(WORKS[r].t)}"${k===HI?' aria-current="true"':''}></button>`).join('');
+  document.querySelectorAll('#h-dots button').forEach((b,k)=>b.onclick=()=>hero.go(k)); }
+renderHero();
 
 /* testigo: Wikipedia en vivo, solo si llega el dato */
 let ev=[], live=false;

@@ -27,7 +27,7 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
      - en `GAL`, con el número de fotogramas;
      - en `RELEASES`, con la fecha de la release `<id>-app-latest`.
 3. **Página de la obra:** `node void-loom/tools/obras.js`. Genera `obras/<id>/index.html` y comprueba que no falte ningún texto, imagen o release. Si falta algo, lo lista y sale con error.
-4. **Citas de la home** (opcional): si la frase `q` es fuerte, añade el id a `QIDS` en `index.html`, y si conviene, también a `REEL` para el hero.
+4. **Citas y portada de la home** (opcional): si la frase `q` es fuerte, añade el id a `QIDS` en `index.html`. Si la imagen es potente, añade también el id a `REEL`: la portada (`hero.js`) pliega cada obra en una onda y despliega la siguiente. Solo imágenes sin textos: el título va encima.
 5. **Revisión:** abre la home y la página de la obra, en EN y ES, en escritorio y en móvil.
 
 ## Criterios (los del artista)
