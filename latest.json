@@ -1,0 +1,38 @@
+{
+  "t_utc": "2026-12-26T16:19:44.508Z",
+  "segundos": 60.401,
+  "receptor": {
+    "nombre": "0-30 MHz SDR, HA2NA - HA2QE (GRANTE Tower), Hungary",
+    "lugar": "Esztergom - GRANTE Tower, Hungary",
+    "lat": 47.753112,
+    "lon": 18.705759,
+    "url": "http://kiwisdr.ha2na.com:8073"
+  },
+  "waterfall": {
+    "archivo": "wf.bin",
+    "filas": 482,
+    "fps": 8,
+    "bins": 1024,
+    "mhz": [
+      0,
+      30
+    ],
+    "db": [
+      -110,
+      -10
+    ],
+    "codigo": "dB = valor - 255"
+  },
+  "dominante": {
+    "mhz": 0.542,
+    "db_sobre_suelo": 74.6
+  },
+  "audio": {
+    "archivo": "audio.wav",
+    "sr": 11999,
+    "modo": "AM",
+    "khz": 541.992,
+    "segundos": 30,
+    "habla": 0.378
+  }
+}
