@@ -202,7 +202,7 @@ let ms;function size(){RSV=document.body.classList.contains('sala')?0:56;W=inner
   fb.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});const w=W*D|0,h=H*D|0;fb=[mkfb(w,h),mkfb(w>>2,h>>2),mkfb(w>>2,h>>2),mkfb(w>>4,h>>4),mkfb(w>>4,h>>4)];
   if(ms){gl.deleteFramebuffer(ms.f);gl.deleteRenderbuffer(ms.r)}ms={f:gl.createFramebuffer(),r:gl.createRenderbuffer()};gl.bindRenderbuffer(gl.RENDERBUFFER,ms.r);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,Math.min(4,gl.getParameter(gl.MAX_SAMPLES)),gl.RGBA16F,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,ms.f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,ms.r);
   const port=H>W*1.05,vw=port?900:1600,vh=port?clamp(900*(H-RSV)/W,1500,1900):900,s=Math.min(W/vw,(H-RSV)/vh),ox=(W-vw*s)/2,oy=(H-RSV-vh*s)/2;
-  const k=vh/1830,m=port?{kick:[225,305*k,300*k,300*k],perc:[675,305*k,300*k,300*k],synth:[450,690*k,840,390*k],out:[450,985*k,900,380],bass:[225,1365*k,330,235*k],fx:[675,1372*k,370,215*k],pad:[240,1660*k,390,200*k],earth:[680,1660*k,340,200*k],fold:[180,1185*k],reso:[450,1185*k],void:[720,1185*k]}
+  const k=vh/1830,m=port?{kick:[225,305*k,300*k,300*k],perc:[675,305*k,300*k,300*k],synth:[450,690*k,840,390*k],out:[450,985*k,900,380],bass:[225,1365*k,330,235*k],fx:[675,1372*k,370,215*k],pad:[240,1632*k,390,190*k],earth:[680,1632*k,340,190*k],fold:[180,1185*k],reso:[450,1185*k],void:[720,1185*k]}
    :{kick:[215,208,290,290],synth:[800,205,700,270],perc:[1385,208,290,290],out:[800,474,1600,250],bass:[215,735,270,250],pad:[575,745,360,205],earth:[1010,735,250,250],fx:[1385,735,390,232],fold:[455,335],reso:[1145,335],void:[815,640]};
   L={s,ox,oy,port};for(const k in m){const[x,y,w=84,h=84]=m[k];L[k]={x:ox+x*s,y:oy+y*s,w:w*s,h:h*s}}
   L.out.w=W;L.out.x=W/2}
