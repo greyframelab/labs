@@ -1,8 +1,8 @@
-// VØID_LOOM · portada. La obra se deshace en hilos que caen y tejen el nombre. Al cambiar de obra, la nueva baja hilo a hilo.
+// VØID_LOOM · portada. La obra arriba, el nombre abajo sobre negro, y unos pocos hilos finos que los unen. Las obras se funden despacio: manda la imagen, no el efecto.
 // VLHero(cabecera, contenedor, obras, alCambiar) -> { go(i) }. obras: [{src, f:[x,y]}] (f = centro de interés, 0–1).
 // El nombre se dibuja en el lienzo con la posición del SVG del <h1>. Sin WebGL o con movimiento reducido: imagen fija y SVG.
 function VLHero(host,box,works,onChange){
-  const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches, HOLD=5600, TIME=2800, n=works.length;
+  const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches, HOLD=7000, TIME=3600, n=works.length;
   let cur=0,next=-1,t0=0,held=0,raf=0,visible=true,intro=1;
   new IntersectionObserver(([e])=>document.body.classList.toggle('at-top',e.intersectionRatio>.25),{threshold:[0,.25,.5]}).observe(host);
   const plain=()=>{ host.classList.remove('woven'); box.innerHTML=works.map((w,i)=>`<figure${i===cur?' class="on"':''}><img src="${w.src}" alt=""${i?' loading="lazy"':''} style="object-position:${w.f[0]*100}% ${w.f[1]*100}%"></figure>`).join('');
@@ -18,37 +18,21 @@ function VLHero(host,box,works,onChange){
    vec3 a=texture2D(t,c+e).rgb+texture2D(t,c-e).rgb+texture2D(t,c+vec2(e.x,-e.y)).rgb+texture2D(t,c-vec2(e.x,-e.y)).rgb;float l=dot(a,vec3(.0833));
    vec2 v=vec2(sin(T*.31+z)*.010+(M.x-.5)*.020*K,cos(T*.23+z)*.007+(M.y-.5)*.014*K);return texture2D(t,c+v*(l-.22)).rgb;}
   void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float w=C/N;
-   float zone=smoothstep(H*.60,H,p.y)*(1.-smoothstep(H,O.y,p.y));                       // el puntero pulsa los hilos como cuerdas
-   float dm=(p.x/R.x-M.x)*R.x/R.y;float near=exp(-dm*dm*60.)*K;
-   p.x+=zone*near*w*1.6*sin(p.y*.045-T*17.)+zone*w*.35*sin(p.y*.012+T*.9+p.x*.01);
    float id=floor((p.x-O.x)/w),fx=fract((p.x-O.x)/w),cx=O.x+(id+.5)*w;
-   float fray=H*mix(.70+.27*ns(id*.11+T*.10)*ns(id*.9)+.10*h(id),-.02,smoothstep(.02,.85,S+h(id)*.12*step(.001,S)));
-   float loose=smoothstep(fray-H*.30,fray,p.y);                                        // de imagen a hilo
-   float sx=mix(p.x,cx,smoothstep(.15,.7,loose));float y=min(p.y,fray);
-   float q=clamp((P*1.55-h(id)*.30-abs(cx/R.x-.5)*.35)/.9,0.,1.);q=q*q*(3.-2.*q);float front=P<=0.?-1.:q*(O.y+C*9.);   // cortina: la obra nueva baja
-   float isB=step(p.y,front);vec2 ua=vec2(sx/R.x,(y-(P>0.?q*H*.10*h(id*3.):0.))/H),ub=vec2(sx/R.x,min(y,max(front,0.))/H);
-   vec3 a=shot(A,ua,sA,F.xy,0.),b=a;if(P>0.)b=shot(B,ub,sB,F.zw,2.);vec3 o=mix(a,b,isB);
-   float edge=P>0.?exp(-max(front-p.y,0.)/(H*.05))*isB*step(.001,q)*(1.-step(.999,q)):0.;
-   float l=max(o.r,max(o.g,o.b));vec3 tint=mix(INK*.55,o/max(l,.08),smoothstep(.03,.22,l));
-   float hw=max(.5,w*mix(.55,.15,smoothstep(.35,1.,loose)));float thin=clamp(hw+.5-abs(fx-.5)*w,0.,1.);   // grosor en píxeles: nunca se pierde un hilo
-   // hilo suelto por debajo de la imagen
-   vec2 g=vec2((cx-O.x)/C,(p.y-O.y)/C);vec4 m=texture2D(G,(floor(g)+.5)/64.);bool inW=g.x>=0.&&g.x<64.;
-   float top=inW&&m.g>0.?O.y+(m.g*255.-1.)*C:fray+H*(.04+.16*h(id*5.));float below=max(0.,p.y-fray)/max(1.,top-fray);
-   float run=fract(T*(.16+.22*h(id*2.))+h(id*7.)-p.y/(H*.9));float pulse=pow(run,26.);
-   vec3 col=o*mix(1.,thin,loose);
-   if(p.y>fray){float fall=inW&&m.g>0.?mix(.75,.34,below):.55*pow(1.-clamp(below,0.,1.),1.5);col=(tint*(.22+l*1.1)*fall+tint*pulse*1.9*fall)*thin;if(p.y>top)col*=0.;}
-   col+=(tint*.8+INK*.35)*edge*thin*step(p.y,top);
-   // el nombre: cada celda es tela, recibe el color de lo que cae
-   if(inW&&g.y>=0.&&g.y<32.){vec2 f=fract(vec2((gl_FragCoord.x-O.x)/C,g.y))-.5;vec2 gg=vec2((gl_FragCoord.x-O.x)/C,g.y);vec4 mm=texture2D(G,(floor(gg)+.5)/64.);
-    float px=1./C;vec2 d=smoothstep(vec2(.42+px),vec2(.42-px*.5),abs(f));float cell=d.x*d.y*mm.r;
-    float born=I>0.?smoothstep(0.,C*2.,front-p.y+C*2.*h(floor(gg.x)*3.+floor(gg.y))):1.;
-    float rr=fract(T*.22+h(floor(gg.x)*2.3)-gg.y*.055);float hit=pow(rr,9.)*.85+edge*1.2;
-    float weave=1.-.16*smoothstep(.30,.5,abs(fx-.5));vec3 pure=tint/max(tint.r,max(tint.g,max(tint.b,.01)));
-    vec3 k=mix(INK,pure,clamp(hit,0.,.92))*weave;
-    col=mix(col,k,cell*born);
-    if(cell<.01&&p.y>top&&mm.g>0.)col+=tint*thin*.10*step(gg.y,mm.b*255.-1.)*born;}
-   float nav=smoothstep(0.,R.y*.10,p.y);col*=mix(.45,1.,nav);
-   gl_FragColor=vec4(col,1.);}`;
+   float q=clamp(P*1.35-.35*ns(p.x/R.x*5.+3.),0.,1.);q=q*q*(3.-2.*q);                    // fundido lento, apenas desigual a lo ancho
+   vec2 u=vec2(p.x/R.x,min(p.y,H)/H);vec3 o=shot(A,u,sA,F.xy,0.);if(P>0.)o=mix(o,shot(B,u,sB,F.zw,2.),q);
+   vec3 col=o*(1.-smoothstep(H*.62,H*.99,p.y));                                         // la imagen se apaga antes del nombre
+   // unos pocos hilos finos bajan hasta el nombre con el color de la obra
+   vec4 m=texture2D(G,(vec2(floor((cx-O.x)/C),0.)+.5)/64.);
+   if(cx>O.x&&cx<O.x+64.*C&&m.g>0.&&h(id*3.1)>.72){float top=O.y+(m.g*255.-1.)*C,y0=H*(.66+.16*h(id*5.));
+    if(p.y>y0&&p.y<top){vec2 v=vec2(cx/R.x,y0/H);vec3 t=texture2D(A,cover(v,sA,F.xy)).rgb;if(P>0.)t=mix(t,texture2D(B,cover(v,sB,F.zw)).rgb,q);
+     float thin=clamp(1.-abs(fx-.5)*w,0.,1.),run=fract(T*(.05+.05*h(id*2.))+h(id*7.)-p.y/R.y);
+     col+=(t*.55+INK*.045)*thin*smoothstep(y0,y0+H*.12,p.y)*(.55+.9*pow(run,14.))*(I>0.?q:1.);}}
+   col*=1.-.75*S;
+   vec2 g=vec2((p.x-O.x)/C,(p.y-O.y)/C);
+   if(g.x>=0.&&g.x<64.&&g.y>=0.&&g.y<32.){vec4 mm=texture2D(G,(floor(g)+.5)/64.);float px=1./C;vec2 d=smoothstep(vec2(.42+px*.5),vec2(.42-px*.5),abs(fract(g)-.5));
+    float born=I>0.?smoothstep(0.,.35,P*1.4-floor(g.x)*.011-.25*h(floor(g.x)*3.+floor(g.y))):1.;col=mix(col,INK,d.x*d.y*mm.r*born);}
+   col*=mix(.45,1.,smoothstep(0.,R.y*.10,p.y));gl_FragColor=vec4(col,1.);}`;
   const sh=(t,s)=>{ const o=gl.createShader(t); gl.shaderSource(o,s); gl.compileShader(o); return o; }, p=gl.createProgram();
   gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); const fs=sh(gl.FRAGMENT_SHADER,FS); gl.attachShader(p,fs); gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)){ console.error(gl.getShaderInfoLog(fs)||gl.getProgramInfoLog(p)); return plain(); }

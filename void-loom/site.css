@@ -94,7 +94,7 @@ body.at-top .nav .mark{opacity:0;pointer-events:none}
   .hero{padding-bottom:14px}
   .hero .word{margin-bottom:18px}.hero .word .one{display:none}.hero .word .two{display:block}.hero .word .two.a{width:78.7879%}
   .hero .bar{grid-template-columns:1fr;gap:0}
-  .hero .say{order:0}.hero .now{order:1;text-align:left}.hero .now a{padding:8px 0}
+  .hero .say{order:0}.hero .now{order:1;text-align:left}.hero .now a{padding:8px 0 0}.hero .now span{white-space:normal;min-height:2.8em}
   .hero .dots{order:2;margin-left:-8px}.hero .dots button{width:calc((100vw - 2*var(--pad))/12)}
 }
 
