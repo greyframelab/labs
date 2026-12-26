@@ -13,9 +13,9 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261226b">
+<link rel="stylesheet" href="site.css?v=20261226d">
 </head>
-<body>
+<body class="at-top">
 <nav class="nav s" aria-label="Main">
   <ul id="menu">
     <li><a class="l" href="#works" data-i="nav.works">Works</a></li>
@@ -35,9 +35,8 @@
 
 <header class="hero" id="top">
   <div class="reel" id="reel" aria-hidden="true"></div>
-  <h1 class="word writing" aria-label="VØID_LOOM"><span data-mx="VØID_LOOM" data-write="1"></span></h1>
-  <div class="now s"><p id="nowline"></p><div class="dots" id="h-dots"></div></div>
-  <div class="bar s"><span data-i="hero.l">Installations driven by live data</span><a href="#intro" class="grey" style="text-decoration:none" data-i="hero.r">↓ See the works</a></div>
+  <h1 class="word" aria-label="VØID_LOOM"><span class="one" data-mx="VØID_LOOM"></span><span class="two a" data-mx="VØID"></span><span class="two" data-mx="_LOOM"></span></h1>
+  <div class="bar"><p class="say" data-i="hero.l">Installations driven by live data</p><div class="dots" id="h-dots"></div><p class="now" id="nowline"></p></div>
 </header>
 
 <main>
@@ -134,13 +133,13 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20261226b"></script>
-<script src="data.js?v=20261226b"></script>
-<script src="site.js?v=20261226b"></script>
+<script src="hero.js?v=20261226d"></script>
+<script src="data.js?v=20261226d"></script>
+<script src="site.js?v=20261226d"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
- 'hero.l':'Instalaciones que funcionan con datos en vivo','hero.r':'↓ Ver obras',
+ 'hero.l':'Instalaciones que funcionan con datos en vivo',
  'st.big':'Las obras escuchan. Una antena de espacio profundo, las máquinas que cruzan el cielo sobre ti, un cerebro dormido, tu propia voz. Lo que oyen se vuelve luz y sonido — aquí, una sola vez.',
  'st.p2':'Cada pieza mira una infraestructura que dejamos de ver y le da un cuerpo en una sala oscura, donde por fin una señal se hace visible.',
  'pa.k':'Exposición individual · en preparación',
@@ -242,11 +241,11 @@ document.getElementById('q-prev').onclick=()=>{QI=(QI-1+QIDS.length)%QIDS.length
 document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote();qAuto();};
 
 /* hero */
-const REEL=['blind-spot','all-clear','no-architect','rostro','panopticon','near-miss','cortex','the-listener','unreachable','semilla','overhead','unvisited'];
-let HI=0; const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),REEL.map(id=>`img/${id}.jpg`),i=>{ HI=i; renderHero(); });
-function renderHero(){ const id=REEL[HI], w=WORKS[id], el=document.getElementById('nowline'); if(!w) return;
+const REEL={'all-clear':[.60,.40],rostro:[.53,.42],'blind-spot':[.5,.47],'no-architect':[.42,.42],'near-miss':[.50,.52],semilla:[.42,.45],panopticon:[.42,.50],unreachable:[.55,.45],cortex:[.42,.50],'the-listener':[.50,.42],overhead:[.5,.68],unvisited:[.40,.60]}; // id: centro de interés [x,y] para el recorte
+const RIDS=Object.keys(REEL); let HI=0; const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),RIDS.map(id=>({src:`img/${id}.jpg`,f:REEL[id]})),i=>{ HI=i; renderHero(); });
+function renderHero(){ const id=RIDS[HI], w=WORKS[id], el=document.getElementById('nowline'); if(!w) return;
   el.innerHTML=`<a href="${workURL(id)}"><b>${esc(w.t)}</b><span>${esc(w[LANG].kind)}</span></a>`;
-  document.getElementById('h-dots').innerHTML=REEL.map((r,k)=>`<button type="button" aria-label="${esc(WORKS[r].t)}"${k===HI?' aria-current="true"':''}></button>`).join('');
+  document.getElementById('h-dots').innerHTML=RIDS.map((r,k)=>`<button type="button" aria-label="${esc(WORKS[r].t)}"${k===HI?' aria-current="true"':''}></button>`).join('');
   document.querySelectorAll('#h-dots button').forEach((b,k)=>b.onclick=()=>hero.go(k)); }
 renderHero();
 

@@ -64,32 +64,39 @@ svg.mx rect{fill:currentColor}
 }
 
 /* HERO */
-.hero{position:relative;height:100svh;min-height:600px;overflow:hidden}
-.hero .reel,.hero .reel figure{position:absolute;inset:0;margin:0}
-.hero .reel figure{opacity:0;transition:opacity 2.2s ease}
+.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) 22px;touch-action:pan-y}
+.hero .loom{position:absolute;inset:0;width:100%;height:100%}
+.hero .reel{position:absolute;inset:0 0 auto 0;height:74%;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.hero.woven .reel{display:none}
+.hero .reel figure{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 2.2s ease}
 .hero .reel figure.on{opacity:1}
-.hero .reel img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 10s linear}
-.hero .reel figure.on img{transform:scale(1)}
-@media (prefers-reduced-motion:reduce){.hero .reel img{transition:none;transform:none}}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.55),transparent 34%,transparent 62%,rgba(0,0,0,.85));pointer-events:none}
-.hero .word{position:absolute;z-index:2;left:var(--pad);right:var(--pad);top:clamp(56px,7vh,84px);color:var(--ink)}
-.hero .word svg{width:100%}
-.hero .bar{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:18px;display:flex;justify-content:space-between;gap:16px}
-.hero .loom{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease}
-.hero .loom.on{opacity:1}
-.hero .now{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:56px;color:var(--ink);display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
-.hero .now p{margin:0}
-.hero .now a{display:block;text-decoration:none;color:inherit;padding:8px 0}
-.hero .now a b{display:block;font:200 clamp(30px,4.4vw,68px)/1 var(--mono);letter-spacing:-.02em;margin:0 0 8px}
-.hero .now a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em}
-.hero .dots{display:flex;flex:none}
-.hero .dots button{width:22px;height:44px;padding:0;border:0;background:none;cursor:pointer;position:relative}
-.hero .dots button::before{content:"";position:absolute;left:10px;bottom:10px;width:1px;height:14px;background:var(--ink);opacity:.45;transition:height .4s ease,opacity .4s ease}
-.hero .dots button:hover::before{height:22px;opacity:1}
-.hero .dots button[aria-current]::before{height:32px;opacity:1}
-@media (max-width:760px){.hero .now{display:block}.hero .dots{margin-left:-10px}.hero .dots button{width:calc((100vw - 2*var(--pad))/12)}}
+.hero .reel img{width:100%;height:100%;object-fit:cover}
+.hero .word{position:relative;z-index:2;margin:0 0 26px;color:var(--ink);pointer-events:none}
+.hero .word svg{width:100%;display:block}
+.hero .word .two{display:none}
+.hero.woven .word svg{opacity:0}
+.hero .bar{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.25fr);align-items:center;gap:24px}
+.hero .bar p{margin:0;min-width:0}
+.hero .say{font:300 clamp(13px,1.05vw,16px)/1.4 var(--mono);color:var(--ink)}
+.hero .now{text-align:right;font:300 clamp(13px,1.05vw,16px)/1.4 var(--mono)}
+.hero .now a{display:block;text-decoration:none;color:inherit;padding:4px 0}
 .hero .now b{font-weight:400}
-.hero .now span{color:var(--grey)}
+.hero .now span{display:block;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .now a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.hero .dots{display:flex}
+.hero .dots button{width:20px;height:44px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.hero .dots button::before{content:"";position:absolute;left:9px;top:50%;width:1px;height:12px;transform:translateY(-50%);background:var(--ink);opacity:.45;transition:height .4s ease,opacity .4s ease}
+.hero .dots button:hover::before{height:20px;opacity:1}
+.hero .dots button[aria-current]::before{height:30px;opacity:1}
+.nav .mark{transition:opacity .4s ease}
+body.at-top .nav .mark{opacity:0;pointer-events:none}
+@media (max-width:760px){
+  .hero{padding-bottom:14px}
+  .hero .word{margin-bottom:18px}.hero .word .one{display:none}.hero .word .two{display:block}.hero .word .two.a{width:78.7879%}
+  .hero .bar{grid-template-columns:1fr;gap:0}
+  .hero .say{order:0}.hero .now{order:1;text-align:left}.hero .now a{padding:8px 0 0}.hero .now span{white-space:normal;min-height:2.8em}
+  .hero .dots{order:2;margin-left:-8px}.hero .dots button{width:calc((100vw - 2*var(--pad))/12)}
+}
 
 /* INTRO */
 .intro{padding:clamp(96px,12vw,170px) var(--pad) clamp(96px,12vw,170px);border-top:1px solid var(--line)}
