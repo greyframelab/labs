@@ -78,7 +78,7 @@ const quant=(d=1)=>{const p=(ac.currentTime+.03-t0)/ST;return t0+Math.ceil(p/d)*
 function plug(v,d,q=1){if(v.id===d||v.out.has(d)||v.fx||!on)return;const t=quant(q);v.out.set(d,{t0:now,at:t,seed:Math.random()});if(v.to[d]){v.to[d].gain.setTargetAtTime(d==='reso'?.6:1,t,.003);if(d==='fold'&&v.out.has('out'))unplug(v,'out')}flash=Math.max(flash,.5)}
 const dead=[];
 function unplug(v,d){const c=v.out.get(d);if(!c)return;v.out.delete(d);dead.push({v,d,t:now,seed:c.seed});if(v.to[d]){const p=v.to[d].gain;p.cancelScheduledValues(ac.currentTime);p.setTargetAtTime(0,ac.currentTime,.008)}}
-function setVar(v,i,q=2){i&=3;if(!on||i===v.v)return;const t=quant(q);v.vg.forEach((g,k)=>{g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(k===i&&!(v.live&&k===0)?1:0,t,.003)});v.v=i;v.swap=now}
+function setVar(v,i,q=2){i=(i%6+6)%6;if(!on||i===v.v)return;const t=quant(q);v.vg.forEach((g,k)=>{g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(k===i&&!(v.live&&k===0)?1:0,t,.003)});v.v=i;v.swap=now}
 const shot=(k,t,g=.8)=>{const b=ac.createBufferSource(),q=ac.createGain();q.gain.value=g;b.buffer=bufs[k];b.connect(q).connect(OUT.in);q.connect(F[2].in);b.start(Math.max(t,ac.currentTime))};
 // CORTADOR: re-secuencia un compás del propio loop. [largo, paso de origen, repeticiones, tono por repetición, al revés]
 const CUT=[[[4,0],[2,4],[2,4],[3,10],[3,10],[2,12,8,-.05]],[[3,0],[3,4],[2,0,4,.06],[4,8],[1,4,3],[3,12,6,-.04]],[[2,0],[1,2,4],[5,4],[2,12,0,0,1],[3,8],[3,8,9,.03]],[[6,0],[2,6,6,-.08],[4,8],[4,12,0,0,1]],[[1,0],[1,0],[2,4],[4,0,0,0,1],[4,4],[4,14,16,.02]],[[5,0],[5,3],[3,8,2,0],[3,4,12,-.03]]];
@@ -98,12 +98,12 @@ const heard=v=>[...v.out.keys()].some(d=>v.to[d]);
 let next=0,act=0;
 function solo(bar){
   const live=V.filter(heard),idle=V.filter(v=>!heard(v)),ph=bar%32,pick=a=>a[rnd(a.length)];
-  if(ph===0){V.forEach(v=>{if(Math.random()<.75)setVar(v,rnd(4),1)});act++}
+  if(ph===0){V.forEach(v=>{if(Math.random()<.75)setVar(v,rnd(6),1)});act++}
   if(ph===30){V.forEach(v=>{if(v.id!=='pad')[...v.out.keys()].forEach(d=>unplug(v,d))});if(!heard(by.pad))plug(by.pad,'void');return}   // vacío
   if(ph===0&&bar){V.forEach(v=>{[...v.out.keys()].forEach(d=>unplug(v,d));plug(v,'out')});flash=1.6;return}                                  // golpe
   if(idle.length&&live.length<(ph<4?4:7)&&Math.random()<(live.length<4?1:.7)){const o=['kick','perc','bass','earth','synth','pad','fx'].map(i=>by[i]).filter(v=>idle.includes(v));plug(live.length<4?o[0]:pick(o),'out');if(live.length<3&&o[1])plug(o[1],'out');return}
   const r=Math.random(),v=pick(live);if(!v)return;
-  if(r<.34)setVar(v,v.v+1+rnd(3));
+  if(r<.34)setVar(v,v.v+1+rnd(5));
   else if(r<.52){const f=pick(['perc','synth','bass','fx']),x=by[f];x.out.has('fold')?(unplug(x,'fold'),plug(x,'out')):plug(x,'fold')}
   else if(r<.66){const x=by[pick(['perc','fx','synth'])];x.out.has('reso')?unplug(x,'reso'):plug(x,'reso')}
   else if(r<.78){const x=by[pick(['synth','fx','perc','pad','earth'])];x.out.has('void')?unplug(x,'void'):plug(x,'void')}
@@ -332,7 +332,7 @@ $('ui').onpointermove=e=>{if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;if(M
 $('ui').onpointerup=()=>{if(!drag)return;const d=drag,rl=hold&&hold.on;drag=null;hold=null;note=HINT;if(rl)return;if(!d.moved){toLive();heard(d.v)?[...d.v.out.keys()].filter(k=>d.v.to[k]).forEach(k=>unplug(d.v,k)):plug(d.v,'out');return}const t=target(d.x,d.y);if(!t)return;toLive();if(t===OUT&&d.v.out.has('fold'))unplug(d.v,'fold');d.v.out.has(t.id)?unplug(d.v,t.id):plug(d.v,t.id)};
 $('ui').onpointercancel=()=>{drag=null;hold=null};$('ui').oncontextmenu=e=>e.preventDefault();
 $('solo').onclick=()=>setMode('solo');$('live').onclick=()=>setMode('live');
-$('cut').onclick=()=>{toLive();V.forEach(v=>[...v.out.keys()].forEach(d=>unplug(v,d)))};$('all').onclick=()=>{toLive();shot('hit',quant(4),.7);boomAt=quant(4);V.forEach(v=>plug(v,'out',4));flash=1.4};$('mut').onclick=()=>{V.forEach(v=>setVar(v,v.v+1+rnd(3),4));flash=1};
+$('cut').onclick=()=>{toLive();V.forEach(v=>[...v.out.keys()].forEach(d=>unplug(v,d)))};$('all').onclick=()=>{toLive();shot('hit',quant(4),.7);boomAt=quant(4);V.forEach(v=>plug(v,'out',4));flash=1.4};$('mut').onclick=()=>{V.forEach(v=>setVar(v,v.v+1+rnd(5),4));flash=1};
 // tu vídeo -> atlas de fotogramas + corte de tiempo, en tu navegador (no sale de aquí)
 $('vid').onclick=()=>{if(own){own=false;$('vid').textContent='Vídeo';camT=0}else $('file').click()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const v=document.createElement('video'),B=$('vid');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(f);
