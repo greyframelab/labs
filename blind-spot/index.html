@@ -82,7 +82,7 @@ async function start(){
   }
   t0+=.05;for(const k in bufs)if(REV.test(k))bufs['~'+k]=flip(bufs[k]);
   on=true;$('on').classList.add('off');$('bar').classList.add('v');
-  plug(by.pad,'out');plug(by.fx,'out');next=1;
+  sum.gain.setValueAtTime(0,ac.currentTime);sum.gain.linearRampToValueAtTime(.95,t0+1.2);plug(by.pad,'out');next=1;
 }
 const quant=(d=1)=>{const p=(ac.currentTime+.03-t0)/ST;return t0+Math.ceil(p/d)*d*ST};
 function plug(v,d,q=1){if(v.id===d||v.out.has(d)||v.fx||!on)return;const t=quant(q);v.out.set(d,{t0:now,at:t,seed:Math.random()});if(v.to[d]){v.to[d].gain.setTargetAtTime(d==='reso'?.6:1,t,.003);if(d==='fold'&&v.out.has('out'))unplug(v,'out')}flash=Math.max(flash,.5)}
@@ -100,13 +100,16 @@ function chop(v,bar,tb){const c=CUT[rnd(CUT.length)],k=v.id+A[v.v],b=bufs[k],rv=
 function duck(bar,tb){if(!heard(by.kick))return;for(const h of hits['kick'+A[by.kick.v]]){const b=h-(bar%4)*BAR;if(b<0||b>=BAR)continue;const t=tb+b;for(const [i,d] of [['bass',.32],['earth',.5],['pad',.42],['synth',.72],['fx',.6]]){const g=by[i].dk.gain;g.setTargetAtTime(d,t,.004);g.setTargetAtTime(1,t+.035,.075)}}}
 let boom=0;
 function barTick(bar){const tb=t0+bar*BAR;if(tb<ac.currentTime)return;duck(bar,tb);earthBar(bar,tb);
-  const auto=mode==='solo';for(const v of V){const p={perc:.5,synth:.3,bass:.14,fx:.3,earth:.22}[v.id]||0;if(heard(v)&&bar>3&&Math.random()<p*(auto?1:.6)*(bar%4===3?1.7:1))chop(v,bar,tb)}
+  const auto=mode==='solo';for(const v of V){const p={perc:.5,synth:.3,bass:.14,fx:.3,earth:.22}[v.id]||0;if(heard(v)&&bar>(auto?INB-1:3)&&Math.random()<p*(auto?1:.6)*(bar%4===3?1.7:1))chop(v,bar,tb)}
   if(auto&&bar%32===31)shot('rise',tb+BAR-2.668+.4,.7);if(auto&&bar&&bar%32===0){shot('hit',tb,.85);boomAt=tb}else if(auto&&bar%16===0&&bar)shot('hit',tb,.4)}
 let boomAt=0;
 const heard=v=>[...v.out.keys()].some(d=>v.to[d]);
 // ------------------------------------------------------------------ SOLO: escribe la partitura cableando
 let next=0,act=0;
+// ENTRADA: 6 compases (13 s). Una voz por compás, con un sonido sobrio y sin trocear; el bombo entra a los 4,5 s. Tres órdenes posibles.
+const INTRO=[{1:['bass',3],2:['kick',0],3:['perc',1],4:['synth',0],5:['earth',5]},{1:['fx',0],2:['kick',1],3:['bass',0],4:['perc',0],5:['synth',5]},{1:['earth',0],2:['kick',3],3:['bass',3],4:['perc',3],5:['synth',1]}],IN=INTRO[rnd(3)],INB=6;
 function solo(bar){
+  if(bar<INB){const e=IN[bar];if(e&&!heard(by[e[0]])){setVar(by[e[0]],e[1],1);plug(by[e[0]],'out')}return}
   const live=V.filter(heard),idle=V.filter(v=>!heard(v)),ph=bar%32,pick=a=>a[rnd(a.length)];
   if(ph===0){V.forEach(v=>{if(Math.random()<.75)setVar(v,rnd(6),1)});act++}
   if(ph===30){V.forEach(v=>{if(v.id!=='pad')[...v.out.keys()].forEach(d=>unplug(v,d))});if(!heard(by.pad))plug(by.pad,'void');return}   // vacío
@@ -370,7 +373,7 @@ $('go').onclick=()=>start().catch(e=>{$('go').textContent='No arranca: '+e.messa
 let q0=1,slow=0,last=0,lb=-1,lp=0,prev=0;const an1=new Float32Array(1024);
 function tick(ms){if(replay)return;const dt=Math.min(.1,(ms-last)/1000||.016);last=ms;now=ms/1000;if(on&&!BS.fix){slow=dt>.024?slow+1:Math.max(0,slow-1);if(slow>90&&q0>.6){q0*=.8;slow=0;size()}}flash*=Math.exp(-dt*3.2);
   if(on){AT=ac.currentTime;const el=Math.max(0,AT-t0-(ac.outputLatency||0));prev=pos;pos=el%LOOP;
-    settle();const bar=Math.floor((ac.currentTime-t0+.12)/BAR);if(bar>lb&&bar>=0){lb=bar;barTick(bar);if(mode==='solo'&&(bar<5||bar%2===0||bar%32>29))solo(bar)}
+    settle();const bar=Math.floor((ac.currentTime-t0+.12)/BAR);if(bar>lb&&bar>=0){lb=bar;barTick(bar);if(mode==='solo'&&(bar<INB||bar%2===0||bar%32>29))solo(bar)}
     if(boomAt&&ac.currentTime>boomAt){boomAt=0;boom=1;flash=1.6}boom*=Math.exp(-dt*.75);shake*=Math.exp(-dt*.55);{const e=by.earth,q=heard(e)?clamp((e.pk||0)*1.1)*3+shake*16:shake*5;qx=(Math.sin(now*61)+Math.sin(now*97.3+1))*.5*q*L.s;qy=(Math.sin(now*71+2)+Math.sin(now*113))*.5*q*L.s;if(e.hit>.95&&e.v===1&&heard(e))shake=Math.max(shake,.35)}
     for(const n of N){n.an.getFloatTimeDomainData(n.buf);let e=0,p=0;for(let i=1024;i<2048;i+=2){const x=n.buf[i];e+=x*x;p=Math.max(p,Math.abs(x))}n.lv=lerp(n.lv,Math.sqrt(e/512),.4);n.pk=lerp(n.pk||0,p,p>(n.pk||0)?.5:.04)}
     for(const v of V){v.hit*=Math.exp(-dt*8);const T0=ac.currentTime-(ac.outputLatency||0);while(v.ev.length&&v.ev[0]<=T0){v.ev.shift();if(heard(v)){v.hit=1;if(v.id==='perc'){cp=(cp+1)%16;cells[cp]=rnd(108);heat[cp]=1}}}
