@@ -1,11 +1,11 @@
-# VØID_LOOM · BLIND SPOT · estado (26 dic 2026, v1.1)
+# VØID_LOOM · BLIND SPOT · estado (26 dic 2026, v1.2)
 
 **Concepto**: un instrumento que convierte vídeo en ondas y ondas en imagen. La Tierra es una de sus voces.
 
 ## Archivos
 - `index.html`: motor de audio (loops de 9 s, cortador, redoble, golpes), WebGL2 e interacción. `earth.js`: cliente SeedLink 4 y descodificador miniSEED 2/3 (Steim 1/2). `worklet.js`: FOLD. `midi.js`: DDJ-200.
-- `snd/`: 42 loops (7 voces x 6 sonidos) y dos golpes. `vid/`: ocho vídeos propios como atlas (`a?.jpg`) y como corte de tiempo (`p?.jpg`); `earth.png`: 24 h de sismograma.
-- `tools/`: cómo se generaron vídeo y sonido. `loops.py` y `earth_snd.py` necesitan `daemon/bank/`, `voidlib.py` y `bankplay.py`.
+- `snd/`: 126 loops (7 voces x 6 sonidos x 3 frases: `kickA`, `kickA2`, `kickA3`) y dos golpes. `vid/`: ocho vídeos propios como atlas (`a?.jpg`) y como corte de tiempo (`p?.jpg`); `earth.png`: 24 h de sismograma.
+- `tools/`: cómo se generaron vídeo y sonido. `loops.py` y `earth_snd.py` necesitan `daemon/bank/`, `voidlib.py` y `bankplay.py`. `FRASE=1` o `FRASE=2` generan las frases 2 y 3; antes hay que haber generado la 1, que marca el nivel.
 - `?sala`: arranca sola y sin botones.
 
 ## Decisiones
@@ -18,6 +18,7 @@
 
 - v1.1, Toni pidió mejorar los cables: ahora son mazos de fibras trenzadas (programa `cable`, WebGL). El nivel real de los últimos 0,6 s viaja por dentro y cada cable acaba en una clavija del núcleo.
 - Si se mantiene pulsado y después se arrastra, manda el cable, no el redoble.
+- v1.2: tres frases por sonido. Se descargan las 2 y 3 después de arrancar y solo hay una decodificada por sonido, así que la memoria no crece. `phrase()` las cambia al empezar un compás y en su sitio del bucle. SOLO cambia solo; en LIVE se toca la letra encendida.
 - `BS.clean=1` quita los textos: para sacar fotogramas de la web.
 
 ## Datos sísmicos
