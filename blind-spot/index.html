@@ -38,17 +38,27 @@ F.forEach((f,i)=>{f.i=i;f.fx=1;f.lv=0;f.buf=new Float32Array(2048)});
 const OUT={id:'out',n:'OUT',buf:new Float32Array(2048),lv:0,fq:new Uint8Array(512)},N=[...V,...F,OUT],by=Object.fromEntries(N.map(n=>[n.id,n]));
 const SALA=/[?&](sala|concierto)\b/.test(location.search);let RSV=56;let AT=0,UD=1,hits={},ac,t0=0,on=false,mode='solo',W=1,H=1,D=1,L={},now=0,pos=0,flash=0,drag=null,note='';
 // ------------------------------------------------------------------ audio
-const bufs={};
+const bufs={},enc={};let allHits={};
 async function load(){
-  hits=await(await fetch('hits.json')).json();let k=0;const tot=61;
+  allHits=await(await fetch('hits.json')).json();hits={...allHits};let k=0;const tot=61;
   const step=()=>{k++;$('go').textContent=`Cargando ${Math.round(k/tot*100)} %`};
   const jobs=[];
-  for(const v of V)for(const a of A)jobs.push(fetch(`snd/${v.id+a}.mp3`).then(r=>r.arrayBuffer()).then(b=>{bufs[v.id+a]=b;step()}));
+  for(const v of V)for(const a of A)jobs.push(fetch(`snd/${v.id+a}.mp3`).then(r=>r.arrayBuffer()).then(b=>{bufs[v.id+a]=b;enc[v.id+a]=b.slice(0);step()}));
   for(const k of['hit','rise'])jobs.push(fetch(`snd/${k}.mp3`).then(r=>r.arrayBuffer()).then(b=>{bufs[k]=b;step()}));
   for(const c of 'ABCDEFGH')for(const p of 'pa')jobs.push(new Promise((ok,no)=>{const i=new Image;i.onload=()=>{tex(p+c,i);step();ok()};i.onerror=no;i.src=`vid/${p}${c}.jpg`}));
   jobs.push(new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,512,64).data;for(let k=0;k<32768;k++)eTr[k]=(d[k*4]-128)/120;eDirty=1;step();ok()};i.onerror=no;i.src='vid/earth.png'}));
   await Promise.all(jobs);$('go').disabled=false;$('go').textContent='Encender';
+  for(const n of '23')for(const v of V)for(const a of A){const k=v.id+a+n;try{const q=await fetch(`snd/${k}.mp3`);if(q.ok)enc[k]=await q.arrayBuffer()}catch(e){}}
 }
+const REV=/^(perc|synth|fx|earth)/,flip=b=>{const q=ac.createBuffer(2,b.length,b.sampleRate);for(let c=0;c<2;c++){const x=b.getChannelData(Math.min(c,b.numberOfChannels-1)),y=q.getChannelData(c);for(let i=0,n=x.length;i<n;i++)y[i]=x[n-1-i]}return q};
+// FRASES: cada sonido tiene tres. Solo hay una decodificada por sonido; la siguiente entra a compás, en su sitio del bucle.
+async function phrase(v,i=v.v,n=(v.ph[i]+1)%3){
+  const k=v.id+A[i],src=k+(n?n+1:'');if(!on||v.busy||!enc[src]||(v.live&&i===0))return false;v.busy=1;
+  try{const b=await ac.decodeAudioData(enc[src].slice(0)),rv=REV.test(k)?flip(b):null,now_=ac.currentTime+.14,T=t0+Math.max(1,Math.ceil((now_-t0)/BAR))*BAR,s=ac.createBufferSource(),e=ac.createGain(),old=v.src[i];
+    s.buffer=b;s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;const f=.004,at=((T-f-t0)%LOOP+LOOP)%LOOP;e.gain.setValueAtTime(0,T-f);e.gain.linearRampToValueAtTime(1,T+f);s.connect(e).connect(v.vg[i]);s.start(T-f,.15+at);
+    old.e.gain.setValueAtTime(1,T-f);old.e.gain.linearRampToValueAtTime(0,T+f);old.s.stop(T+.05);v.src[i]={s,e};v.ph[i]=n;v.phAt=now;
+    v.pend={T,k,b,rv,h:allHits[src]};return true}catch(e){console.error(e);return false}finally{if(!v.pend)v.busy=0}}
+const settle=()=>{for(const v of V)if(v.pend&&ac.currentTime>=v.pend.T-.135){const p=v.pend;bufs[p.k]=p.b;if(p.rv)bufs['~'+p.k]=p.rv;hits[p.k]=p.h;v.pend=null;v.busy=0}};
 async function start(){
   ac=new AudioContext({latencyHint:'playback'});ac.resume();$('go').textContent='Despertando…';$('go').disabled=true;
   await Promise.all(Object.keys(bufs).map(async k=>{bufs[k]=await ac.decodeAudioData(bufs[k])}));
@@ -67,10 +77,10 @@ async function start(){
   for(const f of F){f.an=an();f.o.connect(f.an);f.o.connect(sum)}
   for(const v of V){
     v.lp=ac.createBiquadFilter();v.lp.type='lowpass';v.lp.frequency.value=v.hz;v.lp.Q.value=.6;v.an=an();v.lb=g();v.dk=g();v.lb.connect(v.dk);v.dk.connect(v.lp);v.lp.connect(v.an);
-    v.vg=[...A].map((a,i)=>{const s=ac.createBufferSource(),q=g(i===v.v?1:0);s.buffer=bufs[v.id+a];s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;s.connect(q).connect(v.lb);s.start(t0,.1);return q});
+    v.ph=[0,0,0,0,0,0];v.src=[];v.vg=[...A].map((a,i)=>{const s=ac.createBufferSource(),q=g(i===v.v?1:0),e=g(1);s.buffer=bufs[v.id+a];s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;s.connect(e).connect(q).connect(v.lb);s.start(t0,.1);v.src[i]={s,e};return q});
     v.to={};for(const d of ['out','fold','reso','void']){const q=g(0);v.lp.connect(q).connect(by[d].in);v.to[d]=q}
   }
-  t0+=.05;for(const k in bufs)if(/^(perc|synth|fx|earth)/.test(k)){const b=bufs[k],q=ac.createBuffer(2,b.length,b.sampleRate);for(let c=0;c<2;c++){const x=b.getChannelData(Math.min(c,b.numberOfChannels-1)),y=q.getChannelData(c);for(let i=0,n=x.length;i<n;i++)y[i]=x[n-1-i]}bufs['~'+k]=q}
+  t0+=.05;for(const k in bufs)if(REV.test(k))bufs['~'+k]=flip(bufs[k]);
   on=true;$('on').classList.add('off');$('bar').classList.add('v');
   plug(by.pad,'out');plug(by.fx,'out');next=1;
 }
@@ -78,7 +88,7 @@ const quant=(d=1)=>{const p=(ac.currentTime+.03-t0)/ST;return t0+Math.ceil(p/d)*
 function plug(v,d,q=1){if(v.id===d||v.out.has(d)||v.fx||!on)return;const t=quant(q);v.out.set(d,{t0:now,at:t,seed:Math.random()});if(v.to[d]){v.to[d].gain.setTargetAtTime(d==='reso'?.6:1,t,.003);if(d==='fold'&&v.out.has('out'))unplug(v,'out')}flash=Math.max(flash,.5)}
 const dead=[];
 function unplug(v,d){const c=v.out.get(d);if(!c)return;v.out.delete(d);dead.push({v,d,t:now,seed:c.seed});if(v.to[d]){const p=v.to[d].gain;p.cancelScheduledValues(ac.currentTime);p.setTargetAtTime(0,ac.currentTime,.008)}}
-function setVar(v,i,q=2){i=(i%6+6)%6;if(!on||i===v.v)return;const t=quant(q);v.vg.forEach((g,k)=>{g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(k===i&&!(v.live&&k===0)?1:0,t,.003)});v.v=i;v.swap=now}
+function setVar(v,i,q=2){i=(i%6+6)%6;if(!on||i===v.v)return;const t=quant(q);v.vg.forEach((g,k)=>{g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(k===i&&!(v.live&&k===0)?1:0,t,.003)});const was=v.v;v.v=i;v.swap=now;v.since=0;if(mode==='solo')setTimeout(()=>phrase(v,was),900+v.i*170)}
 const shot=(k,t,g=.8)=>{const b=ac.createBufferSource(),q=ac.createGain();q.gain.value=g;b.buffer=bufs[k];b.connect(q).connect(OUT.in);q.connect(F[2].in);b.start(Math.max(t,ac.currentTime))};
 // CORTADOR: re-secuencia un compás del propio loop. [largo, paso de origen, repeticiones, tono por repetición, al revés]
 const CUT=[[[4,0],[2,4],[2,4],[3,10],[3,10],[2,12,8,-.05]],[[3,0],[3,4],[2,0,4,.06],[4,8],[1,4,3],[3,12,6,-.04]],[[2,0],[1,2,4],[5,4],[2,12,0,0,1],[3,8],[3,8,9,.03]],[[6,0],[2,6,6,-.08],[4,8],[4,12,0,0,1]],[[1,0],[1,0],[2,4],[4,0,0,0,1],[4,4],[4,14,16,.02]],[[5,0],[5,3],[3,8,2,0],[3,4,12,-.03]]];
@@ -102,6 +112,7 @@ function solo(bar){
   if(ph===30){V.forEach(v=>{if(v.id!=='pad')[...v.out.keys()].forEach(d=>unplug(v,d))});if(!heard(by.pad))plug(by.pad,'void');return}   // vacío
   if(ph===0&&bar){V.forEach(v=>{[...v.out.keys()].forEach(d=>unplug(v,d));plug(v,'out')});flash=1.6;return}                                  // golpe
   if(idle.length&&live.length<(ph<4?4:7)&&Math.random()<(live.length<4?1:.7)){const o=['kick','perc','bass','earth','synth','pad','fx'].map(i=>by[i]).filter(v=>idle.includes(v));plug(live.length<4?o[0]:pick(o),'out');if(live.length<3&&o[1])plug(o[1],'out');return}
+  live.forEach(v=>v.since=(v.since||0)+1);const old=live.filter(v=>v.since>=3&&!(v.live&&v.v===0));if(old.length&&Math.random()<.6){const v=pick(old);v.since=0;phrase(v);if(Math.random()<.5)return}
   const r=Math.random(),v=pick(live);if(!v)return;
   if(r<.34)setVar(v,v.v+1+rnd(5));
   else if(r<.52){const f=pick(['perc','synth','bass','fx']),x=by[f];x.out.has('fold')?(unplug(x,'fold'),plug(x,'out')):plug(x,'fold')}
@@ -196,8 +207,8 @@ prog('cable',`in vec4 a;out float u;out float v;void main(){u=a.z;v=a.w;gl_Posit
 void main(){float W=uR.x,len=uR.y,b=env(u);float pin=smoothstep(0.,.10,u)*smoothstep(1.,.90,u);int n=uSw<.5?9:uSw<1.5?3:uSw<2.5?4:7;
  float rr=uSw>1.5&&uSw<2.5?.16*pin+.04:.07+pin*(.24+.62*b)+.05*b;float tw=len/(W*5.2);vec4 acc=vec4(0);
  for(int k=0;k<2;k++)for(int i=0;i<n;i++){float an=float(i)*6.2832/float(n)+u*tw*(1.+.12*float(i%3))-uT*(.5+uL*2.)+uSeed*9.;float z=sin(an);if((k==0)!=(z<0.))continue;
-   float y=cos(an)*rr*(.82+.18*sin(float(i)*2.3+u*7.+uT));float sl=sin(an)*rr*tw*W/len;float d=abs(v-y)*W/sqrt(1.+sl*sl);float th=(z>0.?.95:.6)*uR.z;float al=smoothstep(th+.75,max(0.,th-.35),d);if(al<=0.)continue;
-   float hot=smoothstep(.30,.95,b*(.75+.5*h1(float(i)+uSeed*7.)));vec3 c=mix(WH*(z>0.?.62+.38*z:.20),AM*(.95+.55*b)*(z>0.?1.:.38),hot);if(uSw>.5&&uSw<1.5){c=AM*(z>0.?1.1:.4);al*=smoothstep(.62,.5,abs(fract(u*len/15.-uT*2.2)-.5)*2.);}if(uSw>2.5)c=AM*1.3*(z>0.?1.:.4);
+   float y=cos(an)*rr*(.82+.18*sin(float(i)*2.3+u*7.+uT));float sl=sin(an)*rr*tw*W/len;float d=abs(v-y)*W/sqrt(1.+sl*sl);float fr=smoothstep(-.6,.6,z);float th=mix(.6,.95,fr)*uR.z;float al=smoothstep(th+.75,max(0.,th-.35),d);if(al<=0.)continue;
+   float hot=smoothstep(.30,.95,b*(.75+.5*h1(float(i)+uSeed*7.)));vec3 c=mix(WH*(mix(.20,.72,fr)+.28*max(z,0.)),AM*(.95+.55*b)*mix(.38,1.,fr),hot);if(uSw>.5&&uSw<1.5){c=AM*mix(.4,1.1,fr);al*=smoothstep(.62,.5,abs(fract(u*len/15.-uT*2.2)-.5)*2.);}if(uSw>2.5)c=AM*1.3*mix(.4,1.,fr);
    acc=vec4(mix(acc.rgb,c,al),max(acc.a,al));}
  float sh=(uSw<.5||uSw>2.5?.86:.45)*smoothstep(rr+.42,rr*.55,abs(v));float cut=smoothstep(uHead,uHead-.012,u);float glow=uSw<.5?exp(-abs(v)*5.)*b*b*.3*pin:0.;
  o=vec4((acc.rgb*acc.a+AM*glow)*uOn,max(sh,acc.a)*uOn)*cut;}`);
@@ -307,7 +318,7 @@ function overlay(){
   // rótulos de voz: nombre, sonido, A–D y cifras medidas
   for(const v of V){const r=L[v.id],up=r.y<L.out.y,x=r.x-r.w/2,y=up?r.y-r.h/2-9*s:r.y+r.h/2+17*s,a=heard(v)?1:.5,hot=lit===v;
     txt(v.n,x,y,13,hot?AM:WH,'left',600,a);if(L.port)txt(v.s[v.v],x,y+(up?-24:26)*s,8.5,WH,'left',300,a*.75);else txt(v.s[v.v],x+(v.n.length*10+9)*s,y,8.5,WH,'left',300,a*.75);
-    const lw=(L.port?(v.id==='earth'?30:35):18)*s;!BS.clean&&[...A].forEach((q,i)=>{const cx=r.x+r.w/2-(5-i)*lw-lw/2;if(i===v.v){g.globalAlpha=a;g.fillStyle=now-(v.swap||-9)<.4?AM:WH;{const q=Math.max(14,15*s);g.fillRect(cx-lw*.42,y-q*.74,lw*.84,q)};g.globalAlpha=1}txt(q,cx,y-.5*s,9,i===v.v?'#000':WH,'center',600,i===v.v?1:.45)});
+    const lw=(L.port?(v.id==='earth'?30:35):18)*s;!BS.clean&&[...A].forEach((q,i)=>{const cx=r.x+r.w/2-(5-i)*lw-lw/2;if(i===v.v){g.globalAlpha=a;g.fillStyle=now-(v.swap||-9)<.4?AM:WH;{const q=Math.max(14,15*s);g.fillRect(cx-lw*.42,y-q*.74,lw*.84,q)};g.globalAlpha=1}txt(q,cx,y-.5*s,9,i===v.v?'#000':WH,'center',600,i===v.v?1:.45);if(i===v.v&&v.ph&&!(v.live&&i===0)){const w=lw*.84/3,yy=y+Math.max(3.6,4*s);for(let n=0;n<3;n++){g.globalAlpha=n===v.ph[i]?a:a*.28;g.fillStyle=n===v.ph[i]?AM:WH;g.fillRect(cx-lw*.42+n*w,yy,w-1.5,Math.max(1.5,1.6*s))}g.globalAlpha=1}});
     if(!L.port){const yy=v.id==='synth'?y+16*s:up?r.y+r.h/2+13*s:r.y-r.h/2-6*s;txt(`${db(v.lv)} dB`,x,yy,7.5,WH,'left',300,a*.6);txt(hz[v.id]?`${hz[v.id]} Hz`:'',r.x+r.w/2,yy,7.5,WH,'right',300,a*.6)}}
   axes(s);
   // partitura de los 9 s
@@ -323,10 +334,10 @@ function overlay(){
 const inn=(r,x,y,m=1)=>Math.abs(x-r.x)<r.w/2*m&&Math.abs(y-r.y)<r.h/2*m;
 function target(x,y){for(const f of F)if(Math.hypot(x-L[f.id].x,y-L[f.id].y)<Math.max(34,L[f.id].w*.7))return f;for(const v of V)if(v!==drag?.v&&inn(L[v.id],x,y))return v;return Math.abs(y-L.out.y)<L.out.h*.42?OUT:null}
 const toLive=()=>{if(mode!=='live')setMode('live')};
-const HINT='Toca: enchufa · Mantén: redoble · Arrastra a otro: cable · Teclas 1–7 enchufan, Q–U cambian sonido, A–J golpean';
+const HINT='Toca: enchufa · Mantén: redoble · Arrastra a otro: cable · Letra encendida: otra frase · Teclas 1–7 enchufan, Q–U cambian sonido, A–J golpean';
 function setMode(m){mode=m;$('solo').setAttribute('aria-pressed',m==='solo');$('live').setAttribute('aria-pressed',m==='live');note=HINT}
 $('ui').onpointerdown=e=>{if(!on)return;const x=e.clientX,y=e.clientY,s=L.s;
-  for(const v of V){const r=L[v.id],up=r.y<L.out.y,ly=up?r.y-r.h/2-9*s:r.y+r.h/2+17*s,lw=(L.port?(v.id==='earth'?30:35):18)*s,i=Math.floor((x-(r.x+r.w/2-6*lw))/lw);if(i>=0&&i<6&&Math.abs(y-ly+4*s)<Math.max(16,15*s)){toLive();setVar(v,i,1);return}}
+  for(const v of V){const r=L[v.id],up=r.y<L.out.y,ly=up?r.y-r.h/2-9*s:r.y+r.h/2+17*s,lw=(L.port?(v.id==='earth'?30:35):18)*s,i=Math.floor((x-(r.x+r.w/2-6*lw))/lw);if(i>=0&&i<6&&Math.abs(y-ly+4*s)<Math.max(16,15*s)){toLive();if(i===v.v)phrase(v).then(k=>{if(k)note=`${v.n} · ${v.s[i]} · frase ${v.ph[i]+1} de 3`});else setVar(v,i,1);return}}
   for(const v of V)if(inn(L[v.id],x,y,1.03)){drag={v,x,y,sx:x,sy:y,moved:false};hold={v,t:performance.now(),on:false};$('ui').setPointerCapture(e.pointerId);return}};
 $('ui').onpointermove=e=>{if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>12){drag.moved=true;hold=null}if(drag.moved){const t=target(drag.x,drag.y);note=t?`${drag.v.n} → ${t.n}${t.d?' · '+t.d:t===OUT?' · suena':' · le mueve el filtro'}`:'Suelta sobre otro gráfico, un círculo o la onda'}};
 $('ui').onpointerup=()=>{if(!drag)return;const d=drag,rl=hold&&hold.on;drag=null;hold=null;note=HINT;if(rl)return;if(!d.moved){toLive();heard(d.v)?[...d.v.out.keys()].filter(k=>d.v.to[k]).forEach(k=>unplug(d.v,k)):plug(d.v,'out');return}const t=target(d.x,d.y);if(!t)return;toLive();if(t===OUT&&d.v.out.has('fold'))unplug(d.v,'fold');d.v.out.has(t.id)?unplug(d.v,t.id):plug(d.v,t.id)};
@@ -359,7 +370,7 @@ $('go').onclick=()=>start().catch(e=>{$('go').textContent='No arranca: '+e.messa
 let q0=1,slow=0,last=0,lb=-1,lp=0,prev=0;const an1=new Float32Array(1024);
 function tick(ms){if(replay)return;const dt=Math.min(.1,(ms-last)/1000||.016);last=ms;now=ms/1000;if(on&&!BS.fix){slow=dt>.024?slow+1:Math.max(0,slow-1);if(slow>90&&q0>.6){q0*=.8;slow=0;size()}}flash*=Math.exp(-dt*3.2);
   if(on){AT=ac.currentTime;const el=Math.max(0,AT-t0-(ac.outputLatency||0));prev=pos;pos=el%LOOP;
-    const bar=Math.floor((ac.currentTime-t0+.12)/BAR);if(bar>lb&&bar>=0){lb=bar;barTick(bar);if(mode==='solo'&&(bar<5||bar%2===0||bar%32>29))solo(bar)}
+    settle();const bar=Math.floor((ac.currentTime-t0+.12)/BAR);if(bar>lb&&bar>=0){lb=bar;barTick(bar);if(mode==='solo'&&(bar<5||bar%2===0||bar%32>29))solo(bar)}
     if(boomAt&&ac.currentTime>boomAt){boomAt=0;boom=1;flash=1.6}boom*=Math.exp(-dt*.75);shake*=Math.exp(-dt*.55);{const e=by.earth,q=heard(e)?clamp((e.pk||0)*1.1)*3+shake*16:shake*5;qx=(Math.sin(now*61)+Math.sin(now*97.3+1))*.5*q*L.s;qy=(Math.sin(now*71+2)+Math.sin(now*113))*.5*q*L.s;if(e.hit>.95&&e.v===1&&heard(e))shake=Math.max(shake,.35)}
     for(const n of N){n.an.getFloatTimeDomainData(n.buf);let e=0,p=0;for(let i=1024;i<2048;i+=2){const x=n.buf[i];e+=x*x;p=Math.max(p,Math.abs(x))}n.lv=lerp(n.lv,Math.sqrt(e/512),.4);n.pk=lerp(n.pk||0,p,p>(n.pk||0)?.5:.04)}
     for(const v of V){v.hit*=Math.exp(-dt*8);const T0=ac.currentTime-(ac.outputLatency||0);while(v.ev.length&&v.ev[0]<=T0){v.ev.shift();if(heard(v)){v.hit=1;if(v.id==='perc'){cp=(cp+1)%16;cells[cp]=rnd(108);heat[cp]=1}}}
@@ -386,6 +397,6 @@ EarthLive.connect();setInterval(earthTick,2000);addEventListener('pagehide',()=>
 if(SALA)document.body.classList.add('sala');size();load().then(()=>SALA&&start()).catch(e=>{$('go').textContent='No se pudo cargar: '+e.message});const snap=()=>({now,pos,flash,boom,shake,qx,qy,head,kk,cp,slot,slots:[...slots],AT,t0,mode,cells:cells.slice(),heat:heat.slice(),hist:hist.slice(),fq:fq.slice(),hz:{...hz},
   V:V.map(v=>({v:v.v,lv:v.lv,pk:v.pk,hit:v.hit,cu:v.cu,swap:v.swap,out:[...v.out].map(([d,c])=>[d,{...c}]),buf:v.buf.slice()})),F:F.map(f=>({lv:f.lv,buf:f.buf.slice()})),O:{lv:OUT.lv,buf:OUT.buf.slice()},dead:dead.map(c=>({v:c.v.i,d:c.d,t:c.t,seed:c.seed}))});
 let replay=0;const put=q=>{replay=1;({now,pos,flash,boom,shake,qx,qy,head,kk,cp,slot,AT,t0,mode,hz}=q);slots.splice(0,2,...q.slots);cells.set(q.cells);heat.set(q.heat);hist.set(q.hist);fq.set(q.fq);q.V.forEach((a,i)=>{const v=V[i];v.v=a.v;v.lv=a.lv;v.pk=a.pk;v.hit=a.hit;v.cu=a.cu;v.swap=a.swap;v.out=new Map(a.out);v.buf.set(a.buf)});q.F.forEach((a,i)=>{F[i].lv=a.lv;F[i].buf.set(a.buf)});OUT.lv=q.O.lv;OUT.buf.set(q.O.buf);dead.length=0;q.dead.forEach(c=>dead.push({...c,v:V[c.v]}));gl.bindTexture(gl.TEXTURE_2D,hT);draw();overlay();gl.finish()};
-window.BS={V,F,OUT_:OUT,snap,put,shot,quant,size,hz:()=>hz,boomAt:t=>{boomAt=t},$t0:()=>t0,ST,BAR,LOOP,strike,eq:()=>EarthLive.onQuake('IU_PAB',9),get L(){return L},by,plug,unplug,setVar,setMode,solo,OUT,get ac(){return ac},get pos(){return pos}};requestAnimationFrame(tick);
+window.BS={V,F,OUT_:OUT,snap,put,shot,quant,size,hz:()=>hz,boomAt:t=>{boomAt=t},$t0:()=>t0,ST,BAR,LOOP,strike,eq:()=>EarthLive.onQuake('IU_PAB',9),get L(){return L},by,plug,unplug,phrase,enc,setVar,setMode,solo,OUT,get ac(){return ac},get pos(){return pos}};requestAnimationFrame(tick);
 }</script>
 <script type="module">import{startMIDI}from'./midi.js';startMIDI(window.BS)</script></body></html>
