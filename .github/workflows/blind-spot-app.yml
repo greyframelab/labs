@@ -2,7 +2,7 @@
 # Se ejecuta al cambiar blind-spot/ o blind-spot-app/ en main, o a mano desde la pestaña Actions.
 # En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
 # Mete dentro el código, los sonidos y el vídeo: funciona sin internet (con registros sísmicos en vez del directo).
-# Deja los ejecutables en la release "blind-spot-app-latest" del repo.
+# Deja los ejecutables en la release "blind-spot-app-latest" del repo. Windows y Mac se publican por separado.
 name: VØID_LOOM · BLIND SPOT · app
 
 on:
@@ -53,22 +53,27 @@ jobs:
             blind-spot-app/dist/*.dmg
           if-no-files-found: error
 
-  publish:
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
-      - name: Release blind-spot-app-latest
+      # Cada sistema publica lo suyo en cuanto compila: si GitHub no tiene máquinas Mac libres, Windows no espera (y al revés).
+      # Sube primero los archivos nuevos y después borra los antiguos de ese sistema, así la descarga nunca se queda vacía.
+      - name: Publicar en la release blind-spot-app-latest
+        if: github.event_name != 'pull_request'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: blind-spot-app-latest
+          EXT: ${{ matrix.target == 'win' && 'exe' || 'dmg' }}
         run: |
-          ls -la out
-          gh release delete blind-spot-app-latest --cleanup-tag -y || true
-          gh release create blind-spot-app-latest out/* --prerelease --target "$GITHUB_SHA" \
-            --title "VØID_LOOM · BLIND SPOT · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · BLIND SPOT para Windows y Mac: instrumento audiovisual IDM que se cablea. Siete voces, tres efectos, ondas hechas de vídeo y la Tierra en directo como instrumento. Toca solo (SOLO) o lo tocas tú (LIVE) con ratón, teclado o DDJ-200. Sin internet usa registros sísmicos reales. Instrucciones en blind-spot-app/README.md."
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "VØID_LOOM · BLIND SPOT · app de escritorio (última)" \
+              --notes "App de escritorio de VØID_LOOM · BLIND SPOT para Windows y Mac: instrumento audiovisual IDM que se cablea. Siete voces, tres efectos, ondas hechas de vídeo y la Tierra en directo como instrumento. Toca solo (SOLO) o lo tocas tú (LIVE) con ratón, teclado o DDJ-200. Sin internet usa registros sísmicos reales. Instrucciones en blind-spot-app/README.md." \
+              || gh release view "$TAG" >/dev/null   # el otro sistema la ha creado a la vez
+          fi
+          gh release upload "$TAG" dist/*."$EXT" --clobber
+          NEW=$(cd dist && ls *."$EXT")
+          gh release view "$TAG" --json assets --jq '.assets[].name' | tr -d '\r' | { grep "\.$EXT$" || true; } | while read -r f; do
+            grep -qxF "$f" <<< "$NEW" || gh release delete-asset "$TAG" "$f" -y
+          done
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true >/dev/null
