@@ -10,7 +10,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}#ui{cursor:crosshair}
 #on.off{opacity:0;pointer-events:none}#on h1{font-weight:200;font-size:clamp(34px,7vw,92px);letter-spacing:-.05em;margin:0;line-height:1}
 #on p{margin:0;max-width:44ch;font-size:13px;line-height:1.7;color:#8e8a82}
 button{font:500 13px 'Martian Mono',monospace;color:#e9e6df;background:none;border:1px solid #57534c;min-height:44px;padding:0 20px;cursor:pointer}
-button:hover:not(:disabled),button:focus-visible{background:#ffb000;border-color:#ffb000;color:#000;outline:0}button:disabled{color:#77736b}
+button:active:not(:disabled),#bar button:active:not(:disabled),button:focus-visible,#bar button:focus-visible:not(:disabled){background:#ffb000;border-color:#ffb000;color:#000;outline:0}@media(hover:hover){button:hover:not(:disabled),#bar button:hover:not([aria-pressed=true]){background:#ffb000;border-color:#ffb000;color:#000}}button{-webkit-tap-highlight-color:transparent}button:disabled{color:#77736b}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:8px;z-index:2;opacity:0;transition:opacity .6s}
 #bar.v{opacity:1}#bar button{min-height:40px;padding:0 14px;font-size:12px;background:#020202cc;border-color:#2c2a27}#bar button[aria-pressed=true]{background:#e9e6df;color:#000;border-color:#e9e6df}
 body.sala #bar{display:none}body.sala #ui{cursor:none}
@@ -285,7 +285,7 @@ function axes(s){const f=on?ac.sampleRate:48000,al=v=>heard(v)?.55:.25;let v,r;
   // bass: cruz con retardo
   v=by.bass;r=L.bass;const R=r.h*.5;ln(r.x-R,r.y,r.x+R,r.y,.2);ln(r.x,r.y-R,r.x,r.y+R,.2);for(let i=-4;i<=4;i++){ln(r.x+i*R/4,r.y-2.5*s,r.x+i*R/4,r.y+2.5*s,.45);ln(r.x-2.5*s,r.y+i*R/4,r.x+2.5*s,r.y+i*R/4,.45)}tx(`τ ${([.3,.62,.2,.9,.45,.75][v.v]*.18*1024/f*1000).toFixed(1)} ms`,r.x+R+4*s,r.y-5*s,7.5,WH,'left',300,al(v));
   // pad: regla de fotogramas
-  v=by.pad;r=L.pad;for(let i=0;i<=54;i++)ln(r.x-r.w/2+i*2.6*s,r.y+r.h/2,r.x-r.w/2+i*2.6*s,r.y+r.h/2-(i%9?3:8)*s,al(v),i===(pos/LOOP*54|0)?AM:WH);tx(`T ${pos.toFixed(2)} s`,r.x+r.w/2,r.y+r.h/2,7.5,WH,'right',300,al(v));
+  v=by.pad;r=L.pad;const ry=r.y+r.h/2-(L.port?9*s:0);for(let i=0;i<=54;i++)ln(r.x-r.w/2+i*2.6*s,ry,r.x-r.w/2+i*2.6*s,ry-(i%9?3:8)*s,al(v),i===(pos/LOOP*54|0)?AM:WH);tx(`T ${pos.toFixed(2)} s`,r.x+r.w/2,r.y+r.h/2,7.5,WH,'right',300,al(v));
   v=by.earth;r=L.earth;{const q=live()?eInfo:['REC · CH.BALST · 10 NOV 2025','REC · BW.UH4 · 27 MAY 2010','REC · BW.UH4 · 27 MAY 2010','REC · CH.BALST · 10 NOV 2025','REC · NZ.CRLZ · 4 SEP 2009','REC · CH.BALST · 10 NOV 2025'][v.v],c=live()?AM:WH,o=Math.max(.6,al(v));L.port?txt(live()?'LIVE · '+EarthLive.lead.replace('_','.'):q.replace(/ · .* · /,' · '),r.x+r.w/2,r.y+r.h/2+43*s,7.5,c,'right',300,o):txt(q,r.x-r.w/2,r.y-r.h/2-20*s,7.5,c,'left',300,o)}
   // fx: frecuencias en el arco
   v=by.fx;r=L.fx;const cx=r.x,cy=r.y+r.h/2-.04*r.h,q=r.h*.955;for(const h of[400,1600,6000]){const u=h/(f/2)/2/.62*1,k=Math.log(1+clamp(u*47/47*1)*47)/Math.log(48);if(k>1)continue;for(const d of[-1,1]){const a=Math.PI/2+d*k*Math.PI/2,c=Math.cos(a),e=Math.sin(a);ln(cx+c*q,cy-e*q,cx+c*(q+5*s),cy-e*(q+5*s),.6);tx(h>=1000?h/1000+'k':h+'',cx+c*(q+13*s),cy-e*(q+13*s)+3*s,7,WH,'center',300,al(v))}}}
