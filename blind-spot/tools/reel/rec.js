@@ -1,0 +1,1 @@
+registerProcessor('rec',class extends AudioWorkletProcessor{constructor(){super();this.b=[];}process(I){const i=I[0];if(i.length){const o=new Float32Array(256);for(let k=0;k<128;k++){o[k*2]=i[0][k];o[k*2+1]=(i[1]||i[0])[k]}this.port.postMessage([currentFrame,o])}return true}})

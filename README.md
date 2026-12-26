@@ -8,6 +8,8 @@ Experiments in UI, motion and creative coding for games, apps and interfaces.
 
 **VØID_LOOM LIVE** (rig para tocar las piezas en directo): https://greyframelab.github.io/labs/live/
 
+**VØID_LOOM · BLIND SPOT** (instrumento que se cablea: ondas hechas de vídeo y la Tierra en directo): https://greyframelab.github.io/labs/blind-spot/
+
 **VØID_LOOM · HOTPLUG** (instrumento IDM que se toca enchufando cables que se gastan): https://greyframelab.github.io/labs/hotplug/
 
 **VØID_LOOM · OJO** (la cámara proyectada tal como la ve una máquina): https://greyframelab.github.io/labs/ojo/
