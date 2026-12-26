@@ -20,6 +20,7 @@
 - Si se mantiene pulsado y después se arrastra, manda el cable, no el redoble.
 - v1.2: tres frases por sonido. Se descargan las 2 y 3 después de arrancar y solo hay una decodificada por sonido, así que la memoria no crece. `phrase()` las cambia al empezar un compás y en su sitio del bucle. SOLO cambia solo; en LIVE se toca la letra encendida.
 - v1.2.1, Toni: el arranque era «a lo loco», y lo quiere ordenado pero «no tan progresivo». `INTRO`: 6 compases (13 s), una voz por compás, bombo a los 4,5 s, sin trocear.
+- v1.2.2: en vertical, cada voz lleva su cabecera (nombre, sonido y seis botones) pegada a su figura (`L.hd`, `rotulo()`). Antes las letras del SYNTH caían debajo de DRUMS y Toni no las encontraba.
 - `BS.clean=1` quita los textos: para sacar fotogramas de la web.
 
 ## Datos sísmicos
