@@ -1,4 +1,4 @@
-# VØID_LOOM · BLIND SPOT · estado (26 dic 2026, v1.0)
+# VØID_LOOM · BLIND SPOT · estado (26 dic 2026, v1.1)
 
 **Concepto**: un instrumento que convierte vídeo en ondas y ondas en imagen. La Tierra es una de sus voces.
 
@@ -15,6 +15,10 @@
 - La onda central es una máscara: la amplitud destapa el corte de tiempo del vídeo.
 - Los textos van en su propio lienzo a resolución completa; solo el WebGL baja de calidad si el equipo va justo.
 - El registro del terremoto de Tohoku (2011) estaba disponible y no se usa: murieron miles de personas.
+
+- v1.1, Toni pidió mejorar los cables: ahora son mazos de fibras trenzadas (programa `cable`, WebGL). El nivel real de los últimos 0,6 s viaja por dentro y cada cable acaba en una clavija del núcleo.
+- Si se mantiene pulsado y después se arrastra, manda el cable, no el redoble.
+- `BS.clean=1` quita los textos: para sacar fotogramas de la web.
 
 ## Datos sísmicos
 - En directo: `wss://rtserve.earthscope.org/seedlink`, subprotocolo `SeedLink4.0`, una sola conexión. IU: PAB, ANMO, KONO, MAJO, CTAO, SNZO, COLA, canal 00 BHZ. Probado el 26 dic 2026: 560 paquetes, 0 errores, 6-11 s de retraso. Contenido CC BY 4.0: citar EarthScope.
