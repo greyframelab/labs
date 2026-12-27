@@ -5,6 +5,8 @@ Un edificio que nadie diseña: cada tres segundos un número público al azar (d
 
 - `index.html` la obra · clic o espacio empieza · `F` pantalla completa · `D` datos (fps, GPU, estado del azar)
 - `?edificio=01` qué edificio carga · `?archivo` sin red · `?auto` arranca sola · `?alto=720` fija la resolución · `?t=8.6` un fotograma fijo
+- `?fisica` solo el cuadro, a sangre, para un monitor 4:5 puesto de pie · `&giro=90` o `&giro=-90` gira la imagen si no lo hace el sistema · `&previa` enseña debajo cómo se verá el panel LED · `P` conecta el panel
+- `panel.js` el código en vivo a 128×32 puntos, y cómo se manda por USB · `panel/` el programa de la placa ESP32
 - `partitura.js` escribe cada compás de 3 s desde un número público: golpes, planos, luz, apagones y saltos. La leen la imagen, el sonido y el LED
 - `motor.js` la imagen (WebGL2), no sabe nada del edificio · `sonido.js` el sonido en directo, sin pista grabada · `fractura.js` saltos de tiempo y limitador
 - `audio/` sonidos sueltos (`golpes.flac`, `aire.flac`) y su índice; salen de `tools/kit.py`. Breaks del banco de SEVER: créditos en `sever/snd/fs/CREDITS.md`
@@ -13,6 +15,15 @@ Un edificio que nadie diseña: cada tres segundos un número público al azar (d
 
 ## Añadir otro edificio
 `python3 tools/hornear.py modelo.ifc salida` corta cualquier IFC en bloques y saca `salida_v.bin`, `salida_i.bin` y `salida_meta.json`; con eso se monta `edificios/<id>/` (la ficha del 01 sirve de plantilla). Funcionan mejor los edificios con muchas piezas: un modelo de pocas deja el cuadro vacío. Hay que comprobar la licencia del modelo: tiene que permitir obras derivadas.
+
+## Obra física
+Un monitor de 19" 5:4 (1280×1024) puesto de pie llena el cuadro entero; debajo, dos módulos LED HUB75 P2.5 de 64×32 en fila.
+
+1. **La placa** (una vez): graba `panel/firmware-esp32s3-waveshare.bin` en la dirección `0x0`. Es para la Waveshare ESP32-S3-RGB-Matrix. Con otra placa ESP32-S3, cambia los pines al principio de `panel/panel.ino` y compílalo con el Arduino IDE.
+2. Al encender sale una línea azul de punta a punta. Si está partida o del revés, los módulos o el cable plano están cambiados.
+3. **La app**: menú No Architect → Obra física, y elige hacia dónde gira la imagen. Con el modo instalación arranca y busca el panel sola; si se suelta el cable, vuelve a conectar.
+
+El brillo y el tope de corriente (3 A) están al principio de `panel.ino`. El texto entra sin fogonazos, pero el cuadro sí tiene destellos. Si la obra se para, el panel se apaga a los 3 segundos.
 
 ## Créditos
 - Edificio 01: *BIM Whale Sample Files*, de André Wisén (github.com/andrewisen/bim-whale-ifc-samples), que permite usarlos libremente en su README. Conviene confirmarlo por escrito con el autor antes de vender la obra.

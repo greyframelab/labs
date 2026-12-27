@@ -3,6 +3,7 @@
 // · el azar público (drand) llega en directo y sin claves por el puente noarchitect://api/ (solo lectura).
 //   Sin red la pieza sigue con el número de archivo y el LED lo dice
 // · una sola ventana, el cuadro: se abre a pantalla completa y se puede mover al proyector o a la tele
+// · obra física: solo el cuadro en un monitor 4:5 puesto de pie, y el código al panel LED por USB (placa ESP32)
 // · modo instalación: arranca sola en la pantalla externa y no se cierra con Escape
 'use strict';
 const { app, BrowserWindow, protocol, net, session, screen, Menu, dialog, powerSaveBlocker, shell } = require('electron');
@@ -26,10 +27,11 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 const WWW = path.join(__dirname, 'www');
 const CFG_FILE = path.join(app.getPath('userData'), 'ajustes.json');
-const cfg = Object.assign({ instalacion: false }, (() => { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) { return {}; } })());
+const cfg = Object.assign({ instalacion: false, fisica: '' }, (() => { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) { return {}; } })());
 const saveCfg = () => { try { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2)); } catch (e) {} };
 const INSTALL = cfg.instalacion || process.argv.includes('--instalacion');
-const pageURL = () => 'noarchitect://app/index.html' + (INSTALL ? '?auto' : '');
+const FISICA = ['0', '90', '-90'].includes(cfg.fisica) ? cfg.fisica : '';
+const pageURL = () => { const q = [...(INSTALL ? ['auto'] : []), ...(FISICA ? ['fisica', 'giro=' + FISICA] : [])]; return 'noarchitect://app/index.html' + (q.length ? '?' + q.join('&') : ''); };
 
 const DRAND = '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971';
 let win = null, quitting = false;
@@ -94,6 +96,18 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+// ---------------------------------------------------------------- panel LED por USB
+// Solo se ofrecen placas ESP32 y sus adaptadores USB; la obra comprueba además que la placa se presenta como panel.
+const PLACAS = new Set([0x303a, 0x10c4, 0x1a86, 0x0403].flatMap((v) => [String(v), v.toString(16).padStart(4, '0')]));   // Electron da el número en decimal
+const esPlaca = (p) => PLACAS.has(String(p.vendorId || '').toLowerCase());
+let turno = 0;
+function panelUSB(ses) {
+  ses.on('select-serial-port', (e, puertos, wc, cb) => { e.preventDefault(); const L = puertos.filter(esPlaca); cb(L.length ? L[turno++ % L.length].portId : ''); });
+  if (!FISICA) return;
+  // sin nadie delante que haga clic: cada 5 s, si el panel no está, lo busca
+  setInterval(() => { if (win && !win.isDestroyed()) win.webContents.executeJavaScript('window.NA && NA.panel && !NA.panel.conectado && NA.panel.pide(); 0', true).catch(() => {}); }, 5000);
+}
+
 // ---------------------------------------------------------------- menú
 async function restartAsk(msg) {
   const a = await dialog.showMessageBox(win, { buttons: ['Reiniciar ahora', 'Más tarde'], defaultId: 0, cancelId: 1, message: msg, detail: 'Se aplica al reiniciar la app.' });
@@ -106,6 +120,7 @@ function buildMenu() {
     { label: 'No Architect', submenu: [
       { label: 'Modo instalación (arranca sola en la pantalla externa)', type: 'checkbox', checked: cfg.instalacion, click: (m) => { cfg.instalacion = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo instalación activado' : 'Modo instalación desactivado'); } },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
+      { label: 'Obra física (cuadro en el monitor y código en el panel LED)', submenu: [['', 'No: cuadro y tira en la misma pantalla'], ['0', 'Sí, el sistema ya gira el monitor'], ['90', 'Sí, girar la imagen a la derecha'], ['-90', 'Sí, girar la imagen a la izquierda']].map(([v, label]) => ({ label, type: 'radio', checked: FISICA === v, click: () => { if (cfg.fisica === v) return; cfg.fisica = v; saveCfg(); restartAsk(v ? 'Modo obra física activado' : 'Modo obra física desactivado'); } })) },
       ...(mac ? [] : [{ type: 'separator' }, { label: 'Salir', accelerator: 'Ctrl+Q', click: () => (win ? win.close() : app.quit()) }]),
     ] },
     { role: 'editMenu', label: 'Edición' },
@@ -132,10 +147,11 @@ app.on('before-quit', () => { quitting = true; });
 
 app.whenReady().then(async () => {
   const ses = session.defaultSession;
-  const allow = new Set(['screen-wake-lock', 'fullscreen']);
+  const allow = new Set(['screen-wake-lock', 'fullscreen', 'serial']);
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(allow.has(perm)));
   ses.setPermissionCheckHandler((wc, perm) => allow.has(perm));
   protocol.handle('noarchitect', serveLocal);
+  panelUSB(ses);
   powerSaveBlocker.start('prevent-display-sleep');
   buildMenu();
   createWindow();
