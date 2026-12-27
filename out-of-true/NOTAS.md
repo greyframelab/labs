@@ -1,4 +1,4 @@
-# VØID_LOOM · OUT OF TRUE · estado (27 dic 2026, v1.0)
+# VØID_LOOM · OUT OF TRUE · estado (27 dic 2026, v1.1)
 
 **Concepto**: dos láminas de líneas, una doblada. Donde coinciden hay luz y un golpe. El ritmo vive en el error.
 
@@ -14,15 +14,21 @@
 - La lámina ya lleva la vuelta siguiente un 30 % por detrás de la barra.
 - Ritmo: núcleo de dos compases, corrupción por vuelta, carriles de edición de 5 a 13, seis caracteres (`CH`) con microtiming escrito y gestos de final de frase.
 
+## v1.1
+- Imagen: bloques con volumen, inclinados, sobre suelo mojado (SLABS); cintas curvas (AIR); láminas más altas contra la luz (ARRAY); paredes que se reflejan entre sí (HALL). HDR, haces de luz y desenfoque de lente.
+- Sonido: máster más oscuro, bombo clavado, bajo FM con deslizamiento, Reese. `tame()` es el árbitro: una ráfaga cada vez, pocas por vuelta y techo de golpes. Comprobado: 0 ráfagas cruzadas en 240 ciclos.
+- Controles: una barra y las voces, siempre a la vista. Solo `H` los esconde.
+- Fallo de ARRAY en blanco: `smoothstep` con los bordes al revés está indefinido en GLSL y en la GPU de Toni daba 1 fuera de la lámina. Ahora se usa `ss()`, y no hay derivadas dentro de bucles con `continue`.
+
 ## Decisiones de Toni (27 dic 2026)
 - Tipo cerspense, pero radicalmente distinto a lo hecho. IDM experimental, muy completo, con AUTO y LIVE.
 - El moiré regular (v0.1 y v0.2) no tenía «el random IDM» de los otros instrumentos. De ahí la lámina doblada.
 - Visuales «muy modernos»: fuera las ondas y fuera el tótem («el cilindro es raro»); el túnel se fue con él.
 - No se entendía «YOUR HAND»: ahora es un punto rojo junto al nombre.
+- v1.0 «a veces se vuelve loca»; pidió controles más mínimos y claros, y que no se oculten solos.
 - Nombre: OUT OF TRUE. Antes, NEITHER (provisional).
 
 ## Pendiente
 - Fluidez en móvil y en el PC de sala: HALL y SLABS son las escenas más exigentes.
 - DDJ-200 real: solo se ha probado con mensajes simulados.
-- Valor de partida de CHAOS (ahora 55).
 - Reel 9:16 con cierre propio.
