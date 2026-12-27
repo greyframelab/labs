@@ -26,10 +26,11 @@ canvas{width:100vw;height:100vh;height:100dvh;display:block}
   if (Q.has('previa')) { const p = document.createElement('canvas'); p.id = 'p'; document.body.append(p); document.body.classList.add('previa'); }
   const pide = async (f, t) => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return r[t](); };
   try {
-    const [ficha, led, v, i, kit, golpes, aire] = await Promise.all([pide(dir + 'ficha.json', 'json'), pide('fuente-led.json', 'json'), pide(dir + 'v.bin', 'arrayBuffer'), pide(dir + 'i.bin', 'arrayBuffer'), pide('audio/kit.json', 'json'), pide('audio/golpes.flac', 'arrayBuffer'), pide('audio/aire.flac', 'arrayBuffer')]);
+    const ficha = await pide(dir + 'ficha.json', 'json'), n = /^[0-9a-f]{64}$/.test(Q.get('nace') || '') && ficha.nace ? { round: +Q.get('ronda') || 0, rand: Q.get('nace') } : ficha.nace; if (n) ficha.nace = n;
+    const [led, v, i, kit, golpes, aire] = await Promise.all([pide('fuente-led.json', 'json'), n ? 0 : pide(dir + 'v.bin', 'arrayBuffer'), n ? 0 : pide(dir + 'i.bin', 'arrayBuffer'), pide('audio/kit.json', 'json'), pide('audio/golpes.flac', 'arrayBuffer'), pide('audio/aire.flac', 'arrayBuffer')]);
     window.LEDFONT = led; window.PIEZA = { ...ficha, v, i, sonido: { kit, golpes, aire } };
     ini.textContent = 'VØID_LOOM\nFALLING APART ' + id + ' · NO ARCHITECT' + '\n\nclic para empezar · click to start\n\nF pantalla completa · D datos' + (fis ? ' · P panel LED' : '') + '\ndestellos de luz · flashing lights';
-    for (const f of ['partitura.js', 'sonido.js', ...(fis ? ['panel.js'] : []), 'motor.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.body.append(s); });
+    for (const f of ['partitura.js', 'sonido.js', ...(fis ? ['panel.js'] : []), ...(n ? ['generador.js'] : []), 'motor.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.body.append(s); });
   } catch (e) { ini.textContent = 'No se ha podido cargar la obra. Recarga la página.\n' + e.message; }
 })();
 </script>
