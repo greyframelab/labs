@@ -17,7 +17,9 @@
 ## v1.1
 - Imagen: bloques con volumen, inclinados, sobre suelo mojado (SLABS); cintas curvas (AIR); láminas más altas contra la luz (ARRAY); paredes que se reflejan entre sí (HALL). HDR, haces de luz y desenfoque de lente.
 - Sonido: máster más oscuro, bombo clavado, bajo FM con deslizamiento, Reese. `tame()` es el árbitro: una ráfaga cada vez, pocas por vuelta y techo de golpes. Comprobado: 0 ráfagas cruzadas en 240 ciclos.
-- Controles: una barra y las voces, siempre a la vista. Solo `H` los esconde.
+- Controles: todos los de la v1.0, con nombres más claros y siempre a la vista. Solo `H` los esconde. Quitados solo los dos dibujos de lectura (oscilógrafo y vernier).
+- Sonido por voz: lista para elegir y cinco mandos (`choose()`, `kn()` en engine.js). `v.own` protege la elección de NEXT, NEW BEAT y AUTO.
+- Carga: un programa de GPU por escena (`FS(n)`, el resto se compila detrás) y sonidos preparados al abrir la página. De START a sonar, la mitad que en la v1.0 (medido aquí, sin GPU).
 - Fallo de ARRAY en blanco: `smoothstep` con los bordes al revés está indefinido en GLSL y en la GPU de Toni daba 1 fuera de la lámina. Ahora se usa `ss()`, y no hay derivadas dentro de bucles con `continue`.
 
 ## Decisiones de Toni (27 dic 2026)
@@ -25,7 +27,7 @@
 - El moiré regular (v0.1 y v0.2) no tenía «el random IDM» de los otros instrumentos. De ahí la lámina doblada.
 - Visuales «muy modernos»: fuera las ondas y fuera el tótem («el cilindro es raro»); el túnel se fue con él.
 - No se entendía «YOUR HAND»: ahora es un punto rojo junto al nombre.
-- v1.0 «a veces se vuelve loca»; pidió controles más mínimos y claros, y que no se oculten solos.
+- v1.0 «a veces se vuelve loca»; pidió controles claros, que no se oculten y que no falte ninguno: «es un instrumento», en LIVE quiere poder cambiar los sonidos.
 - Nombre: OUT OF TRUE. Antes, NEITHER (provisional).
 
 ## Pendiente
