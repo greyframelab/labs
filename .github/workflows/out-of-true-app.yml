@@ -1,0 +1,79 @@
+# VØID_LOOM · OUT OF TRUE · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar out-of-true/ o out-of-true-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro el código y los sonidos: funciona sin internet.
+# Deja los ejecutables en la release "out-of-true-app-latest" del repo. Windows y Mac se publican por separado.
+name: VØID_LOOM · OUT OF TRUE · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['out-of-true/**', 'out-of-true-app/**', '.github/workflows/out-of-true-app.yml']
+  pull_request:
+    paths: ['out-of-true/**', 'out-of-true-app/**', '.github/workflows/out-of-true-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: out-of-true-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: out-of-true-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: out-of-true-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-out-of-true-${{ matrix.target }}
+          path: |
+            out-of-true-app/dist/*.exe
+            out-of-true-app/dist/*.dmg
+          if-no-files-found: error
+
+      # Cada sistema publica lo suyo en cuanto compila: si GitHub no tiene máquinas Mac libres, Windows no espera (y al revés).
+      # Sube primero los archivos nuevos y después borra los antiguos de ese sistema, así la descarga nunca se queda vacía.
+      - name: Publicar en la release out-of-true-app-latest
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: out-of-true-app-latest
+          EXT: ${{ matrix.target == 'win' && 'exe' || 'dmg' }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "VØID_LOOM · OUT OF TRUE · app de escritorio (última)" \
+              --notes "App de escritorio de VØID_LOOM · OUT OF TRUE para Windows y Mac: instrumento audiovisual IDM. Dos láminas de líneas, una doblada: donde coinciden hay luz y un golpe. Diez voces, cinco escenas. Toca solo (AUTO) o lo tocas tú (LIVE) con ratón, dedo, teclado o DDJ-200. Funciona sin internet. Instrucciones en out-of-true-app/README.md." \
+              || gh release view "$TAG" >/dev/null   # el otro sistema la ha creado a la vez
+          fi
+          gh release upload "$TAG" dist/*."$EXT" --clobber
+          NEW=$(cd dist && ls *."$EXT")
+          gh release view "$TAG" --json assets --jq '.assets[].name' | tr -d '\r' | { grep "\.$EXT$" || true; } | while read -r f; do
+            grep -qxF "$f" <<< "$NEW" || gh release delete-asset "$TAG" "$f" -y
+          done
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true >/dev/null

@@ -1,0 +1,7 @@
+<script src="../engine.js"></script><script src="../trim.js"></script><script>
+async function render(sec,seed,chaos){const sr=44100,c=new OfflineAudioContext(2,sr*sec,sr);const b=await loadBank(c,'../sounds.json');const e=new Engine(c,b,seed);if(chaos!==undefined)e.chaos=chaos;const secs=[];
+e.on((k,s)=>k=='section'&&secs.push([+(e.nextT).toFixed(1),s.name,s.ch,s.e,s.bpm,e.V.filter(v=>v.on).map(v=>v.id+v.cur.length).join(' ')]));e.start(.05);const all=[];const cyc=[];let last=-1;
+while(e.nextT<sec){const c0=Math.floor(e.tick/128);e.step();if(c0!=last){last=c0;cyc.push(e.V.filter(v=>['kick','snare','cut'].includes(v.id)).map(v=>v.id+': '+(v.on?v.cur.map(h=>(h.t/4).toFixed(1)).join(' '):'-')).join('\n   ')+(e.gest[c0]?'\n   >> '+JSON.stringify(e.gest[c0]):''))}}
+const hs={};for(const h of e.hits)hs[DEF[h.v].id]=(hs[DEF[h.v].id]||0)+1;const r=await c.startRendering(),n=r.length,o=new Int16Array(n*2),L=r.getChannelData(0),R=r.getChannelData(1);for(let i=0;i<n;i++){o[i*2]=Math.max(-1,Math.min(1,L[i]))*32767;o[i*2+1]=Math.max(-1,Math.min(1,R[i]))*32767}
+let s='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{pcm:btoa(s),secs,hs,k:cyc,fold:!!e.fold}}
+</script>
