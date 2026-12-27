@@ -2,7 +2,7 @@ import numpy as np,soundfile as sf,pyloudnorm as pl,obspy,os,warnings;from scipy
 warnings.filterwarnings('ignore');SR=48000;a=np.fromfile('a.pcm',np.int16).reshape(-1,2)/32768
 z=(np.abs(a).max(1)==0).astype(int);d=np.diff(np.r_[0,z,0]);keep=np.ones(len(a),bool)
 for i,j in zip(np.where(d==1)[0],np.where(d==-1)[0]):
-    if j-i==128:keep[i:j]=False
+    if j-i>=128 and (j-i)%128<3:keep[i:j]=False
 a=signal.resample_poly(a[keep],160,147,axis=0);F=int(24.75*SR);N=F+int(5.5*SR);o=np.zeros((N,2));L=min(len(a),F+SR);o[:L]=a[:L];o[F:F+SR]*=np.linspace(1,0,SR)[:,None]**2;o[F+SR:]=0
 b=os.path.dirname(obspy.__file__)+'/';uh=obspy.read(b+'signal/tests/data/BW.UH4._.EHZ.D.2010.147.cut.slist.gz')[0].data.astype(float);uh-=uh.mean();dz=obspy.read(b+'io/mseed/tests/data/CH.BALST..LH_two_channels')[1].data.astype(float);dz-=dz.mean()
 i=int(np.abs(uh).argmax());ev=uh[i-60:i+1700];T=lambda d:np.arange(int(d*SR))/SR;D=73.42
