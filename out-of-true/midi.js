@@ -1,8 +1,8 @@
 // OUT OF TRUE con la Pioneer DDJ-200 (mismos mensajes que VØID_LOOM LIVE, HOTPLUG y BLIND SPOT). En la web y en la app.
 // Pads izquierdos 1-8: KICK SNARE HAT CUT METAL BASS SYNTH PAD, ponen o levantan la lámina · SHIFT + pad: reescribe esa voz
-// Pads derechos 1-5 (mantener): FILTER CRUSH SPACE STUTTER LIFT · 6: NEXT · 7: REWRITE · 8: otra escena
+// Pads derechos 1-5 (mantener): FILTER CRUSH SPACE REPEAT BREAK · 6: NEXT · 7: NEW BEAT · 8: otra escena
 // Jog izquierdo: desliza la lámina de la última voz tocada, y si la mueves rápido rasca
-// Fader izquierdo: CHAOS · PLAY: AUTO / LIVE · CUE (mantener): LIFT ALL · SYNC: otro ángulo
+// Fader izquierdo: CHAOS · PLAY: AUTO / LIVE · CUE (mantener): BREAK · SYNC: otro ángulo
 'use strict';
 {
 const VO = ['kick', 'snare', 'hat', 'cut', 'metal', 'bass', 'synth', 'pad'], FX = ['filter', 'crush', 'space', 'stutter', 'lift']; let out = null;

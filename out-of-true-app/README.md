@@ -4,13 +4,16 @@ La pieza `out-of-true/` empaquetada para Windows y Mac (Electron). Dos láminas 
 
 - **AUTO** (por defecto): compone sola, sin final, y corta de escena con la música.
 - **LIVE**: la tocas tú. NEXT pasa de sección.
-  - Arrastra una lámina a los lados: mueve el ritmo. Arriba o abajo: la inclina (redobles, arpegios). Tócala: la levantas y esa voz calla.
-  - Toca el número de una voz: la reescribe. Mantén pulsado su nombre: la conservas en NEXT y REWRITE.
-  - Teclado: `1`-`0` voces · `Q` `W` `E` `R` y espacio (mantener): FILTER, CRUSH, SPACE, STUTTER, LIFT ALL · `N` siguiente · `D` reescribir · `V` escena · `A` AUTO / LIVE · `H` esconder la interfaz.
+  - Arrastra una forma: mueve su ritmo. Tócala: esa voz calla o vuelve.
+  - NEW BEAT escribe un ritmo nuevo. PLANE, HALL, SLABS, AIR y ARRAY son las escenas; otra pulsación cambia el ángulo. CHAOS: cuánto se aleja del ritmo.
+  - Voces (en móvil, con VOICES): nombre (encender o apagar; mantenido, la conservas), número de golpes (tócalo y la reescribe), `−` y `+` (menos o más golpes).
+  - Sonido: toca el nombre del sonido de una voz y se abre su lista. Eliges uno, creas uno nuevo (MAKE NEW) o dejas que elija la máquina (SURPRISE ME), y lo ajustas: LEVEL, TONE, PITCH, LENGTH, SPACE. Lo elegido se queda hasta que lo cambies.
+  - Teclas rojas, mantenidas: FILTER, CRUSH, SPACE, REPEAT, BREAK.
+  - Teclado: `1`-`0` voces · `Q` `W` `E` `R` y espacio (mantener): FILTER, CRUSH, SPACE, REPEAT, BREAK · `N` siguiente · `D` ritmo nuevo · `V` escena · `M` voces · `A` AUTO / LIVE · `H` esconder la interfaz.
 - **DDJ-200** (permiso MIDI ya concedido):
   - Pads izquierdos 1-8: KICK, SNARE, HAT, CUT, METAL, BASS, SYNTH, PAD. SHIFT + pad: reescribe esa voz.
-  - Pads derechos 1-5 (mantener): FILTER, CRUSH, SPACE, STUTTER, LIFT ALL. 6: NEXT. 7: REWRITE. 8: otra escena.
-  - Jog izquierdo: desliza la última voz tocada. Fader izquierdo: CHAOS. PLAY: AUTO / LIVE. CUE (mantener): LIFT ALL. SYNC: otro ángulo.
+  - Pads derechos 1-5 (mantener): FILTER, CRUSH, SPACE, REPEAT, BREAK. 6: NEXT. 7: NEW BEAT. 8: otra escena.
+  - Jog izquierdo: desliza la última voz tocada. Fader izquierdo: CHAOS. PLAY: AUTO / LIVE. CUE (mantener): BREAK. SYNC: otro ángulo.
 - **Modo sala** (menú Out of True): arranca sola, a pantalla completa y sin botones.
 
 Se genera sola con GitHub Actions (`.github/workflows/out-of-true-app.yml`) al cambiar `out-of-true/` o `out-of-true-app/` en main. Los ejecutables quedan en la release `out-of-true-app-latest`.

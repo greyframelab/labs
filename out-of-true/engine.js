@@ -11,10 +11,10 @@ const BANK = {
   kick: ['k_punch','k_punch','k_tight','k_fm','k_808','k_drk','k_muted','k_hard','dm1','k_dist'],
   snare: ['s_clap','s_fmlo','s_gate','s_clap','s_fat','s_metal','dm6','dm4','s_fm','s_drs'],
   hat: ['h_909','h_909','h_fmlo','h_fm','h_metal','h_crush','dm7','h_909o'],
-  cut: ['mic1','dm2','p_bongo','dm8','k_click','fx0','grind1','p_congo','mic0','MOD_PING','MOD_FM','brk0','brk2','brk4','brk10','brk14','brk16'],
+  cut: ['mic1','dm2','p_bongo','dm8','k_click','fx0','grind1','p_congo','mic0','MOD_FM','brk0','brk2','brk4','brk10','brk14','brk16'],
   metal: ['metal0','metal1','metal2','metal3','metal4','metal5','mt0','mt1','mt2'],
-  bass: ['bass9_38','bass10_38','bass13_38','bass15_38','bass18_38','bass7_38','bass2_38','MOD_FOLD','MOD_BELOW','MOD_ACID','MOD_ACID'],
-  synth: ['poly0_38','poly1_38','poly2_38','poly3_38','poly4_38','braam3_38','MOD_FM','MOD_FOLD','MOD_PING'],
+  bass: ['MOD_FMB','MOD_FMB','MOD_FMB','bass9_38','bass10_38','bass13_38','bass15_38','bass18_38','bass7_38','bass2_38','MOD_FOLD','MOD_BELOW','MOD_ACID','MOD_ACID'],
+  synth: ['MOD_REESE','MOD_REESE','poly0_38','poly1_38','poly2_38','poly3_38','poly4_38','braam3_38','MOD_FM','MOD_FOLD'],
   pad: ['pad2sus_38','pad5b2_38','pad1m_38','pad9m_38','strfive_38','trem_38','pad7b2_38','pad6five_38','pad3m_38','pad10sus_38'],
   drone: ['pad8five_38','pad4five_38','pad0five_38','tex15','tex17','tex19','tex20','tex23','tex27'],
   fx: ['fx1','fx4','mic2','mic3','tex12','mt3','grind2','rsr0','gong0','imp5','sub0'],
@@ -61,8 +61,8 @@ const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
 
 class Engine {
   constructor(ctx, buffers, seed = Date.now()) {
-    this.c = ctx; this.b = { ...buffers }; this.R = rng(seed); this.solo = true; this.stut = null; this.liftAll = false; this.listeners = []; this.chaos = .5;
-    this.V = DEF.map((d, i) => ({ ...d, i, D: 1, s: 0, sT: 0, ps: 0, tilt: 0, tiltT: 0, on: 0, lift: 0, env: 0, hand: 0, held: false, snd: BANK[d.id][0], kit: [], core: [], cur: [], nxt: [], F: new Float32Array(512), ring: 11 }));
+    this.c = ctx; this.b = { ...buffers }; this.R = rng(seed); this.solo = true; this.stut = null; this.liftAll = false; this.listeners = []; this.chaos = .4;
+    this.V = DEF.map((d, i) => ({ ...d, i, D: 1, s: 0, sT: 0, ps: 0, tilt: 0, tiltT: 0, on: 0, lift: 0, env: 0, hand: 0, held: false, k: { level: 1, tone: .5, pitch: 0, length: .5, space: 0 }, own: false, snd: BANK[d.id][0], kit: [], core: [], cur: [], nxt: [], F: new Float32Array(512), ring: 11 }));
     this.bpm = 96; this.tick = 0; this.log = new Map(); this.hits = []; this.late = []; this.root = 0; this.scale = SCALES[0]; this.motif = [0, 0, 4, 2]; this.chord = [0, 2, 4, 6]; this.bn = 0;
     this.graph(); this.newArc(true);
   }
@@ -74,17 +74,17 @@ class Engine {
   graph() {
     const c = this.c, g = v => { const n = c.createGain(); n.gain.value = v; return n; };
     this.out = g(.93);
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 10; lim.attack.value = .002; lim.release.value = .09; lim.knee.value = 3;
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -4.5; lim.ratio.value = 10; lim.attack.value = .002; lim.release.value = .09; lim.knee.value = 3;
     const clip = c.createWaveShaper(), cv = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; cv[i] = Math.abs(x) < .7 ? x : Math.sign(x) * (.7 + .22 * Math.tanh((Math.abs(x) - .7) / .22)); }
     clip.curve = cv; clip.oversample = '2x';
     this.master = g(.66); const low = c.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 26;
-    const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 7500; air.gain.value = -2;
+    const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 3800; air.gain.value = -5; const dark = c.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 8500; dark.Q.value = .5; const dark2 = c.createBiquadFilter(); dark2.type = 'lowpass'; dark2.frequency.value = 11000; dark2.Q.value = .6;
     /* performance fx: FILTER, CRUSH, SPACE */
     this.fxF = c.createBiquadFilter(); this.fxF.type = 'lowpass'; this.fxF.frequency.value = 20000; this.fxF.Q.value = .7;
     const cr = c.createWaveShaper(), cc = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = i / 2047.5 - 1; cc[i] = Math.round(Math.tanh(x * 2.4) * 7) / 7 * .62; } cr.curve = cc;
     const crl = c.createBiquadFilter(); crl.type = 'lowpass'; crl.frequency.value = 5200; this.dry = g(1); this.wet = g(0); this.thr = g(0);
-    this.master.connect(this.dry).connect(this.fxF); this.master.connect(cr).connect(crl).connect(this.wet).connect(this.fxF); this.fxF.connect(low).connect(air).connect(lim).connect(clip).connect(this.out);
+    this.master.connect(this.dry).connect(this.fxF); this.master.connect(cr).connect(crl).connect(this.wet).connect(this.fxF); this.fxF.connect(low).connect(air).connect(dark).connect(dark2).connect(lim).connect(clip).connect(this.out);
     this.an = c.createAnalyser(); this.an.fftSize = 1024; this.out.connect(this.an);
     this.out.connect(c.destination);
     this.drum = g(1); this.duck = g(1); this.mus = g(1);
@@ -106,17 +106,23 @@ class Engine {
 
   /* ------ sounds born for this section: kick, body, tick and scrap, synthesised in a few ms ------ */
   born(id) {
-    const R = this.R, sr = this.c.sampleRate, P2 = Math.PI * 2, r = (a, b) => a + (b - a) * R(), len = { kick: r(.22, .5), snare: r(.12, .3), hat: r(.03, .11), cut: r(.03, .2), metal: r(.3, .8) }[id], n = Math.floor(sr * len), b = this.c.createBuffer(1, n, sr), x = b.getChannelData(0);
+    const R = this.R, sr = this.c.sampleRate, P2 = Math.PI * 2, r = (a, b) => a + (b - a) * R(), len = { kick: r(.22, .5), snare: r(.12, .3), hat: r(.03, .11), cut: r(.03, .2), metal: r(.12, .34) }[id], n = Math.floor(sr * len), b = this.c.createBuffer(1, n, sr), x = b.getChannelData(0);
     if (id === 'kick') { const f0 = r(120, 330), f1 = r(41, 56), k = r(28, 75), dr = r(1.1, 4), cl = r(.1, .5), cf = r(700, 1900); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += P2 * (f1 + (f0 - f1) * Math.exp(-t * k)) / sr; x[i] = Math.tanh((Math.sin(p) + cl * Math.sin(P2 * cf * t + 3 * Math.sin(P2 * cf * 1.41 * t)) * Math.exp(-t * 260)) * dr) * Math.exp(-t * 5 / len * .9); } }
-    else if (id === 'metal') { const f = r(130, 420), q = [1, r(1.3, 1.6), r(2.1, 2.7), r(3.3, 4.1), r(4.9, 5.7)], ix = r(0, 2.5); for (let i = 0; i < n; i++) { const t = i / sr; let y = 0; q.forEach((m, j) => y += Math.sin(P2 * f * m * t + ix * Math.sin(P2 * f * m * 1.27 * t) * Math.exp(-t * 20)) * Math.exp(-t * (4 + j * 5) / len) / (1 + j * .7)); x[i] = y * .4; } }
-    else { const S = id === 'snare', f = S ? r(150, 260) : id === 'hat' ? r(1500, 3600) : r(180, 1500), m = r(1.37, 7.9), ix = S ? r(3, 10) : r(1.5, 9), dec = r(3.5, 8) / len, bd = r(.4, 1), bend = id === 'cut' ? r(-.7, 1.4) : 0, crush = R() < .3 ? this.ri(4, 14) : 1; let h = 0, p = 0;
-      for (let i = 0; i < n; i++) { const t = i / sr; p += P2 * f * (1 + bend * t / len) / sr; if (i % crush === 0) h = Math.sin(p * (S ? 5.3 : 1) + ix * Math.sin(p * m + ix * .6 * Math.sin(p * m * 1.618)) * Math.exp(-t * dec * .5)) * Math.exp(-t * dec); x[i] = h * (S ? .6 : 1) + (S ? bd * Math.sin(P2 * f * t * (1 + .5 * Math.exp(-t * 60))) * Math.exp(-t * dec * 1.5) : 0); } }
+    else if (id === 'metal') { const f = r(90, 240), q = [1, r(1.3, 1.6), r(2.1, 2.7), r(3.3, 4.1), r(4.9, 5.7)], ix = r(0, 2.5); for (let i = 0; i < n; i++) { const t = i / sr; let y = 0; q.forEach((m, j) => y += Math.sin(P2 * f * m * t + ix * Math.sin(P2 * f * m * 1.27 * t) * Math.exp(-t * 20)) * Math.exp(-t * (4 + j * 5) / len) / (1 + j * .7)); x[i] = y * .4; } }
+    else { const S = id === 'snare', dk = id === 'hat' ? .55 : .35; let z = 0; const f = S ? r(150, 260) : id === 'hat' ? r(700, 1700) : r(140, 800), m = r(1.37, 7.9), ix = S ? r(3, 10) : r(1.5, 9), dec = r(3.5, 8) / len, bd = r(.4, 1), bend = id === 'cut' ? r(-.7, 1.4) : 0, crush = R() < .3 ? this.ri(4, 14) : 1; let h = 0, p = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr; p += P2 * f * (1 + bend * t / len) / sr; if (i % crush === 0) h = Math.sin(p * (S ? 5.3 : 1) + ix * Math.sin(p * m + ix * .6 * Math.sin(p * m * 1.618)) * Math.exp(-t * dec * .5)) * Math.exp(-t * dec); z += (h - z) * dk; x[i] = z * (S ? .6 : 1) + (S ? bd * Math.sin(P2 * f * t * (1 + .5 * Math.exp(-t * 60))) * Math.exp(-t * dec * 1.5) : 0); } }
     const f = Math.min(n, 90); for (let i = 0; i < f; i++) x[n - 1 - i] *= i / f; for (let i = 0; i < 12; i++) x[i] *= i / 12;
     levelOf(b); const name = `BORN_${id}_${(this.bn++).toString(16).toUpperCase().padStart(2, '0')}`; this.b[name] = b; const T = Object.entries(TRIM).filter(([k]) => k.startsWith(id + ':') && !k.includes('MOD_') && !k.includes('brk')).map(e => e[1]).sort((a, b) => a - b); TRIM[id + ':' + name] = (T[T.length >> 1] || 1) * (id === 'hat' ? .8 : 1);
     const old = Object.keys(this.b).filter(k => k.startsWith('BORN_')); if (old.length > 60) for (const k of old.slice(0, 20)) if (!this.V.some(v => v.kit.includes(k))) { delete this.b[k]; delete this.b['~' + k]; } return name;
   }
   reversed(id, b) { const k = '~' + id; if (!this.b[k]) { const o = this.c.createBuffer(1, b.length, b.sampleRate), x = b.getChannelData(0), y = o.getChannelData(0); for (let i = 0; i < x.length; i++) y[i] = x[x.length - 1 - i]; o.norm = b.norm; this.b[k] = o; } return this.b[k]; }
-  sound(v, keep) { const R = this.R, bn = ['kick', 'snare', 'hat', 'cut', 'metal'].includes(v.id), one = () => bn && R() < .5 ? this.born(v.id) : this.pick(BANK[v.id]); if (!keep) v.snd = one(); v.kit = [v.snd, one(), one()]; if (v.id === 'drone') this.newDrone = true; }
+  /* the player's choice stays until the player changes it */
+  choose(v, snd) { v.own = true; v.snd = snd; v.kit = [snd, snd, snd]; if (v.id === 'drone') this.newDrone = true; else { v.vary = 0; this.try(v); } }
+  /* hear one hit now */
+  try(v) { if (v.id === 'drone') return; this.voice(v, 0, { g: 1, k: 0, n: 0, nx: { bass: 10, synth: 20, pad: 60, fx: 60 }[v.id] || 16, i: 0 }, this.c.currentTime + .02); }
+  /* what the five knobs mean, for whoever is sounding */
+  kn() { const k = this.vx?.k; return k ? { g: k.level * k.level, r: Math.pow(2, k.pitch / 12), d: Math.pow(4, k.length * 2 - 1), t: Math.pow(6, k.tone * 2 - 1), s: k.space } : { g: 1, r: 1, d: 1, t: 1, s: 0 }; }
+  sound(v, keep) { if (v.own) return; const R = this.R, bn = ['kick', 'snare', 'hat', 'cut', 'metal'].includes(v.id), one = () => bn && R() < .5 ? this.born(v.id) : this.pick(BANK[v.id]); if (!keep) v.snd = one(); v.kit = [v.snd, one(), one()]; if (v.id === 'drone') this.newDrone = true; }
 
   /* ------ arcs and sections ------ */
   newArc(first) {
@@ -144,7 +150,7 @@ class Engine {
       if (v.held || v.pin || (this.solo && v.hand > tick)) continue; const was = v.on; v.on = want[v.id] ? 1 : 0; if (v.on && !was && tick) v.lift = Math.max(v.lift, .62);
       v.s = v.sT = 0; v.tiltT = v.id === 'synth' ? this.pick([0, 0, 2, 4, 6, -4]) : 0; if (!v.kit.length || R() < .8) this.sound(v); v.ring = this.pick([5, 7, 9, 11, 13]); v.rn = this.ri(2, 5); v.rot = this.ri(0, 12); this.write(v);
     }
-    this.refresh(tick); if (prev && e > .7) this.fx(R() < .5 ? 'imp1' : 'mt6', t, .5); if (prev && e < .45) this.fx(this.pick(['gong0', 'sub0', 'imp5']), t, .4); this.emit('section', s);
+    this.refresh(tick); if (prev && e > .7) this.fx(R() < .5 ? 'imp1' : 'mt6', t, .5); if (prev && e < .45) this.fx(this.pick(['sub0', 'imp1']), t, .4); this.emit('section', s);
   }
   next() { this.jump = true; }
 
@@ -154,7 +160,7 @@ class Engine {
   euc(k, n, i) { i = ((i % n) + n) % n; return (i * k) % n < k; }
   write(v) {
     const C = this.C, R = this.R, h = []; v.lane = EDK[v.id] ? this.lane(v.id) : [null]; const add = (p, g, o = {}) => h.push({ p, g, ...o });
-    if (v.id === 'kick') { for (let b = 0; b < 2; b++) { const n = this.ri(...C.kd), W = this.shuf([3, 5, 6, 7, 10, 10, 11, 13, 14, 2, 9]), S = b ? this.shuf(v.b0 || []).slice(0, 1) : []; const set = new Set(b && R() < .4 ? [this.pick([1, 2, 3])] : [0]); for (const x of [...S, ...W]) if (set.size < n && ![...set].some(y => Math.abs(y - x) < (R() < .25 ? 1 : 2))) set.add(x); if (!b) v.b0 = [...set]; [...set].forEach(x => add(b * 16 + x, x % 8 === 0 ? 1 : x % 4 ? .82 : .92)); } }
+    if (v.id === 'kick') { for (let b = 0; b < 2; b++) { const n = this.ri(...C.kd) + (b ? 0 : 1), W = this.shuf([3, 5, 6, 7, 10, 10, 11, 13, 14, 2, 9]), S = b ? this.shuf(v.b0 || []).slice(0, 1) : []; const set = new Set(C === CH.HALF || C === CH.THREE ? [0] : [0, this.pick([8, 8, 8, 10])]); /* the pulse is nailed; what is broken is everything around it */ for (const x of [...S, ...W]) if (set.size < n && ![...set].some(y => Math.abs(y - x) < (R() < .25 ? 1 : 2))) set.add(x); if (!b) v.b0 = [...set]; [...set].forEach(x => add(b * 16 + x, x % 8 === 0 ? 1 : x % 4 ? .82 : .92)); } }
     else if (v.id === 'snare') { v.acc = [this.pick(C.sn), this.pick(C.sn)]; v.acc.forEach((a, b) => a.forEach((x, i) => add(b * 16 + x, i > 1 ? .75 : 1))); v.glane = this.lane('ghost'); }
     else if (v.id === 'bass') { const kk = this.V[IX.kick].core.map(x => x.p); add(0, 1); kk.forEach(p => p && R() < .55 && add(p, .9)); for (let p = 2; p < 32; p++) if (this.euc(v.rn, v.ring, p + v.rot) && !h.some(x => Math.abs(x.p - p) < 1)) R() < .6 && add(p, .7); }
     else if (v.id === 'synth') { const n = this.ri(2, 5); this.shuf([0, 3, 6, 7, 10, 11, 13, 14, 19, 22, 23, 26, 27, 29, 30]).slice(0, n).forEach((p, i) => add(p, i ? .7 : 1)); }
@@ -170,13 +176,13 @@ class Engine {
     const R = this.R, C = this.C, e = this.arc[this.si].e, rel = cy - this.secStart / TICKS, last = (cy + 1) * TICKS >= this.secEnd, ch = this.chaos, out = [], dr = ['kick', 'snare', 'hat', 'cut', 'metal'].includes(v.id), var2 = rel % 2 === 1;
     let core = v.core.map(h => ({ ...h }));
     /* corruption: every pass a few hits move, vanish or change voice; never the first one */
-    if (!['drone', 'pad', 'fx'].includes(v.id)) core = core.filter((h, i) => { if (!i) return true; if (R() < ch * (var2 ? .34 : .14)) { const m = R(); if (m < .3 && core.length > 2) return false; if (m < .7) h.p = Math.max(1, Math.min(31.5, h.p + this.pick([-1, 1, -.5, .5, 2]))); else h.i = this.ri(0, 2); } return true; });
-    if (v.id === 'snare') for (let p = 1; p < 32; p++) if (!core.some(h => Math.abs(h.p - p) < 1.1) && this.euc(v.rn, v.ring, p + v.rot + cy * 32) && R() < .35 + e * .3) core.push({ p, g: .2 + .16 * R(), gh: 1, i: 1 + (p % 2) });
-    if (v.id === 'hat') { for (let p = 0; p < 32; p++) { const deco = this.euc(v.rn, v.ring, p + v.rot + cy * 32); if (deco && R() < .85) core.push({ p, g: .5 + .5 * R(), i: 1 + (p % 2), dc: 1 }); else if (p % C.pul === 0 && !(C.pul === 1 && R() < .25)) core.push({ p, g: p % 8 === 4 ? .85 : p % 4 === 2 ? .62 : .42, i: 0, pul: 1 }); } }
+    if (!['drone', 'pad', 'fx'].includes(v.id)) core = core.filter((h, i) => { if (!i) return true; if (var2 && R() < ch * .34) { const m = R(); if (m < .3 && core.length > 2) return false; if (m < .7) h.p = Math.max(1, Math.min(31.5, h.p + this.pick([-1, 1, -.5, .5, 2]))); else h.i = this.ri(0, 2); } return true; });
+    if (v.id === 'snare') for (let p = 1; p < 32; p++) if (!core.some(h => Math.abs(h.p - p) < 1.1) && this.euc(v.rn, v.ring, p + v.rot + (var2 ? cy * 32 : 0)) && (p * 5 + v.rot) % 11 < 4 + e * 4) core.push({ p, g: .2 + .05 * ((p * 3) % 4), gh: 1, i: 1 + (p % 2) });
+    if (v.id === 'hat') { for (let p = 0; p < 32; p++) { const deco = this.euc(v.rn, v.ring, p + v.rot + (var2 ? cy * 32 : 0)); if (deco && ((p * 7 + v.rot) % 9 < 7)) core.push({ p, g: .5 + .12 * ((p * 3 + v.rot) % 5), i: 1 + (p % 2), dc: 1 }); else if (p % C.pul === 0 && !(C.pul === 1 && (p * 5 + v.rot) % 7 < 2)) core.push({ p, g: p % 8 === 4 ? .85 : p % 4 === 2 ? .62 : .42, i: 0, pul: 1 }); } }
     for (const x of v.core.filter(h => h.add)) if (!core.some(h => h.p === x.p)) core.push({ ...x });
     core.sort((a, b) => a.p - b.p);
     /* lanes: the count never restarts, so an edit does not fall twice on the same step */
-    v.n = v.n || 0; let busy = -1;
+    v.n = var2 ? (v.n || 0) : 0; let busy = -1; /* odd passes are the same as the first: that is the groove. Even ones run on and never repeat */
     for (const h of core) {
       if (h.p < busy) continue; const lane = h.gh ? v.glane : v.lane, ed = h.pul && !h.dc ? null : lane[(v.n++) % lane.length], use = ed && e > .3 && (h.p % 16 !== 0 || v.id === 'cut') && h.p + ed.sp <= 32.01 ? ed : null;
       const lateMs = dr || v.id === 'bass' ? this.mix[Math.floor(h.p) % 16] * (h.g > .9 ? .3 : 1) : 4, off = lateMs / 1000 / this.tickDur, p = h.p * 4 + (h.p * 4 < .01 ? 0 : off);
@@ -198,10 +204,21 @@ class Engine {
     ev.sort((a, b) => a.t - b.t); ev = ev.filter(h => h.t < 127.9); for (let i = 0; i < ev.length; i++) { ev[i].k = i; ev[i].nx = (ev[i + 1]?.t ?? TICKS) - ev[i].t; ev[i].id = cy + ':' + i; } return ev;
   }
   gesture(cy) { const R = this.R, e = this.arc[this.si].e, rel = cy - this.secStart / TICKS, last = (cy + 1) * TICKS >= this.secEnd; if (e < .42 || !(rel % 2 === 1 || last) || R() > .55 + this.chaos * .5) return null; const k = this.pick(['ball', 'tuplet', 'burst', 'rolls', 'chirp', 'hole'].filter(x => x !== this.lastG)); this.lastG = k; return { k, at: { ball: 24, tuplet: this.pick([24, 26, 28]), burst: 28, rolls: 24, chirp: this.pick([24, 26]), hole: this.pick([25, 27, 29]) }[k], n: this.pick([5, 7, 9, 11]), w: R() < .5 }; }
-  compose(cy) { (this.gest ||= {})[cy] = this.gesture(cy); delete this.gest[cy - 3]; for (const v of this.V) v.nxt = this.render(v, cy); }
+  compose(cy) { (this.gest ||= {})[cy] = this.gesture(cy); delete this.gest[cy - 3]; for (const v of this.V) v.nxt = this.render(v, cy); this.tame(cy); }
+  /* the referee. One burst at a time, few per pass, none faster than the ear can follow: broken, never out of control */
+  tame(cy, key = 'nxt', only = null) {
+    const rel = cy - this.secStart / TICKS, plain = rel % 2 === 0, e = this.arc[this.si].e, max = Math.round((plain ? 1 : 2) + this.chaos * (plain ? 3 : 6) * e), dr = ['cut', 'snare', 'kick', 'hat', 'metal', 'bass', 'synth'].map(k => this.V[IX[k]]), runs = [];
+    for (const v of dr) { if (!v.on || v.held) continue; let g = null; for (const h of v[key]) { if (h.ed && h.q === 0) runs.push(g = { v, ed: h.ed, a: h.t, b: h.t + h.ed.sp * 4, H: [h] }); else if (h.ed && g && h.ed === g.ed) g.H.push(h); } }
+    const G = this.gest?.[cy], rank = r => (only && r.v !== only ? 1000 : 0) + (G && r.a >= G.at * 4 - 1 ? 100 : 0) + r.H.length + (r.v.id === 'cut' ? 4 : r.v.id === 'hat' ? -2 : 0), keep = []; runs.sort((x, y) => rank(y) - rank(x));
+    for (const r of runs) { if (only && r.v !== only) { keep.push(r); continue; } const free = !keep.some(k => k.a < r.b + 2 && r.a < k.b + 2), kill = new Set(); if (free && keep.length < max) { keep.push(r); let last = -9; for (const h of r.H) { if ((h.t - last) * this.tickDur < .030) kill.add(h); else last = h.t; } } else r.H.forEach((h, i) => { if (i) kill.add(h); else { h.ed = null; h.d = 0; h.q = undefined; } }); r.v[key] = r.v[key].filter(h => !kill.has(h)); }
+    /* density: a ceiling on drum hits per second; the quietest go first */
+    const D = ['hat', 'snare', 'cut', 'metal'].map(k => this.V[IX[k]]).filter(v => v.on), cap = this.cycleDur * (5 + 5 * e); let n = D.reduce((a, v) => a + v[key].length, 0);
+    if (n > cap) for (const o of D.filter(v => !only || v === only).flatMap(v => v[key].filter(h => !h.ed && h.g < .6).map(h => ({ v, h }))).sort((x, y) => x.h.g - y.h.g)) { if (n <= cap) break; o.v[key] = o.v[key].filter(h => h !== o.h); n--; }
+    for (const v of this.V) v[key].forEach((h, i, L) => { h.k = i; h.nx = (L[i + 1]?.t ?? TICKS) - h.t; });
+  }
   /* write again from here: this cycle and the next one */
   refresh(tick) { const cy = Math.floor(tick / TICKS); this.compose(cy); for (const v of this.V) { v.cur = v.nxt; v.D = v.cur.length; } this.compose(cy + 1); this.warpAll(); }
-  one(v, tick = this.tick) { const cy = Math.floor(tick / TICKS); this.gest ||= {}; v.cur = this.render(v, cy); v.nxt = this.render(v, cy + 1); v.D = v.cur.length; this.warp(v); }
+  one(v, tick = this.tick) { const cy = Math.floor(tick / TICKS); this.gest ||= {}; v.cur = this.render(v, cy); v.nxt = this.render(v, cy + 1); this.tame(cy, 'cur', v); this.tame(cy + 1, 'nxt', v); v.D = v.cur.length; this.warp(v); }
   rewrite(v) { this.sound(v, this.R() < .5); v.ring = this.pick([5, 7, 9, 11, 13]); v.rn = this.ri(2, 5); v.rot = this.ri(0, 12); this.write(v); this.one(v); v.on = 1; this.emit('rewrite', v); }
   more(v, k) { if (k > 0) { const free = this.shuf(Array.from({ length: 63 }, (_, i) => i / 2)).find(p => (p % 1 === 0 || this.R() < .4) && !v.core.some(h => Math.abs(h.p - p) < .9)); if (free !== undefined) v.core.push({ p: free, g: .8, add: 1, i: this.ri(0, 2), sl: this.ri(0, 31) }); } else if (v.core.length > 1) { let j = v.core.length - 1; for (let i = 1; i < v.core.length; i++) if (v.core[i].g < v.core[j].g) j = i; v.core.splice(j, 1); } v.core.sort((a, b) => a.p - b.p); this.one(v); }
 
@@ -218,11 +235,11 @@ class Engine {
 
   /* ------ sound ------ */
   play(id, t, { g = 1, rate = 1, pan = 0, dur = 0, lp = 0, lpEnd = 0, hp = 0, bus = this.drum, send = 0, hall = 0, att = .001, rel = .02, off = 0, q = .7, from = 0, rev = false } = {}) {
-    let b = this.b[id]; if (!b) return; if (rev) b = this.reversed(id, b); const c = this.c, s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; if (from) { s.playbackRate.setValueAtTime(from, Math.max(t, c.currentTime)); s.playbackRate.setTargetAtTime(rate, Math.max(t, c.currentTime), .022); }
+    let b = this.b[id]; if (!b) return; const N = this.kn(); g *= N.g; rate *= N.r; from *= N.r; if (dur) dur *= N.d; if (N.t < 1) lp = (lp || 2600) * N.t; else if (N.t > 1 && lp) lp = Math.min(16000, lp * N.t); if (N.t !== 1) { if (lpEnd) lpEnd = Math.min(lp, lpEnd * N.t); } if (N.s) { send += N.s * .45; hall += N.s * .5; } if (rev) b = this.reversed(id, b); const c = this.c, s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; if (from) { s.playbackRate.setValueAtTime(from, Math.max(t, c.currentTime)); s.playbackRate.setTargetAtTime(rate, Math.max(t, c.currentTime), .022); }
     const len = Math.min(dur || 99, (b.duration - off) / rate), a = c.createGain(); t = Math.max(t, c.currentTime);
     g *= b.norm || 1; rel = Math.min(rel, len * .5);
     a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + att); a.gain.setValueAtTime(g, t + Math.max(att, len - rel)); a.gain.linearRampToValueAtTime(0, t + len);
-    let n = s;
+    let n = s; if (N.t > 1.02) { const f = c.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 900; f.gain.value = 9 * Math.log(N.t) / Math.log(6); n.connect(f); n = f; }
     if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = q; f.frequency.setValueAtTime(lp, t); if (lpEnd) f.frequency.exponentialRampToValueAtTime(lpEnd, t + len * .8); n.connect(f); n = f; }
     if (hp) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; n.connect(f); n = f; }
     const p = c.createStereoPanner(); p.pan.value = pan; n.connect(a).connect(p).connect(bus);
@@ -233,12 +250,28 @@ class Engine {
   fx(id, t, g) { this.play(id, t, { g, bus: this.mus, hall: .3, lp: 5000 }); }
   /* the tail of the kick is tuned to the key */
   sub(t, g, rate, key = 1, len = .3) {
-    const c = this.c, o = c.createOscillator(), a = c.createGain(); t = Math.max(t, c.currentTime);
+    const N = this.kn(); g *= N.g; rate *= N.r; len *= N.d; const c = this.c, o = c.createOscillator(), a = c.createGain(); t = Math.max(t, c.currentTime);
     o.frequency.setValueAtTime(150 * rate, t); o.frequency.exponentialRampToValueAtTime(48 * rate * key, t + .055); o.frequency.exponentialRampToValueAtTime(43.6 * rate * key, t + .3);
     a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .002); a.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(a).connect(this.drum); o.start(t); o.stop(t + len + .02);
   }
   /* modular patches, no samples: FM pair into a wavefolder and a low-pass gate */
+  /* the bass that leads: short FM notes that slide from the one before, index falling from 2.8 to .4, a second harmonic for small speakers */
+  fmBass(t, f, from, g, dur, open) {
+    const N = this.kn(); f *= N.r; from *= N.r; g *= N.g; dur *= N.d; open *= Math.min(3, N.t);
+    const c = this.c; t = Math.max(t, c.currentTime); const o = c.createOscillator(), h = c.createOscillator(), m = c.createOscillator(), mg = c.createGain(), hg = c.createGain(), a = c.createGain(), sh = c.createWaveShaper(), lp = c.createBiquadFilter();
+    if (!this.tanh) { this.tanh = new Float32Array(1025); for (let i = 0; i < 1025; i++) this.tanh[i] = Math.tanh((i / 512 - 1) * 1.9); } sh.curve = this.tanh;
+    for (const [x, k] of [[o, 1], [h, 2], [m, 1]]) { x.frequency.setValueAtTime((from || f) * k, t); x.frequency.setTargetAtTime(f * k, t, .025); }
+    mg.gain.setValueAtTime(f * 2.8 * open, t); mg.gain.setTargetAtTime(f * .4, t, Math.min(.12, dur * .4)); m.connect(mg); mg.connect(o.frequency); hg.gain.value = .32; lp.type = 'lowpass'; lp.frequency.value = 1500 * N.t; if (N.s) { const x = this.c.createGain(); x.gain.value = N.s * .5; lp.connect(x).connect(this.hall); }
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .003); a.gain.setValueAtTime(g, t + dur * .7); a.gain.linearRampToValueAtTime(0, t + dur); o.connect(a); h.connect(hg).connect(a); a.connect(sh).connect(lp).connect(this.mus); for (const x of [o, h, m]) { x.start(t); x.stop(t + dur + .02); }
+  }
+  /* detuned saws, dark, moving inside */
+  reese(t, f, g, dur, pan, cut) {
+    const N = this.kn(); f *= N.r; g *= N.g; dur *= N.d; cut = Math.max(180, cut * N.t);
+    const c = this.c; t = Math.max(t, c.currentTime); const a = c.createGain(), lp = c.createBiquadFilter(), p = c.createStereoPanner(), H = c.createGain(); lp.type = 'lowpass'; lp.Q.value = 2.2; lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(170, t + dur); p.pan.value = pan; H.gain.value = .3 + N.s * .5;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .008); a.gain.exponentialRampToValueAtTime(.001, t + dur); for (const d of [-9, 0, 11]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + .02); } lp.connect(a).connect(p).connect(this.mus); p.connect(H).connect(this.hall);
+  }
   modular(kind, t, f, { g = 1, dur = .2, pan = 0, bus = this.mus, send = .1, hall = 0, amt = 1 }) {
+    const N = this.kn(); f *= N.r; g *= N.g; dur *= N.d; amt *= Math.min(2.2, N.t); send += N.s * .45; hall += N.s * .5;
     const c = this.c; t = Math.max(t, c.currentTime); dur = Math.max(.05, dur);
     const P = { FOLD: [1, .0, 5.5, 'triangle'], FM: [1.414, 5, 1.2, 'sine'], BELOW: [.5, 3, 2.6, 'sine'], PING: [2.76, 2.2, 1, 'sine'], ACID: [1, 0, 1.6, 'sawtooth'] }[kind];
     const o = c.createOscillator(), m = c.createOscillator(), mg = c.createGain(), pre = c.createGain(), sh = c.createWaveShaper(), lpg = c.createBiquadFilter(), a = c.createGain(), p = c.createStereoPanner();
@@ -256,27 +289,30 @@ class Engine {
   semis(deg) { const s = this.scale[1], n = s.length, o = Math.floor(deg / n); return s[deg - o * n] + 12 * o + this.root + this.shift(); }
   shift() { return this.prog ? this.prog[Math.floor(Math.max(0, this.tick - this.secStart) / (2 * TICKS)) % 4] : 0; }
   refold(t, back, len, n, ps, gs) { if (!this.fold) return; const sr = this.c.sampleRate; this.fold.port.postMessage({ t: Math.round(t * sr), src: Math.round((t - back) * sr), L: Math.round(len * sr), reps: n, ps, gs }); this.emit('fold', { t, d: len * n }); }
-  voice(v, r, h, t, bend = 1) {
+  voice(v, r, h, t, bend = 1) { this.vx = v; try { this.speak(v, r, h, t, bend); } finally { this.vx = null; } }
+  speak(v, r, h, t, bend) {
     const R = this.R, d = this.tickDur, tl = v.tilt < 0 ? ROWS - 1 - r : r, fall = Math.pow(.72, tl), rr = .95 + .1 * R(), vel = h.g * rr, pit = (h.r || 1) * Math.pow(1.09, tl) * bend, k = h.n ?? h.k ?? 0, snd = v.kit[(h.i || 0) % 3] || v.snd, g = v.lv * vel * fall * (TRIM[v.id + ':' + snd] || 1), lfo = Math.sin(this.tick / 211 + v.i), dur = h.d ? Math.max(.012, h.d * d * .86) : 0, pan = h.pan || 0;
     switch (v.id) {
       case 'kick': this.play(snd, t, { g: g * .8, rate: pit, dur: dur ? Math.max(.03, dur) : 0, lp: h.q ? 4200 : 0 }); if (!h.q || h.d > 3) this.sub(t, v.lv * vel * fall * .62, pit, Math.pow(2, ((this.root + 18) % 12 - 6) / 12), dur ? Math.max(.06, dur) : .3);
-        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(.42, t + .004); this.duck.gain.linearRampToValueAtTime(1, t + .15); break;
-      case 'snare': this.play(snd, t, { g, rate: pit * (h.gh ? 1.14 : 1), send: h.gh ? .02 : h.q ? .04 : .12, dur: dur || (h.gh ? .06 : .3), pan: pan || (h.gh ? (k % 2 ? .35 : -.35) : 0), lp: 1200 + 7000 * h.g, rev: !h.d && !h.gh && k % 9 === 7 }); break;
-      case 'hat': this.play(snd, t, { g, rate: pit * (1 + (k % 5) * .03), pan: pan || (h.dc ? -.7 + 1.4 * ((k * 3) % 11) / 10 : .15), dur: dur || (h.dc && k % 7 === 3 ? .15 : .045), hp: 900, lp: 3000 + 8000 * h.g }); break;
+        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setValueAtTime(.30, t + .004); this.duck.gain.linearRampToValueAtTime(1, t + .15); break;
+      case 'snare': this.play(snd, t, { g, rate: pit * (h.gh ? 1.14 : 1), send: h.gh ? .02 : h.q ? .04 : .12, dur: dur || (h.gh ? .06 : .3), pan: pan || (h.gh ? (k % 2 ? .35 : -.35) : 0), lp: 1100 + 3900 * h.g, rev: !h.d && !h.gh && k % 9 === 7 }); break;
+      case 'hat': this.play(snd, t, { g, rate: pit * (1 + (k % 5) * .03), pan: pan || (h.dc ? -.7 + 1.4 * ((k * 3) % 11) / 10 : .15), dur: dur || (h.dc && k % 7 === 3 ? .15 : .045), hp: 700, lp: 2200 + 4600 * h.g }); break;
       case 'cut': {
-        if (snd.startsWith('brk')) { const b = this.b[snd]; if (!b) break; const n = 32, sl = ((h.sl || 0) + (h.d && h.q % 4 === 3 ? h.q : 0)) % n, len = dur || Math.min(b.duration / n * (h.run || 1), d * 4 * (h.run || 1)); this.play(snd, t, { g: g * 1.15, rate: pit, off: Math.min(b.duration - .15, sl * b.duration / n), dur: len, pan, hp: 150, send: .04, rel: .006, rev: !h.d && k % 5 === 4 }); break; }
+        if (snd.startsWith('brk')) { const b = this.b[snd]; if (!b) break; const n = 32, sl = ((h.sl || 0) + (h.d && h.q % 4 === 3 ? h.q : 0)) % n, len = dur || Math.min(b.duration / n * (h.run || 1), d * 4 * (h.run || 1)); this.play(snd, t, { g: g * 1.15, rate: pit, off: Math.min(b.duration - .15, sl * b.duration / n), dur: len, pan, hp: 120, lp: 3800, send: .03, rel: .006, rev: !h.d && k % 5 === 4 }); break; }
         if (snd.startsWith('MOD_')) { this.modular(snd.slice(4), t, 73.42 * Math.pow(2, this.semis([7, 9, 4, 11, 0][k % 5]) / 12) * pit, { g: g * .4, dur: dur || d * [2, 5, 3, 9][k % 4], pan: pan || .6 * Math.sin(k * 2.4), bus: this.drum, send: .1 }); break; }
-        this.play(snd, t, { g, rate: pit * [1, .75, 1.5, 1.12, .5][k % 5], pan: pan || .6 * Math.sin(k * 2.4), dur: dur || d * [2, 6, 3][k % 3], send: k % 4 === 3 ? .25 : .04, rev: !h.d && k % 6 === 5 }); break; }
-      case 'metal': this.play(snd, t, { g, rate: pit * Math.pow(2, (this.semis([0, 4, 2, 6, 1][k % 5]) - 12) / 12), pan: pan || -.5 * Math.sin(k * 1.9), dur: dur || [.12, .8, .3][k % 3], send: h.d ? .06 : .22, hall: .1, lp: 4200 + 1800 * lfo }); break;
+        this.play(snd, t, { g, rate: pit * [1, .75, 1.5, 1.12, .5][k % 5], pan: pan || .6 * Math.sin(k * 2.4), dur: dur || d * [2, 6, 3][k % 3], lp: 3200, send: k % 4 === 3 ? .16 : .03, rev: !h.d && k % 6 === 5 }); break; }
+      case 'metal': this.play(snd, t, { g, rate: pit * Math.pow(2, (this.semis([0, 4, 2, 6, 1][k % 5]) - 17) / 12), pan: pan || -.5 * Math.sin(k * 1.9), dur: dur || [.09, .34, .16][k % 3], send: h.d ? .05 : .16, hall: .05, lp: 1900 + 700 * lfo }); break;
       case 'bass': {
-        const deg = this.motif[k % this.motif.length] + (tl ? [0, 2, 4, 7][tl] : 0); let st = this.semis(deg); while (st > 9) st -= 12; const len = dur || Math.max(.05, Math.min(h.nx * [.45, .8, .3, 1][k % 4], 20) * d), o = [900, 1500, 2600, 700, 1900][k % 5] * (1.05 + .55 * lfo), rate = Math.pow(2, st / 12) * (h.r || 1) * bend, from = this.lastB && k % 3 === 1 ? this.lastB : 0; this.lastB = rate;
+        const deg = this.motif[k % this.motif.length] + (tl ? [0, 2, 4, 7][tl] : 0); let st = this.semis(deg); while (st > 9) st -= 12; const len = dur || Math.max(.05, Math.min(h.nx * [.45, .8, .3, 1][k % 4], 20) * d), o = [900, 1500, 2600, 700, 1900][k % 5] * (1.05 + .55 * lfo), rate = Math.pow(2, st / 12) * (h.r || 1) * bend, from = this.lastB && k % 3 !== 0 ? this.lastB : 0; this.lastB = rate;
+        if (snd === 'MOD_FMB') { this.fmBass(t, 73.42 * rate, from ? 73.42 * from : 0, g * .42, Math.min(len, .5), .5 + .5 * lfo * lfo + (k % 3 === 0 ? .3 : 0)); break; }
         if (snd.startsWith('MOD_')) this.modular(snd.slice(4), t, 73.42 * rate, { g: g * .62, dur: len * 1.15, amt: .5 + o / 3000, send: .03 }); else this.play(snd, t, { g, rate, from, dur: len, lp: o * 1.6, lpEnd: 160, q: 3, bus: this.mus, att: .004, rel: .02 }); break; }
       case 'synth': {
         const st = this.semis(this.chord[r] + this.notes[k % this.notes.length]), len = dur || Math.max(.05, Math.min(h.nx, 30) * d * this.lens[k % this.lens.length]);
-        if (snd.startsWith('MOD_')) { this.modular(snd.slice(4), t, 146.83 * Math.pow(2, st / 12) * bend, { g: g * .34 * (v.tilt ? 1.25 : .8), dur: len, pan: (r - 1.5) * .42, send: .2, hall: .22, amt: .8 }); break; }
-        this.play(snd, t, { g: g * .62 * (v.tilt ? 1.25 : .8), rate: Math.pow(2, (st + 12) / 12) * bend, pan: (r - 1.5) * .42, dur: len, lp: (2600 + 1800 * lfo) * [1, .5, 1.4, .7][k % 4], lpEnd: 380, q: 1.5, bus: this.mus, send: .16, hall: .22, att: .004, rel: .05 }); break; }
-      case 'pad': { if (tl > 2) break; const st = this.root + this.shift(), len = Math.min(h.nx * 1.12 * d, 9); this.play(snd, t, { g: g * [1, .5, .42][tl], rate: Math.pow(2, st / 12) * [1, 2, 1.4983][tl] * bend, dur: len, off: .3, att: Math.min(.5, len * .22), rel: len * .35, lp: 900 + 2600 * this.arc[this.si].e, lpEnd: 420, q: 1, pan: (tl - 1) * .3, bus: this.mus, hall: .45 }); break; }
-      case 'fx': this.play(snd, t, { g, rate: pit * [1, .5, 1.5, .75][k % 4], dur: Math.min(3.6, h.nx * d * .8), att: .004, rel: .5, pan: .5 * Math.sin(k * 2.1), lp: 7000, lpEnd: 700, bus: this.mus, send: .2, hall: .35 }); break;
+        if (snd === 'MOD_REESE') { this.reese(t, 73.42 * Math.pow(2, st / 12) * bend, g * .16, len, (r - 1.5) * .42, 700 + 500 * lfo); break; }
+        if (snd.startsWith('MOD_')) { this.modular(snd.slice(4), t, 73.42 * Math.pow(2, st / 12) * bend, { g: g * .4 * (v.tilt ? 1.25 : .8), dur: len, pan: (r - 1.5) * .42, send: .2, hall: .22, amt: .8 }); break; }
+        this.play(snd, t, { g: g * .62 * (v.tilt ? 1.25 : .8), rate: Math.pow(2, st / 12) * bend, pan: (r - 1.5) * .42, dur: len, lp: (1300 + 700 * lfo) * [1, .5, 1.4, .7][k % 4], lpEnd: 240, q: 1.5, bus: this.mus, send: .16, hall: .22, att: .004, rel: .05 }); break; }
+      case 'pad': { if (tl > 2) break; const st = this.root + this.shift(), len = Math.min(h.nx * 1.12 * d, 9); this.play(snd, t, { g: g * [1, .5, .42][tl], rate: Math.pow(2, st / 12) * [1, 2, 1.4983][tl] * bend, dur: len, off: .3, att: Math.min(.5, len * .22), rel: len * .35, lp: 600 + 1000 * this.arc[this.si].e, lpEnd: 340, q: 1, pan: (tl - 1) * .3, bus: this.mus, hall: .45 }); break; }
+      case 'fx': this.play(snd, t, { g, rate: pit * [1, .5, 1.5, .75][k % 4], dur: Math.min(3.6, h.nx * d * .8), att: .004, rel: .5, pan: .5 * Math.sin(k * 2.1), lp: 2800, lpEnd: 400, bus: this.mus, send: .12, hall: .3 }); break;
     }
   }
   /* the drone is the same idea in air: two copies, tuned D beats per cycle apart */
@@ -290,6 +326,8 @@ class Engine {
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + 1.6); s.connect(g).connect(p).connect(k ? this.dB : this.dA); s.start(t, 1.5); return { s, g, lv };
     });
     this.subO?.forEach(o => { o.g.gain.setTargetAtTime(0, t, .5); o.o.stop(t + 3); });
+    this.shadow?.forEach(o => { o.g.gain.setTargetAtTime(0, t, .8); o.o.stop(t + 5); }); /* a minor second and a tritone breathing underneath */
+    this.shadow = [[1.0595, .021], [1.4142, .013]].map(([k, w]) => { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'triangle'; o.frequency.value = 73.42 * base * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + 4); l.frequency.value = w; lg.gain.value = .02; l.connect(lg).connect(g.gain); o.connect(g).connect(this.dg); o.start(t); l.start(t); return { o, g }; });
     this.subO = [0, 1].map(k => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 36.71 * 2 * base + (k ? beat : 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.1, t + 1.5); o.connect(g).connect(k ? this.dB : this.dA); o.start(t); return { o, g }; });
   }
 
@@ -299,7 +337,7 @@ class Engine {
   pump(until) { while (this.nextT < until) this.step(); }
   step() {
     const t = this.nextT, n = this.tick, d = this.tickDur, V = this.V, n0 = n % TICKS;
-    if (n && n0 === 0) { for (const v of V) { (v.H ||= new Float32Array(512)).set(v.F); v.cur = v.nxt; v.D = v.cur.length; } if (!(n >= this.secEnd)) { this.emit('cycle', (n - this.secStart) / TICKS); this.compose(n / TICKS + 1); this.warpAll(); } }
+    if (n && n0 === 0) { for (const v of V) { (v.H ||= new Float32Array(512)).set(v.F); v.cur = v.nxt; } this.tame(n / TICKS, 'cur'); for (const v of V) v.D = v.cur.length; if (!(n >= this.secEnd)) { this.emit('cycle', (n - this.secStart) / TICKS); this.compose(n / TICKS + 1); this.warpAll(); } }
     if (n >= this.secEnd || (this.jump && n % 32 === 0)) {
       if (!this.solo && !this.jump) { this.secEnd += 4 * TICKS; this.compose(Math.floor(n / TICKS) + 1); this.warpAll(); }
       else { this.jump = false; let k = this.si + 1; if (k >= this.arc.length) { this.newArc(); k = 0; } if (this.arc[k].bpm !== this.bpm) { this.bpm = this.arc[k].bpm; this.newDrone = true; } this.enter(k, n, t); }
@@ -310,7 +348,7 @@ class Engine {
       if (Math.abs(v.sT - v.s) > 1e-5) { v.s += (v.sT - v.s) * (v.held ? .6 : .2); if (Math.abs(v.sT - v.s) < 2e-4) v.s = v.sT; this.warp(v); }
       v.tilt += (v.tiltT - v.tilt) * (v.held ? .6 : .2); if (Math.abs(v.tilt - v.tiltT) < .02) v.tilt = v.tiltT; const on = v.on && !this.liftAll ? 1 : 0; v.lift += (on - v.lift) * .22; if (Math.abs(on - v.lift) < .01) v.lift = on;
     }
-    this.dB.gain.setTargetAtTime(V[IX.drone].lift, t, .03); this.dg.gain.setTargetAtTime(V[IX.drone].on ? (this.liftAll ? .75 : .85) : .12, t, .2); this.df.frequency.setTargetAtTime(this.liftAll ? 260 : 500 + 1500 * this.arc[this.si].e, t, .15);
+    this.dB.gain.setTargetAtTime(V[IX.drone].lift, t, .03); this.dg.gain.setTargetAtTime((V[IX.drone].on ? (this.liftAll ? .75 : .85) : .12) * V[IX.drone].k.level ** 2, t, .2); this.df.frequency.setTargetAtTime(this.liftAll ? 260 : (500 + 1500 * this.arc[this.si].e) * Math.pow(6, V[IX.drone].k.tone * 2 - 1), t, .15);
     let ev = [];
     if (this.stut) {
       const s = this.stut, h = n - s.n0, len = h < 16 ? 8 : h < 32 ? 4 : 2; ev = (this.log.get(s.src + h % len) || []).map(e => ({ ...e, bend: Math.pow(1.012, h) })); if (!ev.length && h % len === 0) ev = (this.log.get(s.any) || []).map(e => ({ ...e, bend: Math.pow(1.012, h) })); for (const v of V) v.ps = v.s;
@@ -326,7 +364,7 @@ class Engine {
       }
       this.late = this.late.filter(l => { if (l.at > n) return true; if (l.at === n && V[l.e.v].lift >= .5) ev.push(l.e); return false; });
       /* FOLD */
-      const e = this.arc[this.si].e; if (this.solo && e > .5 && n0 % 8 === 0 && n0 && !this.gest[Math.floor(n / TICKS)]?.k?.match(/hole/) && this.R() < .05 + this.chaos * .13) { const f = this.pick([[1, 4], [.5, 6], [.5, 4], [.25, 8], [.25, 12], [.75, 4], [1 / 3, 6]]); this.refold(t, f[0] * 4 * d * this.pick([1, 1, 2]), f[0] * 4 * d, f[1], this.pick([0, 0, -.06, .05, -.03]), this.pick([1, .92, .85])); }
+      const e = this.arc[this.si].e; if (this.solo && e > .5 && n0 % 8 === 0 && n0 && !this.gest[Math.floor(n / TICKS)]?.k?.match(/hole/) && !this.pf?.crush && n > (this.foldT || 0) && this.R() < .03 + this.chaos * .10) { this.foldT = n + 96; const f = this.pick([[1, 4], [.5, 6], [.5, 4], [.25, 8], [.25, 12], [.75, 4], [1 / 3, 6]]); this.refold(t, f[0] * 4 * d * this.pick([1, 1, 2]), f[0] * 4 * d, f[1], this.pick([0, 0, -.06, .05, -.03]), this.pick([1, .92, .85])); }
       this.log.set(n, ev); this.log.delete(n - 256); if (ev.length) this.lastAny = n;
     }
     for (const e of ev) { const v = V[e.v], at = t + (e.fr || 0) * d + .002; this.voice(v, e.r, e.h, at, e.bend); this.hits.push({ t: at, v: e.v, r: e.r, tick: n, g: e.h.g, ed: e.h.ed, q: e.h.q }); }
@@ -344,7 +382,7 @@ class Engine {
     }
     for (const v of V) { if (v.untilt && n >= v.untilt) { v.untilt = 0; if (!v.held) v.tiltT = 0; } if (v.out && n >= v.out) { v.out = 0; if (v.hand < n) v.on = 1; } }
     if (left === 64 && nx.e > s.e + .15 && R() < .5) this.perf('filter', true, 'auto', t); if (left === 24 && nx.e < s.e - .2) this.perf('space', true, 'auto', t);
-    if (s.e > .7 && n % 64 === 48 && left > 64 && R() < .2) { this.perf('crush', true, 'auto', t); this.uncrush = n + 16; } if (n === this.uncrush) this.perf('crush', false, 'auto', t);
+    if (s.e > .7 && n % 64 === 48 && left > 64 && n > (this.foldT || 0) && R() < .12) { this.perf('crush', true, 'auto', t); this.uncrush = n + 16; } if (n === this.uncrush) this.perf('crush', false, 'auto', t);
     if (left === 32 && nx.e > .7 && !this.stut) this.play('rsr0', t + 32 * this.tickDur - 2.6, { g: .34, bus: this.mus, hall: .2 });
     if (left === 16 && nx.e >= s.e && !this.stut && R() < .4) this.stutter(true, 'auto'); if (left === 12 && nx.e > .8 && !this.stut) this.liftAll = 'auto';
     if (left <= 1) { this.perf('filter', false, 'auto', t); this.perf('space', false, 'auto', t); if (this.stut?.by === 'auto') this.stutter(false); if (this.liftAll === 'auto') this.liftAll = false; }
@@ -368,16 +406,19 @@ class Engine {
 
 /* level match on the loudest 60 ms */
 function levelOf(b) { const x = b.getChannelData(0), w = Math.min(x.length, Math.floor(b.sampleRate * .06)); let m = 1e-6; for (let i = 0; i < x.length; i += w) { let s = 0; const e = Math.min(x.length, i + w); for (let j = i; j < e; j++) s += x[j] * x[j]; m = Math.max(m, Math.sqrt(s / w)); } b.norm = Math.min(6, .26 / m); return b; }
-async function loadBank(ctx, base, onp) {
-  try { await ctx.audioWorklet.addModule(new URL('fold.js', document.querySelector('script[src*="engine.js"]').src).href); } catch (e) { console.warn('fold', e); }
-  const ids = [...new Set(Object.values(BANK).flat().filter(x => !x.startsWith('MOD_')))], out = {}; let n = 0;
+/* decoded while the page is open, before anyone presses START. An offline context needs no gesture */
+async function decodeBank(base, onp, rate = 48000) {
+  const ids = [...new Set(Object.values(BANK).flat().filter(x => !x.startsWith('MOD_')))], out = {}, oc = new OfflineAudioContext(1, 1, rate); let n = 0, next = 0;
   /* one packed file (id -> base64 mp3) or a folder of mp3 */
   let pack = null; if (base.endsWith('.json')) { const r = await fetch(base); if (!r.ok) throw new Error(base); pack = await r.json(); }
-  await Promise.all(ids.map(async id => {
-    let ab; if (pack) { const q = atob(pack[id]), u = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) u[i] = q.charCodeAt(i); ab = u.buffer; } else { const r = await fetch(`${base}${id}.mp3`); if (!r.ok) throw new Error(id); ab = await r.arrayBuffer(); }
-    const b = await ctx.decodeAudioData(ab);
-    levelOf(b); out[id] = b; onp?.(++n / ids.length);
-  }));
-  return out;
+  const one = async () => { while (next < ids.length) { const id = ids[next++]; let ab;
+    if (pack) { const q = atob(pack[id]), u = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) u[i] = q.charCodeAt(i); ab = u.buffer; }
+    else { const r = await fetch(`${base}${id}.mp3`); if (!r.ok) throw new Error(id); ab = await r.arrayBuffer(); }
+    const b = await oc.decodeAudioData(ab); levelOf(b); out[id] = b; onp?.(++n / ids.length); } };
+  await Promise.all([one(), one(), one(), one()]); return out;
+}
+async function loadBank(ctx, base, onp, ready) {
+  try { await ctx.audioWorklet.addModule(new URL('fold.js', document.querySelector('script[src*="engine.js"]').src).href); } catch (e) { console.warn('fold', e); }
+  return ready && ctx.sampleRate === 48000 ? ready : decodeBank(base, onp, ctx.sampleRate);
 }
 if (typeof module !== 'undefined') module.exports = { Engine, DEF, BANK };
