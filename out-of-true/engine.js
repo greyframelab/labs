@@ -78,7 +78,7 @@ class Engine {
     const clip = c.createWaveShaper(), cv = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; cv[i] = Math.abs(x) < .7 ? x : Math.sign(x) * (.7 + .22 * Math.tanh((Math.abs(x) - .7) / .22)); }
     clip.curve = cv; clip.oversample = '2x';
-    this.master = g(.66); const low = c.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 26;
+    this.master = g(.76); const low = c.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 26;
     const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 3800; air.gain.value = -5; const dark = c.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 8500; dark.Q.value = .5; const dark2 = c.createBiquadFilter(); dark2.type = 'lowpass'; dark2.frequency.value = 11000; dark2.Q.value = .6;
     /* performance fx: FILTER, CRUSH, SPACE */
     this.fxF = c.createBiquadFilter(); this.fxF.type = 'lowpass'; this.fxF.frequency.value = 20000; this.fxF.Q.value = .7;
@@ -89,7 +89,7 @@ class Engine {
     this.out.connect(c.destination);
     this.drum = g(1); this.duck = g(1); this.mus = g(1);
     const par = c.createWaveShaper(), pc = new Float32Array(1025); for (let i = 0; i < 1025; i++) pc[i] = Math.tanh((i / 512 - 1) * 3.2); par.curve = pc;
-    const php = c.createBiquadFilter(); php.type = 'highpass'; php.frequency.value = 180; const pg = g(.26);
+    const php = c.createBiquadFilter(); php.type = 'highpass'; php.frequency.value = 180; const pg = g(.40);
     /* FOLD re-sequences the drum bus itself: the machine quotes what it has just played */
     this.post = g(1); try { this.fold = new AudioWorkletNode(c, 'fold', { outputChannelCount: [2] }); this.drum.connect(this.fold).connect(this.post); } catch (e) { this.fold = null; this.drum.connect(this.post); }
     this.post.connect(this.master); this.post.connect(php).connect(par).connect(pg).connect(this.master);
@@ -141,7 +141,7 @@ class Engine {
   enter(k, tick, t = 0) {
     const s = this.arc[k], prev = this.si < 0 ? null : this.arc[this.si], R = this.R, e = s.e;
     this.si = k; this.secStart = tick - tick % TICKS; this.secEnd = this.secStart + s.len * TICKS; this.root = s.root; this.scale = s.scale; this.C = CH[s.ch];
-    this.master.gain.setTargetAtTime(.66 * (.52 + .5 * e), t, .25);
+    this.master.gain.setTargetAtTime(.76 * (.58 + .44 * e), t, .25);
     this.prog = this.pick([[0, 0, -2, -2], [0, 0, 3, -2], [0, -4, -2, 0], [0, 0, 0, 1], [0, 5, 3, -2]]);
     this.motif = Array.from({ length: this.pick([5, 7, 9, 11]) }, (_, i) => i === 0 ? 0 : this.pick([0, 0, 0, 2, 4, -1, 1, 6, -3, 7])); this.notes = Array.from({ length: this.pick([5, 7, 11]) }, () => this.pick([0, 0, 2, 4, -1, 6, 1])); this.lens = Array.from({ length: this.pick([3, 5, 7]) }, () => this.pick([.25, .4, .6, 1, 1.8]));
     this.chord = this.pick([[0, 2, 4, 6], [0, 4, 6, 8], [0, 3, 4, 8], [0, 2, 6, 9]]); this.mix = Array.from({ length: 16 }, (_, i) => this.C.mt[i] * (.8 + .4 * R()));
@@ -241,7 +241,7 @@ class Engine {
   /* LIVE. The player leads and the band answers, in phrases of eight bars: it leans in, holds its breath, falls on the one. What the hands touched is left alone */
   band(n, t) {
     const s = this.arc[this.si], rel = n - this.secStart, n0 = rel % TICKS, ph = Math.floor(rel / TICKS) % 4, V = this.V, R = this.R; this.heat = (this.heat || 0) * .9994; const hot = this.heat;
-    if (n0 === 0) { s.e0 ??= s.e; s.e = Math.min(1, Math.max(.3, s.e0 + .42 * hot + [-.04, 0, .07, .14][ph])); this.master.gain.setTargetAtTime(.66 * (.52 + .5 * s.e), t, .4); }
+    if (n0 === 0) { s.e0 ??= s.e; s.e = Math.min(1, Math.max(.3, s.e0 + .42 * hot + [-.04, 0, .07, .14][ph])); this.master.gain.setTargetAtTime(.76 * (.58 + .44 * s.e), t, .4); }
     const free = V.filter(v => v.on && !v.held && !v.pin && v.hand < n && v.id !== 'drone' && v.id !== 'fx'), coming = this.jumpAt > n;
     if (n0 === 0 && ph === 0 && rel) { /* the one */
       this.fx(hot > .5 ? 'imp1' : this.pick(['mt6', 'imp1', 'sub0']), t, .3 + .3 * s.e); this.emit('phrase', hot);
