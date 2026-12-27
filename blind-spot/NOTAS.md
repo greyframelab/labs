@@ -20,6 +20,7 @@
 - Si se mantiene pulsado y después se arrastra, manda el cable, no el redoble.
 - v1.2: tres frases por sonido. Se descargan las 2 y 3 después de arrancar y solo hay una decodificada por sonido, así que la memoria no crece. `phrase()` las cambia al empezar un compás y en su sitio del bucle. SOLO cambia solo; en LIVE se toca la letra encendida.
 - v1.2.1, Toni: el arranque era «a lo loco», y lo quiere ordenado pero «no tan progresivo». `INTRO`: 6 compases (13 s), una voz por compás, bombo a los 4,5 s, sin trocear.
+- v1.2.3: legibilidad en horizontal. Franja propia para la ayuda (`RSV` 84), textos mínimos de 13, 11 y 10 px, lo desenchufado más claro y sin cifras de segundos sobre la onda. Al cambiar rótulos, comprobar 1600x760, 1280x720, 1100x640 y 1920x1000.
 - v1.2.2: en vertical, las letras del SYNTH van bajo su nombre (antes caían debajo de DRUMS y Toni no las encontraba). Probé 42 botones a la vista y los descartó: demasiado intrusivos y se perdía la figura del SYNTH. Las figuras mandan.
 - `BS.clean=1` quita los textos: para sacar fotogramas de la web.
 
