@@ -6,7 +6,7 @@ La pieza `out-of-true/` empaquetada para Windows y Mac (Electron). Dos láminas 
 - **LIVE**: la tocas tú. NEXT pasa de sección.
   - Arrastra una forma: mueve su ritmo. Tócala: esa voz calla o vuelve.
   - NEW BEAT escribe un ritmo nuevo. PLANE, HALL, SLABS, AIR y ARRAY son las escenas; otra pulsación cambia el ángulo. CHAOS: cuánto se aleja del ritmo.
-  - Voces (en móvil, con VOICES): nombre (encender o apagar; mantenido, la conservas), número de golpes (tócalo y la reescribe), `−` y `+` (menos o más golpes).
+  - Voces (en móvil se abren al pulsar LIVE o VOICES + SOUNDS): nombre (encender o apagar; mantenido, la conservas), número de golpes (tócalo y la reescribe), `−` y `+` (menos o más golpes).
   - Sonido: toca el nombre del sonido de una voz y se abre su lista. Eliges uno, creas uno nuevo (MAKE NEW) o dejas que elija la máquina (SURPRISE ME), y lo ajustas: LEVEL, TONE, PITCH, LENGTH, SPACE. Lo elegido se queda hasta que lo cambies.
   - Teclas rojas, mantenidas: FILTER, CRUSH, SPACE, REPEAT, BREAK.
   - Teclado: `1`-`0` voces · `Q` `W` `E` `R` y espacio (mantener): FILTER, CRUSH, SPACE, REPEAT, BREAK · `N` siguiente · `D` ritmo nuevo · `V` escena · `M` voces · `A` AUTO / LIVE · `H` esconder la interfaz.
