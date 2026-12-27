@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261227h">
+<link rel="stylesheet" href="site.css?v=20261227i">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
@@ -54,9 +54,6 @@
 
 <div class="grp s" id="archive"><span data-i="ix.arch">Archive</span><span class="c" data-i="ix.arch.c">18 pieces generated live</span></div>
 <div class="archive-feat"><div id="card-live"></div><div class="archive" id="archivelist"></div></div>
-
-<div class="grp s" id="next"><span data-i="ix.next">In development</span><span class="c" id="n-next"></span></div>
-<div class="rows" id="nextlist"></div>
 
 <div class="sec-t tick" id="audio"><h2 aria-label="Audio"><span data-mx="AUDIO"></span></h2></div>
 <p class="foot-row s grey" style="margin:0" data-i="au.k">VØID_LOOM also makes music: dark ambient and experimental electronics, to be heard without images.</p>
@@ -133,9 +130,9 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20261227h"></script>
-<script src="data.js?v=20261227h"></script>
-<script src="site.js?v=20261227h"></script>
+<script src="hero.js?v=20261227i"></script>
+<script src="data.js?v=20261227i"></script>
+<script src="site.js?v=20261227i"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -158,7 +155,7 @@ window.PAGE_ES={
  'rel.k':'Las apps con las que funciona cada obra en sala. El público no las ve.',
  'ft.ex':'Explorar','ft.paint':'Pintura · Instagram','ft.live':'Instrumentos','ft.so':'Redes','ft.lab':'Greyframe Labs',
  'au.k':'VØID_LOOM también hace música: dark ambient y electrónica experimental, para escuchar sin imagen.','au.play':'Play','au.stop':'Stop',
- 'ix.inst':'Instalaciones','ix.arch':'Archivo','ix.arch.c':'18 piezas que se generan en directo','ix.next':'En desarrollo',
+ 'ix.inst':'Instalaciones','ix.arch':'Archivo','ix.arch.c':'18 piezas que se generan en directo',
  'rel.k':'Las apps con las que funciona cada obra en sala. El público no las ve.',
 };
 const workURL=id=>`obras/${id}/`;
@@ -170,8 +167,6 @@ function render(){
   document.getElementById('n-inst').textContent=INSTALL.length;
   document.getElementById('card-live').innerHTML=card('live');
   document.getElementById('archivelist').innerHTML=SERIES.map(([d,n],i)=>`<a href="../${d}/"><img src="../${d}/thumb.jpg" alt="" loading="lazy"><span>${String(i+1).padStart(2,'0')} ${n}</span></a>`).join('');
-  document.getElementById('nextlist').innerHTML=NEXT.map(n=>`<div class="row"><span class="s grey">${UI[LANG].next}</span><span class="t">${esc(n.t)}</span><p>${esc(n[LANG][0])}</p><span class="s grey">${esc(n[LANG][1])}</span></div>`).join('');
-  document.getElementById('n-next').textContent=NEXT.length;
   const fmt=d=>{ const [y,m,dd]=d.split('-'); return `${dd}.${m}.${y.slice(2)}`; };
   document.getElementById('rellist').innerHTML=RELEASES.map(([d,id,t])=>{ const w=WORKS[id];
     return `<div class="row"><span class="s grey">${fmt(d)}</span><a class="t" href="${workURL(id)}" style="text-decoration:none">${esc(t)}</a><p>${esc(w[LANG].kind)} · Windows / macOS</p>

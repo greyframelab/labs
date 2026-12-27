@@ -6,8 +6,8 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 
 | Estado | Dónde |
 |---|---|
-| Idea o pieza en proceso (sin app ni release) | `NEXT` en `data.js` → sección *En desarrollo* de la home. Sin página propia. |
-| Instalación terminada (pieza en vivo + app + release) | `WORKS`, `ROOM`, `INSTALL`, `ACTOF`, `GAL` y `RELEASES` en `data.js` → índice *Instalaciones* + página propia en `obras/<id>/`. Si estaba en `NEXT`, se quita de ahí. |
+| Idea o pieza en proceso (sin app ni release) | No entra en la web. Solo se muestran obras terminadas. |
+| Instalación terminada (pieza en vivo + app + release) | `WORKS`, `ROOM`, `INSTALL`, `ACTOF`, `GAL` y `RELEASES` en `data.js` → índice *Instalaciones* + página propia en `obras/<id>/`. |
 | Pieza de la serie LIVE (loop de motion) | `SERIES` en `data.js` → *Archivo*. |
 | Pieza solo de audio | MP3 a 192 kbps en `audio/<id>.mp3` + entrada en `AUDIO` de `data.js` (forma de onda precalculada: 180 valores) → sección *Audio*. |
 

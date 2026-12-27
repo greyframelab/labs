@@ -363,13 +363,6 @@ const WORKS={
 
 const GAL={"out-of-true": 3, "blind-spot": 3, "hotplug": 3, "panopticon": 3, "no-architect": 3, "near-miss": 3, "all-clear": 3, "was": 3, "spawn": 3, "event-horizon": 3, "sever": 3, "static": 3, "pathogen": 3, "daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
-const NEXT=[
- {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
-  es:['Una masa negra que se fractura con cada sismo real; la profundidad del sismo es el tono. La mayor parte del tiempo, nada. La ausencia también es la obra.','USGS, cada minuto · en partitura']},
- {t:'PULSO',en:['The rooms listen to each other. An earthquake silences the others for two seconds; when someone walks in, the world lowers its voice. One organism, not six screens.','Local bus between works · designed'],
-  es:['Las salas se escuchan entre ellas. Un sismo deja a las demás dos segundos en silencio; cuando alguien entra, el mundo baja la voz. Un organismo, no seis pantallas.','Bus local entre obras · diseñado']},
-];
-
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
@@ -472,8 +465,8 @@ const INSTALL=['out-of-true','the-listener','blind-spot','hotplug','spawn','no-a
 const ALL=[...INSTALL,'live'];
 const ACTOF={'out-of-true':'IV','blind-spot':'IV','hotplug':'IV','panopticon':'I','no-architect':'I','near-miss':'I','all-clear':'I','was':'I','spawn':'I','event-horizon':'I','sever':'IV','static':'I','pathogen':'I','daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
- en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
- es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
+ en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
+ es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
 };
 
 const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive'},es:{I:'El mundo',II:'El cuerpo',III:'El visitante',IV:'El archivo'}};
