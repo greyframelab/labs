@@ -61,7 +61,7 @@ const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
 
 class Engine {
   constructor(ctx, buffers, seed = Date.now()) {
-    this.c = ctx; this.b = { ...buffers }; this.R = rng(seed); this.solo = true; this.stut = null; this.liftAll = false; this.listeners = []; this.chaos = .4;
+    this.c = ctx; this.b = { ...buffers }; this.R = rng(seed); this.seed0 = seed % 1e6; this.solo = true; this.stut = null; this.liftAll = false; this.listeners = []; this.chaos = .4;
     this.V = DEF.map((d, i) => ({ ...d, i, D: 1, s: 0, sT: 0, ps: 0, tilt: 0, tiltT: 0, on: 0, lift: 0, env: 0, hand: 0, held: false, k: { level: 1, tone: .5, pitch: 0, length: .5, space: 0 }, own: false, snd: BANK[d.id][0], kit: [], core: [], cur: [], nxt: [], F: new Float32Array(512), ring: 11 }));
     this.bpm = 96; this.tick = 0; this.log = new Map(); this.hits = []; this.late = []; this.root = 0; this.scale = SCALES[0]; this.motif = [0, 0, 4, 2]; this.chord = [0, 2, 4, 6]; this.bn = 0;
     this.graph(); this.newArc(true);
@@ -105,15 +105,18 @@ class Engine {
 
 
   /* ------ sounds born for this section: kick, body, tick and scrap, synthesised in a few ms ------ */
-  born(id) {
-    const R = this.R, sr = this.c.sampleRate, P2 = Math.PI * 2, r = (a, b) => a + (b - a) * R(), len = { kick: r(.22, .5), snare: r(.12, .3), hat: r(.03, .11), cut: r(.03, .2), metal: r(.12, .34) }[id], n = Math.floor(sr * len), b = this.c.createBuffer(1, n, sr), x = b.getChannelData(0);
+  /* new sounds are made ahead, one at a time, so that a change of section never has to stop for them. Each kind has its own dice: the order is the same however early they are made */
+  born(id) { const q = (this.shelf ||= {})[id] ||= []; return q.length ? q.shift() : this.forge(id); }
+  stock() { for (const id of ['kick', 'snare', 'hat', 'cut', 'metal']) { const q = (this.shelf ||= {})[id] ||= []; if (q.length < 4) { q.push(this.forge(id)); return true; } } return false; }
+  forge(id) {
+    const R = (this.dice ||= {})[id] ||= rng(this.seed0 * 31 + id.length * 977 + id.charCodeAt(0)), sr = this.c.sampleRate, P2 = Math.PI * 2, r = (a, b) => a + (b - a) * R(), len = { kick: r(.22, .5), snare: r(.12, .3), hat: r(.03, .11), cut: r(.03, .2), metal: r(.12, .34) }[id], n = Math.floor(sr * len), b = this.c.createBuffer(1, n, sr), x = b.getChannelData(0);
     if (id === 'kick') { const f0 = r(120, 330), f1 = r(41, 56), k = r(28, 75), dr = r(1.1, 4), cl = r(.1, .5), cf = r(700, 1900); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += P2 * (f1 + (f0 - f1) * Math.exp(-t * k)) / sr; x[i] = Math.tanh((Math.sin(p) + cl * Math.sin(P2 * cf * t + 3 * Math.sin(P2 * cf * 1.41 * t)) * Math.exp(-t * 260)) * dr) * Math.exp(-t * 5 / len * .9); } }
     else if (id === 'metal') { const f = r(90, 240), q = [1, r(1.3, 1.6), r(2.1, 2.7), r(3.3, 4.1), r(4.9, 5.7)], ix = r(0, 2.5); for (let i = 0; i < n; i++) { const t = i / sr; let y = 0; q.forEach((m, j) => y += Math.sin(P2 * f * m * t + ix * Math.sin(P2 * f * m * 1.27 * t) * Math.exp(-t * 20)) * Math.exp(-t * (4 + j * 5) / len) / (1 + j * .7)); x[i] = y * .4; } }
     else { const S = id === 'snare', dk = id === 'hat' ? .55 : .35; let z = 0; const f = S ? r(150, 260) : id === 'hat' ? r(700, 1700) : r(140, 800), m = r(1.37, 7.9), ix = S ? r(3, 10) : r(1.5, 9), dec = r(3.5, 8) / len, bd = r(.4, 1), bend = id === 'cut' ? r(-.7, 1.4) : 0, crush = R() < .3 ? this.ri(4, 14) : 1; let h = 0, p = 0;
       for (let i = 0; i < n; i++) { const t = i / sr; p += P2 * f * (1 + bend * t / len) / sr; if (i % crush === 0) h = Math.sin(p * (S ? 5.3 : 1) + ix * Math.sin(p * m + ix * .6 * Math.sin(p * m * 1.618)) * Math.exp(-t * dec * .5)) * Math.exp(-t * dec); z += (h - z) * dk; x[i] = z * (S ? .6 : 1) + (S ? bd * Math.sin(P2 * f * t * (1 + .5 * Math.exp(-t * 60))) * Math.exp(-t * dec * 1.5) : 0); } }
     const f = Math.min(n, 90); for (let i = 0; i < f; i++) x[n - 1 - i] *= i / f; for (let i = 0; i < 12; i++) x[i] *= i / 12;
     levelOf(b); const name = `BORN_${id}_${(this.bn++).toString(16).toUpperCase().padStart(2, '0')}`; this.b[name] = b; const T = Object.entries(TRIM).filter(([k]) => k.startsWith(id + ':') && !k.includes('MOD_') && !k.includes('brk')).map(e => e[1]).sort((a, b) => a - b); TRIM[id + ':' + name] = (T[T.length >> 1] || 1) * (id === 'hat' ? .8 : 1);
-    const old = Object.keys(this.b).filter(k => k.startsWith('BORN_')); if (old.length > 60) for (const k of old.slice(0, 20)) if (!this.V.some(v => v.kit.includes(k))) { delete this.b[k]; delete this.b['~' + k]; } return name;
+    const old = Object.keys(this.b).filter(k => k.startsWith('BORN_')); if (old.length > 60) for (const k of old.slice(0, 20)) if (!this.V.some(v => v.kit.includes(k)) && !Object.values(this.shelf || {}).some(q => q.includes(k))) { delete this.b[k]; delete this.b['~' + k]; for (const id of ['kick', 'snare', 'hat', 'cut', 'metal']) delete TRIM[id + ':' + k]; } return name;
   }
   reversed(id, b) { const k = '~' + id; if (!this.b[k]) { const o = this.c.createBuffer(1, b.length, b.sampleRate), x = b.getChannelData(0), y = o.getChannelData(0); for (let i = 0; i < x.length; i++) y[i] = x[x.length - 1 - i]; o.norm = b.norm; this.b[k] = o; } return this.b[k]; }
   /* the player's choice stays until the player changes it */
@@ -152,7 +155,8 @@ class Engine {
     }
     this.refresh(tick); if (prev && e > .7) this.fx(R() < .5 ? 'imp1' : 'mt6', t, .5); if (prev && e < .45) this.fx(this.pick(['sub0', 'imp1']), t, .4); this.emit('section', s);
   }
-  next() { this.jump = true; }
+  /* AUTO: at once. LIVE: on the next bar, with its breath before it */
+  next() { this.jump = true; if (!this.solo) { this.jumpAt = Math.ceil((this.tick + 30) / 64) * 64; this.act(.12); } }
 
   /* ------ writing. Chance with a trade: a two-bar core that comes back, and lanes of edits whose lengths never fit it ------ */
   una(id) { const [p, N, P, rm] = EDK[id], ch = this.chaos * this.C.ed * 2; if (this.R() < 1 - (1 - p) * ch) return null; const n = this.pick(N), sp = Math.max(this.pick(P), n / 8); return { n, sp, pr: (this.R() * 2 - 1) * rm * Math.min(1, 6 / n), sh: this.pick([-1, -1, 0, 1]), cv: n > 3 && this.R() < .6 ? this.pick([.5, .62, 1.6, 2.1]) : 1 }; }
@@ -219,7 +223,7 @@ class Engine {
   /* write again from here: this cycle and the next one */
   refresh(tick) { const cy = Math.floor(tick / TICKS); this.compose(cy); for (const v of this.V) { v.cur = v.nxt; v.D = v.cur.length; } this.compose(cy + 1); this.warpAll(); }
   one(v, tick = this.tick) { const cy = Math.floor(tick / TICKS); this.gest ||= {}; v.cur = this.render(v, cy); v.nxt = this.render(v, cy + 1); this.tame(cy, 'cur', v); this.tame(cy + 1, 'nxt', v); v.D = v.cur.length; this.warp(v); }
-  rewrite(v) { this.sound(v, this.R() < .5); v.ring = this.pick([5, 7, 9, 11, 13]); v.rn = this.ri(2, 5); v.rot = this.ri(0, 12); this.write(v); this.one(v); v.on = 1; this.emit('rewrite', v); }
+  rewrite(v) { this.act(.06); this.sound(v, this.R() < .5); v.ring = this.pick([5, 7, 9, 11, 13]); v.rn = this.ri(2, 5); v.rot = this.ri(0, 12); this.write(v); this.one(v); v.on = 1; this.emit('rewrite', v); }
   more(v, k) { if (k > 0) { const free = this.shuf(Array.from({ length: 63 }, (_, i) => i / 2)).find(p => (p % 1 === 0 || this.R() < .4) && !v.core.some(h => Math.abs(h.p - p) < .9)); if (free !== undefined) v.core.push({ p: free, g: .8, add: 1, i: this.ri(0, 2), sl: this.ri(0, 31) }); } else if (v.core.length > 1) { let j = v.core.length - 1; for (let i = 1; i < v.core.length; i++) if (v.core[i].g < v.core[j].g) j = i; v.core.splice(j, 1); } v.core.sort((a, b) => a.p - b.p); this.one(v); }
 
   /* ------ the sheet: B is bent so that its lines meet those of A exactly at the hits, and nowhere else ------ */
@@ -231,7 +235,27 @@ class Engine {
     for (let i = 0; i < n; i++) { const t = i / n * TICKS; while (j < m && E[j].t <= t) j++; const a = j - 1, b = j, ta = a < 0 ? E[m - 1].t - TICKS : E[a].t, wa = w[a < 0 ? m - 1 : a][1], tb = b >= m ? E[0].t + TICKS : E[b].t, wb = w[b >= m ? 0 : b][0]; F[i] = t < ta + wa ? a + .5 * (t - ta) / wa : t > tb - wb ? b - .5 * (tb - t) / wb : a + .5; }
   }
   Fat(v, u) { const x = (((u % 1) + 1) % 1) * v.F.length, i = Math.floor(x); return v.F[i]; }
-  touch(v, cycles = 6) { v.hand = this.tick + cycles * TICKS; }
+  touch(v, cycles = this.solo ? 6 : 12) { v.hand = this.tick + cycles * TICKS; this.act(.05); }
+  /* how much is being played: it rises with every move of the hands and cools in some sixteen bars */
+  act(x) { const n = this.tick; if (n - (this.actT ?? -99) < 4 && x < .1) return; this.actT = n; this.heat = Math.min(1, (this.heat || 0) + x); }
+  /* LIVE. The player leads and the band answers, in phrases of eight bars: it leans in, holds its breath, falls on the one. What the hands touched is left alone */
+  band(n, t) {
+    const s = this.arc[this.si], rel = n - this.secStart, n0 = rel % TICKS, ph = Math.floor(rel / TICKS) % 4, V = this.V, R = this.R; this.heat = (this.heat || 0) * .9994; const hot = this.heat;
+    if (n0 === 0) { s.e0 ??= s.e; s.e = Math.min(1, Math.max(.3, s.e0 + .42 * hot + [-.04, 0, .07, .14][ph])); this.master.gain.setTargetAtTime(.66 * (.52 + .5 * s.e), t, .4); }
+    const free = V.filter(v => v.on && !v.held && !v.pin && v.hand < n && v.id !== 'drone' && v.id !== 'fx'), coming = this.jumpAt > n;
+    if (n0 === 0 && ph === 0 && rel) { /* the one */
+      this.fx(hot > .5 ? 'imp1' : this.pick(['mt6', 'imp1', 'sub0']), t, .3 + .3 * s.e); this.emit('phrase', hot);
+      for (const v of this.shuf([...free]).slice(0, hot > .5 ? 2 : 1)) { if (R() < .4) this.sound(v, true); this.write(v); this.one(v, n); v.auto = n + 64; this.emit('auto', v); }
+    } else if (n0 === 0 && ph === 2) this.emit('half', hot);
+    if (n0 === 64 && ph % 2 && free.length && R() < .4 + this.chaos * .4) { const v = this.pick(free); if (v.id === 'synth') v.tiltT = this.pick([-6, -4, 2, 4, 6]); else if (v.id !== 'hat' && v.id !== 'pad') { v.tiltT = this.pick([1, 2, -1]); v.untilt = n + 32; } else { v.out = n + 32; v.on = 0; } v.auto = n + 32; }
+    for (const v of V) { if (v.untilt && n >= v.untilt) { v.untilt = 0; if (!v.held) v.tiltT = 0; } if (v.out && n >= v.out) { v.out = 0; if (v.hand < n) v.on = 1; } }
+    /* the breath before the one. Never over a held key */
+    const end = coming ? this.jumpAt - n : ph === 3 ? TICKS - n0 : 0, busy = this.stut?.by === 'hand' || this.liftAll === true || Object.values(this.pf || {}).includes('hand');
+    if (end === 32 && !busy) this.play('rsr0', t + 32 * this.tickDur - 2.6 > t ? t + 32 * this.tickDur - 2.6 : t, { g: .24 + .14 * s.e, bus: this.mus, hall: .2, off: Math.max(0, 2.6 - 32 * this.tickDur) });
+    if (end === 16 && !busy && !this.stut && (coming || R() < .45 + hot * .4)) this.stutter(true, 'auto');
+    if (end === 6 && !busy && (coming || hot > .45)) this.liftAll = 'auto';
+    if (end === 1) { if (this.stut?.by === 'auto') this.stutter(false); if (this.liftAll === 'auto') this.liftAll = false; }
+  }
 
   /* ------ sound ------ */
   play(id, t, { g = 1, rate = 1, pan = 0, dur = 0, lp = 0, lpEnd = 0, hp = 0, bus = this.drum, send = 0, hall = 0, att = .001, rel = .02, off = 0, q = .7, from = 0, rev = false } = {}) {
@@ -334,16 +358,17 @@ class Engine {
 
   /* ------ clock ------ */
   start(t) { this.nextT = t; this.tick = 0; this.startDrone(t); this.newDrone = false; this.map = [{ t, tick: 0 }]; this.refresh(0); for (const v of this.V) v.lift = v.on ? .62 : 0; this.running = true; }
-  pump(until) { while (this.nextT < until) this.step(); }
+  /* after a long stop (sleep, a cut in the sound) it goes on from now: it does not try to play what was missed */
+  pump(until) { const now = this.c.currentTime; if (this.nextT < now - .25) { this.nextT = now + .06; this.map = [{ t: this.nextT, tick: this.tick }]; this.hits.length = 0; } while (this.nextT < until) this.step(); }
   step() {
-    const t = this.nextT, n = this.tick, d = this.tickDur, V = this.V, n0 = n % TICKS;
+    const t = this.nextT, n = this.tick, d = this.tickDur, V = this.V, n0 = n % TICKS; this.log.delete(n - 256);
     if (n && n0 === 0) { for (const v of V) { (v.H ||= new Float32Array(512)).set(v.F); v.cur = v.nxt; } this.tame(n / TICKS, 'cur'); for (const v of V) v.D = v.cur.length; if (!(n >= this.secEnd)) { this.emit('cycle', (n - this.secStart) / TICKS); this.compose(n / TICKS + 1); this.warpAll(); } }
-    if (n >= this.secEnd || (this.jump && n % 32 === 0)) {
+    if (n >= this.secEnd || (this.jump && (this.jumpAt ? n >= this.jumpAt : n % 32 === 0))) {
       if (!this.solo && !this.jump) { this.secEnd += 4 * TICKS; this.compose(Math.floor(n / TICKS) + 1); this.warpAll(); }
-      else { this.jump = false; let k = this.si + 1; if (k >= this.arc.length) { this.newArc(); k = 0; } if (this.arc[k].bpm !== this.bpm) { this.bpm = this.arc[k].bpm; this.newDrone = true; } this.enter(k, n, t); }
+      else { this.jump = false; this.jumpAt = 0; if (this.arc[this.si].e0 !== undefined) this.arc[this.si].e = this.arc[this.si].e0; let k = this.si + 1; if (k >= this.arc.length) { this.newArc(); k = 0; } if (this.arc[k].bpm !== this.bpm) { this.bpm = this.arc[k].bpm; this.newDrone = true; } this.enter(k, n, t); }
     }
     if (this.newDrone && n % 32 === 0) { this.newDrone = false; this.startDrone(t); }
-    if (this.solo) this.autoplay(n, t);
+    if (this.solo) this.autoplay(n, t); else this.band(n, t);
     for (const v of V) {
       if (Math.abs(v.sT - v.s) > 1e-5) { v.s += (v.sT - v.s) * (v.held ? .6 : .2); if (Math.abs(v.sT - v.s) < 2e-4) v.s = v.sT; this.warp(v); }
       v.tilt += (v.tiltT - v.tilt) * (v.held ? .6 : .2); if (Math.abs(v.tilt - v.tiltT) < .02) v.tilt = v.tiltT; const on = v.on && !this.liftAll ? 1 : 0; v.lift += (on - v.lift) * .22; if (Math.abs(on - v.lift) < .01) v.lift = on;
@@ -364,8 +389,8 @@ class Engine {
       }
       this.late = this.late.filter(l => { if (l.at > n) return true; if (l.at === n && V[l.e.v].lift >= .5) ev.push(l.e); return false; });
       /* FOLD */
-      const e = this.arc[this.si].e; if (this.solo && e > .5 && n0 % 8 === 0 && n0 && !this.gest[Math.floor(n / TICKS)]?.k?.match(/hole/) && !this.pf?.crush && n > (this.foldT || 0) && this.R() < .03 + this.chaos * .10) { this.foldT = n + 96; const f = this.pick([[1, 4], [.5, 6], [.5, 4], [.25, 8], [.25, 12], [.75, 4], [1 / 3, 6]]); this.refold(t, f[0] * 4 * d * this.pick([1, 1, 2]), f[0] * 4 * d, f[1], this.pick([0, 0, -.06, .05, -.03]), this.pick([1, .92, .85])); }
-      this.log.set(n, ev); this.log.delete(n - 256); if (ev.length) this.lastAny = n;
+      const e = this.arc[this.si].e; if (e > .5 && n0 % 8 === 0 && n0 && !this.gest[Math.floor(n / TICKS)]?.k?.match(/hole/) && !this.pf?.crush && n > (this.foldT || 0) && this.R() < .03 + this.chaos * .10) { this.foldT = n + 96; const f = this.pick([[1, 4], [.5, 6], [.5, 4], [.25, 8], [.25, 12], [.75, 4], [1 / 3, 6]]); this.refold(t, f[0] * 4 * d * this.pick([1, 1, 2]), f[0] * 4 * d, f[1], this.pick([0, 0, -.06, .05, -.03]), this.pick([1, .92, .85])); }
+      this.log.set(n, ev); if (ev.length) this.lastAny = n;
     }
     for (const e of ev) { const v = V[e.v], at = t + (e.fr || 0) * d + .002; this.voice(v, e.r, e.h, at, e.bend); this.hits.push({ t: at, v: e.v, r: e.r, tick: n, g: e.h.g, ed: e.h.ed, q: e.h.q }); }
     this.tick++; this.nextT += d; this.map.push({ t: this.nextT, tick: this.tick }); if (this.map.length > 60) this.map.shift();
@@ -388,13 +413,14 @@ class Engine {
     if (left <= 1) { this.perf('filter', false, 'auto', t); this.perf('space', false, 'auto', t); if (this.stut?.by === 'auto') this.stutter(false); if (this.liftAll === 'auto') this.liftAll = false; }
   }
   perf(id, on, by = 'hand', t = this.c.currentTime) {
+    if (on && by === 'hand') this.act(.1);
     this.pf ||= {}; if (!on && by === 'auto' && this.pf[id] !== 'auto') return; this.pf[id] = on ? by : 0; const G = (p, v, k) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
     if (id === 'filter') { G(this.fxF.frequency, on ? 260 : 20000, on ? .35 : .05); G(this.fxF.Q, on ? 6 : .7, .2); }
     if (id === 'crush') { G(this.wet.gain, on ? .8 : 0, .008); G(this.dry.gain, on ? .3 : 1, .008); }
     if (id === 'space') { G(this.thr.gain, on ? .6 : 0, .03); G(this.dry.gain, on ? .4 : 1, .06); }
   }
   stutter(on, by = 'hand') { if (on && !this.stut) this.stut = { n0: this.tick, src: this.tick - 8, any: this.lastAny ?? 0, by }; else if (!on) this.stut = null; }
-  lift(on) { if (!on && this.liftAll) this.fx('mt6', this.nextT, .42); this.liftAll = on; }
+  lift(on) { if (on) this.act(.12); if (!on && this.liftAll) this.fx('mt6', this.nextT, .42); this.liftAll = on; }
 
   /* fractional tick heard right now */
   pos(now) {
@@ -407,14 +433,16 @@ class Engine {
 /* level match on the loudest 60 ms */
 function levelOf(b) { const x = b.getChannelData(0), w = Math.min(x.length, Math.floor(b.sampleRate * .06)); let m = 1e-6; for (let i = 0; i < x.length; i += w) { let s = 0; const e = Math.min(x.length, i + w); for (let j = i; j < e; j++) s += x[j] * x[j]; m = Math.max(m, Math.sqrt(s / w)); } b.norm = Math.min(6, .26 / m); return b; }
 /* decoded while the page is open, before anyone presses START. An offline context needs no gesture */
+/* long, dark material is kept at 24 kHz: the master closes at 8.5 anyway, and it takes half the memory */
+const DARK = /^(pad|tex|str|trem|gong|imp|rsr|sub|mt|brk|bass|braam|poly|mic[23]|fx4)/;
 async function decodeBank(base, onp, rate = 48000) {
-  const ids = [...new Set(Object.values(BANK).flat().filter(x => !x.startsWith('MOD_')))], out = {}, oc = new OfflineAudioContext(1, 1, rate); let n = 0, next = 0;
+  const ids = [...new Set(Object.values(BANK).flat().filter(x => !x.startsWith('MOD_')))], out = {}, oc = new OfflineAudioContext(1, 1, rate), lo = new OfflineAudioContext(1, 1, 24000); let n = 0, next = 0;
   /* one packed file (id -> base64 mp3) or a folder of mp3 */
   let pack = null; if (base.endsWith('.json')) { const r = await fetch(base); if (!r.ok) throw new Error(base); pack = await r.json(); }
   const one = async () => { while (next < ids.length) { const id = ids[next++]; let ab;
     if (pack) { const q = atob(pack[id]), u = new Uint8Array(q.length); for (let i = 0; i < q.length; i++) u[i] = q.charCodeAt(i); ab = u.buffer; }
     else { const r = await fetch(`${base}${id}.mp3`); if (!r.ok) throw new Error(id); ab = await r.arrayBuffer(); }
-    const b = await oc.decodeAudioData(ab); levelOf(b); out[id] = b; onp?.(++n / ids.length); } };
+    if (pack) pack[id] = null; const b = await (DARK.test(id) ? lo : oc).decodeAudioData(ab); levelOf(b); out[id] = b; onp?.(++n / ids.length); } };
   await Promise.all([one(), one(), one(), one()]); return out;
 }
 async function loadBank(ctx, base, onp, ready) {

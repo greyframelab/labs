@@ -64,7 +64,7 @@ vec3 hall(vec2 c){
   float W=mix(1.0,.62,port),Hh=mix(.58,.98,port),L=6.4;if(cam>.5&&cam<1.5){float q=W;W=Hh;Hh=q;}
   vec3 rd=vec3(c.x,-c.y,mix(.86,.80,port)),P,nr,P2,nr2;float t,t2;vec3 col=wall(vec3(0),rd,W,Hh,L,pxs,P,nr,t);
   if(P.z<L+.4){float g=n2(P.xz*vec2(3.,1.3)+P.y*2.)*.5+n2(P.xz*9.+P.y*7.)*.5;vec3 nb=normalize(nr+vec3(g-.5,g-.5,0.)*.035);vec3 r2=reflect(rd,nb);float ct=abs(dot(normalize(rd),nr)),fr=.10+.75*pow(1.-ct,4.);
-    vec3 b=wall(P+nr*.002,r2,W,Hh,L,pxs*2.2,P2,nr2,t2);col+=b*fr*(.45+.55*g)*exp(-P.z*.08);}
+    float kb=fr*(.45+.55*g)*exp(-P.z*.08);if(kb>.03)col+=wall(P+nr*.002,r2,W,Hh,L,pxs*2.2,P2,nr2,t2)*kb;}
   else col=vec3(0);
   {vec2 e=abs(c)/vec2(W,Hh);float d=max(e.x,e.y)*(L+.42)/.86;col+=vec3(.80,.90,1.)*(.05+.16*en+.9*kick*kick)*2.4*exp(-d*mix(3.4,2.2,kick));}
   /* air: the bar of light is a gate that crosses the haze */
@@ -74,10 +74,10 @@ vec3 hall(vec2 c){
 #endif
 #if SC==2
 /* SLABS: ten blocks of black glass on a wet floor. A struck one leaves the ground, a lifted one sinks into it */
-uniform vec2 LN[10];
+uniform vec2 LN[10],RT[10];
 vec3 blocks(vec3 ro,vec3 rd,float pk,out float bt){
   bt=1e3;float bu=0.,by=0.,be=0.,bn=1.,sd=0.;int bi=-1;
-  for(int i=0;i<10;i++){float a=SL[i].z+.10*sin(T*.05+float(i)),ca=cos(a),sa=sin(a),H=SH[i]*mix(1.,1.05,E[i]),b0=E[i]*.07-(1.-LF[i])*H*.95,w=SL[i].w*.5,th=.045;
+  for(int i=0;i<10;i++){float ca=RT[i].x,sa=RT[i].y,H=SH[i]*mix(1.,1.05,E[i]),b0=E[i]*.07-(1.-LF[i])*H*.95,w=SL[i].w*.5,th=.045;if(b0+H<0.)continue;
     vec3 o=ro-vec3(SL[i].x,b0+H*.5,SL[i].y);o=vec3(ca*o.x-sa*o.z,o.y,sa*o.x+ca*o.z);vec3 d=vec3(ca*rd.x-sa*rd.z,rd.y,sa*rd.x+ca*rd.z);d+=vec3(equal(d,vec3(0)))*1e-5;
     {vec2 k0=LN[i];o.xz-=k0*(o.y+H*.5);d.xz-=k0*d.y;}
     vec3 iv=1./d,m1=(-o)*iv,k=abs(iv)*vec3(w,H*.5,th);vec3 t1=m1-k,t2=m1+k;float tn=max(max(t1.x,t1.y),t1.z),tf=min(min(t2.x,t2.y),t2.z);if(tn>tf||tn<.02||tn>bt)continue;vec3 p=o+d*tn;if(p.y+H*.5+b0<0.)continue;
@@ -110,8 +110,8 @@ vec3 slabs(vec2 c){
 vec3 arr(vec2 c){
   float yw=cam<.5?.30*sin(T*.07)+.10:cam<1.5?-.78+.1*sin(T*.05):cam<2.5?.55+.08*sin(T*.06):.0,s=sin(yw),k=cos(yw),wd=mix(3.1,1.5,port);vec3 ro=vec3(0.,(cam>2.5?.98:cam>.5&&cam<1.5?.13:mix(.24,.42,port))+.04*sin(T*.05),cam>2.5?-1.55:-1.50),rd=normalize(vec3(c.x,-c.y+(cam>2.5?-.40:mix(.21,.14,port)),mix(1.02,1.12,port)));
   ro.xz=mat2(k,-s,s,k)*ro.xz;rd.xz=mat2(k,-s,s,k)*rd.xz;vec3 acc=vec3(0);float tr=1.;
-  for(int n=0;n<10;n++){int i=9-n;float z=-.55+float(n)*.235;float t=(z-ro.z)/rd.z;vec3 p=ro+rd*t;float u=p.x/wd+.5,fy=max(1e-5,pxs*t*1.35),fu=pxs*t/(max(abs(rd.z),.15)*wd);
-    if(t<0.||u<0.||u>1.)continue;float beh=fract(uph-u),tl=exp(-beh*mix(3.2,.8,fS)),m=agree(i,u),nn=N[i]*(i>4?2.6:1.5),wa=fu*nn;
+  for(int n=0;n<10;n++){if(tr<.015)break;int i=9-n;float z=-.55+float(n)*.235;float t=(z-ro.z)/rd.z;vec3 p=ro+rd*t;float u=p.x/wd+.5,fy=max(1e-5,pxs*t*1.35),fu=pxs*t/(max(abs(rd.z),.15)*wd);
+    if(t<0.||u<0.||u>1.||abs(p.y)>(LF[i]<.01?.05:2.6))continue;float beh=fract(uph-u),tl=exp(-beh*mix(3.2,.8,fS)),m=agree(i,u),nn=N[i]*(i>4?2.6:1.5),wa=fu*nn;
     float uq=(floor(u*nn)+.5)/nn;float mq=agree(i,uq);m=mix(m,mq,ss(.5,.2,wa));
     float hit=E[i]*exp(-beh*26.);float jag=.72+.28*hash(floor(u*nn)+float(i)*31.),H=.010+LF[i]*pow(m,1.25)*jag*(.20+.52*tl+.42*hit)*(1.+.35*HV[i])*(.75+.5*en)*mix(1.75,1.85,port);
     float y=p.y,ref=step(y,0.);y=abs(y);if(ref>.5){float r=(n2(vec2(p.x*26.,z*9.+y*60.)+T*.3)-.5)*y*.10;u+=r/wd;}float A=mix(.42,slit(u*nn,wa),ss(.5,.25,wa)*(1.-fF*.9));
@@ -217,22 +217,27 @@ s=pow(max(s,0.),vec3(.88));s+=(h(gl_FragCoord.xy)-.5)*.014;o=vec4(s,1);}`;
 
 const VIEWS = ['PLANE', 'HALL', 'SLABS', 'AIR', 'ARRAY'];
 class View {
-  constructor(cv) {
+  constructor(cv, first = 0) {
     const gl = this.gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('WebGL2');
-    this.cv = cv; this.va = 0; this.vb = 0; this.m = 1; this.q = 1; this.zoom = 0; this.k = 1; this.en = .4; this.cut = 0; this.T = 0; this.cam = 0; this.pal = 0; this.dens = 1; this.layout(1);
-    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }; this.par = gl.getExtension('KHR_parallel_shader_compile');
-    const pr = f => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); const u = {}; return { p, ok: false, u: n => u[n] ??= gl.getUniformLocation(p, n) }; };
-    this.make = pr; this.scn = []; this.scn[2] = pr(FS(2)); this.pb = pr(FB); this.pc = pr(FC); this.pr_ = pr(FR); this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-    const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    this.cv = cv; this.va = this.vb = first; this.m = 1; this.q = 1; this.zoom = 0; this.k = 1; this.en = .4; this.cut = 0; this.T = 0; this.cam = 0; this.pal = 0; this.dens = 1; this.layout(1);
+    this.boot(); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); cv.addEventListener('webglcontextrestored', () => { this.lost = false; for (const k of ['s', 'a', 'b', 'c', 'd', 'g', 'ft']) this[k] = null; this.boot(); this.size(this.cw, this.ch, this.st); });
     const tot = DEF.reduce((s, d) => s + d.h, 0); let y = 0; this.Y = [0]; DEF.forEach(d => { y += d.h / tot; this.Y.push(y); }); this.Y[DEF.length] = 1.0001;
   }
+  /* everything that lives in the graphics card. It runs again if the card drops it */
+  boot() {
+    const gl = this.gl;
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }; this.par = gl.getExtension('KHR_parallel_shader_compile');
+    const pr = f => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); const u = {}; return { p, ok: false, u: n => u[n] ??= gl.getUniformLocation(p, n) }; };
+    this.make = pr; this.scn = []; this.scn[this.vb] = pr(FS(this.vb)); this.pb = pr(FB); this.pc = pr(FC); this.pr_ = pr(FR); this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  }
   /* the rest of the scenes compile behind the first one, without stopping it */
-  warm() { for (const i of [4, 1, 3, 0]) if (!this.scn[i]) { this.scn[i] = this.make(FS(i)); return true; } return false; }
+  warm() { for (const i of [2, 4, 0, 3]) if (!this.scn[i]) { this.scn[i] = this.make(FS(i)); return true; } return false; }
   ready(i) { const p = this.scn[i]; if (!p) return false; return p.ok || !this.par || this.gl.getProgramParameter(p.p, this.par.COMPLETION_STATUS_KHR); }
   prog(i) { const p = this.scn[i] ||= this.make(FS(i)); if (!p.ok) { if (!this.gl.getProgramParameter(p.p, this.gl.LINK_STATUS)) throw new Error('scene ' + i + ' ' + this.gl.getProgramInfoLog(p.p)); p.ok = true; } return p; }
   tex(w, h) { const gl = this.gl, t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); this.hdr ? gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null) : gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; }
   size(cssW, cssH, stage) {
-    const gl = this.gl, dp = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.6e6 / (cssW * cssH)))) * this.q, /* never more than 2.6 million pixels to start with */ w = Math.round(cssW * dp), h = Math.round(cssH * dp); this.cw = cssW; this.ch = cssH; this.st = stage; this.dp = dp;
+    const gl = this.gl, dp = Math.min(devicePixelRatio || 1, 2, Math.max(.8, Math.sqrt(2.1e6 / (cssW * cssH)))) * this.q, /* never more than 2.1 million pixels to start with */ w = Math.round(cssW * dp), h = Math.round(cssH * dp); this.cw = cssW; this.ch = cssH; this.st = stage; this.dp = dp;
     if (this.cv.width === w && this.cv.height === h && this.s) return; this.cv.width = w; this.cv.height = h;
     for (const k of ['s', 'a', 'b', 'c', 'd', 'g']) if (this[k]) { gl.deleteTexture(this[k].t); gl.deleteFramebuffer(this[k].f); }
     this.s = this.tex(w, h); const w4 = w >> 2, h4 = h >> 2; this.a = this.tex(w4, h4); this.b = this.tex(w4, h4); this.c = this.tex(w4 >> 2, h4 >> 2); this.d = this.tex(w4 >> 2, h4 >> 2); this.g = this.tex(w4 >> 1, h4 >> 1);
@@ -240,9 +245,21 @@ class View {
   /* where the ten monoliths stand: a new plan for every section */
   layout(seed) { const r = rng(seed * 991 + 7), P = this.port || 0; this.ls = seed; this.lp = P; const m = Math.floor(r() * 4), ord = [5, 6, 4, 7, 1, 8, 2, 9, 3, 0]; this.SL = []; this.SH = []; this.LN = [];
     ord.forEach((i, n) => { const f = (n - 4.5) / 4.5; let x, z, a; if (m === 0) { x = f * 1.75; z = .5 * Math.abs(f) - .2 + .5 * r(); a = -f * .5 + .3 * (r() - .5); } else if (m === 1) { const t = n / 10 * 6.283; x = Math.sin(t) * 1.35; z = .35 - Math.cos(t) * 1.0; a = t + 3.14159; } else if (m === 2) { x = (n % 5 - 2) * .72 + (n > 4 ? .36 : 0); z = n > 4 ? .95 : -.25; a = .25 * (r() - .5); } else { x = f * 1.3; z = f * 1.1 + .35; a = -.62 + .1 * r(); }
-      if (P) { x *= .56; z *= 1.25; } this.SL[i] = [x, z, a, (i === 5 || i === 9 ? .46 : .24 + .16 * r()) * (P ? .8 : 1)]; this.SH[i] = (i === 5 ? 1.35 : .7 + .75 * r()) * (P ? 1.2 : 1); this.LN[i] = [(r() - .5) * .34, (r() - .5) * .20]; }); }
+      if (P) { x *= .56; z *= 1.25; } this.SL[i] = [x, z, a, (i === 5 || i === 9 ? .46 : .24 + .16 * r()) * (P ? .8 : 1)]; this.SH[i] = (i === 5 ? 1.35 : .7 + .75 * r()) * (P ? 1.2 : 1); this.LN[i] = [(r() - .5) * .34, (r() - .5) * .20]; }); this.apart(P); }
+  /* outline of a block at height y: centre, its two axes and its half sizes */
+  slice(i, y, da = 0, k = 1) { const [X, Z, a0, w] = this.SL[i], a = a0 + da, C = Math.cos(a), S = Math.sin(a), lx = this.LN[i][0] * k * y, lz = this.LN[i][1] * y; return { x: X + C * lx + S * lz, z: Z - S * lx + C * lz, u: [C, -S], v: [S, C], w: w / 2, t: .045 }; }
+  /* how deep two outlines are into each other, and which way out. Negative: air between them */
+  touch(p, q) { let d = 1e9, n = null; const dx = q.x - p.x, dz = q.z - p.z, ext = (o, m) => Math.abs(o.u[0] * m[0] + o.u[1] * m[1]) * o.w + Math.abs(o.v[0] * m[0] + o.v[1] * m[1]) * o.t; for (const m of [p.u, p.v, q.u, q.v]) { const s = dx * m[0] + dz * m[1], o = ext(p, m) + ext(q, m) - Math.abs(s); if (o < d) { d = o; n = s < 0 ? [-m[0], -m[1]] : m; } } return [d, n]; }
+  /* no block goes through another, at any height, however it sways or leans */
+  apart(P) {
+    const air = .12, worst = (i, j) => { const top = Math.min(this.SH[i], this.SH[j]) * 1.05 + .07; let b = [-1e9, null]; for (let l = 0; l <= 6; l++) for (const [k, m] of [[1, 1], [1, .2], [.2, 1], [.2, .2]]) { const h = this.touch(this.slice(i, top * l / 6, 0, k), this.slice(j, top * l / 6, 0, m)); if (h[0] > b[0]) b = h; } return b; };
+    for (let n = 0; n < 160; n++) { let moved = false; for (let i = 0; i < 10; i++) for (let j = i + 1; j < 10; j++) { const [d, m] = worst(i, j), o = d + air; if (o <= 0) continue; moved = true; const f = o * .52 + .002, A = this.SL[i], B = this.SL[j]; A[0] -= m[0] * f; A[1] -= m[1] * f; B[0] += m[0] * f; B[1] += m[1] * f; }
+      /* and none of them walks into the camera */
+      for (const s of this.SL) { const near = P ? -.95 : -.75; if (s[1] < near) { s[1] = near; moved = true; } } if (!moved) return n; }
+    return -1;
+  }
   look(seed) { const r = rng(seed); this.cam = Math.floor(r() * 4); this.pal = Math.floor(r() * 3); this.dens = [.55, 1, 1, 1.7][Math.floor(r() * 4)]; this.layout(seed); }
-  cutTo(v, seed) { if (!this.ready(v)) v = this.vb; this.va = this.vb = v; this.m = 1; const r = rng(seed); this.cam = Math.floor(r() * 4); }
+  cutTo(v, seed) { if (this.T > 600) this.T0 += this.T; /* the clock goes back to zero behind a cut, never in sight */ if (!this.ready(v)) v = this.vb; this.va = this.vb = v; this.m = 1; const r = rng(seed); this.cam = Math.floor(r() * 4); }
   go(v) { if (v === this.vb) return; this.va = this.m > .5 ? this.vb : this.va; this.vb = v; this.m = 0; }
   /* same projections as the shader, for the hand */
   hit(x, y) {
@@ -259,11 +276,15 @@ class View {
     if (v < 0 || v > 1 || u < 0 || u > 1) return null; const i = band(v); return { u, i, v: (v - this.Y[i]) / (this.Y[i + 1] - this.Y[i]) };
   }
   draw(o) {
+    if (this.lost) return;
     const c1 = x => Math.max(0, Math.min(1, x || 0)); o.kick = c1(o.kick); o.snare = c1(o.snare); o.metal = c1(o.metal); for (const v of o.V) { v.env = c1(v.env); v.lift = c1(v.lift); }
     const gl = this.gl, st = this.st, dp = this.dp; this.m = Math.min(1, this.m + o.dt / 1.1); this.zoom += o.dt * (.02 + .05 * o.energy) * (this.vb === 2 || this.va === 2 ? 1 : 0); this.zoom %= 1;
-    this.T = o.T % 1000; this.port = st.h > st.w ? 1 : 0; this.en += (o.energy - this.en) * Math.min(1, o.dt * 1.2); if (!(this.en >= 0 && this.en <= 1.2)) this.en = o.energy; this.cut *= Math.exp(-o.dt * 2.6);
+    this.T0 ??= 0; this.T = o.T - this.T0; if (this.T > 7200) { this.T0 = o.T; this.T = 0; } this.port = st.h > st.w ? 1 : 0; this.en += (o.energy - this.en) * Math.min(1, o.dt * 1.2); if (!(this.en >= 0 && this.en <= 1.2)) this.en = o.energy; this.cut *= Math.exp(-o.dt * 2.6);
     const F = (p, n, v) => gl.uniform1f(p.u(n), v), pass = (p, tg) => { gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, tg ? tg.f : null); gl.viewport(0, 0, tg ? tg.w : this.cv.width, tg ? tg.h : this.cv.height); };
-    if (this.lp !== this.port) this.layout(this.ls); this.ln = this.LN.map(([a, b], i) => [a * (1 - .8 * o.V[i].env ** 2) + .03 * Math.sin(this.T * .13 + i * 2), b]);
+    if (this.lp !== this.port) this.layout(this.ls);
+    /* the numbers of every frame live always in the same memory: nothing to clean up, no hiccups */
+    const B = this.buf ||= { LN: new Float32Array(20), RT: new Float32Array(20), SL: new Float32Array(40), SH: new Float32Array(10), Y: new Float32Array(this.Y), N: new Float32Array(10), TL: new Float32Array(10), LF: new Float32Array(10), E: new Float32Array(10), HV: new Float32Array(10) }; this.ln ||= this.LN.map(() => [0, 0]);
+    for (let i = 0; i < 10; i++) { const w = o.V[i], L = this.LN[i], S = this.SL[i], a = S[2] + .1 * Math.sin(this.T * .05 + i); B.LN[i * 2] = this.ln[i][0] = L[0] * (1 - .8 * w.env ** 2) + .03 * Math.sin(this.T * .13 + i * 2); B.LN[i * 2 + 1] = this.ln[i][1] = L[1]; B.RT[i * 2] = Math.cos(a); B.RT[i * 2 + 1] = Math.sin(a); B.SL.set(S, i * 4); B.SH[i] = this.SH[i]; B.TL[i] = w.tilt; B.LF[i] = w.lift; B.E[i] = w.env; B.HV[i] = w.hover || 0; }
     const V = o.V, k = this.k = Math.min(1, Math.max(.3, this.st.w * dp / 2000)) * this.dens;
     if (!this.ft) { this.ft = gl.createTexture(); this.fb = new Float32Array(5120); gl.bindTexture(gl.TEXTURE_2D, this.ft); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, 512, 10); }
     /* behind the bar the sheet already carries the next pass */
@@ -272,10 +293,10 @@ class View {
     const m = this.va === this.vb ? 1 : this.m * this.m * (3 - 2 * this.m), todo = (m >= 1 ? [[this.vb, 1]] : [[this.va, 1 - m], [this.vb, m]]).filter(x => x[1] > .002);
     todo.forEach(([sc, wt], nth) => { const S = this.prog(sc); pass(S, this.s); F(S, 'wt', wt); if (nth) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
 gl.uniform2f(S.u('R'), this.s.w, this.s.h); gl.uniform4f(S.u('S'), st.x * dp, st.y * dp, st.w * dp, st.h * dp);
-    F(S, 'uph', o.u); F(S, 'T', this.T); F(S, 'en', this.en); F(S, 'cut', this.cut); F(S, 'port', this.port); F(S, 'cam', this.cam); F(S, 'pal', this.pal); F(S, 'pxs', 1 / Math.min(st.h, st.w * 1.06) / dp); gl.uniform4fv(S.u('SL'), this.SL.flat()); gl.uniform1fv(S.u('SH'), this.SH); gl.uniform2fv(S.u('LN'), this.ln.flat()); F(S, 'kick', o.kick); F(S, 'snare', o.snare); F(S, 'fF', o.fx.filter); F(S, 'fC', o.fx.crush); F(S, 'fS', o.fx.space); F(S, 'run', o.run ? 1 : 0); gl.uniform3f(S.u('AC'), ...o.accent);
-    gl.uniform1fv(S.u('Y'), this.Y); 
-    gl.uniform1fv(S.u('N'), V.map(v => Math.round(v.N * k)));
-    gl.uniform1i(S.u('FT'), 3);   F(S, 'gl', this.gl_); gl.uniform1fv(S.u('TL'), V.map(v => v.tilt)); gl.uniform1fv(S.u('LF'), V.map(v => v.lift)); gl.uniform1fv(S.u('E'), V.map(v => v.env)); gl.uniform1fv(S.u('HV'), V.map(v => v.hover || 0));
+    F(S, 'uph', o.u); F(S, 'T', this.T); F(S, 'en', this.en); F(S, 'cut', this.cut); F(S, 'port', this.port); F(S, 'cam', this.cam); F(S, 'pal', this.pal); F(S, 'pxs', 1 / Math.min(st.h, st.w * 1.06) / dp); gl.uniform4fv(S.u('SL'), B.SL); gl.uniform1fv(S.u('SH'), B.SH); gl.uniform2fv(S.u('LN'), B.LN); gl.uniform2fv(S.u('RT'), B.RT); F(S, 'kick', o.kick); F(S, 'snare', o.snare); F(S, 'fF', o.fx.filter); F(S, 'fC', o.fx.crush); F(S, 'fS', o.fx.space); F(S, 'run', o.run ? 1 : 0); gl.uniform3f(S.u('AC'), ...o.accent);
+    gl.uniform1fv(S.u('Y'), B.Y); 
+    for (let i = 0; i < 10; i++) B.N[i] = Math.round(V[i].N * k); gl.uniform1fv(S.u('N'), B.N);
+    gl.uniform1i(S.u('FT'), 3);   F(S, 'gl', this.gl_); gl.uniform1fv(S.u('TL'), B.TL); gl.uniform1fv(S.u('LF'), B.LF); gl.uniform1fv(S.u('E'), B.E); gl.uniform1fv(S.u('HV'), B.HV);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); });
     const blur = (src, dst, dx, dy, th) => { pass(this.pb, dst); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(this.pb.u('d'), dx / src.w, dy / src.h); gl.uniform2f(this.pb.u('R'), dst.w, dst.h); F(this.pb, 'th', th); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     gl.activeTexture(gl.TEXTURE0); blur(this.s, this.a, 2.5, 0, .55); blur(this.a, this.b, 0, 1.2, 0); blur(this.b, this.c, 2.2, 0, 0); blur(this.c, this.d, 0, 1.8, 0);
