@@ -1,6 +1,6 @@
 # BLIND SPOT · estado (27 dic 2026)
 
-Instrumento audiovisual IDM de VØID_LOOM que se cablea: convierte vídeo en ondas y ondas en imagen. La Tierra, con registros sísmicos reales, es una de sus siete voces. Vive en `blind-spot/` (web), `blind-spot-app/` (app) y en la web de VØID_LOOM. Versión actual: **1.3.0**.
+Instrumento audiovisual IDM de VØID_LOOM que se cablea: convierte vídeo en ondas y ondas en imagen. La Tierra, con registros sísmicos reales, es una de sus siete voces. Vive en `blind-spot/` (web), `blind-spot-app/` (app) y en la web de VØID_LOOM. Versión actual: **1.4.0**.
 
 - Instrumento: https://greyframelab.github.io/labs/blind-spot/
 - App: release `blind-spot-app-latest`, con 4 archivos (Windows instalador y portable, Mac Intel y Apple Silicon)
@@ -23,10 +23,12 @@ Todas mergeadas con tu OK. No queda ninguna de BLIND SPOT abierta.
 | #293 | Letras del SYNTH junto a su nombre en el móvil (1.2.2) |
 | #294 | Textos legibles en escritorio (1.2.3) |
 | #307 | Herramientas del Reel y este estado |
+| #310 | Synths nuevos con Surge XT (1.3) |
 
 ## Decisiones
 - **Instrumento:** 7 voces (KICK, SYNTH, DRUMS, BASS, PAD, EARTH, FX), 6 sonidos por voz (A–F) y 3 frases por sonido: 126 loops. Tres efectos: FOLD, RESO y VOID.
 - **Modos:** SOLO (toca sola) y LIVE (la tocas tú).
+- **Colores:** cuatro tonos con escala y textura propias (Re eólico, Fa frigio, Si dórico, Sol# frigio). SOLO cambia en el golpe de cada 72 s; LIVE se queda donde está.
 - **Tempo:** 106,67 BPM, loops de 4 compases (9 s).
 - **Arranque:** 13 s, ordenado pero no demasiado progresivo.
 - **Tierra:** datos sísmicos en directo. Sin conexión usa registros guardados del Servicio Sismológico Suizo, BayernNetz y GeoNet.

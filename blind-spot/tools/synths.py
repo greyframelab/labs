@@ -3,7 +3,7 @@ SURGE=<carpeta de Surge XT 1.3.4> BANK=<daemon/bank> python3 synths.py <carpeta 
 import surge,numpy as np,sys,os,json,subprocess,soundfile as sf,pyloudnorm as pl,random
 from scipy import signal
 from pedalboard import Pedalboard,Chorus,LadderFilter,Compressor
-SR=48000;ST=.140625;OUT=sys.argv[1];BANK=os.environ['BANK'];os.makedirs(OUT,exist_ok=True)
+SR=48000;ST=.140625;TONO=int(os.environ.get('TONO','0'));MODO={'frigio':{2:-1},'dorico':{8:1},'':{}}[os.environ.get('MODO','')];OUT=sys.argv[1];BANK=os.environ['BANK'];os.makedirs(OUT,exist_ok=True)
 dec=lambda f:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32).reshape(-1,2)
 ir=[dec(f'{BANK}/ir_{k}.wav')[:int(d*SR)] for k,d in(('plate',1.3),('hall',3))];ir=[i/np.sqrt((i**2).sum(0)) for i in ir]
 flt=lambda x,f,t,o=2:signal.sosfilt(signal.butter(o,f,t,fs=SR,output='sos'),x,axis=0)
@@ -21,7 +21,7 @@ def parse(s,base,ln,rng,lead=0,hum=.004):
                 for j in range(k):
                     t=t0+j*(l*ST/k if k>1 else 0);d=l*ST/k*.8 if k>1 else l*ST;vel=int((112 if p%4==0 else 92)*(1-.45*j/k));
                     if v:hits.append(round(t-64*ST,3))
-                    for n in r.split('+'):ev.append((max(0,t-lead+(rng.random()*hum if p%4 else 0)),base+int(n),d,max(30,vel+rng.randint(-6,6))))
+                    for n in r.split('+'):ev.append((max(0,t-lead+(rng.random()*hum if p%4 else 0)),base+int(n)+MODO.get(int(n)%12,0),d,max(30,vel+rng.randint(-6,6))))
     return ev,sorted(set(hits))
 Q=dict(
 A=dict(p='Plucks/VHS Soundtrack',base=62,ln=1.8,lp=4200,wet=(1,.22),f=[
@@ -55,7 +55,7 @@ def widthfix(x):
 for n in(sys.argv[2] if len(sys.argv)>2 else 'ABCDEF'):
     q=Q[n]
     for w in range(3):
-        rng=random.Random(w*7+ord(n));ev,h=parse(q['f'][w],q['base'],q['ln'],rng,q.get('lead',0));P=surge.load(q['p'])
+        rng=random.Random(w*7+ord(n));ev,h=parse(q['f'][w],q['base']+TONO,q['ln'],rng,q.get('lead',0));P=surge.load(q['p'])
         if'tune'in q:P.parameters['a_pitch'].raw_value=.5+q['tune']/14           # semitonos
         x=surge.play(ev,18.6).astype(np.float64)
         if not q.get('mono'):x=Pedalboard([Chorus(rate_hz=.35,depth=.12,centre_delay_ms=9,feedback=0,mix=.35)])(x.T.astype(np.float32),SR).T.astype(np.float64)
@@ -70,6 +70,6 @@ for n in(sys.argv[2] if len(sys.argv)>2 else 'ABCDEF'):
         a=int(9*SR);y=x[a:2*a];y=y*10**((-20.5-mt.integrated_loudness(y))/20);pk=np.abs(y).max()
         if pk>.8:y=np.tanh(y/pk*1.3)/np.tanh(1.3)*.8
         c=int(.01*SR);y[:c]=y[:c]*np.linspace(0,1,c)[:,None]+x[2*a:2*a+c]*(np.abs(y).max()/np.abs(x[a:2*a]).max())*np.linspace(1,0,c)[:,None]
-        z=np.vstack([y[-int(.1*SR):],y,y[:int(.3*SR)]]);k='synth'+n+['','2','3'][w];sf.write('/tmp/z.wav',z,SR);subprocess.run(['ffmpeg','-v','error','-y','-i','/tmp/z.wav','-b:a','160k',f'{OUT}/{k}.mp3'],check=True)
+        z=np.vstack([y[-int(.1*SR):],y,y[:int(.3*SR)]]);k='synth'+n+['','2','3'][w];sf.write(f'{OUT}/raw_{k}.wav',y,SR,subtype='FLOAT');sf.write(f'{OUT}/z.wav',z,SR);subprocess.run(['ffmpeg','-v','error','-y','-i',f'{OUT}/z.wav','-b:a','160k',f'{OUT}/{k}.mp3'],check=True)
         H[k]=sorted({t for t in h if 0<=t<9});f_,p=signal.welch(y.mean(1),SR,nperseg=8192);print(k,NAME[n],'LUFS',round(mt.integrated_loudness(y),1),'pico',round(float(np.abs(y).max()),2),'centro',int((f_*p).sum()/p.sum()),'agudos',int(10*np.log10(p[f_>2500].sum()/p.sum())),'mono',round(20*np.log10(np.sqrt((y.mean(1)**2).mean())/np.sqrt((y**2).mean())),1),'costura',round(float(np.abs(y[0]-y[-1]).max()),3),len(H[k]))
 json.dump(H,open(OUT+'/hits_synth.json','w'))

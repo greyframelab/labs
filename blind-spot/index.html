@@ -53,11 +53,31 @@ async function load(){
 const REV=/^(perc|synth|fx|earth)/,flip=b=>{const q=ac.createBuffer(2,b.length,b.sampleRate);for(let c=0;c<2;c++){const x=b.getChannelData(Math.min(c,b.numberOfChannels-1)),y=q.getChannelData(c);for(let i=0,n=x.length;i<n;i++)y[i]=x[n-1-i]}return q};
 // FRASES: cada sonido tiene tres. Solo hay una decodificada por sonido; la siguiente entra a compás, en su sitio del bucle.
 async function phrase(v,i=v.v,n=(v.ph[i]+1)%3){
-  const k=v.id+A[i],src=k+(n?n+1:'');if(!on||v.busy||!enc[src]||(v.live&&i===0))return false;v.busy=1;
-  try{const b=await ac.decodeAudioData(enc[src].slice(0)),rv=REV.test(k)?flip(b):null,now_=ac.currentTime+.14,T=t0+Math.max(1,Math.ceil((now_-t0)/BAR))*BAR,s=ac.createBufferSource(),e=ac.createGain(),old=v.src[i];
+  const k=v.id+A[i],src=k+(n?n+1:'');if(!on||muda||v.busy||!enc[src]||(v.live&&i===0))return false;v.busy=1;
+  try{const b=await ac.decodeAudioData((await pide(v,i,src,v.col[i])).slice(0)),rv=REV.test(k)?flip(b):null,now_=ac.currentTime+.14,T=t0+Math.max(1,Math.ceil((now_-t0)/BAR))*BAR,s=ac.createBufferSource(),e=ac.createGain(),old=v.src[i];
     s.buffer=b;s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;const f=.004,at=((T-f-t0)%LOOP+LOOP)%LOOP;e.gain.setValueAtTime(0,T-f);e.gain.linearRampToValueAtTime(1,T+f);s.connect(e).connect(v.vg[i]);s.start(T-f,.15+at);
     old.e.gain.setValueAtTime(1,T-f);old.e.gain.linearRampToValueAtTime(0,T+f);old.s.stop(T+.05);v.src[i]={s,e};v.ph[i]=n;v.phAt=now;
-    v.pend={T,k,b,rv,h:allHits[src]};return true}catch(e){console.error(e);return false}finally{if(!v.pend)v.busy=0}}
+    v.pend={T,k,b,rv,h:allHits[src]};return true}catch(e){console.warn(e);return false}finally{if(!v.pend)v.busy=0}}
+// COLORES: cuatro tonos con su escala y su textura (0 Re eólico, 1 Fa frigio, 2 Si dórico, 3 Sol# frigio). Bombo y percusión no cambian.
+// Solo los pide el modo SOLO: se descargan 8 compases antes y se cambian durante el vacío, cuando no suena más que el pad.
+const TONO=[0,3,-3,6],CON={synth:'ABCDEF',bass:'ABCDEF',pad:'ABCDEF',earth:'ADF',fx:'E'},tiene=(v,i)=>(CON[v.id]||'').includes(A[i]),encC={};let col=0,sig=0,muda=false,bolsa=[],lista=null,vac=-1;
+const pide=async(v,i,src,c)=>{if(!c||!tiene(v,i))return enc[src];const k=c+src;if(!encC[k]){const q=await fetch(`snd/c${c}/${src}.mp3`);if(!q.ok)throw Error('sin '+k);encC[k]=await q.arrayBuffer()}return encC[k]};
+const cada=f=>V.flatMap(v=>[...A].map((a,i)=>[v,i]).filter(([v,i])=>tiene(v,i))).map(([v,i])=>f(v,i)),srcDe=(v,i)=>v.id+A[i]+(v.ph[i]?v.ph[i]+1:'');
+function prepara(){if(!bolsa.length)bolsa=[0,1,2,3].filter(c=>c!==col).sort(()=>Math.random()-.5);sig=bolsa.pop();for(const k in encC)if(+k[0]!==col&&+k[0]!==sig)delete encC[k];const c=sig;lista=Promise.all(cada((v,i)=>pide(v,i,srcDe(v,i),c))).then(()=>true,()=>false)}
+async function cambia(T){
+  const c=sig;if(muda||!lista||c===col)return;muda=true;
+  try{const t1=performance.now();if(!await Promise.race([lista,new Promise(k=>setTimeout(()=>k(false),1500))]))return;
+    while(V.some(v=>v.busy)&&performance.now()-t1<2600)await new Promise(k=>setTimeout(k,40));if(V.some(v=>v.busy))return;
+    const suena=(v,i)=>v.id==='pad'&&i===v.v,ord=cada((v,i)=>[v,i]).sort((a,b)=>suena(...b)-suena(...a)||(b[0].v===b[1])-(a[0].v===a[1]));
+    for(const [v,i] of ord){const k=v.id+A[i];if(suena(v,i)&&ac.currentTime>T-.3)return;
+      const b=await ac.decodeAudioData((await pide(v,i,srcDe(v,i),c)).slice(0)),rv=REV.test(k)?flip(b):null,oye=heard(v)&&i===v.v,at=oye&&ac.currentTime<T-.03?T:ac.currentTime+.05,f=.004,s=ac.createBufferSource(),e=ac.createGain(),old=v.src[i];
+      if(at===T&&col!==c){col=c;for(const [d,f] of F[1].dl)d.delayTime.setTargetAtTime(Math.max(128/ac.sampleRate,1/(f*2**(TONO[c]/12))),T-.02,.005)}
+      s.buffer=b;s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;e.gain.setValueAtTime(0,at-f);e.gain.linearRampToValueAtTime(1,at+f);s.connect(e).connect(v.vg[i]);s.start(at-f,.15+((at-f-t0)%LOOP+LOOP)%LOOP);
+      old.e.gain.setValueAtTime(1,at-f);old.e.gain.linearRampToValueAtTime(0,at+f);old.s.stop(at+.05);v.src[i]={s,e};v.col[i]=c;
+      const pon=()=>{bufs[k]=b;if(rv)bufs['~'+k]=rv};at===T?setTimeout(pon,Math.max(0,(T-ac.currentTime-.13)*1000)):pon()}
+  }catch(e){console.warn(e)}finally{muda=false;lista=null}}
+// en SOLO solo se elige un sonido que ya esté en el color de ahora
+const afin=(v,i)=>!tiene(v,i)||v.col[i]===col||(v.live&&i===0),elige=(v,i)=>{for(let k=0;k<6;k++){const j=(i+k)%6;if(afin(v,j))return j}return v.v};
 const settle=()=>{for(const v of V)if(v.pend&&ac.currentTime>=v.pend.T-.135){const p=v.pend;bufs[p.k]=p.b;if(p.rv)bufs['~'+p.k]=p.rv;hits[p.k]=p.h;v.pend=null;v.busy=0}};
 async function start(){
   ac=new AudioContext({latencyHint:'playback'});ac.resume();$('go').textContent='Despertando…';$('go').disabled=true;
@@ -71,13 +91,13 @@ async function start(){
   // efectos
   let fold;try{await ac.audioWorklet.addModule('worklet.js');fold=new AudioWorkletNode(ac,'fold',{outputChannelCount:[2],processorOptions:{step:ST,t0}})}catch(e){fold=g()}
   F[0].in=g();F[0].o=g(.9);F[0].in.connect(fold).connect(F[0].o);
-  F[1].in=g(.34);F[1].o=g(.5);for(const [f,p] of [[73.42,-.7],[110,.6],[174.6,-.2],[293.7,.8]]){const d=ac.createDelay(.1),b=g(.9),l=ac.createBiquadFilter(),q=ac.createStereoPanner();d.delayTime.value=Math.max(128/ac.sampleRate,1/f-128/ac.sampleRate*0);l.type='lowpass';l.frequency.value=3200;l.Q.value=-3.5;q.pan.value=p;F[1].in.connect(d);d.connect(l).connect(b).connect(d);l.connect(q).connect(F[1].o)}
+  F[1].in=g(.34);F[1].o=g(.5);F[1].dl=[];for(const [f,p] of [[73.42,-.7],[110,.6],[174.6,-.2],[293.7,.8]]){const d=ac.createDelay(.1),b=g(.9),l=ac.createBiquadFilter(),q=ac.createStereoPanner();d.delayTime.value=Math.max(128/ac.sampleRate,1/f-128/ac.sampleRate*0);F[1].dl.push([d,f]);l.type='lowpass';l.frequency.value=3200;l.Q.value=-3.5;q.pan.value=p;F[1].in.connect(d);d.connect(l).connect(b).connect(d);l.connect(q).connect(F[1].o)}
   const ir=ac.createBuffer(2,ac.sampleRate*5,ac.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let l=0;for(let i=0;i<x.length;i++){const e=i/ac.sampleRate,k=.5*Math.exp(-e*.8)+.03;l+=(Math.random()*2-1-l)*k;x[i]=l*Math.exp(-e*1.15)*Math.min(1,e/.02)}}
   const cv=ac.createConvolver();cv.buffer=ir;const vh=ac.createBiquadFilter();vh.type='highpass';vh.frequency.value=160;F[2].in=g(.7);F[2].o=g(1.1);F[2].in.connect(vh).connect(cv).connect(F[2].o);
   for(const f of F){f.an=an();f.o.connect(f.an);f.o.connect(sum)}
   for(const v of V){
     v.lp=ac.createBiquadFilter();v.lp.type='lowpass';v.lp.frequency.value=v.hz;v.lp.Q.value=.6;v.an=an();v.lb=g();v.dk=g();v.lb.connect(v.dk);v.dk.connect(v.lp);v.lp.connect(v.an);
-    v.ph=[0,0,0,0,0,0];v.src=[];v.vg=[...A].map((a,i)=>{const s=ac.createBufferSource(),q=g(i===v.v?1:0),e=g(1);s.buffer=bufs[v.id+a];s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;s.connect(e).connect(q).connect(v.lb);s.start(t0,.1);v.src[i]={s,e};return q});
+    v.ph=[0,0,0,0,0,0];v.col=[0,0,0,0,0,0];v.src=[];v.vg=[...A].map((a,i)=>{const s=ac.createBufferSource(),q=g(i===v.v?1:0),e=g(1);s.buffer=bufs[v.id+a];s.loop=true;s.loopStart=.15;s.loopEnd=.15+LOOP;s.connect(e).connect(q).connect(v.lb);s.start(t0,.1);v.src[i]={s,e};return q});
     v.to={};for(const d of ['out','fold','reso','void']){const q=g(0);v.lp.connect(q).connect(by[d].in);v.to[d]=q}
   }
   t0+=.05;for(const k in bufs)if(REV.test(k))bufs['~'+k]=flip(bufs[k]);
@@ -111,13 +131,15 @@ const INTRO=[{1:['bass',3],2:['kick',0],3:['perc',1],4:['synth',0],5:['earth',5]
 function solo(bar){
   if(bar<INB){const e=IN[bar];if(e&&!heard(by[e[0]])){setVar(by[e[0]],e[1],1);plug(by[e[0]],'out')}return}
   const live=V.filter(heard),idle=V.filter(v=>!heard(v)),ph=bar%32,pick=a=>a[rnd(a.length)];
-  if(ph===0){V.forEach(v=>{if(Math.random()<.75)setVar(v,rnd(6),1)});act++}
-  if(ph===30){V.forEach(v=>{if(v.id!=='pad')[...v.out.keys()].forEach(d=>unplug(v,d))});if(!heard(by.pad))plug(by.pad,'void');return}   // vacío
+  if(ph===0){V.forEach(v=>{if(Math.random()<.75||!afin(v,v.v))setVar(v,elige(v,rnd(6)),1)});act++}
+  if(ph===22)prepara();
+  if(ph===30){V.forEach(v=>{if(v.id!=='pad')[...v.out.keys()].forEach(d=>unplug(v,d))});if(!heard(by.pad))plug(by.pad,'void');if(lista)vac=bar+1;cambia(t0+(bar+2)*BAR);return}
+  if(bar===vac)return;                                                                        // si hay cambio de color, el vacío se respeta entero   // vacío
   if(ph===0&&bar){V.forEach(v=>{[...v.out.keys()].forEach(d=>unplug(v,d));plug(v,'out')});flash=1.6;return}                                  // golpe
   if(idle.length&&live.length<(ph<4?4:7)&&Math.random()<(live.length<4?1:.7)){const o=['kick','perc','bass','earth','synth','pad','fx'].map(i=>by[i]).filter(v=>idle.includes(v));plug(live.length<4?o[0]:pick(o),'out');if(live.length<3&&o[1])plug(o[1],'out');return}
   live.forEach(v=>v.since=(v.since||0)+1);const old=live.filter(v=>v.since>=3&&!(v.live&&v.v===0));if(old.length&&Math.random()<.6){const v=pick(old);v.since=0;phrase(v);if(Math.random()<.5)return}
   const r=Math.random(),v=pick(live);if(!v)return;
-  if(r<.34)setVar(v,v.v+1+rnd(5));
+  if(r<.34)setVar(v,elige(v,(v.v+1+rnd(5))%6));
   else if(r<.52){const f=pick(['perc','synth','bass','fx']),x=by[f];x.out.has('fold')?(unplug(x,'fold'),plug(x,'out')):plug(x,'fold')}
   else if(r<.66){const x=by[pick(['perc','fx','synth'])];x.out.has('reso')?unplug(x,'reso'):plug(x,'reso')}
   else if(r<.78){const x=by[pick(['synth','fx','perc','pad','earth'])];x.out.has('void')?unplug(x,'void'):plug(x,'void')}
@@ -346,7 +368,7 @@ $('ui').onpointermove=e=>{if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;if(M
 $('ui').onpointerup=()=>{if(!drag)return;const d=drag,rl=hold&&hold.on;drag=null;hold=null;note=HINT;if(rl)return;if(!d.moved){toLive();heard(d.v)?[...d.v.out.keys()].filter(k=>d.v.to[k]).forEach(k=>unplug(d.v,k)):plug(d.v,'out');return}const t=target(d.x,d.y);if(!t)return;toLive();if(t===OUT&&d.v.out.has('fold'))unplug(d.v,'fold');d.v.out.has(t.id)?unplug(d.v,t.id):plug(d.v,t.id)};
 $('ui').onpointercancel=()=>{drag=null;hold=null};$('ui').oncontextmenu=e=>e.preventDefault();
 $('solo').onclick=()=>setMode('solo');$('live').onclick=()=>setMode('live');
-$('cut').onclick=()=>{toLive();V.forEach(v=>[...v.out.keys()].forEach(d=>unplug(v,d)))};$('all').onclick=()=>{toLive();shot('hit',quant(4),.7);boomAt=quant(4);V.forEach(v=>plug(v,'out',4));flash=1.4};$('mut').onclick=()=>{V.forEach(v=>setVar(v,v.v+1+rnd(5),4));flash=1};
+$('cut').onclick=()=>{toLive();V.forEach(v=>[...v.out.keys()].forEach(d=>unplug(v,d)))};$('all').onclick=()=>{toLive();shot('hit',quant(4),.7);boomAt=quant(4);V.forEach(v=>plug(v,'out',4));flash=1.4};$('mut').onclick=()=>{V.forEach(v=>setVar(v,elige(v,(v.v+1+rnd(5))%6),4));flash=1};
 // tu vídeo -> atlas de fotogramas + corte de tiempo, en tu navegador (no sale de aquí)
 $('vid').onclick=()=>{if(own){own=false;$('vid').textContent='Vídeo';camT=0}else $('file').click()};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const v=document.createElement('video'),B=$('vid');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(f);
@@ -394,12 +416,12 @@ function earthTick(){const ids=Object.keys(EarthLive.names).filter(i=>EarthLive.
 // y suena: 10 minutos reales comprimidos en cada compás, afinados por resonancia
 function earthBar(bar,tb){const v=by.earth;if(!live()||v.v!==0||!heard(v))return;const ids=Object.keys(EarthLive.st).filter(i=>EarthLive.st[i].n>EarthLive.st[i].sr*120);if(!ids.length)return;const y=EarthLive.last(bar%2?EarthLive.lead:ids[bar%ids.length],600)||EarthLive.last(ids[0],600);if(!y)return;
   const sr=ac.sampleRate,n=(BAR+.3)*sr|0,b=ac.createBuffer(1,n,sr),x=b.getChannelData(0),q=(y.length-1)/n;for(let i=0;i<n;i++){const p=i*q,k=p|0;x[i]=Math.tanh((y[k]+(y[k+1]-y[k])*(p-k))*.35)*Math.min(1,i/(sr*.12),(n-i)/(sr*.3))}
-  const s=ac.createBufferSource();s.buffer=b;const root=73.42*[1,1,.7937,.8909][(bar>>2)%4];const dry=ac.createBiquadFilter();dry.type='lowpass';dry.frequency.value=900;const dg=ac.createGain();dg.gain.value=.16;s.connect(dry).connect(dg).connect(v.dk);
+  const s=ac.createBufferSource();s.buffer=b;const root=73.42*2**(TONO[col]/12)*[1,1,.7937,.8909][(bar>>2)%4];const dry=ac.createBiquadFilter();dry.type='lowpass';dry.frequency.value=900;const dg=ac.createGain();dg.gain.value=.16;s.connect(dry).connect(dg).connect(v.dk);
   [1,1.5,2,2.378,3,4].forEach((m,i)=>{const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=root*m;f.Q.value=34;const g=ac.createGain();g.gain.value=[1.9,1.2,1.1,.8,.6,.4][i];const p=ac.createStereoPanner();p.pan.value=[0,-.5,.5,-.8,.8,0][i];s.connect(f).connect(g).connect(p).connect(v.dk)});s.start(tb)}
 EarthLive.connect();setInterval(earthTick,2000);addEventListener('pagehide',()=>EarthLive.close());
 if(SALA)document.body.classList.add('sala');size();load().then(()=>SALA&&start()).catch(e=>{$('go').textContent='No se pudo cargar: '+e.message});const snap=()=>({now,pos,flash,boom,shake,qx,qy,head,kk,cp,slot,slots:[...slots],AT,t0,mode,cells:cells.slice(),heat:heat.slice(),hist:hist.slice(),fq:fq.slice(),hz:{...hz},
   V:V.map(v=>({v:v.v,lv:v.lv,pk:v.pk,hit:v.hit,cu:v.cu,swap:v.swap,out:[...v.out].map(([d,c])=>[d,{...c}]),buf:v.buf.slice()})),F:F.map(f=>({lv:f.lv,buf:f.buf.slice()})),O:{lv:OUT.lv,buf:OUT.buf.slice()},dead:dead.map(c=>({v:c.v.i,d:c.d,t:c.t,seed:c.seed}))});
 let replay=0;const put=q=>{replay=1;({now,pos,flash,boom,shake,qx,qy,head,kk,cp,slot,AT,t0,mode,hz}=q);slots.splice(0,2,...q.slots);cells.set(q.cells);heat.set(q.heat);hist.set(q.hist);fq.set(q.fq);q.V.forEach((a,i)=>{const v=V[i];v.v=a.v;v.lv=a.lv;v.pk=a.pk;v.hit=a.hit;v.cu=a.cu;v.swap=a.swap;v.out=new Map(a.out);v.buf.set(a.buf)});q.F.forEach((a,i)=>{F[i].lv=a.lv;F[i].buf.set(a.buf)});OUT.lv=q.O.lv;OUT.buf.set(q.O.buf);dead.length=0;q.dead.forEach(c=>dead.push({...c,v:V[c.v]}));gl.bindTexture(gl.TEXTURE_2D,hT);draw();overlay();gl.finish()};
-window.BS={V,F,OUT_:OUT,snap,put,shot,quant,size,hz:()=>hz,boomAt:t=>{boomAt=t},$t0:()=>t0,ST,BAR,LOOP,strike,eq:()=>EarthLive.onQuake('IU_PAB',9),get L(){return L},by,plug,unplug,phrase,enc,setVar,setMode,solo,OUT,get ac(){return ac},get pos(){return pos}};requestAnimationFrame(tick);
+window.BS={tiene,get col(){return col},get muda(){return muda},prepara,cambia,V,F,OUT_:OUT,snap,put,shot,quant,size,hz:()=>hz,boomAt:t=>{boomAt=t},$t0:()=>t0,ST,BAR,LOOP,strike,eq:()=>EarthLive.onQuake('IU_PAB',9),get L(){return L},by,plug,unplug,phrase,enc,setVar,setMode,solo,OUT,get ac(){return ac},get pos(){return pos}};requestAnimationFrame(tick);
 }</script>
 <script type="module">import{startMIDI}from'./midi.js';startMIDI(window.BS)</script></body></html>
