@@ -1,4 +1,4 @@
-# VØID_LOOM · OUT OF TRUE · estado (27 dic 2026, v1.1.2)
+# VØID_LOOM · OUT OF TRUE · estado (27 dic 2026, v1.1.3)
 
 **Concepto**: dos láminas de líneas, una doblada. Donde coinciden hay luz y un golpe. El ritmo vive en el error.
 
@@ -26,6 +26,8 @@
 - v1.1.2: HALL es la primera escena y la de arranque. Los bloques de SLABS ya no se atraviesan (`apart()` en view.js; 0 choques en 800 composiciones). Números y textos sobre fondo oscuro. Sonidos en memoria: de 131 a 69 MB (lo grave y largo, a 24 kHz). Los sonidos nuevos se fabrican antes, en ratos libres (`stock()`): el peor parón baja de 20 a 7,5 ms, medido aquí. La resolución baja antes si hay saltos y se recuerda.
 - LIVE engancha (`band()` en engine.js): frases de ocho compases con respiración antes del uno, golpe al caer y cámara nueva. `heat` sube cuanto más se toca (energía de 0,55 a 0,94 en la prueba) y baja en unos 16 compases. Lo que toca la mano se respeta 12 vueltas. NEXT espera al compás.
 - Sala: se recupera si la gráfica pierde el contexto o si el audio se para, no intenta tocar lo perdido tras una suspensión, evita que la pantalla se apague y no acumula memoria (probado con 3,5 h de partitura). SLABS cuesta un 25 % menos y ARRAY un 10 % con la misma imagen (medido sin tarjeta gráfica).
+- v1.1.3: WHEEL sustituye a SLABS (a Toni no le convencían los bloques: parecían rascacielos). Diez anillos con un mismo centro, inclinados cada uno a su manera; comparten centro y ninguno repite radio, así que no pueden tocarse. Fuera los fondos negros de las columnas («muy intrusivos»): sombra suave en toda la pantalla.
+- v1.1.3, imagen y sonido: estela de luz (`FH`), cámara que avanza y vuelve en cada corte (`psh`), destello horizontal de lente, PLANE como muro sobre suelo con reflejo. Mezcla cerca de −14 LUFS y más batería en paralelo para el móvil.
 
 ## Decisiones de Toni (27 dic 2026)
 - Tipo cerspense, pero radicalmente distinto a lo hecho. IDM experimental, muy completo, con AUTO y LIVE.
@@ -36,6 +38,6 @@
 - Nombre: OUT OF TRUE. Antes, NEITHER (provisional).
 
 ## Pendiente
-- Fluidez en móvil y en el PC de sala: HALL y SLABS son las escenas más exigentes.
+- Fluidez en móvil y en el PC de sala: HALL y WHEEL son las escenas más exigentes.
 - DDJ-200 real: solo se ha probado con mensajes simulados.
 - Reel 9:16 con cierre propio.
