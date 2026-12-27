@@ -6,8 +6,8 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 
 | Estado | Dónde |
 |---|---|
-| Idea o pieza en proceso (sin app ni release) | `NEXT` en `data.js` → sección *En desarrollo* de la home. Sin página propia. |
-| Instalación terminada (pieza en vivo + app + release) | `WORKS`, `ROOM`, `INSTALL`, `ACTOF`, `GAL` y `RELEASES` en `data.js` → índice *Instalaciones* + página propia en `obras/<id>/`. Si estaba en `NEXT`, se quita de ahí. |
+| Idea o pieza en proceso (sin app ni release) | No entra en la web. Solo se muestran obras terminadas. |
+| Instalación terminada (pieza en vivo + app + release) | `WORKS`, `ROOM`, `INSTALL`, `ACTOF`, `GAL` y `RELEASES` en `data.js` → índice *Instalaciones* + página propia en `obras/<id>/`. |
 | Pieza de la serie LIVE (loop de motion) | `SERIES` en `data.js` → *Archivo*. |
 | Pieza solo de audio | MP3 a 192 kbps en `audio/<id>.mp3` + entrada en `AUDIO` de `data.js` (forma de onda precalculada: 180 valores) → sección *Audio*. |
 
@@ -36,6 +36,10 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 - La obra y el instrumento van separados: la consola, la app y el código van solo en el bloque *Instrumento*.
 - Sin datos personales: ni ubicación, ni idiomas, ni ficha personal. La pintura, en segundo plano.
 - Nombres de pieza en inglés.
+
+## Clips de los instrumentos
+
+Cada instrumento terminado lleva un clip en *Audio*: el propio motor tocando solo, de 60 a 90 s. Se graba con `node void-loom/tools/clip.js <pieza> <segundos> <semilla> salida.wav`, se corta en compás y se deja a −14 LUFS. En `AUDIO`, `by:'<id>'` en lugar de `key`: muestra el nombre del instrumento y enlaza a su página.
 
 ## Nombres de las piezas de audio
 

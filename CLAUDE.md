@@ -4,7 +4,7 @@
 
 Cada proyecto nuevo de VØID_LOOM se añade a la web **en la misma PR que la pieza, sin esperar a que se pida**:
 
-- Si es una idea o está en proceso, entra en *En desarrollo* (`NEXT` en `void-loom/data.js`).
+- Si es una idea o está en proceso, **no entra en la web**: solo se muestran obras terminadas (decisión de Toni, 27 dic 2026).
 - Si es una instalación terminada (pieza + app + release), entra en el índice *Instalaciones* con su página propia en `void-loom/obras/<id>/`. Se genera con `node void-loom/tools/obras.js`.
 - Si es una pieza de la serie LIVE, entra en *Archivo* (`SERIES`).
 - Si es una pieza solo de audio (p. ej. hecha con una skill `ref-…`), entra en *Audio* (`AUDIO` + MP3 en `void-loom/audio/`), con nombre cifrado.

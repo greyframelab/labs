@@ -363,13 +363,6 @@ const WORKS={
 
 const GAL={"out-of-true": 3, "blind-spot": 3, "hotplug": 3, "panopticon": 3, "no-architect": 3, "near-miss": 3, "all-clear": 3, "was": 3, "spawn": 3, "event-horizon": 3, "sever": 3, "static": 3, "pathogen": 3, "daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
-const NEXT=[
- {t:'LÍTICA',en:['A black mass that fractures with every real earthquake; the depth of the quake is the pitch. Most of the time, nothing. The absence is also the work.','USGS, every minute · scored'],
-  es:['Una masa negra que se fractura con cada sismo real; la profundidad del sismo es el tono. La mayor parte del tiempo, nada. La ausencia también es la obra.','USGS, cada minuto · en partitura']},
- {t:'PULSO',en:['The rooms listen to each other. An earthquake silences the others for two seconds; when someone walks in, the world lowers its voice. One organism, not six screens.','Local bus between works · designed'],
-  es:['Las salas se escuchan entre ellas. Un sismo deja a las demás dos segundos en silencio; cuando alguien entra, el mundo baja la voz. Un organismo, no seis pantallas.','Bus local entre obras · diseñado']},
-];
-
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
 const RELEASES=[
@@ -472,8 +465,8 @@ const INSTALL=['out-of-true','the-listener','blind-spot','hotplug','spawn','no-a
 const ALL=[...INSTALL,'live'];
 const ACTOF={'out-of-true':'IV','blind-spot':'IV','hotplug':'IV','panopticon':'I','no-architect':'I','near-miss':'I','all-clear':'I','was':'I','spawn':'I','event-horizon':'I','sever':'IV','static':'I','pathogen':'I','daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
- en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',next:'In development',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
- es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',next:'En desarrollo',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
+ en:{live_inf:'Live · endless',view:'View',open:'Open live',app:'Desktop app',src:'Code',live:'Live data',act:'Act',dl:'Browser',back:'All works',prev:'Previous',nxt:'Next',about:'About the work',gallery:'Frames',enter:'Enter'},
+ es:{live_inf:'En vivo · sin fin',view:'Ver',open:'Abrir en vivo',app:'App de escritorio',src:'Código',live:'Datos en vivo',act:'Acto',dl:'Navegador',back:'Todas las obras',prev:'Anterior',nxt:'Siguiente',about:'Sobre la obra',gallery:'Fotogramas',enter:'Entrar'},
 };
 
 const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive'},es:{I:'El mundo',II:'El cuerpo',III:'El visitante',IV:'El archivo'}};
@@ -485,12 +478,20 @@ const AUDIO_LIVE=[
   en:"Never recorded: it composes now, in your browser, and never plays the same twice.",es:"Nunca grabado: compone ahora, en tu navegador, y nunca suena igual dos veces."},
 ];
 const AUDIO=[
+ {id:'tr-5-168',t:'TR-5 0XA8 · B3NT',acc:A.rojo,src:'audio/tr-5-168.mp3',bpm:'168',by:'out-of-true',date:'2026-12-27',d:65.4,p:"D:AC8A@:58;D>>=<7?>C;A::6@AB=BDJNTMRTQOVSVJTPWRFSOMRRLOKSMLRQRQKWLOXOTOJVITJSHDE>=ACB@>8<:A=?A>9<;A@C<EACADCDCB>?BAAJ>EACAC>@CB?CA>BGHBHAJFF@BFGBIH>FNFIDHGCDDEEHJHAFEKFCIH;B@=65310",
+  en:"The instrument plays by itself: a drone, a hit, and a rhythm that keeps missing the grid on purpose.",es:"El instrumento toca solo: un dron, un golpe y un ritmo que esquiva la rejilla a propósito."},
+ {id:'bs-7-107',t:'BS-7 0X6B · UNS33N',acc:A.ambar,src:'audio/bs-7-107.mp3',bpm:'107',by:'blind-spot',date:'2026-12-26',d:71.9,p:"RLIRITHMNQRMFENIRMIKSUUJJOMQMCNSORJBIMIQBFMQWL?FQDSHPPJINHFPIOHHHOUTKLQMPOKRTI<9:;;;RHENOPXUSKLOHGMMIJJPHIOGKLJKOINHENKMMIJMJMPJJOHMLJSIJPGKNLIOPOKGOGGPIIMJOPJOLNNNJNFENFHJFB@:7310",
+  en:"Recorded with no hands on it. It empties halfway through, and comes back with other sounds plugged in.",es:"Grabado sin manos. Se vacía a mitad, y vuelve con otros sonidos enchufados."},
+ {id:'hp-9-078',t:'HP-9 0X4E · FR4Y',acc:A.violeta,src:'audio/hp-9-078.mp3',bpm:'078',by:'hotplug',date:'2026-12-24',d:87.5,p:"1=65A;37C66EDFKMBKPOOKKLDE<MKLVRNKNHOSQQRRTSROSLNOOQOQGPVRSNIQMRQOTOXQROPIT:MOOQRQOPODNOOQJQMTPNQIEQHNH<NJQNOQNNRMOPLMPOKNNOKJMJOIEPKNPNHPNNIQQNOLMPMLPBMPPIDNMLQKMROKPLLQIKOLFN<310",
+  en:"Each cable carries a voice and wears out as it sounds. When one breaks, the piece moves on.",es:"Cada cable lleva una voz y se gasta al sonar. Cuando uno se parte, la pieza cambia."},
  {id:'4l-cl-110',t:'4L-CL 0X6E · W41L',acc:A.rojo,src:'audio/4l-cl-110.mp3',bpm:'110',key:'D',date:'2026-12-22',d:38.1,p:";===????@ABA@@@AAAABKQNHGGECBAAGFIEEFCDEFRTJHIJFFEGJKGEDHFEEIIURJKMGEFGFTQPKNJHHJJRROJOJGFFJMRNIMKIKMNLXVSPNNIJGGHHEEIJGINRQVUQRPNONPONOSSPNOPPSUSRNMKHGECA?=<;62211111100124579;<??",
   en:"Eight sirens, two rows of holes each. At the end you hear them run out of speed.",es:"Ocho sirenas, dos coronas de agujeros cada una. Al final las oyes quedarse sin vueltas."},
  {id:'w4-s-086',t:'W4-S 0X56 · T3NSE',acc:'#FF7A1F',src:'audio/w4-s-086.mp3',bpm:'086',key:'D#',date:'2026-12-22',d:86,p:"59<ACEGJLMNONPOOQNQQNPOSUOKJJIGJGJKHGDDHGJMEFFGJGFEFEHGFHKMQOMLMOMOPMMQLLNNF@;4>;=<<;>HGWVXSTWTQQSSTRRRQNNNOMMONOOPMPRMKLJHIGFFDHKIGIKKKEDA<>@BDNJKLNNPPQRQQSORRRPOLMGDBA?>=;;;87532",
   en:"Forty heartbeats, each at its own tempo. One stops, a note falls a semitone, someone arrives.",es:"Cuarenta latidos, cada uno a su tempo. Uno se para, una nota cae un semitono, alguien llega."},
  {id:'eh-0-092',t:'EH-0 0X5C · H0R1Z0N',acc:A.rojo,src:'audio/eh-0-092.mp3',bpm:'092',key:'G',date:'2026-12-18',d:44.9,p:"6675566766=@@?><<;:8:B?<<998:=BEA>;>D?FCAGNFGAD@BDD<GD>;@E>C>>BIFF??AB?C>HC=9AAABABCGA=>DBF@=;??>=<;<<<:<==;<;;=?HKWVXQMJKGKEIHA=BBA@A@>FC=>AACB;>JFE?BB<BHB=D@;=:>@??=9666544321100",
   en:"Everything the internet did this morning, falling. A block mined, its hash as pulses.",es:"Todo lo que internet hizo esta mañana, cayendo. Un bloque minado, su hash en pulsos."},
+ {id:'sv-r-176',t:'SV-R 0XB0 · CH0P',acc:A.rojo,src:'audio/sv-r-176.mp3',bpm:'148–176',by:'sever',date:'2026-12-14',d:73.7,p:"GJCGDA>IIDLGFHIFFIEFMJBGDHFJHKKLGLNMQRNGRMLOLIOQLNLLMTORJLIISUUHRQNGVPLEOKHDXLJJUMIGVNEFMMCJRH?DOHFJNJBLMIGGJJFJKKFMMJ7KSLFMLH>NLLCKGF>KKKAKLF?NLMBKEGBA>A<GGEHGHHLI@AGJHE@@B@BBD=60",
+  en:"Drum breaks cut and rewritten bar by bar. Three worlds, and a dead stop.",es:"Breaks de batería cortados y reescritos compás a compás. Tres mundos, y un corte en seco."},
  {id:'l1-w-092',t:'L1-W 0X5C · V3IL',acc:A.cian,src:'audio/l1-w-092.mp3',bpm:'092',key:'G',date:'2026-12-06',d:65.5,p:"134788;<;=?=@BAACCEBBBBCEDCFGKDDCBCDBBCCABAGBCCBAA>?BBCB>EDAA@@?A?@BHXPILNLNMNKHHGIJIHFEKHDEIHIGLOJLGFGJGJHGMJNLJLOJJHJJNMHIJNPPMMGGFGFEGEEEHJEDBBCFDDBABCCKE?ABB@@=:989:XSD<8642211",
   en:"The solar wind of this morning, read as tempo. A storm remembered, then calm.",es:"El viento solar de esta mañana, leído como tempo. Una tormenta recordada, y luego calma."},
  {id:'vx-r-108',t:'VX-R 0X6C · BR3ACH',acc:A.rojo,src:'audio/vx-r-108.mp3',bpm:'108',key:'C#m',date:'2026-12-06',d:191.7,p:"27<@@ACDJFABGDBALKTPMOMTKSOQPLGQMMMNMOHQLSOOOLJKQLPKQONPQMRROLSSOKRSRLOLNPMQQMPWPXOUNEENQHFMRHHGTGFFUICCQKDCNLC@IMA?IONNONJKQQQNSVRTOVUURRMMPUTURSOTRQUUUSQLOQRFB@EOB??=<;=<;::88952",
