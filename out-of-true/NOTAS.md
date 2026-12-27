@@ -1,4 +1,4 @@
-# VØID_LOOM · OUT OF TRUE · estado (27 dic 2026, v1.1)
+# VØID_LOOM · OUT OF TRUE · estado (27 dic 2026, v1.1.1)
 
 **Concepto**: dos láminas de líneas, una doblada. Donde coinciden hay luz y un golpe. El ritmo vive en el error.
 
@@ -21,6 +21,8 @@
 - Sonido por voz: lista para elegir y cinco mandos (`choose()`, `kn()` en engine.js). `v.own` protege la elección de NEXT, NEW BEAT y AUTO.
 - Carga: un programa de GPU por escena (`FS(n)`, el resto se compila detrás) y sonidos preparados al abrir la página. De START a sonar, la mitad que en la v1.0 (medido aquí, sin GPU).
 - Fallo de ARRAY en blanco: `smoothstep` con los bordes al revés está indefinido en GLSL y en la GPU de Toni daba 1 fuera de la lámina. Ahora se usa `ss()`, y no hay derivadas dentro de bucles con `continue`.
+
+- v1.1.1: en móvil LIVE abre las voces solas, y hay HIDE (un toque lo recupera todo). Portada de la web: HALL.
 
 ## Decisiones de Toni (27 dic 2026)
 - Tipo cerspense, pero radicalmente distinto a lo hecho. IDM experimental, muy completo, con AUTO y LIVE.
