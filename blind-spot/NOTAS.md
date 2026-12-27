@@ -1,4 +1,4 @@
-# VØID_LOOM · BLIND SPOT · estado (27 dic 2026, v1.3)
+# VØID_LOOM · BLIND SPOT · estado (27 dic 2026, v1.4)
 
 **Concepto**: un instrumento que convierte vídeo en ondas y ondas en imagen. La Tierra es una de sus voces.
 
@@ -25,6 +25,11 @@
 - `BS.clean=1` quita los textos: para sacar fotogramas de la web.
 - v1.3, Toni: el modo automático y el resto de sonidos están bien, lo que no funcionaba eran los synths. Los 18 loops de SYNTH son nuevos: Surge XT 1.3.4 (GPL-3) con presets de fábrica, frases propias en Re menor. `tools/synths.py`. Presets: VHS Soundtrack, Jupiter-8, Saw Pluck, Moogy Saw, Retrograde y Soft Sync Saw (solo aquí; los rótulos no usan nombres comerciales). Todos a -20,5 LUFS. `loops.py` ya no genera los de SYNTH.
 - Se probó un SOLO con temas (groove, rotura, calma, vuelta) y Toni prefirió el de antes. No volver a proponerlo.
+- v1.4, Toni: «¿siempre en Re menor?», más variedad tonal «para ganar textura y originalidad». Cuatro COLORES: 0 Re eólico, 1 Fa frigio (cinta), 2 Si dórico (percusión hecha nota), 3 Sol# frigio (acordes al revés). El 0 y los synths llevan además una niebla sacada de su propia voz.
+  - Cambian synth, bajo, pad, tierra A/D/F y fx E (`snd/c1`, `c2`, `c3`: 66 archivos por color, 128 kb/s). Bombo, percusión y el resto son los mismos. Los golpes no se mueven: `hits.json` vale para todos.
+  - Solo cambia SOLO, en el golpe de cada 32 compases: `prepara()` descarga en el compás 22 y `cambia()` decodifica durante el vacío. Si la red falla, se queda en el color que hay. En LIVE no cambia nunca solo.
+  - RESO y la Tierra en directo siguen el tono. `afin()` evita que SOLO elija un sonido que aún no esté en el color.
+  - Se genera con `tools/colores.py` (junto a `loops.py`, `earth_snd.py`, `synths.py`). El pad F lleva la novena: en frigio se desplaza para no chocar.
 
 ## Datos sísmicos
 - En directo: `wss://rtserve.earthscope.org/seedlink`, subprotocolo `SeedLink4.0`, una sola conexión. IU: PAB, ANMO, KONO, MAJO, CTAO, SNZO, COLA, canal 00 BHZ. Probado el 26 dic 2026: 560 paquetes, 0 errores, 6-11 s de retraso. Contenido CC BY 4.0: citar EarthScope.
