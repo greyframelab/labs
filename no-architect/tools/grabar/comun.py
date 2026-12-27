@@ -8,4 +8,4 @@ def motor(num):
     return m
 async def abre(p,num,w,h,alto):
     b=await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); g=await b.new_page(viewport=dict(width=w,height=h)); g.on('pageerror',lambda e:print('ERROR',e))
-    await g.route('**/motor.js',lambda r:r.fulfill(body=motor(num),content_type='text/javascript')); await g.goto(f'{URL}?archivo&alto={alto}&t=0.5'); await g.wait_for_function("document.title==='listo'",timeout=180000); return b,g
+    await g.route('**/motor.js',lambda r:r.fulfill(body=motor(num),content_type='text/javascript')); await g.goto(f'{URL}?archivo&{os.environ.get("OBRA_Q","")}&alto={alto}&t=0.5'); await g.wait_for_function("document.title==='listo'",timeout=180000); return b,g

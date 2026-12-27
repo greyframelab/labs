@@ -27,11 +27,12 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 const WWW = path.join(__dirname, 'www');
 const CFG_FILE = path.join(app.getPath('userData'), 'ajustes.json');
-const cfg = Object.assign({ instalacion: false, fisica: '' }, (() => { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) { return {}; } })());
+const cfg = Object.assign({ instalacion: false, fisica: '', edificio: '' }, (() => { try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) { return {}; } })());
 const saveCfg = () => { try { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2)); } catch (e) {} };
 const INSTALL = cfg.instalacion || process.argv.includes('--instalacion');
 const FISICA = ['0', '90', '-90'].includes(cfg.fisica) ? cfg.fisica : '';
-const pageURL = () => { const q = [...(INSTALL ? ['auto'] : []), ...(FISICA ? ['fisica', 'giro=' + FISICA] : [])]; return 'noarchitect://app/index.html' + (q.length ? '?' + q.join('&') : ''); };
+const EDIF = ['v2', 'nuevo'].includes(cfg.edificio) ? cfg.edificio : '';
+const pageURL = () => { const q = [...(EDIF ? ['edificio=v2'] : []), ...(EDIF === 'nuevo' ? ['nace=nuevo'] : []), ...(INSTALL ? ['auto'] : []), ...(FISICA ? ['fisica', 'giro=' + FISICA] : [])]; return 'noarchitect://app/index.html' + (q.length ? '?' + q.join('&') : ''); };
 
 const DRAND = '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971';
 let win = null, quitting = false;
@@ -120,6 +121,7 @@ function buildMenu() {
     { label: 'No Architect', submenu: [
       { label: 'Modo instalación (arranca sola en la pantalla externa)', type: 'checkbox', checked: cfg.instalacion, click: (m) => { cfg.instalacion = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo instalación activado' : 'Modo instalación desactivado'); } },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
+      { label: 'Edificio', submenu: [['', 'V1: el edificio original'], ['v2', 'V2: edificio generado, siempre el mismo'], ['nuevo', 'V2: un edificio nuevo cada vez que se abre']].map(([v, label]) => ({ label, type: 'radio', checked: EDIF === v, click: () => { if (cfg.edificio === v) return; cfg.edificio = v; saveCfg(); restartAsk(v ? 'Edificio V2 activado' : 'Edificio V1 activado'); } })) },
       { label: 'Obra física (cuadro en el monitor y código en el panel LED)', submenu: [['', 'No: cuadro y tira en la misma pantalla'], ['0', 'Sí, el sistema ya gira el monitor'], ['90', 'Sí, girar la imagen a la derecha'], ['-90', 'Sí, girar la imagen a la izquierda']].map(([v, label]) => ({ label, type: 'radio', checked: FISICA === v, click: () => { if (cfg.fisica === v) return; cfg.fisica = v; saveCfg(); restartAsk(v ? 'Modo obra física activado' : 'Modo obra física desactivado'); } })) },
       ...(mac ? [] : [{ type: 'separator' }, { label: 'Salir', accelerator: 'Ctrl+Q', click: () => (win ? win.close() : app.quit()) }]),
     ] },
