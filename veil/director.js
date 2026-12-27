@@ -1,41 +1,32 @@
-// VØID_LOOM · VEIL — el DIRECTOR: decide el plano a partir del dato.
-//   Viento en calma → planos lentos: ESCALA (lejos, el velo entero y la Tierra como un punto), FLANCO (el velo entero de perfil), NARIZ (de cara al Sol), CENIT (desde el norte),
-//   CATEDRAL (dentro del velo, detrás de la Tierra, mirando al Sol) y ANILLO (rozando el anillo geoestacionario).
-//   Golpe (racha de viento, Bz que gira al sur o una tormenta que llega) → NARIZ → ANILLO → CATEDRAL, en sincronía con el sonido.
-export const NOMBRE = { ESCALA: 'ESCALA', FLANCO: 'FLANCO', NARIZ: 'NARIZ', CENIT: 'CENIT', CATEDRAL: 'CATEDRAL', ANILLO: 'ANILLO' };
-const LENTOS = [['ESCALA', 20], ['FLANCO', 22], ['CATEDRAL', 18], ['NARIZ', 16], ['ANILLO', 16], ['FLANCO', 18], ['CENIT', 14]];
-const rot = (p, a) => [p[0] * Math.cos(a) - p[2] * Math.sin(a), p[1], p[0] * Math.sin(a) + p[2] * Math.cos(a)];
-const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const suave = (x) => x * x * (3 - 2 * x);
-
-// cámara de cada plano en el instante u (s desde el corte); r0 = distancia actual del velo (RE)
-export function camara(tipo, u, r0 = 12, s = 1) {
-  // la cámara nunca se para: arranca suave (4 s) y sigue a velocidad constante; en planos largos satura sin frenazo
-  const kr = (u < 4 ? u * u / 8 : u - 2) / 30, k = 1.4 * Math.tanh(kr / 1.4), g = (s % 2 ? 1 : -1);
-  switch (tipo) {
-    case 'ESCALA': return { cp: rot([34 - 4 * k, 6 + 2 * k, -50 + 4 * k], g * 0.05 * k), ct: [-9, 1, 2], fov: 1.2 };   // por detrás y a contraluz: el velo entero como una bóveda, la Tierra un punto con su anillo
-    case 'NARIZ': return { cp: rot([-Math.max(38, r0 * 3.2), 7 + 2 * k, -6], g * 0.12 * k), ct: [0, 0.5, 0], fov: 1.35 };
-    case 'CENIT': return { cp: [-r0 * 0.4, 62 - 6 * k, 0.01 + 4 * k * g], ct: [-r0 * 0.4, 0, 0], fov: 1.25 };
-    case 'CATEDRAL': return { cp: rot([7.5 - 1.2 * k, 2.2 + 0.6 * k, -5.5], g * 0.06 * k), ct: [-r0 * 0.6, 3.5 + 1.5 * k, 2.5], fov: 0.82 };
-    case 'ANILLO': {   // rozando el anillo; si el velo lo ha dejado fuera, la cámara se queda dentro del velo y mira la máquina a través de él
-      const a = 2.6 + g * 0.18 * k, rc = r0 < 6.62 ? Math.max(2.6, r0 * 0.78) : 7.3;
-      return { cp: [rc * Math.cos(a), 0.55 + 0.3 * k, rc * Math.sin(a)], ct: [-2.5, -0.2, 0], fov: r0 < 6.62 ? 0.95 : 1.05 }; }
-    default: return { cp: rot(mix([-38, 11, -44], [-34, 9, -40], k), g * 0.1 * k), ct: [-7, 0, 0], fov: 1.15 };      // FLANCO
-  }
+// VØID_LOOM · VEIL — el VIAJE (v2). Una sola cámara, sin cortes.
+// Sale de las luces de las ciudades, cruza la máquina, descubre que está dentro de una bóveda, atraviesa la tela, la ve entera
+// desde fuera, rodea la cola y vuelve a casa de cara al viento. Una vuelta dura unos 3 minutos y medio y empalma consigo misma.
+// Las estaciones se miden en radios terrestres (a) y en la distancia real del velo (b·r0): si el viento aprieta, el encuadre lo acompaña.
+//   az: 0 = hacia el Sol · 180 = lado de noche. el: altura sobre el ecuador (grados). ct: punto de mira [RE] + [r0].
+const G = Math.PI / 180;
+export const ESTACIONES = [
+  { n: 'HOGAR', a: 1.95, b: 0, az: 142, el: 24, ca: [0, 0.35, 0], cb: [0, 0, 0], fov: 0.86, d: 26 },
+  { n: 'ANILLO', a: 6.4, b: 0.12, az: 118, el: 9, ca: [0, 0.6, 0], cb: [-0.08, 0, 0], fov: 0.92, d: 24 },
+  { n: 'BOVEDA', a: 0, b: 1.15, az: 163, el: 13, ca: [0, 0, 0], cb: [-0.4, 0.22, 0], fov: 1.22, d: 32 },
+  { n: 'PIEL', a: 0, b: 2.35, az: 108, el: 26, ca: [0, 0, 0], cb: [0.15, 0.35, 0.2], fov: 0.95, d: 28 },
+  { n: 'FLANCO', a: 0, b: 3.3, az: 70, el: 12, ca: [0, 0, 0], cb: [0.45, 0.05, 0], fov: 0.88, d: 30 },
+  { n: 'NARIZ', a: 0, b: 3.1, az: 22, el: -9, ca: [0, 0, 0], cb: [-0.1, 0.12, 0], fov: 0.95, d: 26 },
+  { n: 'COLA', a: 0, b: 2.5, az: -128, el: -16, ca: [0, 0, 0], cb: [-0.2, 0.15, 0], fov: 1.1, d: 30 },
+];
+const N = ESTACIONES.length; const t0s = []; let acc = 0; for (const e of ESTACIONES) { t0s.push(acc); acc += e.d; }
+export const VUELTA = acc;
+// ángulos sin salto entre estaciones (siempre por el camino corto)
+const AZ = [ESTACIONES[0].az]; for (let i = 1; i <= N; i++) { let d = ESTACIONES[i % N].az - ESTACIONES[i - 1].az; d -= Math.round(d / 360) * 360; AZ.push(AZ[i - 1] + d); }
+const GIRO = AZ[N] - AZ[0];
+const cr = (a, b, c, d, u) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
+export function estacion(tau) { const x = ((tau % VUELTA) + VUELTA) % VUELTA; let i = N - 1; while (t0s[i] > x) i--; return { i, u: (x - t0s[i]) / ESTACIONES[i].d, n: ESTACIONES[(x - t0s[i]) / ESTACIONES[i].d < 0.5 ? i : (i + 1) % N].n }; }
+export function viaje(tau, r0 = 12) {
+  let { i, u } = estacion(tau); u = u + 0.6 * (u * u * (3 - 2 * u) - u);                         // se demora un poco en cada estación, nunca se para
+  const k = [i - 1, i, i + 1, i + 2], E = (j) => ESTACIONES[((j % N) + N) % N], z = (f) => cr(f(k[0]), f(k[1]), f(k[2]), f(k[3]), u);
+  const az = z((j) => AZ[((j % N) + N) % N] + Math.floor(j / N) * GIRO) * G, el = z((j) => E(j).el) * G, r = Math.max(1.45, Math.exp(z((j) => Math.log(E(j).a + E(j).b * r0))));
+  const ct = [0, 1, 2].map((c) => z((j) => E(j).ca[c] + E(j).cb[c] * r0)), a2 = 0.035 * Math.sin(tau * 0.11);
+  return { cp: [-r * Math.cos(el) * Math.cos(az), r * Math.sin(el), r * Math.cos(el) * Math.sin(az)], ct, fov: z((j) => E(j).fov), up: [Math.sin(a2), Math.cos(a2), 0] };
 }
-
-export function crearDirector({ seed = 7 } = {}) {
-  let s = seed >>> 0; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  let plan = null, k = 0, cola = [], ultGolpe = -99;
-  const nuevo = (tipo, t, dur, extra = {}) => (plan = { tipo, t0: t, dur, s: 1 + Math.floor(R() * 1000), corte: true, ...extra });
-  return {
-    get plan() { return plan; },
-    golpe(t) { if (t - ultGolpe < 40) return; ultGolpe = t; cola = [['NARIZ', 8, { golpe: true }], ['ANILLO', 9, { golpe: true }], ['CATEDRAL', 12, { golpe: true }]]; plan = null; },
-    fuerza(tipo, t, dur = 9999) { cola = [[tipo, dur]]; plan = null; ultGolpe = 1e9; },
-    decide(t) {
-      if (plan && t < plan.t0 + plan.dur) return plan;
-      if (cola.length) { const [tipo, dur, ex] = cola.shift(); return nuevo(tipo, t, dur, ex); }
-      const [tipo, dur] = LENTOS[k++ % LENTOS.length]; return nuevo(tipo, t, dur * (0.85 + R() * 0.3));
-    },
-  };
-}
+export const tauDe = (n) => { const i = ESTACIONES.findIndex((e) => e.n === n); return i < 0 ? 0 : t0s[i]; };
+// foto fija de una estación
+export const camara = (n, u = 0, r0 = 12) => viaje(tauDe(n) + u, r0);

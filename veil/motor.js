@@ -1,4 +1,4 @@
-// VØID_LOOM · VEIL — el MOTOR de sonido (Web Audio). Receta V3IL v2 · ficha "ref - Access to Arasaka" (solo audio).
+// VØID_LOOM · VEIL — el MOTOR de sonido (Web Audio). Receta V3IL v4 · ficha "ref - Access to Arasaka" (solo audio).
 // Dark ambient de drones: los drones mandan, percusión mínima y grave, sin melodía, todo por debajo de ~2 kHz, sin ruido.
 // Pedal en Sol (desvíos de semitono a La♭ y Fa#). El DATO manda:
 //   TEMPO     velocidad del viento / 4,07 (hoy ~374 km/s → 92 BPM). Se ajusta compás a compás, nunca a saltos.
@@ -6,7 +6,11 @@
 //   GRANOS    granos de una chapa física a 1/4 de velocidad: tantos como protones (densidad real; hoy casi ninguno)
 //   MEMBRANA  la masa del velo, que respira con las ondas Kelvin-Helmholtz (periodo desde la velocidad)
 //   MÁQUINA   un zumbido troceado a 1/16 (plantillas fijas); cuando el velo deja fuera el anillo, tartamudea y se desafina
-//   LATIDO    golpe grave largo por compás; golpe seco cada dos; ecos graves cuando el campo gira al sur
+//   LATIDO    golpe grave largo cada dos compases; golpe seco cada cuatro; ecos graves cuando el campo gira al sur
+//   ARCO      cuerda grave frotada (sierras con resonancias de caja): entra y sale en frases de cuatro compases
+//   CANTO     sub largo que cae, muy de vez en cuando: la tela cediendo
+//   EL VIAJE  la mezcla sigue a la cámara (setPlano): cerca de casa manda la máquina; en la bóveda, el coro y el arco;
+//             al cruzar la tela, todo pasa un instante por debajo del agua; fuera manda el viento
 //   TORMENTA  con Bz al sur: Reese grave, coro de formantes, bombos rotos dispersos y desgarros (impacto + 808 con glissando)
 // Funciona igual en vivo (AudioContext) y en la película (OfflineAudioContext).
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -37,7 +41,7 @@ export class Motor {
     this.ctx = ctx; let s = seed >>> 0; this.R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     const c = ctx, g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; }; this.g = g;
     const bq = (type, f, q = 0.7) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }; this.bq = bq;
-    this.master = g(0.55);
+    this.master = g(0.25);
     this.agua = bq('lowpass', 9000, 0.9);
     const lp = bq('lowpass', 2200, 0.6), lp2 = bq('lowpass', 2400, 0.6);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.4;
@@ -45,7 +49,7 @@ export class Motor {
     this.salida = g(1);
     this.agua.connect(lp); lp.connect(lp2); lp2.connect(comp); comp.connect(lim); lim.connect(this.salida); this.salida.connect(c.destination);
     this.master.connect(this.agua);
-    this.rev = c.createConvolver(); this.rev.buffer = respuesta(c, 6.5, 1000, 0.04, this.R);
+    this.rev = c.createConvolver(); this.rev.buffer = respuesta(c, 9, 900, 0.05, this.R);
     this.revS = c.createConvolver(); this.revS.buffer = respuesta(c, 1.2, 1300, 0.008, this.R);
     this.sendL = g(1); this.sendS = g(1); this.sendL.connect(this.rev); this.sendS.connect(this.revS);
     const wl = g(0.8), ws = g(0.45); this.rev.connect(wl); this.revS.connect(ws); wl.connect(this.master); ws.connect(this.master);
@@ -66,7 +70,8 @@ export class Motor {
     this.t0 = t0; this.next = t0 + 0.05;
     // ancho estéreo: la masa sostenida entra por la izquierda tal cual y por la derecha 13 ms más tarde (sin efecto de eco)
     const mg = c.createChannelMerger(2), dly = c.createDelay(0.05); dly.delayTime.value = 0.013; mg.connect(this.master); this.ancho = g(1);
-    this.ancho.connect(mg, 0, 0); this.ancho.connect(dly); dly.connect(mg, 0, 1);
+    // el grave (<150 Hz) va en mono; solo se abre lo de arriba
+    const gl = bq('lowpass', 150, 0.5), gh = bq('highpass', 150, 0.5); this.ancho.connect(gl); gl.connect(this.master); this.ancho.connect(gh); gh.connect(mg, 0, 0); gh.connect(dly); dly.connect(mg, 0, 1);
     const ent = g(0); ent.gain.setValueAtTime(0, t0); ent.gain.linearRampToValueAtTime(1, t0 + 5); ent.connect(this.ancho);
     const lv = g(0.4); ent.connect(lv); lv.connect(this.sendL); this.ent = ent;
     // DRONE en Sol: sierras por un formante que barre (periodo 51 s) + parciales
@@ -99,20 +104,28 @@ export class Motor {
     const rS = g(0.4); this.rAlto.connect(rS); rS.connect(this.sendL);
     // MÁQUINA: zumbido de acorde, troceado a 1/16
     this.maq = g(0); this.maqF = bq('lowpass', 1500, 0.7); this.maqF.connect(this.maq);
-    const mq = g(0.08); this.maq.connect(mq); mq.connect(ent); const mS = g(0.5); mq.connect(mS); mS.connect(this.sendS);
+    const mq = this.mqV = g(0.08); this.maq.connect(mq); mq.connect(ent); const mS = g(0.5); mq.connect(mS); mS.connect(this.sendS);
     this.maqO = [hz(55), hz(62), hz(67)].map((f) => this.osc('sine', f, t0, this.maqF, 0.5));
     this.maqO.push(...[hz(55), hz(62)].map((f) => this.osc('triangle', f * 1.003, t0, this.maqF, 0.2)));
+    // buses del viaje: multiplican a cada familia sin tocar lo que decide el dato
+    // ARCO: cuerda grave frotada, dos voces (Sol y Re), con el batido lento del arco
+    this.arco = g(0); const ab = bq('lowpass', 900, 0.5), ac = g(1), ah = bq('highpass', 70, 0.6);
+    for (const [f, v, ct] of [[G1, 0.5, 0], [G1 * 2, 0.55, -4], [G1 * 2, 0.45, 5], [G1 * 3, 0.32, 2], [G1 * 4, 0.12, -3]]) this.arcoO = [...(this.arcoO || []), Object.assign(this.osc('sawtooth', f * 2 ** (ct / 1200), t0, ab, v * 0.4), { base: f })];
+    for (const [f, q, v] of [[118, 3, 1.2], [245, 4, 1.1], [410, 5, 0.9], [690, 5, 0.5]]) { const b = bq('bandpass', f, q), k = g(v); ab.connect(b); b.connect(k); k.connect(ac); }
+    const at = g(0.8); this.lfo(at.gain, 0.21, 0.10, 0.8, t0); this.lfo(at.gain, 7.3, 0.12, 0.8, t0); ac.connect(ah); ah.connect(at); at.connect(this.arco); this.arco.connect(ent);
+    const aS = g(0.9); this.arco.connect(aS); aS.connect(this.sendL);
     this.dato(this.d, t0);
   }
   // el dato cambia: lo aplica despacio
   dato({ v, n, bz, fuera }, t) {
+    const V = this.viaje || [1, 1, 1, 1, 1];
     const tear = Math.max(0, Math.min(1, -bz / 12));
     this.d = { v, n, bz, tear, fuera: !!fuera };
     if (!this.aliento) return;
     const k = Math.max(0, Math.min(1, (v - 280) / 520));
     this.alF.frequency.setTargetAtTime(220 + 520 * k, t, 4);
-    this.reese.gain.setTargetAtTime(0.2 * tear, t, 3); this.coro.gain.setTargetAtTime(0.03 + 0.16 * tear, t, 5); this.rAlto.gain.setTargetAtTime(0.3 * tear, t, 3);
-    this.aliento.gain.setTargetAtTime((0.05 + 0.1 * k) * (1 + tear), t, 4);
+    this.reese.gain.setTargetAtTime(0.26 * tear, t, 3); this.coro.gain.setTargetAtTime((0.045 + 0.15 * tear) * V[1], t, 5); this.rAlto.gain.setTargetAtTime(0.42 * tear, t, 3);
+    this.aliento.gain.setTargetAtTime((0.05 + 0.1 * k) * (1 + tear) * V[2], t, 4);
     this.sub.gain.setTargetAtTime(0.11 + 0.06 * tear, t, 4);
     this.maqO.forEach((o, i) => o.detune.setTargetAtTime(fuera ? (i % 2 ? -38 : 27) : 0, t, 1.5));
   }
@@ -164,10 +177,24 @@ export class Motor {
     for (const r of [1, 0.75, 0.5]) this.grano(this.metalB, t + 0.01, r, 4.5, 0.0, 0.2, (this.R() - 0.5) * 0.6, this.master);
     this.glis(t + this.BAR * 0.5, 5, 3.2, 0.8);
     const a = this.agua.frequency, B = this.BAR; a.cancelScheduledValues(t); a.setValueAtTime(9000, t + 0.3); a.exponentialRampToValueAtTime(380, t + 0.6); a.setValueAtTime(420, t + B - 0.6); a.exponentialRampToValueAtTime(9000, t + B);
-    this.coro.gain.cancelScheduledValues(t); this.coro.gain.setValueAtTime(this.coro.gain.value, t); this.coro.gain.linearRampToValueAtTime(0.07, t + 3); this.coro.gain.linearRampToValueAtTime(0.03 + 0.1 * this.d.tear, t + 30);
+    this.coro.gain.cancelScheduledValues(t); this.coro.gain.setValueAtTime(this.coro.gain.value, t); this.coro.gain.linearRampToValueAtTime(0.07, t + 3); this.coro.gain.linearRampToValueAtTime(0.045 + 0.1 * this.d.tear, t + 30);
     this.sinPulso = t + B;
   }
-  setPlano(tipo, t) { if (this.sendL) this.sendL.gain.setTargetAtTime(tipo === 'CENIT' || tipo === 'CATEDRAL' ? 1.25 : 1, t, 1.5); }
+  // el viaje: mezcla de cada estación [máquina, coro, aliento, arco, sala]
+  setPlano(tipo, t) {
+    if (!this.sendL || tipo === this.plano) return; const dentro = (x) => x === 'HOGAR' || x === 'ANILLO' || x === 'BOVEDA', antes = this.plano; this.plano = tipo;
+    this.viaje = { HOGAR: [1.5, 0.7, 0.5, 0.5, 0.9], ANILLO: [2.0, 0.8, 0.6, 0.7, 1.0], BOVEDA: [0.8, 1.7, 0.8, 1.5, 1.35], PIEL: [0.4, 1.2, 1.4, 1.2, 1.2], FLANCO: [0.5, 1.0, 1.6, 1.0, 1.1], NARIZ: [0.4, 0.8, 2.1, 0.8, 1.0], COLA: [0.6, 1.6, 0.9, 1.7, 1.45] }[tipo] || [1, 1, 1, 1, 1];
+    this.sendL.gain.setTargetAtTime(this.viaje[4], t, 4); this.mqV.gain.setTargetAtTime(0.08 * this.viaje[0], t, 5); this.dato({ ...this.d }, t);
+    if (antes && dentro(antes) !== dentro(tipo)) this.cruce(t);
+  }
+  // cruzar la tela: la mezcla se hunde y vuelve; un canto grave la acompaña
+  cruce(t) { const a = this.agua.frequency; a.cancelScheduledValues(t); a.setValueAtTime(9000, t); a.exponentialRampToValueAtTime(260, t + 3.2); a.exponentialRampToValueAtTime(9000, t + 9); this.canto(t + 1.6, 7, 9, 0.9); }
+  canto(t, semis, dur, vel) {
+    const c = this.ctx, o = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), e = this.g(0), f = this.bq('lowpass', 520, 0.8), m2 = this.g(0.5), m3 = this.g(0.25), ws = c.createWaveShaper(); ws.curve = curva(1.6);
+    for (const [x, k] of [[o, 2], [o2, 3], [o3, 4.02]]) { x.frequency.setValueAtTime(G1 * k * 2 ** (semis / 12), t); x.frequency.setTargetAtTime(G1 * k, t + dur * 0.18, dur * 0.2); x.start(t); x.stop(t + dur + 0.1); }
+    o.connect(ws); o2.connect(m2); m2.connect(ws); o3.connect(m3); m3.connect(ws); ws.connect(f); f.connect(e);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.075 * vel, t + dur * 0.35); e.gain.linearRampToValueAtTime(0, t + dur); e.connect(this.master); const s = this.g(1.6); e.connect(s); s.connect(this.sendL);
+  }
 
   // ---------------------------------------------------------------- programación por compases (con antelación)
   programa(hasta) {
@@ -175,11 +202,16 @@ export class Motor {
       const bpm = tempo(this.d.v), BEAT = 60 / bpm, BAR = 4 * BEAT, S16 = BEAT / 4; this.BAR = BAR;
       const t = this.next, b = this.bar, D = this.d, tor = D.tear;
       const khPer = 4 * BAR * (400 / Math.max(250, D.v)), kh = 0.5 + 0.5 * Math.sin(2 * Math.PI * (t - this.t0) / khPer);
+      // ARCO: frases de cuatro compases; la nota sigue el desvío de la masa
+      if (b >= 2 && b % 4 === 2) { const A = this.arco.gain, V = this.viaje || [1, 1, 1, 1, 1], sem = [0, -4, 0, 1][((b >> 2) + 1) % 4], pk = (0.20 + 0.10 * tor) * V[3];
+        A.setTargetAtTime(pk, t, BAR * 0.55); A.setTargetAtTime(pk * 0.12, t + 2.5 * BAR, BAR * 0.5);
+        this.arcoO.forEach((o) => o.frequency.setTargetAtTime(o.base * 2 ** (sem / 12), t, 0.12)); }
+      if (b > 0 && b % 11 === 7) this.canto(t + BEAT, 5, 7, 0.6 + 0.4 * tor);
       if (b % 2 === 0) this.membrana(t, (b / 2) % 4, 2 * BAR + 2, kh);
       // LATIDO: mínimo. Un golpe grave largo por compás; golpe seco cada dos; con tormenta, bombos rotos dispersos
       if (b >= 4 && !(this.sinPulso && t < this.sinPulso)) {
-        this.golpe(t, 1);
-        if (b % 2 === 1) this.seco(t + 8 * S16 + (this.R() - 0.5) * 0.006, 0.6);
+        if (b % 2 === 0 || tor > 0.2) this.golpe(t, 1, 60, 2.2);
+        if (b % 4 === 3 || (tor > 0.2 && b % 2 === 1)) this.seco(t + 8 * S16 + (this.R() - 0.5) * 0.006, 0.6);
         if (D.bz < -2 && this.R() < 0.6) this.golpe(t + 11 * S16, 0.45, 52, 0.9);         // eco grave: el campo mira al sur
         if (tor > 0.2) for (const st of [3, 7, 13]) if (this.R() < 0.35 + 0.4 * tor) this.golpe(t + st * S16, 0.8, 70, 0.35);
         if (tor > 0.2 && b % 4 === 3) for (let j = 0; j < 3; j++) this.golpe(t + 12 * S16 + j * BEAT / 3, 0.45 + 0.1 * j, 64, 0.25);   // ráfaga en tresillo

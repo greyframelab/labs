@@ -1,4 +1,16 @@
-# VØID_LOOM · VEIL — notas y estado (6 dic 2026)
+# VØID_LOOM · VEIL — notas y estado
+
+## v2 (27 dic 2026): una tela, no una niebla
+Toni: la idea está bien, la ejecución es floja y va a saltos. Lo de abajo sobre raymarching, planos, cortes, «Nivel», «Fluidez» y «Luz» es de la v1 y queda como historia.
+- **Por qué iba a saltos:** la niebla volumétrica costaba 2,4 s por fotograma (1080×1920, ALTA) en una gráfica integrada AMD; ninguna optimización la salvaba. Además, al cambiar el viento, la fase del movimiento (tiempo × velocidad) pegaba un acelerón.
+- **Velo:** malla (640×340) con la forma de Shue et al. (1998), plegada en el vertex shader; se ve por espesor óptico (de canto o comprimida, acumula luz). Los hilos son las líneas del campo: de polo a polo en la nariz, hacia la cola en los flancos. El número de hilos se adapta a la distancia, sin muaré.
+- **Tormenta:** la trama se abre en jirones hilo a hilo; un golpe manda una onda por la tela, de la nariz a la cola.
+- **Tierra real:** `tierra.png` (G = tierra, Natural Earth 1:50m, dominio público; R = ciudades por población, GeoNames, CC BY 4.0). Girada a la hora UTC y a la estación del año. Se genera con `tools/tierra/`.
+- **Viaje:** una cámara, sin cortes (`director.js`): HOGAR → ANILLO → BOVEDA → PIEL → FLANCO → NARIZ → COLA → HOGAR, 3 min 16 s. Es función del tiempo: consola y salida calculan lo mismo.
+- **Movimiento:** la fase se integra (el viento acelera la tela, no la hace saltar) y la salida usa el reloj del monitor.
+- **Sonido V3IL v4:** arco grave frotado, cantos de sub, sala de 9 s, menos golpes; la mezcla sigue al viaje y se hunde al cruzar la tela. Grave en mono.
+- **Reel:** 65,5 s, el mismo viaje más rápido, con la tormenta de mayo de 2024 dentro de la bóveda. Cierre propio: el arco sube una quinta y cae un golpe hondo.
+- **Pendiente:** medir fps en la gráfica de Toni y en el PC de sala.
 
 ## Concepto
 La Tierra vive dentro de un velo magnético que el viento del Sol empuja a cada minuto, y dentro de ese velo vive la máquina que hemos construido. La pieza lee el viento solar en directo y calcula con él la forma real del velo. Lo que se piensa: todo lo nuestro depende de algo que no vemos, y el margen cambia cada minuto.
