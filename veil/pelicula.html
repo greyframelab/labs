@@ -8,40 +8,41 @@
 // Imagen y sonido salen de la misma partitura. En sala, el viento es el de ese minuto.
 // Uso (tools/rueda.js): window.frame(s) → JPEG del instante s; window.audio() → WAV en base64.
 import { crearEscena } from './escena.js';
-import { camara } from './director.js';
+import { viaje, estacion } from './director.js';
 import { Motor } from './motor.js';
 import { MUESTRA } from './muestra.js';
 const Q = new URLSearchParams(location.search), W = VL_SIZE[0], H = VL_SIZE[1], SR = 48000;
-const T_TOR = 30, T_CALMA = 56, FIN = 68, DUR = FIN + VL.STING_DUR;
-const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', teselas: +(Q.get('teselas') || 0), fijo: true });
+const T_TOR = 25, T_CALMA = 46, FIN = 60, DUR = FIN + VL.STING_DUR;
+const E = crearEscena({ canvas: document.getElementById('o'), w: W, h: H, calidad: 'ALTA', fijo: true });
 const v = document.getElementById('v'); v.width = W; v.height = H; const X = v.getContext('2d');
-const HOY = MUESTRA.hoy, TOR = MUESTRA.tormenta;
-const datoEn = (s) => (s >= T_TOR && s < T_CALMA ? TOR : HOY);
-const PLANOS = [['ESCALA', 0, 10, 1], ['CATEDRAL', 10, 20, 3], ['NARIZ', 20, T_TOR, 2], ['ANILLO', T_TOR, 41, 1], ['FLANCO', 41, T_CALMA, 2], ['ESCALA', T_CALMA, FIN, 2]];
-const planEn = (s) => PLANOS.find((q) => s >= q[1] && s < q[2]) || PLANOS[PLANOS.length - 1];
-let actual = null;
-// sonido: el mismo motor que en sala, con la misma partitura
-const ctx = new OfflineAudioContext(2, Math.ceil((DUR + 1) * SR), SR), M = new Motor(ctx, 61121); M.arranca(0);
-M.dato({ ...HOY, fuera: false }, 0); M.programa(T_TOR - 0.01);
-M.dato({ ...TOR, fuera: true }, T_TOR); M.desgarro(T_TOR); M.programa(T_CALMA - 0.01);
-M.dato({ ...HOY, fuera: false }, T_CALMA); M.programa(FIN + 2);
-M.salida.gain.setValueAtTime(1, FIN - 0.8); M.salida.gain.linearRampToValueAtTime(0.0, FIN + 2.5);
-// cierre propio de VEIL: la máquina se apaga en tres tartamudeos y un último pulso grave bajo el velo
-{ const c = ctx, o = c.createOscillator(), e = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
-  o.type = 'triangle'; o.frequency.value = 392; o.connect(f); f.connect(e); e.connect(c.destination); e.gain.setValueAtTime(0, FIN);
-  [[FIN + 0.9, 0.12], [FIN + 1.05, 0.08], [FIN + 1.32, 0.05]].forEach(([t, a]) => { e.gain.setValueAtTime(a, t); e.gain.setValueAtTime(0, t + 0.06); });
-  o.frequency.setValueAtTime(392, FIN + 0.9); o.frequency.exponentialRampToValueAtTime(330, FIN + 1.4); o.start(FIN + 0.8); o.stop(FIN + 1.5);
-  const s = c.createOscillator(), se = c.createGain(); s.frequency.setValueAtTime(70, FIN + 2.2); s.frequency.exponentialRampToValueAtTime(24.5, FIN + 3.6);
-  se.gain.setValueAtTime(0, FIN + 2.2); se.gain.linearRampToValueAtTime(0.45, FIN + 2.21); se.gain.exponentialRampToValueAtTime(0.001, FIN + 5.2); s.connect(se); se.connect(c.destination); s.start(FIN + 2.2); s.stop(FIN + 5.3); }
-window.score = PLANOS.map((p) => ({ tipo: p[0], t0: p[1], fin: p[2] })).concat([{ tipo: 'TORMENTA', t0: T_TOR }, { tipo: 'CALMA', t0: T_CALMA }, { tipo: 'FIRMA', t0: FIN, fin: DUR }]);
-window.frame = (s) => {
-  X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'source-over'; X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
-  const d = datoEn(s); if (d !== actual) { actual = d; E.estado({ ...d }); }
-  if (s < FIN + 0.6) { const p = planEn(s), cam = camara(p[0], s - p[1], E.velo().r0, p[3]); cam.texto = false;   // el Reel va sin rótulos
-    if (Q.get('texto') === '0') cam.texto = false;
-    E.frame(s, cam); X.globalAlpha = s < FIN ? 1 : Math.max(0, 1 - (s - FIN) / 0.6); X.drawImage(document.getElementById('o'), 0, 0); X.globalAlpha = 1; }
+const HOY = MUESTRA.hoy, TOR = MUESTRA.tormenta, datoEn = (s) => (s >= T_TOR && s < T_CALMA ? TOR : HOY);
+// el mismo viaje de la sala, más rápido: casa → anillo → bóveda (llega la tormenta) → se cruza la tela → el velo entero
+const VIA = [[0, 2], [8, 24], [20, 48], [34, 58], [46, 92], [61, 120]];
+const m = VIA.map((_, i) => { const d = (k) => (VIA[k + 1][1] - VIA[k][1]) / (VIA[k + 1][0] - VIA[k][0]); if (i === 0) return d(0); if (i === VIA.length - 1) return d(i - 1); const a = d(i - 1), b = d(i); return 2 * a * b / (a + b); });
+const tauEn = (s) => { let i = 0; while (i < VIA.length - 2 && s > VIA[i + 1][0]) i++; const [x0, y0] = VIA[i], [x1, y1] = VIA[i + 1], h = x1 - x0, u = (s - x0) / h, u2 = u * u, u3 = u2 * u; return y0 * (2 * u3 - 3 * u2 + 1) + h * m[i] * (u3 - 2 * u2 + u) + y1 * (3 * u2 - 2 * u3) + h * m[i + 1] * (u3 - u2); };
+// sonido
+const ctx = new OfflineAudioContext(2, Math.ceil((DUR + 1) * SR), SR), M = new Motor(ctx, 61121); M.arranca(0); M.dato({ ...HOY, fuera: false }, 0);
+let est = null; for (let s = 0; s < FIN; s += 0.25) {
+  const n = estacion(tauEn(s)).n; if (n !== est) { est = n; M.setPlano(n, s); }
+  if (Math.abs(s - T_TOR) < 0.01) { M.dato({ ...TOR, fuera: true }, s); M.desgarro(s + 0.05); }
+  if (Math.abs(s - T_CALMA) < 0.01) M.dato({ ...HOY, fuera: false }, s);
+  M.programa(s + 0.25); }
+M.salida.gain.setValueAtTime(1, FIN - 1.5); M.salida.gain.linearRampToValueAtTime(0, FIN + 2.5);
+// cierre propio: el arco sube una quinta y se queda en un solo hilo, con un golpe hondo cuando se abre el vacío
+{ const c = ctx, sal = c.createGain(); sal.gain.value = 1; sal.connect(c.destination);
+  for (const [f, v0, d] of [[98, 0.16, 0], [147, 0.10, 0.5], [196, 0.07, 1.0], [294, 0.03, 1.4]]) { const o = c.createOscillator(), e = c.createGain(), l = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = f * 3.2; o.connect(l); l.connect(e); e.connect(sal);
+    e.gain.setValueAtTime(0, FIN + d); e.gain.linearRampToValueAtTime(v0, FIN + 1.7 + d * 0.5); e.gain.setTargetAtTime(0, FIN + 2.3 + d, 0.8); o.start(FIN + d); o.stop(DUR + 0.9); }
+  const s = c.createOscillator(), e = c.createGain(); s.frequency.setValueAtTime(104, FIN + 1.7); s.frequency.exponentialRampToValueAtTime(36, FIN + 2.3); e.gain.setValueAtTime(0, FIN + 1.7); e.gain.linearRampToValueAtTime(0.6, FIN + 1.706); e.gain.exponentialRampToValueAtTime(0.001, FIN + 4.8); s.connect(e); e.connect(sal); s.start(FIN + 1.7); s.stop(FIN + 4.9); }
+let actual = null; await E.lista;
+window.score = [{ tipo: 'CASA', t0: 0 }, { tipo: 'BÓVEDA', t0: 14 }, { tipo: 'TORMENTA', t0: T_TOR }, { tipo: 'CALMA', t0: T_CALMA }, { tipo: 'FIRMA', t0: FIN, fin: DUR }];
+// calienta(a): lleva el estado (viento, fase de la tela) hasta el segundo a sin dibujar, para rodar por trozos
+window.calienta = (a, fps) => { for (let i = 0; i < Math.round(a * fps); i++) { const s = i / fps, d = datoEn(s); if (d !== actual) { if (actual && d === TOR) E.golpe(s); actual = d; E.estado({ ...d }); } E.frame(s, null, true); } };
+window.frame = (s, crudo) => {
+  X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  const d = datoEn(s); if (d !== actual) { if (actual && d === TOR) E.golpe(s); actual = d; E.estado({ ...d }); }
+  if (s < FIN + 0.8) { E.frame(s, { ...viaje(tauEn(s), E.velo().r0), texto: false, ms: Date.UTC(2026, 11, 6, 20, 0), fundido: Math.min(1, 0.25 + s * 1.5) * (s < FIN - 0.6 ? 1 : Math.max(0, 1 - (s - FIN + 0.6) / 1.4)) }); X.drawImage(document.getElementById('o'), 0, 0); }
   if (s >= FIN) { X.globalCompositeOperation = 'lighter'; VL.drawSting(X, s - FIN, { accent: '#00E5FF' }); }
-  return v.toDataURL('image/jpeg', 0.93);
+  return crudo ? null : v.toDataURL('image/jpeg', 0.95);
 };
 window.audio = async () => { const b = await ctx.startRendering(), A = b.getChannelData(0), B = b.getChannelData(1), n = Math.min(A.length, Math.ceil(DUR * SR)), buf = new ArrayBuffer(44 + n * 4), dv = new DataView(buf);
   const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };

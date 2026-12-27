@@ -1,10 +1,10 @@
 // VØID_LOOM · VEIL — saca un fotograma de tools/foto.html con Playwright (sin servidor: sirve el repo dentro del navegador).
-// Uso: node veil/tools/foto.js "<consulta, p. ej. plano=CATEDRAL&w=1920&h=1080>" <salida.png>
-// SwiftShader necesita teselas (añade &teselas=160); con GPU real no hace falta.
+// Uso: node veil/tools/foto.js "<consulta, p. ej. plano=BOVEDA&w=1920&h=1080>" <salida.png>
+// ?plano: HOGAR, ANILLO, BOVEDA, PIEL, FLANCO, NARIZ o COLA. Sin GPU también vale.
 const { chromium } = require(process.env.PW || 'playwright');
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..', '..');
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 (async () => {
   const [q, out] = process.argv.slice(2);
   const u = new URLSearchParams(q), w = +(u.get('w') || 1920), h = +(u.get('h') || 1080);
