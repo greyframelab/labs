@@ -189,7 +189,7 @@ function renderTracks(){ const box=document.getElementById('tracklist');
   </div>`).join('');
   box.innerHTML=lv+AUDIO.map((a,i)=>`<div class="trk" data-id="${a.id}" style="--acc:${a.acc}">
     <span class="n s grey">${String(i+1).padStart(2,'0')}</span>
-    <div class="hd"><h3 aria-label="${esc(a.t)}">${mx(a.t)}</h3><span class="s grey">${a.bpm} BPM · ${a.key} · ${mmss(a.d)}</span></div>
+    <div class="hd"><h3 aria-label="${esc(a.t)}">${mx(a.t)}</h3><span class="s grey">${a.bpm} BPM · ${a.by?`<a href="obras/${a.by}/">${esc(WORKS[a.by].t)}</a>`:a.key} · ${mmss(a.d)}</span></div>
     <p>${esc(a[LANG])}</p>
     <button class="cta pl" type="button" aria-pressed="false"><i>${LANG==='es'?'Reproducir':'Play'}</i></button>
     <div class="wv" role="slider" tabindex="0" aria-label="${esc(a.t)}" aria-valuemin="0" aria-valuemax="${Math.round(a.d)}" aria-valuenow="0"><canvas></canvas><span class="tm s grey">0:00 / ${mmss(a.d)}</span></div>

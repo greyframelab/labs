@@ -37,6 +37,10 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
 - Sin datos personales: ni ubicación, ni idiomas, ni ficha personal. La pintura, en segundo plano.
 - Nombres de pieza en inglés.
 
+## Clips de los instrumentos
+
+Cada instrumento terminado lleva un clip en *Audio*: el propio motor tocando solo, de 60 a 90 s. Se graba con `node void-loom/tools/clip.js <pieza> <segundos> <semilla> salida.wav`, se corta en compás y se deja a −14 LUFS. En `AUDIO`, `by:'<id>'` en lugar de `key`: muestra el nombre del instrumento y enlaza a su página.
+
 ## Nombres de las piezas de audio
 
 Código + tempo en hexadecimal + palabra cifrada, separados por `·`: `VX-R 0X6C · BR3ACH` (0x6C = 108 BPM). Solo caracteres que tiene la matriz de la web: letras, números, espacio, `-`, `_` y `·` (nada de `/` ni `.`).
