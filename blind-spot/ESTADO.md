@@ -1,6 +1,6 @@
 # BLIND SPOT · estado (27 dic 2026)
 
-Instrumento audiovisual IDM de VØID_LOOM que se cablea: convierte vídeo en ondas y ondas en imagen. La Tierra, con registros sísmicos reales, es una de sus siete voces. Vive en `blind-spot/` (web), `blind-spot-app/` (app) y en la web de VØID_LOOM. Versión actual: **1.2.3**.
+Instrumento audiovisual IDM de VØID_LOOM que se cablea: convierte vídeo en ondas y ondas en imagen. La Tierra, con registros sísmicos reales, es una de sus siete voces. Vive en `blind-spot/` (web), `blind-spot-app/` (app) y en la web de VØID_LOOM. Versión actual: **1.3.0**.
 
 - Instrumento: https://greyframelab.github.io/labs/blind-spot/
 - App: release `blind-spot-app-latest`, con 4 archivos (Windows instalador y portable, Mac Intel y Apple Silicon)
@@ -22,6 +22,7 @@ Todas mergeadas con tu OK. No queda ninguna de BLIND SPOT abierta.
 | #292 | Windows y Mac se publican por separado |
 | #293 | Letras del SYNTH junto a su nombre en el móvil (1.2.2) |
 | #294 | Textos legibles en escritorio (1.2.3) |
+| #307 | Herramientas del Reel y este estado |
 
 ## Decisiones
 - **Instrumento:** 7 voces (KICK, SYNTH, DRUMS, BASS, PAD, EARTH, FX), 6 sonidos por voz (A–F) y 3 frases por sonido: 126 loops. Tres efectos: FOLD, RESO y VOID.
@@ -33,6 +34,8 @@ Todas mergeadas con tu OK. No queda ninguna de BLIND SPOT abierta.
 - **Reel:** base ordenada, con un tramo deconstruido escrito a mano. Nada al azar.
 
 ## Descartado
+- Modo automático con temas y estructura: el de antes ya estaba bien.
+- Synths de la 1.2: sustituidos en la 1.3 por los de Surge XT.
 - Cámaras de tráfico y el tema de la autopista.
 - 42 botones de sonido y ayuda grande en el móvil: demasiado intrusiva, tapaba el visual del synth.
 - Portada de la web con demasiado efecto.
