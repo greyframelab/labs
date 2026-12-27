@@ -13,6 +13,11 @@ Un edificio que nadie diseña: cada tres segundos un número público al azar (d
 - `tools/grabar/` cómo se saca un Reel (vídeo, sonido y firma) · `tools/hornear.py` cómo entra otro edificio
 - `edificios/<id>/` cada arquitectura: `v.bin`, `i.bin` y `ficha.json`
 
+## V2 · el edificio lo decide el azar
+`?edificio=v2` no carga ningún modelo: `generador.js` levanta el edificio a partir de un número público de drand. El mismo número da siempre el mismo edificio.
+- El número está en `edificios/v2/ficha.json` (`nace`). `&nace=<64 hex>&ronda=<n>` usa otro y `&nace=nuevo` toma el último publicado; sin red, el de la ficha.
+- Tres tipos (puente, racimo y patio), con muros de huecos gigantes, un tambor con escalera de caracol y escaleras exteriores. Esas piezas se separan enteras y tienen planos propios que las siguen.
+
 ## Añadir otro edificio
 `python3 tools/hornear.py modelo.ifc salida` corta cualquier IFC en bloques y saca `salida_v.bin`, `salida_i.bin` y `salida_meta.json`; con eso se monta `edificios/<id>/` (la ficha del 01 sirve de plantilla). Funcionan mejor los edificios con muchas piezas: un modelo de pocas deja el cuadro vacío. Hay que comprobar la licencia del modelo: tiene que permitir obras derivadas.
 
