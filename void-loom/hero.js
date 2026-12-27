@@ -58,12 +58,14 @@ function VLHero(host,box,works,onChange){
   host.addEventListener('pointermove',e=>{ const r=host.getBoundingClientRect(); m.x=(e.clientX-r.left)/r.width; m.y=(e.clientY-r.top)/r.height; m.to=1; });
   const off=()=>m.to=0; host.addEventListener('pointerleave',off); host.addEventListener('pointercancel',off); host.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') off(); });
   function start(i,now){ if(next>=0||i===cur) return; if(!load(i).ok){ setTimeout(()=>start(i,performance.now()),150); return; } next=i; t0=now; setTimeout(()=>onChange(i),TIME*.35); }
+  let want=-1;
   function frame(now){ raf=0; if(!visible||document.hidden) return; if(!L.ok) size(); if(!tex[0].ok||!L.ok){ raf=requestAnimationFrame(frame); return; }
     if(last&&now-last<250){ slow+=now-last; if(++cnt>=45){ if(slow/cnt>25&&Q>.4&&!window.VL_FULL){ Q*=.82; size(); } slow=cnt=0; } } last=now;   // equipo justo: menos píxeles
     if(intro===1){ intro=2; t0=now; }
     let pr=0, a=tex[cur], b=a, fa=works[cur].f, fb=fa;
     if(intro===2){ pr=Math.max(.0001,(now-t0)/TIME); a=black; if(pr>=1){ intro=0; pr=0; a=tex[cur]; held=now; } }
     else if(next>=0){ pr=Math.max(.0001,(now-t0)/TIME); b=tex[next]; fb=works[next].f; if(pr>=1){ cur=next; next=-1; pr=0; a=b; fa=fb; held=now; load((cur+1)%n); } }
+    else if(want>=0){ const i=want; if(i===cur) want=-1; else if(load(i).ok){ want=-1; start(i,now); } held=now; }
     else if(now-held>HOLD) start((cur+1)%n,now);
     m.k+=(m.to-m.k)*.06; mx+=(m.x-mx)*.10; my+=(m.y-my)*.10; const S=Math.min(1,Math.max(0,scrollY/(host.offsetHeight*.75)));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,a.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,b.t); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,grid);
@@ -73,5 +75,5 @@ function VLHero(host,box,works,onChange){
   const wake=()=>{ if(!raf){ const now=performance.now(); held=now; last=0; if(next>=0) t0=now-TIME*.5; raf=requestAnimationFrame(frame); } };
   new IntersectionObserver(([e])=>{ visible=e.isIntersecting; if(visible) wake(); }).observe(host); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) wake(); });
   cv.addEventListener('webglcontextlost',()=>{ visible=false; cv.remove(); plain(); });
-  return {go:i=>{ if(!intro) start(i,performance.now()); }};
+  return {go:i=>{ want=i; wake(); }}; // si está en plena transición, el clic se guarda y va después
 }

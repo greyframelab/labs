@@ -5,7 +5,7 @@ La pieza `out-of-true/` empaquetada para Windows y Mac (Electron). Dos láminas 
 - **AUTO** (por defecto): compone sola, sin final, y corta de escena con la música.
 - **LIVE**: la tocas tú. la banda te sigue en frases de ocho compases y empuja más cuanto más tocas. NEXT pasa de sección en el compás siguiente.
   - Arrastra una forma: mueve su ritmo. Tócala: esa voz calla o vuelve.
-  - NEW BEAT escribe un ritmo nuevo. HALL, PLANE, SLABS, AIR y ARRAY son las escenas; otra pulsación cambia el ángulo. CHAOS: cuánto se aleja del ritmo.
+  - NEW BEAT escribe un ritmo nuevo. HALL, PLANE, WHEEL, AIR y ARRAY son las escenas; otra pulsación cambia el ángulo. CHAOS: cuánto se aleja del ritmo.
   - Voces (en móvil se abren al pulsar LIVE o VOICES + SOUNDS): nombre (encender o apagar; mantenido, la conservas), número de golpes (tócalo y la reescribe), `−` y `+` (menos o más golpes).
   - Sonido: toca el nombre del sonido de una voz y se abre su lista. Eliges uno, creas uno nuevo (MAKE NEW) o dejas que elija la máquina (SURPRISE ME), y lo ajustas: LEVEL, TONE, PITCH, LENGTH, SPACE. Lo elegido se queda hasta que lo cambies.
   - Teclas rojas, mantenidas: FILTER, CRUSH, SPACE, REPEAT, BREAK.

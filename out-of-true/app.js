@@ -61,7 +61,7 @@ cv.addEventListener('pointermove', e => {
   const o = hands.get(e.pointerId); if (!o) { if (E && e.pointerType === 'mouse') { const h = view.hit(e.clientX, e.clientY); E.V.forEach(v => v.hv = h && h.i === v.i ? 1 : 0); cv.style.cursor = h ? 'grab' : ''; if (h && !clean) { tip.textContent = E.V[h.i].name; tip.style.opacity = .9; tip.style.left = e.clientX + 18 + 'px'; tip.style.top = e.clientY - 26 + 'px'; } else tip.style.opacity = 0; } return; }
   if (!o.moved && Math.hypot(e.clientX - o.x0, e.clientY - o.y0) < 5) return; o.moved = true; const v = E.V[o.i], n = view.hit(e.clientX, e.clientY); let du;
   if (n) { du = n.u - o.u; du -= Math.round(du); if (Math.abs(du) > .3) du = 0; o.u = n.u; } else du = 0; const dy = (n && n.vert) || o.vert ? e.clientX - o.x0 : e.clientY - o.y0;
-  if (Math.abs(dy) > 26) v.tiltT = Math.max(-8, Math.min(8, Math.round(o.tl + (dy - Math.sign(dy) * 26) / -14))); 
+  if (!o.round && Math.abs(dy) > 26) v.tiltT = Math.max(-8, Math.min(8, Math.round(o.tl + (dy - Math.sign(dy) * 26) / -14))); 
   v.sT += du; o.sum += du; v.on = 1; E.touch(v);
   tip.innerHTML = `<em>${v.name}</em> ${o.sum > 0 ? 'LATER' : 'EARLIER'}${v.tiltT ? '<br>TWISTED ' + Math.abs(v.tiltT) : ''}`; tip.style.opacity = 1; tip.style.left = Math.min(W - 130, e.clientX + 20) + 'px'; tip.style.top = Math.max(8, e.clientY - 64) + 'px';
 });
