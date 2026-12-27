@@ -4,7 +4,7 @@ Un edificio que nadie diseña: cada tres segundos un número público al azar (d
 **FALLING APART** es el formato: un cuadro que se deshace sin fin y nunca igual, con el código que lo deshace a la vista debajo. El motor no cambia; la arquitectura, sí.
 
 - `index.html` la obra · clic o espacio empieza · `F` pantalla completa · `D` datos (fps, GPU, estado del azar)
-- `?edificio=01` qué edificio carga · `?archivo` sin red · `?auto` arranca sola · `?alto=720` fija la resolución · `?t=8.6` un fotograma fijo
+- `?edificio=01` qué edificio carga · `?archivo` sin red · `?auto` arranca sola · `?datos` enseña los fps (como la tecla D) · `?alto=720` fija la resolución · `?t=8.6` un fotograma fijo
 - `?fisica` solo el cuadro, a sangre, para un monitor 4:5 puesto de pie · `&giro=90` o `&giro=-90` gira la imagen si no lo hace el sistema · `&previa` enseña debajo cómo se verá el panel LED · `P` conecta el panel
 - `panel.js` el código en vivo a 128×32 puntos, y cómo se manda por USB · `panel/` el programa de la placa ESP32
 - `partitura.js` escribe cada compás de 3 s desde un número público: golpes, planos, luz, apagones y saltos. La leen la imagen, el sonido y el LED
