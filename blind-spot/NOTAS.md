@@ -1,4 +1,4 @@
-# VØID_LOOM · BLIND SPOT · estado (26 dic 2026, v1.2)
+# VØID_LOOM · BLIND SPOT · estado (27 dic 2026, v1.3)
 
 **Concepto**: un instrumento que convierte vídeo en ondas y ondas en imagen. La Tierra es una de sus voces.
 
@@ -23,6 +23,8 @@
 - v1.2.3: legibilidad en horizontal. Franja propia para la ayuda (`RSV` 84), textos mínimos de 13, 11 y 10 px, lo desenchufado más claro y sin cifras de segundos sobre la onda. Al cambiar rótulos, comprobar 1600x760, 1280x720, 1100x640 y 1920x1000.
 - v1.2.2: en vertical, las letras del SYNTH van bajo su nombre (antes caían debajo de DRUMS y Toni no las encontraba). Probé 42 botones a la vista y los descartó: demasiado intrusivos y se perdía la figura del SYNTH. Las figuras mandan.
 - `BS.clean=1` quita los textos: para sacar fotogramas de la web.
+- v1.3, Toni: el modo automático y el resto de sonidos están bien, lo que no funcionaba eran los synths. Los 18 loops de SYNTH son nuevos: Surge XT 1.3.4 (GPL-3) con presets de fábrica, frases propias en Re menor. `tools/synths.py`. Presets: VHS Soundtrack, Jupiter-8, Saw Pluck, Moogy Saw, Retrograde y Soft Sync Saw (solo aquí; los rótulos no usan nombres comerciales). Todos a -20,5 LUFS. `loops.py` ya no genera los de SYNTH.
+- Se probó un SOLO con temas (groove, rotura, calma, vuelta) y Toni prefirió el de antes. No volver a proponerlo.
 
 ## Datos sísmicos
 - En directo: `wss://rtserve.earthscope.org/seedlink`, subprotocolo `SeedLink4.0`, una sola conexión. IU: PAB, ANMO, KONO, MAJO, CTAO, SNZO, COLA, canal 00 BHZ. Probado el 26 dic 2026: 560 paquetes, 0 errores, 6-11 s de retraso. Contenido CC BY 4.0: citar EarthScope.
