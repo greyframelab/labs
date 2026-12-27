@@ -468,7 +468,7 @@ const ROOM_L={en:{see:'What you see',visit:'What you live',sound:'Sound',phys:'P
 
 
 /* ESTRUCTURA: por estado */
-const INSTALL=['out-of-true','blind-spot','hotplug','no-architect','near-miss','all-clear','was','spawn','event-horizon','static','pathogen','daemon','panopticon','veil','ledger','unvisited','unreachable','sever','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
+const INSTALL=['out-of-true','spawn','blind-spot','hotplug','no-architect','near-miss','all-clear','was','event-horizon','static','pathogen','daemon','panopticon','veil','ledger','unvisited','unreachable','sever','overhead','the-listener','murmullo','semilla','rostro','cortex','ojo'];
 const ALL=[...INSTALL,'live'];
 const ACTOF={'out-of-true':'IV','blind-spot':'IV','hotplug':'IV','panopticon':'I','no-architect':'I','near-miss':'I','all-clear':'I','was':'I','spawn':'I','event-horizon':'I','sever':'IV','static':'I','pathogen':'I','daemon':'IV','veil':'I','ledger':'I','the-listener':'I','overhead':'I','unreachable':'I','murmullo':'I','unvisited':'I','cortex':'II','rostro':'II','ojo':'III','semilla':'III','live':'IV'};
 const UI={
