@@ -24,4 +24,23 @@ function render(){ const L=w[LANG], R=ROOM[ID][LANG], RL=ROOM_L[LANG], U=UI[LANG
   document.getElementById('w-nav').innerHTML=[[P,U.prev,'← '],[N,U.nxt,'']].map(([id,lab,ar])=>`<a href="${url(id)}" style="--acc:${WORKS[id].acc}"><img src="${WORKS[id].img}" alt="" loading="lazy"><span class="s grey">${ar}${lab}${ar?'':' →'}</span><b>${esc(WORKS[id].t)}</b></a>`).join('');
   document.getElementById('all-l').textContent=U.back;
 }
-window.onLang=render; setLang(LANG); mountSting('');
+/* MURMULLO: Wikipedia en vivo bajo el título; solo se escribe si llega el dato */
+let testigoText=()=>{};
+if(ID==='murmullo'&&'EventSource' in window){
+  const el=document.createElement('p'); el.className='testigo s'; document.getElementById('h-l').after(el);
+  let ev=[], live=false, es=null;
+  testigoText=()=>{ const now=Date.now(); ev=ev.filter(e=>now-e.t<30000);
+    if(!live||!ev.length){ el.innerHTML=''; return; }
+    const n=ev.length, k=new Set(ev.map(e=>e.w)).size;
+    el.innerHTML=LANG==='es'?`<i></i><b>Wikipedia en directo</b> · ${n} ${n===1?'cambio hecho':'cambios hechos'} por personas en ${k} ${k===1?'idioma':'idiomas'} en los últimos 30 segundos`
+      :`<i></i><b>Wikipedia live</b> · ${n} ${n===1?'edit':'edits'} made by people in ${k} ${k===1?'language':'languages'} in the last 30 seconds`; };
+  new IntersectionObserver(([e])=>{
+    if(e.isIntersecting&&!es){ es=new EventSource('https://stream.wikimedia.org/v2/stream/recentchange');
+      es.onmessage=m=>{ try{ const d=JSON.parse(m.data); if(d.bot||(d.type!=='edit'&&d.type!=='new')||!(d.server_name||'').endsWith('.wikipedia.org')) return;
+        ev.push({t:Date.now(),w:d.server_name.split('.')[0]}); live=true; }catch(_){} };
+      es.onerror=()=>{ live=false; testigoText(); }; }
+    else if(!e.isIntersecting&&es){ es.close(); es=null; live=false; ev=[]; testigoText(); }
+  }).observe(document.getElementById('top'));
+  setInterval(testigoText,1000);
+}
+window.onLang=()=>{ render(); testigoText(); }; setLang(LANG); mountSting('');
