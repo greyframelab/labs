@@ -1,0 +1,269 @@
+{
+"dr_casa": {
+"tipo": "loop",
+"dur": 36
+},
+"dr_maquina": {
+"tipo": "loop",
+"dur": 36
+},
+"dr_boveda": {
+"tipo": "loop",
+"dur": 36
+},
+"dr_piel": {
+"tipo": "loop",
+"dur": 36
+},
+"dr_viento": {
+"tipo": "loop",
+"dur": 36
+},
+"dr_tormenta": {
+"tipo": "loop",
+"dur": 36
+},
+"go_k_orch": {
+"tipo": "golpe"
+},
+"go_k_taiko": {
+"tipo": "golpe"
+},
+"go_k_drk": {
+"tipo": "golpe"
+},
+"go_k_boom": {
+"tipo": "golpe"
+},
+"go_taiko0": {
+"tipo": "golpe"
+},
+"go_taiko4": {
+"tipo": "golpe"
+},
+"go_timp0": {
+"tipo": "golpe"
+},
+"go_snr2": {
+"tipo": "golpe"
+},
+"go_snrs1": {
+"tipo": "golpe"
+},
+"go_mt2": {
+"tipo": "golpe"
+},
+"go_metal3": {
+"tipo": "golpe"
+},
+"go_gong0": {
+"tipo": "golpe"
+},
+"go_imp0": {
+"tipo": "golpe"
+},
+"go_imp3": {
+"tipo": "golpe"
+},
+"go_imp5": {
+"tipo": "golpe"
+},
+"go_sub1": {
+"tipo": "golpe"
+},
+"go_braam0": {
+"tipo": "golpe"
+},
+"go_braam3": {
+"tipo": "golpe"
+},
+"go_troll0": {
+"tipo": "golpe"
+},
+"te_tex4": {
+"tipo": "textura",
+"giro": -0.8
+},
+"te_tex15": {
+"tipo": "textura",
+"giro": -0.1
+},
+"te_tex31": {
+"tipo": "textura",
+"giro": 0.9
+},
+"te_tex50": {
+"tipo": "textura",
+"giro": 2.1
+},
+"te_tex11": {
+"tipo": "textura",
+"giro": 0.1
+},
+"te_tex10": {
+"tipo": "textura",
+"giro": -1.3
+},
+"te_tex5": {
+"tipo": "textura",
+"giro": 1.2
+},
+"te_tex20": {
+"tipo": "textura",
+"giro": -1.0
+},
+"ir_hall": {
+"tipo": "sala"
+},
+"ir_space": {
+"tipo": "sala"
+},
+"no_retro_55": {
+"tipo": "nota",
+"raiz": 55
+},
+"no_retro_67": {
+"tipo": "nota",
+"raiz": 67
+},
+"no_cinta_55": {
+"tipo": "nota",
+"raiz": 55
+},
+"no_cinta_67": {
+"tipo": "nota",
+"raiz": 67
+},
+"no_tuba_55": {
+"tipo": "nota",
+"raiz": 55
+},
+"no_tuba_67": {
+"tipo": "nota",
+"raiz": 67
+},
+"no_cuerda_55": {
+"tipo": "nota",
+"raiz": 55
+},
+"no_cuerda_67": {
+"tipo": "nota",
+"raiz": 67
+},
+"no_xp_55": {
+"tipo": "nota",
+"raiz": 55
+},
+"no_xp_67": {
+"tipo": "nota",
+"raiz": 67
+},
+"pu_0": {
+"tipo": "nota",
+"raiz": 43
+},
+"pu_1": {
+"tipo": "nota",
+"raiz": 43
+},
+"pu_2": {
+"tipo": "nota",
+"raiz": 43
+},
+"ba_reese": {
+"tipo": "nota",
+"raiz": 31
+},
+"ba_canto": {
+"tipo": "nota",
+"raiz": 31
+},
+"pad_cuchillas_g": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cuchillas_e": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cuchillas_a": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cuchillas_c": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_quietud_g": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_quietud_e": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_quietud_a": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_quietud_c": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cine_g": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cine_e": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cine_a": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_cine_c": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_calor_g": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_calor_e": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_calor_a": {
+"tipo": "acorde",
+"dur": 14
+},
+"pad_calor_c": {
+"tipo": "acorde",
+"dur": 14
+},
+"coro_hondo_g": {
+"tipo": "acorde",
+"dur": 14
+},
+"coro_hondo_e": {
+"tipo": "acorde",
+"dur": 14
+},
+"coro_hondo_a": {
+"tipo": "acorde",
+"dur": 14
+},
+"coro_cinta_g": {
+"tipo": "acorde",
+"dur": 14
+},
+"coro_cinta_e": {
+"tipo": "acorde",
+"dur": 14
+},
+"coro_cinta_a": {
+"tipo": "acorde",
+"dur": 14
+}
+}

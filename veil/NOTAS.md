@@ -1,5 +1,17 @@
 # VØID_LOOM · VEIL — notas y estado
 
+## v3 (28 dic 2026): láminas de color y la máquina de cerca
+Toni pidió mejor sonido con el motor de BLIND SPOT (dark drones, synths, ambient, línea Access to Arasaka) y una app mucho más potente, cyberpunk y espectacular. Validó frames, audio y avance antes de integrar. Lo de la v2 sigue valiendo salvo lo que diga aquí.
+- **Velo:** tres láminas translúcidas con la misma forma real (Shue 1998), a distinta escala y fase. Desenfocan lo que hay detrás (copia de la escena a ¼ y 1/16), desvían cada color distinto y tiñen de naranja (hacia el Sol) a verde azulado (la cola). El negro manda: el color vive en manchas, pliegues y cantos.
+- **Máquina:** en el anillo geoestacionario hay satélites con volumen, tubos y fibras de luz. **Licencia artística:** la órbita (42.164 km) es real; el tamaño de los satélites y los cables, no. La cartela lo dice.
+- **Tierra:** neón en las ciudades reales, nubes y aire más denso; auroras con sus colores reales (verde y rojo del oxígeno, violeta del nitrógeno).
+- **Viaje:** la estación ANILLO pasa ahora por dentro del haz (30 s); la vuelta dura 3 min 22 s.
+- **Acento:** ya no es solo cian; sigue la estética nueva de VØID_LOOM (láminas, color espectral, mecánica medio oculta).
+- **Sonido V3IL v5:** banco propio en `snd/` (70 sonidos en Sol + 2 salas, ~10 MB) hecho con `tools/banco.py`: Surge XT 1.3.4 (GPL-3) y golpes y texturas de `daemon/bank`. `motor.js` los toca según el dato: dos drones siempre (el de la estación y el del viento), pads cada cuatro compases, synths que tocan las cifras de la lectura, pulso de la máquina, y Reese, coro y bombos rotos en tormenta. Cada seis frases, una se vacía. Mezcla: −14 LUFS en el viaje de prueba, calma ~−16, tormenta ~−11.
+- **Escuchar sin imagen:** `tools/escucha.html` (150 s, `?solo=drone,pad…` aísla familias).
+- **Rendimiento:** por software cuesta unas 2 veces la v2. Por eso el ruido va en texturas y, si la salida baja de resolución o cae a 30 fps, la tercera lámina se retira en 3 s (`E.alivio`). **Sin medir en una gráfica real.**
+- **Pendiente:** fps en la gráfica de Toni y en el PC de sala; lectura en vivo de NOAA en web y app; Reel nuevo.
+
 ## v2 (27 dic 2026): una tela, no una niebla
 Toni: la idea está bien, la ejecución es floja y va a saltos. Lo de abajo sobre raymarching, planos, cortes, «Nivel», «Fluidez» y «Luz» es de la v1 y queda como historia.
 - **Por qué iba a saltos:** la niebla volumétrica costaba 2,4 s por fotograma (1080×1920, ALTA) en una gráfica integrada AMD; ninguna optimización la salvaba. Además, al cambiar el viento, la fase del movimiento (tiempo × velocidad) pegaba un acelerón.
