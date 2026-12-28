@@ -2,7 +2,7 @@
 window.PAGE_ES={'ct.k':'Festivales · exposiciones · instituciones','ct.intro':'Dossier, rider técnico y presentación de cada obra bajo petición.'};
 const ID=window.WORK, w=WORKS[ID];
 document.querySelectorAll('.feat,.w-room .side,.w-room .stage,.inst,.w-nav').forEach(el=>el.style.setProperty('--acc',w.acc));
-document.getElementById('h-img').src=w.img;
+document.getElementById('h-img').src=w.imgV&&matchMedia('(max-aspect-ratio:3/4)').matches?w.imgV:w.img; // imgV: imagen propia para móvil
 document.getElementById('w-stage').innerHTML=roomHTML(w.img);
 document.getElementById('w-gal').innerHTML=Array.from({length:GAL[ID]||1},(_,i)=>`<img src="img/${ID}${i?'-'+(i+1):''}.jpg" alt="" loading="lazy">`).join('');
 const i0=ALL.indexOf(ID), P=ALL[(i0-1+ALL.length)%ALL.length], N=ALL[(i0+1)%ALL.length];
