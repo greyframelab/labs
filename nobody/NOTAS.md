@@ -25,6 +25,7 @@
 ## Decisiones (con Toni)
 - Dato libre, sin claves. Nueva estética: láminas translúcidas, color espectral difuminado, mecánica medio oculta.
 - La primera música (IDM con batería) era demasiado rítmica: dark ambient en la línea de BLIND SPOT.
+- Tipografía: Departure Mono (píxel, OFL) en las láminas y la matriz de VØID_LOOM en los titulares; cada celda es de uno de los 45 y late con sus disparos. IBM Plex se quedaba corta.
 - Al vídeo de 66 s dio el sí («me gusta todo, sigue hasta el final»).
 
 ## Pendiente

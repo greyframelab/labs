@@ -1,1 +1,2 @@
-@font-face{font-family:"Plex";font-weight:400;font-display:block;src:url(fonts/plex-mono-400.woff2) format("woff2")}
+/* Departure Mono (Helena Zhang, OFL): letra de terminal, de pixel */
+@font-face{font-family:"Letra";font-weight:400;font-display:block;src:url(fonts/departure-mono-400.woff2) format("woff2")}
