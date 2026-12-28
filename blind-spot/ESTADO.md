@@ -1,4 +1,4 @@
-# BLIND SPOT · estado (27 dic 2026)
+# BLIND SPOT · estado (28 dic 2026)
 
 Instrumento audiovisual IDM de VØID_LOOM que se cablea: convierte vídeo en ondas y ondas en imagen. La Tierra, con registros sísmicos reales, es una de sus siete voces. Vive en `blind-spot/` (web), `blind-spot-app/` (app) y en la web de VØID_LOOM. Versión actual: **1.4.0**.
 
@@ -24,6 +24,7 @@ Todas mergeadas con tu OK. No queda ninguna de BLIND SPOT abierta.
 | #294 | Textos legibles en escritorio (1.2.3) |
 | #307 | Herramientas del Reel y este estado |
 | #310 | Synths nuevos con Surge XT (1.3) |
+| #311 | Cuatro colores tonales (1.4) |
 
 ## Decisiones
 - **Instrumento:** 7 voces (KICK, SYNTH, DRUMS, BASS, PAD, EARTH, FX), 6 sonidos por voz (A–F) y 3 frases por sonido: 126 loops. Tres efectos: FOLD, RESO y VOID.
@@ -44,9 +45,9 @@ Todas mergeadas con tu OK. No queda ninguna de BLIND SPOT abierta.
 - Primer audio del Reel: caótico, por el troceado al azar y los muchos cambios de sonido.
 
 ## Entregado
-- **`BLIND_SPOT_reel.mp4`:** 1080×1920, 60 fps, 30,25 s, 65 MB, H.264 + AAC. Audio a −14 LUFS y pico de −1,3 dB.
+- **`BLIND_SPOT_reel.mp4`** (con los sonidos de la 1.4)**:** 1080×1920, 60 fps, 30,25 s, 66 MB, H.264 + AAC. Audio a −14 LUFS y pico de −1,3 dB.
 - **`BLIND_SPOT_reel_audio.mp3`:** el audio aprobado.
-- **Estructura del Reel:** 0 arranque · 4,5 batería · 9 synth · 13,5 empieza la rotura · 15,75 rotura total · 17,6 silencio · 18 la Tierra · 20,25 vuelve todo · 24,75 firma.
+- **Estructura del Reel:** 0 arranque · 4,5 batería · 9 synth · 13,5 empieza la rotura · 15,75 rotura total · 17,6 silencio · 18 la Tierra · 20,25 vuelve todo en Fa frigio, con otra textura en la onda · 24,75 firma.
 - **Portada recomendada:** el golpe del segundo 20,3.
 
 ### Caption
