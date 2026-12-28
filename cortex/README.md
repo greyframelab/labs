@@ -7,12 +7,12 @@ La noche de una persona dormida, en diecisiete láminas. Un cerebro de cristal c
 ## Cómo se toca
 | Gesto | Qué pasa |
 |---|---|
-| Tocar una lámina | Suena su nota y la obra pasa a esa media hora de la noche. La altura del dedo elige la materia: cuerda, FM, golpe, bajo o garganta |
+| Tocar una lámina | Suena su nota y los siguientes pasos del EEG de esa lámina. La altura del dedo elige el cable (cuerda, FM, golpe, bajo o garganta), y solo esa voz pasa a esa media hora |
 | Deslizar | Rasguea las láminas como un arpa |
-| Mantener y soltar | Carga (3,2 s como máximo) y descarga. A tope, cuatro compases de rotura |
+| Mantener y soltar | Carga (3,2 s como máximo) y descarga. A tope, la obra se rompe entre dos y cuatro compases y despierta en otro sueño |
 | Pulsar un cable | Corta o conecta esa voz |
 | Pellizcar, rueda o crossfader | Abre el cerebro: las láminas se separan y el sonido se abre |
-| Callarse | La obra contesta con tu última frase del revés |
+| Callarse | La obra contesta con tu última frase del revés, en espejo, transportada o con otra materia |
 
 Cuantas más manos y más ganas, más cables entran: dron, bombo, bajo, percusión y cuerdas. Tras unos segundos sin nadie, se apaga poco a poco y se duerme. Dormida, **sueña con lo último que le hicieron**: repite esos gestos a media velocidad y una octava abajo. Solo guarda los gestos (lámina, altura y fuerza), en memoria, hasta que se cierra.
 
@@ -24,10 +24,20 @@ Cuantas más manos y más ganas, más cables entran: dron, bombo, bajo, percusi�
 
 **Sala:** `?museo&modo=pub`, `?museo&modo=auto` o `?museo&modo=ddj` arrancan sin portada.
 
+## Los cuatro sueños
+| Sueño | Tempo | Tono | Carácter |
+|---|---|---|---|
+| A | 108 | Re# | El de la 2.0: bombo roto, cuerda, rojo a violeta |
+| B | 122 | Do# | Sierras y FM, azul eléctrico |
+| C | 88 | Sol | Lento y con espacio, arcos y coro, verde y ámbar |
+| D | 100 | La# | Glitch y sonido triturado, rosa y blanco |
+
+Cada arranque elige sueño, mezcla y plano. Sola, encadena escenas de duración variable y cambia de sueño. Dormida, prepara otro para quien llegue.
+
 ## El dato
 - **EEG:** CAP Sleep Database, sujeto sano n16 (PhysioNet, ODC-BY). 8,5 h y cinco canales. Cada lámina es media hora.
-- **Color:** bandas del EEG. Delta es rojo y gamma, violeta. En cada lámina cambia de la frente a la nuca, según el canal.
-- **Sonido:** 85 frases de dos compases, una por media hora y cable. Dónde caen las notas, la densidad, las ráfagas y el tono salen de esa media hora. El dron lleva la señal cruda acelerada 165 veces.
+- **Color:** bandas del EEG, de delta a gamma. Cada sueño tiene su escala de seis colores. En cada lámina cambia de la frente a la nuca, según el canal.
+- **Sonido:** 340 frases de dos compases: una por media hora, cable y sueño. Dónde caen las notas, la densidad, las ráfagas y el tono salen de esa media hora. El dron lleva la señal cruda acelerada 165 veces.
 - **Anatomía:** plantilla MNI ICBM152 2009a (vía nilearn). No es el cerebro de la persona grabada: el EEG y la anatomía son de fuentes distintas.
 - **De la obra, no del dato:** los cables gruesos, la máquina, las notas de la mano y los puntos de luz sobre los pliegues.
 
@@ -36,6 +46,7 @@ Cuantas más manos y más ganas, más cables entran: dron, bombo, bajo, percusi�
 - `imagen.js`: enciende esas luces en directo. Cada lámina es un plano real reproyectado, por eso vibra, se separa y la cámara se mueve.
 - `sonido.js`: reloj, cambio de frase a compás y cortador del motor de BLIND SPOT.
 - `instrumento.js`: gestos, energía, rotura, respuesta y sueño. `entradas.js`: dedos, teclado, DDJ-200 y voz.
+- `tools/banco3.py` y `tools/paquete3.py`: sintetizan los cuatro bancos de sonido y los empaquetan.
 - `tools/preview.js`: mismo motor sin tiempo real, con visitante simulado, para sacar fotogramas y medir el audio.
 
 App de escritorio: [`cortex-app/`](../cortex-app/README.md).

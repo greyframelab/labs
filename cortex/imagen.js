@@ -13,13 +13,13 @@ const VS = `#version 300 es
 in vec2 a;out vec2 q;void main(){q=a*.5+.5;gl_Position=vec4(a,0,1);}`;
 const F_LUZ = HD + `
 uniform sampler2DArray uA;uniform sampler2D uZ;uniform float uS[25];uniform float uX[17];uniform vec3 uC[68];uniform vec3 uL[8];uniform float uV[5];
-uniform vec3 uE,uF,uR,uU,uEb,uFb,uRb,uUb;uniform vec4 uP;uniform float uT,uG,uFire[17];uniform vec4 uW[6];uniform vec4 uWc[6];uniform vec2 uWk[6];uniform int uNW;
+uniform vec3 uE,uF,uR,uU,uEb,uFb,uRb,uUb;uniform vec4 uP;uniform vec2 uSh;uniform float uT,uG,uFire[17];uniform vec4 uW[6];uniform vec4 uWc[6];uniform vec2 uWk[6];uniform int uNW;
 vec2 pr(vec3 P){vec3 w=P-uEb;float z=dot(w,uFb);z=abs(z)<.01?.01:z;vec2 s=vec2(dot(w,uRb),dot(w,uUb))/z/uP.z;return vec2(.5+.5*s.x/uP.w,.5-.5*s.y);}
 float bord(vec2 u){vec2 b=smoothstep(vec2(0.),vec2(.03),u)*smoothstep(vec2(0.),vec2(.03),1.-u);return b.x*b.y;}
 float capa(int i,vec2 u){vec3 t=texture(uA,vec3(u,float(i/3))).rgb;float v=t[i%3];return v*v*uS[i];}
 void main(){vec2 p=q*2.-1.;
  if(uG>.01){float b=floor(q.y*46.+h1(vec2(floor(uT*24.),3.))*9.);float g=h1(vec2(b,floor(uT*24.)));p.x+=(g>.80?(h1(vec2(b,9.))-.5)*.5*uG:0.);}
- vec3 d=normalize(uF+uR*p.x*uP.x*uP.y+uU*p.y*uP.x);float df=dot(d,uFb);vec3 c=vec3(0);
+ vec3 d=normalize(uF+uR*(p.x*uP.x*uP.y+uSh.x)+uU*(p.y*uP.x+uSh.y));float df=dot(d,uFb);vec3 c=vec3(0);
  // máquina: cables y focos, con su profundidad
  vec3 P=uE+d*(330./max(df,.05));vec2 u=pr(P);for(int k=0;k<3;k++){float z=texture(uZ,clamp(u,0.,1.)).r;u=pr(uE+d*(z/max(df,.05)));}
  float bo=bord(u);if(bo>0.){float rr=length((u-.5)*vec2(uP.w,1.));
@@ -51,7 +51,7 @@ export async function crearImagen(cv, base = '') {
     gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('shader ' + gl.getProgramInfoLog(p)); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
   const PL = prog(F_LUZ), PB = prog(F_BL), PF = prog(F_FIN);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const [CAM, N2, sil] = await Promise.all([fetch(base + 'luz.json').then((r) => r.json()), fetch(base + 'noche2.json').then((r) => r.json()), fetch(base + 'silueta.bin').then((r) => r.arrayBuffer())]);
+  const [CAM, N2, sil] = await Promise.all([fetch(base + 'luz.json').then((r) => r.json()), fetch(base + 'noche3.json').then((r) => r.json()), fetch(base + 'silueta.bin').then((r) => r.arrayBuffer())]);
   const SIL = new Uint8Array(sil), dentro = (i, y, z) => { const a = Math.round((y + 112) / 4), b = Math.round((z + 72) / 4); if (a < 0 || b < 0 || a > 47 || b > 39) return false; const n = (i * 40 + b) * 48 + a; return !!(SIL[n >> 3] & (128 >> (n & 7))); };
   // ---- planos: tres en memoria de vídeo como mucho; el resto espera comprimido
   const PLN = {}, orden = [];
@@ -79,22 +79,25 @@ export async function crearImagen(cv, base = '') {
   const fuera = 1.0;
   function camara(S, mv) {                                         // cámara viva alrededor de la calculada
     const a = W / H, ab = S.w / S.h; let fov = S.vis; if (a < ab) fov = Math.min(S.fov * .985, S.vis * Math.max(1, Math.min(1.12, (ab / a) ** .5))); else fov = Math.min(S.vis, S.fov * ab / a * .985); fov *= mv.zoom * fuera;
-    const e = add(add(add(S.e, S.m.r, mv.x), S.m.u, mv.y), S.m.f, mv.z), t = add(add(S.a, S.m.r, mv.x * .55), S.m.u, mv.y * .55); return { ...marco(e, t), fov, a, ab };
+    const e = add(add(add(S.e, S.m.r, mv.x), S.m.u, mv.y), S.m.f, mv.z), t = add(add(S.a, S.m.r, mv.x * .55), S.m.u, mv.y * .55); const c = { ...marco(e, t), a, ab }, q = mv.enc; let sx = 0, sy = 0;
+    if (q) { fov *= q.z; const g = q.g || 0, C = Math.cos(g), N = Math.sin(g), r = c.r, u = c.u; c.r = [0, 1, 2].map((i) => (r[i] * C + u[i] * N) * (q.m ? -1 : 1)); c.u = [0, 1, 2].map((i) => u[i] * C - r[i] * N);
+      const co = Math.abs(C) + Math.abs(N) * a, mx = Math.max(0, S.fov * ab - fov * a * co) * .9, my = Math.max(0, S.fov - fov * co) * .9; sx = q.x * mx; sy = q.y * my; }
+    return Object.assign(c, { fov, sx, sy });
   }
   function frame(t, E) {                                           // E: estado de luz (instrumento.js)
     const S = PLN[E.plano] && PLN[E.plano].ok ? PLN[E.plano] : PLN[act]; if (!S || !S.ok) return; act = S.k; const c = cur = camara(S, E.cam); cur.S = S;
     usa(PL, fb[0]); const u = PL.u; tex(PL, 'uA', 0, S.tx, gl.TEXTURE_2D_ARRAY); tex(PL, 'uZ', 1, S.zt); gl.uniform1fv(u.uS, S.s); gl.uniform1fv(u.uX, E.X); gl.uniform3fv(u.uC, E.C); gl.uniform3fv(u.uL, E.L); gl.uniform1fv(u.uV, E.V); gl.uniform1fv(u.uFire, E.fire);
     for (const [n, v] of [['uE', c.e], ['uF', c.f], ['uR', c.r], ['uU', c.u], ['uEb', S.e], ['uFb', S.m.f], ['uRb', S.m.r], ['uUb', S.m.u]]) gl.uniform3fv(u[n], v);
-    gl.uniform4f(u.uP, c.fov, c.a, S.fov, c.ab); gl.uniform1f(u.uT, t % 1000); gl.uniform1f(u.uG, E.glitch); gl.uniform4fv(u.uW, E.W); gl.uniform4fv(u.uWc, E.Wc); gl.uniform2fv(u.uWk, E.Wk); gl.uniform1i(u.uNW, E.nW); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform4f(u.uP, c.fov, c.a, S.fov, c.ab); gl.uniform2f(u.uSh, c.sx, c.sy); gl.uniform1f(u.uT, t % 1000); gl.uniform1f(u.uG, E.glitch); gl.uniform4fv(u.uW, E.W); gl.uniform4fv(u.uWc, E.Wc); gl.uniform2fv(u.uWk, E.Wk); gl.uniform1i(u.uNW, E.nW); gl.drawArrays(gl.TRIANGLES, 0, 3);
     let src = fb[0]; for (const [a, b] of [[1, 2], [3, 4], [5, 6]]) for (const [de, ha, dx, dy] of [[src, fb[b], 1, 0], [fb[b], fb[a], 0, 1], [fb[a], fb[b], 1, 0], [fb[b], fb[a], 0, 1]]) { usa(PB, ha); tex(PB, 'uI', 0, de.t); const k = de === src ? 1.2 : 1.6; gl.uniform2f(PB.u.uD, dx * k / ha.w, dy * k / ha.h); gl.drawArrays(gl.TRIANGLES, 0, 3); src = fb[a]; }
     usa(PF, null); tex(PF, 'uI', 0, fb[0].t); tex(PF, 'uB', 1, fb[1].t); tex(PF, 'uB2', 2, fb[3].t); tex(PF, 'uB3', 3, fb[5].t); gl.uniform1f(PF.u.uT, t % 100); gl.uniform1f(PF.u.uAb, .0012 + .010 * E.golpe); gl.uniform1f(PF.u.uFd, E.fundido); gl.uniform2f(PF.u.uRes, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // ---- dónde toca la mano: x,y de 0 a 1 -> lámina, altura (0–4) y punto real del cerebro
-  const pantalla = (P, c = cur) => { const w = sub(P, c.e), z = dot(w, c.f); return [.5 + .5 * dot(w, c.r) / z / c.fov / c.a, .5 - .5 * dot(w, c.u) / z / c.fov]; };
+  const pantalla = (P, c = cur) => { const w = sub(P, c.e), z = dot(w, c.f); return [.5 + .5 * (dot(w, c.r) / z - c.sx) / c.fov / c.a, .5 - .5 * (dot(w, c.u) / z - c.sy) / c.fov]; };
   function tocar(x, y) {
     if (!cur) return null; const c = cur, S = c.S, px = (x * 2 - 1) * c.a, py = 1 - y * 2, A = pantalla([-120, -14, 10]), B = pantalla([120, -14, 10]), ax = (B[0] - A[0]) * c.a, ay = B[1] - A[1], l2 = ax * ax + ay * ay;
-    const s = (((x - A[0]) * c.a) * ax + (y - A[1]) * ay) / l2, or = ((x - A[0]) * c.a * -ay + (y - A[1]) * ax) / Math.sqrt(l2), i = Math.max(0, Math.min(16, Math.round(s * 16)));
-    const d = nrm(add(add(c.f, c.r, px * c.fov), c.u, py * c.fov)), tt = (X0[i] - c.e[0]) / (Math.abs(d[0]) < 1e-4 ? 1e-4 : d[0]); let P = add(c.e, d, tt);
+    const s = (((x - A[0]) * c.a) * ax + (y - A[1]) * ay) / l2, or = ((x - A[0]) * c.a * -ay + (y - A[1]) * ax) / Math.sqrt(l2), i = Math.max(0, Math.min(16, Math.round((l2 < .06 ? (x - pantalla([0, -110, 10])[0]) / ((pantalla([0, 82, 10])[0] - pantalla([0, -110, 10])[0]) || 1) : s) * 16)));   // de perfil las láminas se tapan: manda la posición de lado a lado
+    const d = nrm(add(add(c.f, c.r, px * c.fov + c.sx), c.u, py * c.fov + c.sy)), tt = (X0[i] - c.e[0]) / (Math.abs(d[0]) < 1e-4 ? 1e-4 : d[0]); let P = add(c.e, d, tt);
     if (tt < 0 || Math.abs(P[1] + 14) > 110 || Math.abs(P[2] - 8) > 90) { const tc = dot(sub([0, -14, 8], c.e), S.m.f) / dot(d, S.m.f); P = add(c.e, d, tc); P[0] = X0[i]; }
     let en = dentro(i, P[1], P[2]); if (!en) for (let j = 1; j < 4 && !en; j++) en = dentro(Math.max(0, i - j), P[1], P[2]) || dentro(Math.min(16, i + j), P[1], P[2]);
     P[1] = Math.max(-95, Math.min(65, P[1])); P[2] = Math.max(-55, Math.min(75, P[2]));
