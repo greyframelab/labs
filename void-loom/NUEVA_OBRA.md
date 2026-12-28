@@ -19,6 +19,7 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
      - `t`: título.
      - `acc`: acento de la pieza.
      - `img`, `open`, `rel`, `src` y `live`.
+     - `imgV` (opcional): imagen vertical propia para la cabecera en móvil, 1296×2304, con lo importante en el tercio superior.
      - `kind`, `line`, `score`, `txt` (3 párrafos), `q` (una frase) y `spec`.
    - `ROOM['<id>']`: lo que ves, lo que vives, sonido, físico, digital y solo aquí. Habla de la experiencia del público, no del software.
    - Añade el id:

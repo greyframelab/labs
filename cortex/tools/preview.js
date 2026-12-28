@@ -1,23 +1,16 @@
-// Render offline de CÓRTEX (preview): frames JPG + audio WAV desde el mismo motor que en vivo.
-// SIM=1: visitantes simulados (modo PÚBLICO) · DUR: duración total a preparar
-// Uso: node tools/preview.js <carpeta> <ancho> <alto> <fps> <t0> <t1> <audio 0|1>
-// Render offline de la pieza: frames + audio desde el mismo motor que en vivo
-const { chromium } = require(process.env.PW||'playwright-core');
-const fs=require('fs');
-(async()=>{
-  const [,,out,w,h,fps,t0,t1,audio]=process.argv;
-  const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required']});
-  const p=await b.newPage({viewport:{width:+w,height:+h}});
-  p.on('console',m=>{ if(m.type()==='error') console.log('CONSOLE',m.text()); });
-  await p.goto('file://'+require('path').join(__dirname,'..','index.html')+'?render=1&w='+w+'&h='+h+'&q='+(process.env.Q||1)+(process.env.SIM?'&sim':''),{timeout:0});
-  await p.waitForFunction(()=>document.title==='LISTO'||document.title.startsWith('ERR'),null,{timeout:0});
-  const tt=await p.title(); if(tt.startsWith('ERR')){console.log(tt);process.exit(1);}
-  fs.mkdirSync(out,{recursive:true});
-  const info=await p.evaluate(d=>window.CORTEX.prepara(d),+(process.env.DUR||t1)); if(process.env.INFO) console.log(JSON.stringify(info));
-  if(audio==='1'){ const a=await p.evaluate(d=>window.CORTEX.audio(d),+t1); fs.writeFileSync(out+'/audio.wav',Buffer.from(a,'base64')); console.log('audio ok'); }
-  const F=+fps; for(let i=Math.round(+t0*F);i<Math.round(+t1*F);i++){
-    const d=await p.evaluate(t=>window.CORTEX.frame(t),i/F);
-    fs.writeFileSync(out+'/f'+String(i).padStart(5,'0')+'.jpg',Buffer.from(d.split(',')[1],'base64'));
-  }
-  await b.close(); console.log('frames ok');
-})();
+// node preview.js dir w h fps t0 t1 modo|sim [audio]  — mismo motor; con 'sim' toca un visitante simulado
+const {chromium}=require('/opt/npm-tools/node_modules/playwright-core'),fs=require('fs'),http=require('http'),path=require('path');
+const [,,out,w,h,fps,t0,t1,modo,audio]=process.argv,ROOT=path.join(__dirname,'..');
+const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':{'.js':'text/javascript','.html':'text/html','.json':'application/json','.jpg':'image/jpeg','.mp3':'audio/mpeg'}[path.extname(f)]||'application/octet-stream'});r.end(b);});}).listen(0,async()=>{
+ const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});const p=await b.newPage({viewport:{width:+w,height:+h}});p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log('C',m.text().slice(0,400))});p.on('pageerror',e=>console.log('PE',e.message));
+ await p.goto(`http://127.0.0.1:${srv.address().port}/?render=1`);await p.waitForFunction(()=>/LISTO|ERR/.test(document.title),null,{timeout:120000});const tt=await p.title();if(/ERR/.test(tt)){console.log(tt);process.exit(1);}
+ await p.evaluate(async({w,h,t1,modo,fps})=>{const{IM,crearSonido,crearInstrumento}=CX,ac=new OfflineAudioContext(2,48000*t1,48000);const S=await crearSonido(ac);S.lista=(f=>k=>{f(k);return true;})(S.lista);await S.prepara([...Array(17).keys()]);S.empieza(.05);const v=h>w;IM.resize(w,h);const I=crearInstrumento(S,IM.N2,{modo:modo==='auto'?'auto':'pub',vertical:v,semilla:77});const lista=(v?['vD','vA','vT','vM']:['hD','hA','hT','hM','hI','hB','hC']).filter(k=>IM.CAM[k]);I.PLA.splice(0,99,...lista);for(let i=I.TOCAN.length;i--;)if(!lista.includes(I.TOCAN[i]))I.TOCAN.splice(i,1);await Promise.all(lista.slice(0,1).map(k=>IM.cargar(k)));I.conecta(IM);if(modo==='auto'){I.dormida=false;I.e=.1;}
+  // visitante simulado: toques, rasgueo, cable, pellizco, carga y descarga
+  const g=[];if(modo==='sim'){const L=lista[0]==='vD'?.0:0,P=(t,f)=>g.push([t,f]);let id=1;const tap=(t,x,y,d=.12)=>{const n=id++;P(t,T=>I.mano(n,x,y,T,IM));P(t+d,T=>I.quita(n,T));},des=(t,x0,x1,y0,y1,d)=>{const n=id++;P(t,T=>I.mano(n,x0,y0,T,IM));for(let k=1;k<=30;k++)P(t+d*k/30,T=>I.mueve(n,x0+(x1-x0)*k/30,y0+(y1-y0)*k/30,T,IM));P(t+d+.03,T=>I.quita(n,T));};
+   tap(1.5,.62,.45);tap(2.4,.55,.4);tap(2.9,.7,.5);tap(3.5,.5,.35);des(4.6,.76,.4,.5,.4,.9);tap(6.5,.6,.55);des(7.4,.4,.75,.35,.5,.7);tap(9,.5,.5);tap(9.4,.58,.42);tap(9.8,.66,.5);des(11,.75,.42,.4,.5,.6);{const n=id++;P(13.5,T=>I.mano(n,.6,.45,T,IM));P(17.2,T=>I.quita(n,T));}
+   P(27,T=>I.cable(2,T));des(28,.45,.72,.5,.4,.8);P(30.5,T=>I.cable(2,T));P(32,T=>I.abre(1,T));des(33,.75,.4,.45,.45,1.2);P(36,T=>I.abre(0,T));tap(37,.5,.4);}g.sort((a,b)=>a[0]-b[0]);
+  let tt=0;const F=60;window.AV=async(t)=>{while(tt<=t+1e-6){while(g.length&&g[0][0]<=tt)g.shift()[1](tt);window.E=I.tick(tt);if(Math.round(tt*F)%30===0)await new Promise(r=>setTimeout(r,0));tt+=1/F;}if(!IM.listo(I.plano))await IM.cargar(I.plano);};window.FR=(t)=>{IM.frame(t,window.E);return document.getElementById('c').toDataURL('image/jpeg',.93);};window.I=I;window.S=S;window.ACX=ac;},{w:+w,h:+h,t1:+t1,modo,fps:+fps});
+ fs.mkdirSync(out,{recursive:true});const F=+fps;const T=process.env.TS?process.env.TS.split(',').map(Number):[...Array(Math.round((t1-t0)*F))].map((_,i)=>+t0+i/F);
+ let n=0;for(const t of T){await p.evaluate(t=>AV(t),t);if(F>0||process.env.TS){const t9=Date.now();const fp=(process.env.FP||'').split(',')[n];if(fp)await p.evaluate(async k=>{await CX.IM.cargar(k);E.plano=k;},fp);const d=await p.evaluate(t=>FR(t),t);fs.writeFileSync(`${out}/f${String(n++).padStart(5,'0')}.jpg`,Buffer.from(d.split(',')[1],'base64'));if(process.env.V)console.log(t,Date.now()-t9,await p.evaluate(()=>JSON.stringify({K:I.K,e:+I.e.toFixed(2),d:I.dormida,p:I.plano,on:S.v.map(o=>+o.on).join(''),rot:!!I.rot,c:!!I.carga})));}}
+ if(audio==='1'){await p.evaluate(t=>AV(t),+t1-.05);const a=await p.evaluate(async()=>{const b=await ACX.startRendering(),n=b.length,o=new Int16Array(n*2),L=b.getChannelData(0),R=b.getChannelData(1);let c=0;for(let i=0;i<n;i++){if(Math.abs(L[i])>1||Math.abs(R[i])>1)c++;o[2*i]=Math.max(-1,Math.min(1,L[i]))*32767;o[2*i+1]=Math.max(-1,Math.min(1,R[i]))*32767;}const u=new Uint8Array(o.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);});fs.writeFileSync(out+'/a.pcm',Buffer.from(a,'base64'));}
+ await b.close();srv.close();});

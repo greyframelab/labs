@@ -52,8 +52,8 @@ export async function consola() {
   async function arrancar() {
     $('arrancar').disabled = true; $('arrancar').textContent = 'EN MARCHA';
     actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 }); await actx.resume();
-    motor = new Motor(actx, Date.now() & 0xffffff); motor.volumen(+$('vol').value); motor.arranca(actx.currentTime + 0.25);
-    if (ultimo) motor.dato({ ...ultimo, fuera: velo(ultimo).fuera }, actx.currentTime);
+    const M = new Motor(actx, Date.now() & 0xffffff); $('e-son').textContent = 'CARGANDO …'; await M.carga('snd/', (k) => ($('e-son').textContent = 'CARGANDO ' + Math.round(k * 100) + ' %')); motor = M; motor.volumen(+$('vol').value); motor.arranca(actx.currentTime + 0.25);
+    motor.setPlano(estacion(tau(ahora())).n, actx.currentTime); if (ultimo) motor.dato({ ...ultimo, fuera: velo(ultimo).fuera }, actx.currentTime);
     $('e-son').textContent = 'EN MARCHA';
     setInterval(() => motor.programa(actx.currentTime + 1.5), 300);
     setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000);
@@ -100,8 +100,8 @@ export async function salida() {
   soySalida('veil-salida');
   // ritmo: tope de ~2,1 Mpx, resolución adaptable y 30 fps exactos si la gráfica no llega (ritmo-gpu.js)
   let W, H, ult = '', T0 = null, fija = null, visto = false, hay = false;
-  const R = crearRitmo({ minEsc: 0.55, alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); } }); [W, H] = R.dims();
-  const E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() }); await E.lista;
+  let E = null; const R = crearRitmo({ minEsc: 0.55, alCambiar: (w, h) => { W = w; H = h; E.resize(w, h); E.alivio(R.esc < 0.8 || R.medio); } }); [W, H] = R.dims();
+  E = crearEscena({ canvas: $('o'), w: W, h: H, calidad: CAL() }); await E.lista;
   ch.onmessage = (e) => { const m = e.data || {};
     if (m.tipo === 'dato') { const j = JSON.stringify(m.d); if (j !== ult) { ult = j; E.estado(m.d); } hay = true; T0 = m.T0; fija = m.fija; }
     if (m.tipo === 'golpe') E.golpe(m.t);

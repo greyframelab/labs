@@ -7,7 +7,7 @@ const { chromium } = require(process.env.PW || 'playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..', '..');
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 (async () => {
   const [ruta, out, fps = '30', extra] = process.argv.slice(2);
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, headless: !process.env.GPU,

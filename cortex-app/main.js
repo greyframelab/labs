@@ -1,4 +1,4 @@
-// VØID_LOOM · CÓRTEX · app de escritorio
+// VØID_LOOM · CORTEX · app de escritorio
 // Envuelve cortex/ en una app para Windows y Mac que funciona sin internet:
 // · todo va dentro (código y la noche de EEG que hace de partitura): no descarga nada
 // · en PÚBLICO el micro de la sala se analiza en el ordenador, sin enviar ni guardar nada
@@ -38,7 +38,7 @@ const saveCfg = () => { try { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, nul
 const INSTALL = cfg.instalacion || process.argv.includes('--instalacion');
 // en instalación con proyector: consola en la pantalla principal y la SALIDA sola en el proyector
 const pageURL = () => 'cortex://app/index.html' + (INSTALL ? '?museo&modo=' + (['pub', 'ddj'].includes(cfg.modo) ? cfg.modo : 'auto') : '');
-const OUT_DIR = (kind) => path.join(app.getPath(kind === 'video' ? 'videos' : 'pictures'), 'VØID_LOOM CÓRTEX');
+const OUT_DIR = (kind) => path.join(app.getPath(kind === 'video' ? 'videos' : 'pictures'), 'VØID_LOOM CORTEX');
 
 let win = null, quitting = false;
 
@@ -78,7 +78,7 @@ function placeInstall() { if (win && INSTALL && !external()) fullOn(screen.getPr
 function createWindow() {
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 640, show: false,
-    backgroundColor: '#000000', title: 'VØID_LOOM · CÓRTEX', autoHideMenuBar: true,
+    backgroundColor: '#000000', title: 'VØID_LOOM · CORTEX', autoHideMenuBar: true,
     frame: !(INSTALL && !external()), webPreferences: { backgroundThrottling: false },
   });
   win.once('ready-to-show', () => { if (INSTALL && !external()) placeInstall(); else win.maximize(); win.show(); });
@@ -86,7 +86,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/salida\.html/.test(url)) {
       const d = external() || displayOf(win);
-      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · CÓRTEX · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } };
+      return { action: 'allow', overrideBrowserWindowOptions: { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, backgroundColor: '#000000', title: 'VØID_LOOM · CORTEX · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } };
     }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -112,7 +112,7 @@ function createWindow() {
   win.on('close', (e) => {
     if (quitting) return;
     e.preventDefault();
-    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · CÓRTEX?', detail: 'Se apagan la obra y el sonido.' })
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Cerrar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Cerrar VØID_LOOM · CORTEX?', detail: 'Se apagan la obra y el sonido.' })
       .then((r) => { if (r.response === 0) { quitting = true; app.quit(); } });
   });
   win.on('closed', () => { win = null; });
@@ -126,12 +126,12 @@ async function restartAsk(msg) {
 function buildMenu() {
   const mac = process.platform === 'darwin';
   const t = [
-    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · CÓRTEX' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
-    { label: 'Córtex', submenu: [
+    ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de VØID_LOOM · CORTEX' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar otras' }, { type: 'separator' }, { role: 'quit', label: 'Salir' }] }] : []),
+    { label: 'Cortex', submenu: [
       { label: 'Modo instalación (arranca sola en el proyector)', type: 'checkbox', checked: cfg.instalacion, click: (m) => { cfg.instalacion = m.checked; saveCfg(); restartAsk(m.checked ? 'Modo instalación activado' : 'Modo instalación desactivado'); } },
       { label: 'La instalación arranca en', submenu: [
-        { label: 'AUTOPLAY (cada pase toca otro tramo de la noche)', type: 'radio', checked: !['pub', 'ddj'].includes(cfg.modo), click: () => { cfg.modo = 'auto'; saveCfg(); if (INSTALL) restartAsk('La instalación arrancará en AUTOPLAY'); } },
-        { label: 'PÚBLICO (el cerebro duerme hasta que la sala lo toca con la voz o las manos)', type: 'radio', checked: cfg.modo === 'pub', click: () => { cfg.modo = 'pub'; saveCfg(); if (INSTALL) restartAsk('La instalación arrancará en PÚBLICO'); } },
+        { label: 'SOLA (toca ella, sin fin)', type: 'radio', checked: !['pub', 'ddj'].includes(cfg.modo), click: () => { cfg.modo = 'auto'; saveCfg(); if (INSTALL) restartAsk('La instalación arrancará en AUTOPLAY'); } },
+        { label: 'PÚBLICO (duerme hasta que alguien la toca: pantalla táctil, ratón o voz)', type: 'radio', checked: cfg.modo === 'pub', click: () => { cfg.modo = 'pub'; saveCfg(); if (INSTALL) restartAsk('La instalación arrancará en PÚBLICO'); } },
         { label: 'INTÉRPRETE (DDJ-200 + micro)', type: 'radio', checked: cfg.modo === 'ddj', click: () => { cfg.modo = 'ddj'; saveCfg(); if (INSTALL) restartAsk('La instalación arrancará en INTÉRPRETE'); } },
       ] },
       { label: 'Abrir al encender el ordenador', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }) },
@@ -146,7 +146,7 @@ function buildMenu() {
     ] },
     { label: 'Ver', submenu: [
       { label: 'Recargar', accelerator: 'CmdOrCtrl+Shift+R', click: async () => {
-        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar CÓRTEX?', detail: 'La obra y el sonido se cortan un momento.' });
+        const a = await dialog.showMessageBox(win, { buttons: ['Recargar', 'Cancelar'], defaultId: 1, cancelId: 1, message: '¿Recargar CORTEX?', detail: 'La obra y el sonido se cortan un momento.' });
         if (a.response === 0 && win) win.loadURL(pageURL());
       } },
       { type: 'separator' },

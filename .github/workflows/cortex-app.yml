@@ -1,9 +1,9 @@
-# VØID_LOOM · CÓRTEX · genera la app de escritorio para Windows y Mac
+# VØID_LOOM · CORTEX · genera la app de escritorio para Windows y Mac
 # Se ejecuta al cambiar cortex/ o cortex-app/ en main, o a mano desde la pestaña Actions.
 # En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
 # Mete dentro el código y la noche de EEG que hace de partitura: la app funciona sin internet.
 # Deja los ejecutables en la release "cortex-app-latest" del repo.
-name: VØID_LOOM · CÓRTEX · app
+name: VØID_LOOM · CORTEX · app
 
 on:
   workflow_dispatch:
@@ -70,5 +70,5 @@ jobs:
           ls -la out
           gh release delete cortex-app-latest --cleanup-tag -y || true
           gh release create cortex-app-latest out/* --prerelease --target "$GITHUB_SHA" \
-            --title "VØID_LOOM · CÓRTEX · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · CÓRTEX para Windows y Mac: un cerebro hecho de neuronas que toca, con una noche real de EEG, su sonido y su imagen en tiempo real. Modos AUTOPLAY y PÚBLICO (micrófono). Funciona sin internet. Instrucciones en cortex-app/README.md."
+            --title "VØID_LOOM · CORTEX · app de escritorio (última)" \
+            --notes "App de escritorio de VØID_LOOM · CORTEX para Windows y Mac: la noche real de una persona dormida en diecisiete láminas de cristal que se tocan con las manos, la voz o una DDJ-200. Funciona sin internet. Instrucciones en cortex-app/README.md."
