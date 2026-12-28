@@ -1,34 +1,26 @@
 # VØID_LOOM · NOBODY · empaqueta la luz (un webp por electrodo y plano) y los disparos. Uso: python3 empaqueta.py h A B ... | v A B ... | datos
+# Limpieza: Open Image Denoise (Intel), guiada por el color y la normal de la primera superficie, que el trazador guarda sin ruido: asi no se pierde una vena.
 import numpy as np,cv2,sys,json,os
 W0='/home/claude/wet/';sys.path.insert(0,W0);OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');K=8.;J=OUT+'/luz/luz.json'
-from multiprocessing import Pool
-def enc(p,x,q=95):cv2.imwrite(p,(np.clip(np.cbrt(np.clip(x,0,K)/K)*255+np.random.default_rng(1).uniform(-.5,.5,x.shape),0,255)+.5).astype(np.uint8)[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,q])
-def limpia(a,wall,dos=1):
-    m=max(np.percentile(a,99.93 if wall else 99.7),1e-5);x=np.sqrt(np.clip(a/m,0,4)/4);hi=np.clip(a/m-4,0,None);u=(x*65535).astype(np.uint16)
-    d=np.stack([cv2.fastNlMeansDenoising(u[:,:,c].copy(),h=[3400. if wall else 2300.],templateWindowSize=5,searchWindowSize=13,normType=cv2.NORM_L1) for c in range(3)],-1).astype(np.float32)/65535
-    if not wall and dos:                                      # lo que llega por laminas esmeriladas trae grano grueso: segunda pasada solo donde lo hay
-        g=d.max(-1);b=cv2.GaussianBlur(g,(0,0),2.);n=cv2.GaussianBlur(np.abs(g-b),(0,0),14);w=np.clip((n-.006)/.010,0,1)[...,None]
-        if w.max()>0:
-            f=cv2.GaussianBlur(d,(0,0),5);G=np.abs(cv2.Sobel(f.max(-1),cv2.CV_32F,1,0))+np.abs(cv2.Sobel(f.max(-1),cv2.CV_32F,0,1));e=cv2.bilateralFilter(cv2.GaussianBlur(d,(0,0),2.2),0,.10,9);w=w*(n[...,None]>0);d=d*(1-w)+e*w
-    return (d**2*4+np.minimum(hi,3 if wall else 99))*m
+def enc(p,x,q=92):cv2.imwrite(p,(np.clip(np.cbrt(np.clip(x,0,K)/K)*255+np.random.default_rng(1).uniform(-.5,.5,x.shape),0,255)+.5).astype(np.uint8)[:,:,::-1],[cv2.IMWRITE_WEBP_QUALITY,q])
 def plano(s,k):
-    wall=k in'VWF';H,W=(1080,1920) if s=='h' else (1920,1080);nb=47 if wall else 10;f=f'{W0}{"b" if s=="h" else "v"}/{k}'
-    if s=='h' and wall and os.path.exists(f+'.npy'):b=np.load(f+'.npy',mmap_mode='r');bb=np.load(f+'_bb.npy') if wall else None;g=lambda i:np.asarray(b[i],np.float32)
-    else:
-        rr=np.memmap(f+'.f32',np.float32,'r',shape=(H,W,nb,3));bb=None;g=lambda i:limpia(np.array(rr[:,:,i]),wall and i<45)
+    from od import lim,feat
+    wall=k in'WF';f=f'{W0}{"n" if s=="h" else "nv"}/{k}.f32';nb=47 if wall else 10;px=os.path.getsize(f)//(nb*12);W=int(round((px*16/9)**.5));H=px//W
+    if s=='v':W,H=H,W
+    r=np.memmap(f,np.float32,'r',shape=(H,W,nb,3));al,no=feat(f,H,W);g=lambda i:lim(np.array(r[:,:,i]),al,no);dw,dh=(240,135) if s=='h' else (135,240)
     d=OUT+f'/luz/{s}{k}';os.makedirs(d,exist_ok=True);M=[]
     if not wall:
         for i in range(10):x=g(i);m=float(max(np.percentile(x,99.7),1e-5));M.append(m);enc(f'{d}/{i}.webp',x/m)
-        q=np.fromfile(f'{W0}{"b" if s=="h" else "v"}/d{k}.f32',np.float32).reshape(H//2,W//2,2);z=np.where(q[...,1]>0,q[...,1],q[...,0]);z=1/np.clip(z,.3,30);z=cv2.GaussianBlur(z.astype(np.float32),(0,0),9);z-=np.median(z);cv2.resize(z,(W//8,H//8),interpolation=cv2.INTER_AREA).astype(np.float16).tofile(d+'/d.bin')
+        a,b=(960,540) if s=='h' else (540,960);q=np.fromfile(f'{W0}{"b" if s=="h" else "v"}/d{k}.f32',np.float32).reshape(b,a,2);z=np.where(q[...,1]>0,q[...,1],q[...,0]);z=1/np.clip(z,.3,30);z=cv2.GaussianBlur(z.astype(np.float32),(0,0),9);z-=np.median(z);cv2.resize(z,(dw,dh),interpolation=cv2.INTER_AREA).astype(np.float16).tofile(d+'/d.bin')
     else:
-        nc=9 if s=='h' else 5;ix=np.zeros((9,H//8,W//8),np.uint8);ac=[np.zeros((H,W,3),np.float32) for _ in range(9)];lu=np.zeros((45,H//8,W//8),np.float32)
+        nc=9 if s=='h' else 5;ix=np.zeros((9,dh,dw),np.uint8);ac=[np.zeros((H,W,3),np.float32) for _ in range(9)];lu=np.zeros((45,dh,dw),np.float32)
         for i in range(45):
-            x=g(i);m=float(max(np.percentile(x,99.93),1e-5));M.append(m);r,c=divmod(i,nc);l=(r%3)*3+c%3;ac[l]+=x/m;lu[i]=cv2.GaussianBlur(cv2.resize(x.max(-1)/m,(W//8,H//8),interpolation=cv2.INTER_AREA),(0,0),4)
+            x=g(i);m=float(max(np.percentile(x,99.93),1e-5));M.append(m);R,c=divmod(i,nc);l=(R%3)*3+c%3;ac[l]+=x/m;lu[i]=cv2.GaussianBlur(cv2.resize(x.max(-1)/m,(dw,dh),interpolation=cv2.INTER_AREA),(0,0),4)
         for l in range(9):
-            C=[i for i in range(45) if (divmod(i,nc)[0]%3)*3+divmod(i,nc)[1]%3==l];ix[l]=np.array(C)[np.argmax(lu[C],0)];enc(f'{d}/{l}.webp',ac[l],93)
+            C=[i for i in range(45) if (divmod(i,nc)[0]%3)*3+divmod(i,nc)[1]%3==l];ix[l]=np.array(C)[np.argmax(lu[C],0)];enc(f'{d}/{l}.webp',ac[l],90)
         for i in(45,46):x=g(i);m=float(max(np.percentile(x,99.7),1e-5));M.append(m);enc(f'{d}/{i-36}.webp',x/m)
         ix.tofile(d+'/i.bin')
-    j=json.load(open(J)) if os.path.exists(J) else {};j[s+k]=dict(m=[round(x,6) for x in M],muro=int(wall));json.dump(j,open(J,'w'));print(s+k,sum(os.path.getsize(d+'/'+x) for x in os.listdir(d))//1024,'KB',flush=True)
+    j=json.load(open(J)) if os.path.exists(J) else {};j[s+k]=dict(m=[round(x,6) for x in M],muro=int(wall));json.dump(j,open(J,'w'));print(s+k,W,H,sum(os.path.getsize(d+'/'+x) for x in os.listdir(d))//1024,'KB',flush=True)
 def datos():
     from org import all;o=[];A=all();B=[]
     MES='jan feb mar apr may jun jul aug sep oct nov dec'.split()

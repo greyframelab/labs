@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261228d">
+<link rel="stylesheet" href="site.css?v=20261228e">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
@@ -130,9 +130,9 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20261228d"></script>
-<script src="data.js?v=20261228d"></script>
-<script src="site.js?v=20261228d"></script>
+<script src="hero.js?v=20261228e"></script>
+<script src="data.js?v=20261228e"></script>
+<script src="site.js?v=20261228e"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -236,7 +236,7 @@ document.getElementById('q-prev').onclick=()=>{QI=(QI-1+QIDS.length)%QIDS.length
 document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote();qAuto();};
 
 /* hero */
-const REEL={nobody:[.50,.45],'the-listener':[.45,.40],'blind-spot':[.5,.47],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],rostro:[.5,.40],sever:[.55,.45]}; // elegidas por Toni, en este orden; id: centro de interés [x,y] y, si hace falta, sufijo de la imagen
+const REEL={nobody:[.50,.38],'the-listener':[.45,.40],'blind-spot':[.5,.47],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],rostro:[.5,.40],sever:[.55,.45]}; // elegidas por Toni, en este orden; id: centro de interés [x,y] y, si hace falta, sufijo de la imagen
 const RIDS=Object.keys(REEL); let HI=0, HW=-1; // HW: obra pedida con las flechas, mientras llega
 const hFill=document.getElementById('h-fill');
 const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),RIDS.map(id=>({src:`img/${id}${REEL[id][2]||''}.jpg`,f:REEL[id]})),i=>{ if(HW>=0&&i!==HW) return; HW=-1; HI=i; renderHero(); },k=>{ hFill.style.transform=`scaleX(${k.toFixed(4)})`; });
