@@ -1,19 +1,19 @@
-# VØID_LOOM · CÓRTEX · app de escritorio
+# VØID_LOOM · CORTEX · app de escritorio
 
 [`cortex/`](../cortex/README.md) como programa para Windows y Mac que funciona **sin internet**: el código y la noche de EEG que hace de partitura van dentro.
-CÓRTEX en el navegador sigue igual; esta app es otra forma de abrirla, pensada para sala.
+CORTEX en el navegador sigue igual; esta app es otra forma de abrirla, pensada para sala.
 
 ## Descargar
 
 Release **cortex-app-latest** del repo. Se regenera sola cada vez que cambian `cortex/` o `cortex-app/` en `main`:
 
-- **Windows:** `VOID_LOOM-CÓRTEX-…-windows-instalador.exe` (se instala) o `…-windows-portable.exe` (se abre sin instalar). En sala, mejor el instalador: el portable se descomprime en cada arranque.
-- **Mac:** `VOID_LOOM-CÓRTEX-…-mac-arm64.dmg` (Apple Silicon) o `…-mac-x64.dmg` (Intel).
+- **Windows:** `VOID_LOOM-CORTEX-…-windows-instalador.exe` (se instala) o `…-windows-portable.exe` (se abre sin instalar). En sala, mejor el instalador: el portable se descomprime en cada arranque.
+- **Mac:** `VOID_LOOM-CORTEX-…-mac-arm64.dmg` (Apple Silicon) o `…-mac-x64.dmg` (Intel).
 
 La app no está firmada con certificado de pago, así que la primera vez el sistema avisa:
 
 - **Windows:** «Windows protegió su PC» → *Más información* → *Ejecutar de todas formas*.
-- **Mac:** clic derecho sobre la app → *Abrir* → *Abrir*. Si dice que está dañada, ejecuta `xattr -cr "/Applications/VØID_LOOM CÓRTEX.app"` en Terminal. La primera vez pide permiso para el micrófono (Ajustes del Sistema › Privacidad › Micrófono); solo hace falta para PÚBLICO.
+- **Mac:** clic derecho sobre la app → *Abrir* → *Abrir*. Si dice que está dañada, ejecuta `xattr -cr "/Applications/VØID_LOOM CORTEX.app"` en Terminal. La primera vez pide permiso para el micrófono (Ajustes del Sistema › Privacidad › Micrófono); solo hace falta para PÚBLICO.
 
 ## Fluidez
 
@@ -30,7 +30,7 @@ El micrófono de la sala se analiza **en el propio ordenador**: nivel, golpes, t
 
 ## Menú
 
-- **Córtex › Modo instalación:** al abrir, arranca sola (sin clic) en el modo elegido en *La instalación arranca en*: AUTOPLAY, PÚBLICO o INTÉRPRETE (DDJ-200). La obra va al proyector (o a la única pantalla) a pantalla completa. Escape no saca de pantalla completa en este modo.
+- **Córtex › Modo instalación:** al abrir, arranca sola (sin clic) en el modo elegido en *La instalación arranca en*: SOLA, PÚBLICO o INTÉRPRETE (DDJ-200). La obra va al proyector (o a la única pantalla) a pantalla completa. Escape no saca de pantalla completa en este modo.
 - **Córtex › Abrir al encender el ordenador:** junto con el modo instalación, el ordenador arranca directamente en la obra.
 - **Pantalla › Pantalla completa** (Ctrl/⌘+⇧+F) y **Mover a la siguiente pantalla** (Ctrl/⌘+⇧+M), para llevarla al proyector.
 

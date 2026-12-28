@@ -1,8 +1,8 @@
 {
   "name": "voidloom-cortex",
-  "productName": "VØID_LOOM CÓRTEX",
-  "version": "1.0.0",
-  "description": "VØID_LOOM · CÓRTEX · instrumento cerebro: una noche real de EEG toca sonido e imagen en tiempo real, con modo PÚBLICO por micrófono, sin internet",
+  "productName": "VØID_LOOM CORTEX",
+  "version": "2.0.0",
+  "description": "VØID_LOOM · CORTEX · la noche de una persona dormida en diecisiete láminas que se tocan, sin internet",
   "author": "VØID_LOOM",
   "license": "MIT",
   "main": "main.js",
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "labs.greyframe.voidloom.cortex",
-    "productName": "VØID_LOOM CÓRTEX",
+    "productName": "VØID_LOOM CORTEX",
     "copyright": "VØID_LOOM",
     "directories": {
       "output": "dist",
@@ -51,7 +51,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "VØID_LOOM CÓRTEX",
+      "shortcutName": "VØID_LOOM CORTEX",
       "artifactName": "VOID_LOOM-CORTEX-${version}-windows-instalador.${ext}"
     },
     "portable": {
@@ -65,7 +65,7 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "CÓRTEX escucha la sala en el modo PÚBLICO: los sonidos del visitante entran al cerebro como un canal más. El audio se analiza en este ordenador y no se envía ni se guarda."
+        "NSMicrophoneUsageDescription": "CORTEX escucha la sala en el modo PÚBLICO: los sonidos del visitante entran al cerebro como un canal más. El audio se analiza en este ordenador y no se envía ni se guarda."
       },
       "target": [
         {
