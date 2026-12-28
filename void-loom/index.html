@@ -13,13 +13,12 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261228b">
+<link rel="stylesheet" href="site.css?v=20261228d">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
   <ul id="menu">
     <li><a class="l" href="#works" data-i="nav.works">Works</a></li>
-    <li><a class="l" href="#partitura" data-i="nav.partitura">Partitura</a></li>
     <li><a class="l" href="#archive" data-i="nav.archive">Archive</a></li>
     <li><a class="l" href="#audio" data-i="nav.audio">Audio</a></li>
     <li><a class="l" href="#releases" data-i="nav.releases">Instruments</a></li>
@@ -36,15 +35,14 @@
 <header class="hero" id="top">
   <div class="reel" id="reel" aria-hidden="true"></div>
   <h1 class="word" aria-label="VØID_LOOM"><span class="one" data-mx="VØID_LOOM"></span><span class="two a" data-mx="VØID"></span><span class="two" data-mx="_LOOM"></span></h1>
-  <div class="bar"><p class="say" data-i="hero.l">Installations driven by live data</p><div class="dots" id="h-dots"></div><p class="now" id="nowline"></p></div>
+  <div class="bar"><p class="say" data-i="hero.l">Installations driven by live data</p><div class="count"><button type="button" id="h-prev" aria-label="Previous work">‹</button><span id="h-n"></span><span class="bar-l" aria-hidden="true"><i id="h-fill"></i></span><button type="button" id="h-next" aria-label="Next work">›</button></div><p class="now" id="nowline"></p></div>
 </header>
 
 <main>
 
 <section class="intro tick" id="intro">
-  <h2>VØID_LOOM</h2>
-  <p data-i="st.big">The works listen. A deep-space antenna, the machines crossing the sky above you, a brain asleep, your own voice. What they hear becomes light and sound — here, once.</p>
-  <p data-i="st.p2">Each piece looks at an infrastructure we stopped seeing and gives it a body in a dark room, where a signal finally becomes visible.</p>
+  <p data-i="st.big">VØID_LOOM makes audiovisual installations. Many of them read data live: the NASA antennas that talk to space probes, the satellites passing over the room, what people are writing on Wikipedia. Image and sound are generated on the spot from that data.</p>
+  <p data-i="st.p2">They are shown in dark rooms, as large projections. Other works are instruments, played live.</p>
 </section>
 
 
@@ -59,6 +57,8 @@
 <p class="foot-row s grey" style="margin:0" data-i="au.k">VØID_LOOM also makes music: dark ambient and experimental electronics, to be heard without images.</p>
 <div class="tracks" id="tracklist"></div>
 
+<!-- PARTITURA, oculta hasta que haya sala y fecha. Para recuperarla: quitar este comentario, revisar textos y obras,
+     y volver a poner "partitura" en el menú, el pie, la plantilla de obra y la lista de "nav activa".
 <section class="partitura" id="partitura">
   <img src="img/murmullo-2.jpg" alt="" loading="lazy">
   <div class="in">
@@ -71,9 +71,9 @@
       <li><span class="n">III</span><b class="s" data-i="pa.3w">Rupture · The visitor</b><span data-i="pa.3">The work turns to you. Your face, your word.</span></li>
       <li><span class="n">IV</span><b class="s" data-i="pa.4w">Echo · The archive</b><span data-i="pa.4">Eighteen loops, black to black, breathing on their own.</span></li>
     </ol>
-    <p class="testigo s" id="testigo" aria-live="polite"></p>
   </div>
 </section>
+-->
 
 <section class="quote" aria-roledescription="carousel" aria-label="Lines from the works">
   <div id="q-imgs"></div>
@@ -124,21 +124,21 @@
 </main>
 
 <footer>
-  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#partitura">Partitura</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
   <div><h4 class="s" data-i="ft.live">Instruments</h4><ul><li><a href="../live/">VØID_LOOM LIVE</a></li><li><a href="../the-listener/">The Listener</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../unreachable/">Unreachable</a></li></ul></div>
   <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener" data-i="ft.paint">Painting · Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20261228b"></script>
-<script src="data.js?v=20261228b"></script>
-<script src="site.js?v=20261228b"></script>
+<script src="hero.js?v=20261228d"></script>
+<script src="data.js?v=20261228d"></script>
+<script src="site.js?v=20261228d"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
  'hero.l':'Instalaciones que funcionan con datos en vivo',
- 'st.big':'Las obras escuchan. Una antena de espacio profundo, las máquinas que cruzan el cielo sobre ti, un cerebro dormido, tu propia voz. Lo que oyen se vuelve luz y sonido — aquí, una sola vez.',
- 'st.p2':'Cada pieza mira una infraestructura que dejamos de ver y le da un cuerpo en una sala oscura, donde por fin una señal se hace visible.',
+ 'st.big':'VØID_LOOM hace instalaciones audiovisuales. Muchas leen datos en directo: las antenas de la NASA que hablan con las sondas espaciales, los satélites que pasan por encima de la sala, lo que la gente escribe en Wikipedia. Con esos datos generan la imagen y el sonido en el momento.',
+ 'st.p2':'Se muestran en salas oscuras, en proyecciones de gran tamaño. Otras piezas son instrumentos y se tocan en directo.',
  'pa.k':'Exposición individual · en preparación',
  'pa.intro':'Cada pieza la toca una partitura: el planeta, un cuerpo dormido, el visitante, el archivo de la propia máquina. La exposición las recorre en cuatro actos, de lo más lejano a lo más íntimo.',
  'pa.1w':'Señal · El mundo','pa.1':'Datos abiertos, en vivo. Eres testigo.','pa.2w':'Tensión · El cuerpo','pa.2':'Un cerebro que duerme, una cara que sigue sintiendo.',
@@ -172,7 +172,7 @@ function render(){
     return `<div class="row"><span class="s grey">${fmt(d)}</span><a class="t" href="${workURL(id)}" style="text-decoration:none">${esc(t)}</a><p>${esc(w[LANG].kind)} · Windows / macOS</p>
       <span class="d"><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${w.open}"><i>${UI[LANG].dl}</i></a></span></div>`; }).join('');
   try{ renderTracks(); }catch(e){ console.error('audio',e); }
-  renderQuote(); testigoText(); renderHero();
+  renderQuote(); renderHero();
 }
 
 /* AUDIO: reproductor propio, una pista a la vez; la forma de onda viene precalculada en data.js */
@@ -237,31 +237,21 @@ document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote
 
 /* hero */
 const REEL={nobody:[.50,.45],'the-listener':[.45,.40],'blind-spot':[.5,.47],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],rostro:[.5,.40],sever:[.55,.45]}; // elegidas por Toni, en este orden; id: centro de interés [x,y] y, si hace falta, sufijo de la imagen
-const RIDS=Object.keys(REEL); let HI=0; const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),RIDS.map(id=>({src:`img/${id}${REEL[id][2]||''}.jpg`,f:REEL[id]})),i=>{ HI=i; renderHero(); });
-function renderHero(){ const id=RIDS[HI], w=WORKS[id], el=document.getElementById('nowline'); if(!w) return;
-  el.innerHTML=`<a href="${workURL(id)}"><b>${esc(w.t)}</b><span>${esc(w[LANG].kind)}</span></a>`;
-  document.getElementById('h-dots').innerHTML=RIDS.map((r,k)=>`<button type="button" aria-label="${esc(WORKS[r].t)}"${k===HI?' aria-current="true"':''}></button>`).join('');
-  document.querySelectorAll('#h-dots button').forEach((b,k)=>b.onclick=()=>hero.go(k)); }
+const RIDS=Object.keys(REEL); let HI=0, HW=-1; // HW: obra pedida con las flechas, mientras llega
+const hFill=document.getElementById('h-fill');
+const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),RIDS.map(id=>({src:`img/${id}${REEL[id][2]||''}.jpg`,f:REEL[id]})),i=>{ if(HW>=0&&i!==HW) return; HW=-1; HI=i; renderHero(); },k=>{ hFill.style.transform=`scaleX(${k.toFixed(4)})`; });
+function heroGo(d){ HI=HW=(HI+d+RIDS.length)%RIDS.length; hero.go(HI); renderHero(); }
+document.getElementById('h-prev').onclick=()=>heroGo(-1); document.getElementById('h-next').onclick=()=>heroGo(1);
+function renderHero(){ const id=RIDS[HI], w=WORKS[id], es=LANG==='es'; if(!w) return;
+  document.getElementById('nowline').innerHTML=`<a href="${workURL(id)}"><span><b style="color:var(--ink)">${esc(w.t)}</b>${esc(w[LANG].kind)}</span><i>${es?'Ver obra':'View work'} →</i></a>`;
+  document.getElementById('h-n').textContent=`${String(HI+1).padStart(2,'0')} / ${RIDS.length}`;
+  document.getElementById('h-prev').ariaLabel=es?'Obra anterior':'Previous work'; document.getElementById('h-next').ariaLabel=es?'Obra siguiente':'Next work'; }
 renderHero();
-
-/* testigo: Wikipedia en vivo, solo si llega el dato */
-let ev=[], live=false;
-function testigoText(){ const el=document.getElementById('testigo'); if(!el) return; if(!live){ el.innerHTML=''; return; }
-  const now=Date.now(); ev=ev.filter(e=>now-e.t<30000); const ls=new Set(ev.map(e=>e.w));
-  el.innerHTML=LANG==='es'?`<i></i><b>Wikipedia · en directo</b> · ${ev.length} ediciones humanas en ${ls.size} idiomas · últimos 30 s`:`<i></i><b>Wikipedia · live</b> · ${ev.length} human edits in ${ls.size} languages · last 30 s`; }
-(function(){ if(!('EventSource' in window)) return; let es=null;
-  new IntersectionObserver(([e])=>{
-    if(e.isIntersecting&&!es){ es=new EventSource('https://stream.wikimedia.org/v2/stream/recentchange');
-      es.onmessage=m=>{ try{ const d=JSON.parse(m.data); if(d.bot||!(d.server_name||'').endsWith('wikipedia.org')) return; ev.push({t:Date.now(),w:d.server_name.split('.')[0]}); live=true; }catch(_){} };
-      es.onerror=()=>{ live=false; testigoText(); }; }
-    else if(!e.isIntersecting&&es){ es.close(); es=null; live=false; ev=[]; testigoText(); }
-  },{rootMargin:'200px'}).observe(document.getElementById('partitura'));
-  setInterval(testigoText,1000); })();
 
 /* nav activa */
 const links=[...document.querySelectorAll('.nav a.l')];
 const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id)); }),{rootMargin:'-45% 0px -50% 0px'});
-['works','partitura','archive','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
+['works','archive','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
 
 /* enlaces antiguos (#the-listener) → página de la obra */
 const h0=location.hash.slice(1); if(WORKS[h0]) location.replace(workURL(h0));
