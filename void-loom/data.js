@@ -11,7 +11,7 @@ const ACTS=[
 ];
 
 const WORKS={
- 'nobody':{t:'NOBODY',acc:'#FF7A4A',img:'img/nobody.jpg',open:'../nobody/',rel:'nobody-app-latest',src:'nobody',live:false,
+ 'nobody':{t:'NOBODY',acc:'#FF7A4A',img:'img/nobody.jpg',imgV:'img/nobody-v.jpg',open:'../nobody/',rel:'nobody-app-latest',src:'nobody',live:false,
   en:{kind:'Real data installation',line:'A terminal questions a piece of human brain grown in a laboratory. It can only answer by firing.',score:'856,988 signals recorded in living human tissue',
    txt:['Behind sheets of clouded glass there is a piece of human brain tissue, grown in a laboratory and wired to a machine. A terminal writes to it: what are you, body, eyes, mouth. The answers are short. It has none of those things.',
     'The only thing it can do is fire, and everything in the room is made of that. Each light is one electrode at the instant of a real discharge, each line of code is its time and its voltage, and each note is the same discharge striking a tuned bowl. There are 45 pieces of tissue and 856,988 signals, recorded in 2025.',
