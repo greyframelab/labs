@@ -13,13 +13,12 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261228a">
+<link rel="stylesheet" href="site.css?v=20261228b">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
   <ul id="menu">
     <li><a class="l" href="#works" data-i="nav.works">Works</a></li>
-    <li><a class="l" href="#partitura" data-i="nav.partitura">Partitura</a></li>
     <li><a class="l" href="#archive" data-i="nav.archive">Archive</a></li>
     <li><a class="l" href="#audio" data-i="nav.audio">Audio</a></li>
     <li><a class="l" href="#releases" data-i="nav.releases">Instruments</a></li>
@@ -59,6 +58,8 @@
 <p class="foot-row s grey" style="margin:0" data-i="au.k">VØID_LOOM also makes music: dark ambient and experimental electronics, to be heard without images.</p>
 <div class="tracks" id="tracklist"></div>
 
+<!-- PARTITURA, oculta hasta que haya sala y fecha. Para recuperarla: quitar este comentario, revisar textos y obras,
+     y volver a poner "partitura" en el menú, el pie, la plantilla de obra y la lista de "nav activa".
 <section class="partitura" id="partitura">
   <img src="img/murmullo-2.jpg" alt="" loading="lazy">
   <div class="in">
@@ -71,9 +72,9 @@
       <li><span class="n">III</span><b class="s" data-i="pa.3w">Rupture · The visitor</b><span data-i="pa.3">The work turns to you. Your face, your word.</span></li>
       <li><span class="n">IV</span><b class="s" data-i="pa.4w">Echo · The archive</b><span data-i="pa.4">Eighteen loops, black to black, breathing on their own.</span></li>
     </ol>
-    <p class="testigo s" id="testigo" aria-live="polite"></p>
   </div>
 </section>
+-->
 
 <section class="quote" aria-roledescription="carousel" aria-label="Lines from the works">
   <div id="q-imgs"></div>
@@ -124,15 +125,15 @@
 </main>
 
 <footer>
-  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#partitura">Partitura</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
   <div><h4 class="s" data-i="ft.live">Instruments</h4><ul><li><a href="../live/">VØID_LOOM LIVE</a></li><li><a href="../the-listener/">The Listener</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../unreachable/">Unreachable</a></li></ul></div>
   <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener" data-i="ft.paint">Painting · Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20261228a"></script>
-<script src="data.js?v=20261228a"></script>
-<script src="site.js?v=20261228a"></script>
+<script src="hero.js?v=20261228b"></script>
+<script src="data.js?v=20261228b"></script>
+<script src="site.js?v=20261228b"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -172,7 +173,7 @@ function render(){
     return `<div class="row"><span class="s grey">${fmt(d)}</span><a class="t" href="${workURL(id)}" style="text-decoration:none">${esc(t)}</a><p>${esc(w[LANG].kind)} · Windows / macOS</p>
       <span class="d"><a class="cta" href="${REL}${w.rel}"><i>${UI[LANG].app}</i></a><a class="cta" href="${w.open}"><i>${UI[LANG].dl}</i></a></span></div>`; }).join('');
   try{ renderTracks(); }catch(e){ console.error('audio',e); }
-  renderQuote(); testigoText(); renderHero();
+  renderQuote(); renderHero();
 }
 
 /* AUDIO: reproductor propio, una pista a la vez; la forma de onda viene precalculada en data.js */
@@ -244,24 +245,10 @@ function renderHero(){ const id=RIDS[HI], w=WORKS[id], el=document.getElementByI
   document.querySelectorAll('#h-dots button').forEach((b,k)=>b.onclick=()=>hero.go(k)); }
 renderHero();
 
-/* testigo: Wikipedia en vivo, solo si llega el dato */
-let ev=[], live=false;
-function testigoText(){ const el=document.getElementById('testigo'); if(!el) return; if(!live){ el.innerHTML=''; return; }
-  const now=Date.now(); ev=ev.filter(e=>now-e.t<30000); const ls=new Set(ev.map(e=>e.w));
-  el.innerHTML=LANG==='es'?`<i></i><b>Wikipedia · en directo</b> · ${ev.length} ediciones humanas en ${ls.size} idiomas · últimos 30 s`:`<i></i><b>Wikipedia · live</b> · ${ev.length} human edits in ${ls.size} languages · last 30 s`; }
-(function(){ if(!('EventSource' in window)) return; let es=null;
-  new IntersectionObserver(([e])=>{
-    if(e.isIntersecting&&!es){ es=new EventSource('https://stream.wikimedia.org/v2/stream/recentchange');
-      es.onmessage=m=>{ try{ const d=JSON.parse(m.data); if(d.bot||!(d.server_name||'').endsWith('wikipedia.org')) return; ev.push({t:Date.now(),w:d.server_name.split('.')[0]}); live=true; }catch(_){} };
-      es.onerror=()=>{ live=false; testigoText(); }; }
-    else if(!e.isIntersecting&&es){ es.close(); es=null; live=false; ev=[]; testigoText(); }
-  },{rootMargin:'200px'}).observe(document.getElementById('partitura'));
-  setInterval(testigoText,1000); })();
-
 /* nav activa */
 const links=[...document.querySelectorAll('.nav a.l')];
 const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id)); }),{rootMargin:'-45% 0px -50% 0px'});
-['works','partitura','archive','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
+['works','archive','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
 
 /* enlaces antiguos (#the-listener) → página de la obra */
 const h0=location.hash.slice(1); if(WORKS[h0]) location.replace(workURL(h0));
