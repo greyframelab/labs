@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20261229b">
+<link rel="stylesheet" href="site.css?v=20261229c">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
@@ -130,9 +130,9 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20261229b"></script>
-<script src="data.js?v=20261229b"></script>
-<script src="site.js?v=20261229b"></script>
+<script src="hero.js?v=20261229c"></script>
+<script src="data.js?v=20261229c"></script>
+<script src="site.js?v=20261229c"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -222,7 +222,7 @@ player.addEventListener('ended',()=>{ const i=AUDIO.findIndex(x=>x.id===curT); i
 addEventListener('resize',()=>{ document.querySelectorAll('.trk.lv').forEach(el=>drawWave(el,1,AUDIO_LIVE.find(x=>x.id===el.dataset.lv))); document.querySelectorAll('.trk:not(.lv)').forEach(el=>{ const a=AUDIO.find(x=>x.id===el.dataset.id); drawWave(el,el.dataset.id===curT?player.currentTime/a.d:0); }); });
 
 /* citas */
-const QIDS=['nobody','blind-spot','out-of-true','panopticon','near-miss','all-clear','was','event-horizon','overhead','unvisited','the-listener','unreachable','semilla','cortex'];
+const QIDS=['still-seen','nobody','blind-spot','out-of-true','panopticon','near-miss','all-clear','was','event-horizon','overhead','unvisited','the-listener','unreachable','semilla','cortex'];
 let QI=0, qTimer=0;
 document.getElementById('q-imgs').innerHTML=QIDS.map(id=>`<img data-id="${id}" src="img/${id}-2.jpg" alt="" loading="lazy">`).join('');
 document.getElementById('q-dots').innerHTML=QIDS.map(()=>'<i></i>').join('');
@@ -236,7 +236,7 @@ document.getElementById('q-prev').onclick=()=>{QI=(QI-1+QIDS.length)%QIDS.length
 document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote();qAuto();};
 
 /* hero */
-const REEL={nobody:[.50,.38],'the-listener':[.45,.40],'blind-spot':[.5,.47],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],rostro:[.5,.40],sever:[.55,.45]}; // elegidas por Toni, en este orden; id: centro de interés [x,y] y, si hace falta, sufijo de la imagen
+const REEL={'still-seen':[.59,.30],nobody:[.50,.38],'the-listener':[.45,.40],'blind-spot':[.5,.47],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],rostro:[.5,.40],sever:[.55,.45]}; // elegidas por Toni, en este orden; id: centro de interés [x,y] y, si hace falta, sufijo de la imagen
 const RIDS=Object.keys(REEL), VERT=matchMedia('(max-aspect-ratio:3/4)').matches; // en vertical, si la obra tiene imagen propia para móvil (imgV en data.js), se usa esa
  let HI=0, HW=-1; // HW: obra pedida con las flechas, mientras llega
 const hFill=document.getElementById('h-fill');
