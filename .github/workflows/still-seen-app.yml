@@ -1,0 +1,72 @@
+# VØID_LOOM · STILL SEEN · genera la app de escritorio para Windows y Mac
+# Se ejecuta al cambiar still-seen/ o still-seen-app/ en main, o a mano desde la pestaña Actions.
+# En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
+# Mete dentro todo: código, datos, placas y sonido. No necesita internet.
+# Deja los ejecutables en la release "still-seen-app-latest" del repo.
+name: VØID_LOOM · STILL SEEN · app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['still-seen/**', 'still-seen-app/**', '.github/workflows/still-seen-app.yml']
+  pull_request:
+    paths: ['still-seen/**', 'still-seen-app/**', '.github/workflows/still-seen-app.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: still-seen-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: still-seen-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: still-seen-app/package-lock.json
+      - run: npm ci
+      - run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voidloom-still-seen-${{ matrix.target }}
+          path: |
+            still-seen-app/dist/*.exe
+            still-seen-app/dist/*.dmg
+          if-no-files-found: error
+      # cada sistema publica lo suyo en cuanto compila: si GitHub no tiene máquinas Mac libres, Windows no espera (y al revés)
+      - name: Release still-seen-app-latest
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTAS: "App de escritorio de VØID_LOOM · STILL SEEN para Windows y Mac. Doce animales extinguidos en una placa de rayos X: cada registro real de GBIF, contado por año, enciende una luz detrás. Funciona sin internet; con red, consulta GBIF una vez al día. Consola en tu pantalla y SALIDA sola en el proyector. Hay destellos. Instrucciones en still-seen-app/README.md. Cada sistema se publica por separado: la fecha de cada archivo dice de cuándo es."
+        run: |
+          shopt -s nullglob
+          gh release view still-seen-app-latest >/dev/null 2>&1 \
+            || gh release create still-seen-app-latest --prerelease --target "$GITHUB_SHA" --title "VØID_LOOM · STILL SEEN · app de escritorio (última)" --notes "$NOTAS" \
+            || gh release view still-seen-app-latest >/dev/null      # la otra máquina la ha creado a la vez
+          gh release upload still-seen-app-latest dist/*.exe dist/*.dmg --clobber
+          # fuera los archivos de versiones anteriores de este mismo sistema
+          V=$(node -p "require('./package.json').version"); S=${{ matrix.target == 'win' && 'windows' || 'mac' }}
+          for f in $(gh release view still-seen-app-latest --json assets --jq '.assets[].name'); do case "$f" in *"-$V-$S"*) ;; *"-$S"*) gh release delete-asset still-seen-app-latest "$f" -y ;; esac; done
+          gh release edit still-seen-app-latest --notes "$NOTAS"

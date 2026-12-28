@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>STILL SEEN · fotograma a fotograma</title><link rel="stylesheet" href="letra.css"><style>body{margin:0;background:#000}</style><canvas id="c"></canvas>
+<script type="module">import{crea}from'./placa.js';import{planos}from'./planos.js';import{ANIMALES}from'./animales.js';const q=new URLSearchParams(location.search);for(const f of['M3','M4'])await document.fonts.load('20px '+f);
+const E=await crea(c,+q.get('w')||1920,+q.get('h')||1080);let cam=null;window.pon=async id=>{const x=await E.prepara(ANIMALES.find(a=>a.id===id));E.pon(x);cam=planos(x);return x.pa.dur};
+window.cuadro=(t,o)=>{E.dibuja({...cam(t),...o});return c.toDataURL('image/jpeg',.95)};window.marcas=()=>{const p=E.S.pa;return{muere:p.muere,ini:p.ini,tp:p.tp,fin:p.fin,dur:p.dur,pico:p.pico?p.T[p.pico]:null}};window.listo=1</script>
