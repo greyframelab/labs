@@ -277,7 +277,7 @@ const WORKS={
    q:'618 ediciones en 25 idiomas, en los últimos 34 segundos.',
    spec:[['Partitura','Wikimedia EventStreams, recentchange: 20–50 eventos por segundo, las 24 horas'],['Imagen','Obsidiana tallada por el dato; siete planos, un idioma seguido por vuelta'],['Sonido','NADIR: dark ambient, o RITMO: IDM escrito por las ediciones'],['Formato','Proyección, sala oscura, estéreo · primera sala de PARTITURA · app de escritorio'],['Año','2026']]}},
 
- 'cortex':{t:'CORTEX',acc:A.magenta,img:'img/cortex.jpg',open:'../cortex/',rel:'cortex-app-latest',src:'cortex',
+ 'cortex':{t:'CORTEX',acc:A.magenta,img:'img/cortex.jpg',imgV:'img/cortex-v.jpg',open:'../cortex/',rel:'cortex-app-latest',src:'cortex',
   en:{kind:'Audiovisual instrument',line:'One person’s night of sleep, in seventeen sheets of glass you can play.',score:'Sleep EEG, 8.5 hours',
    txt:['A brain made of seventeen translucent sheets, wired to a machine by five cables. Each sheet holds half an hour of one real night: the electroencephalogram of a healthy sleeper. Its colour is what the brain was doing then, from slow waves in red to fast ones in violet.',
     'You play it by hand. Touch a sheet and that half hour sounds; slide and you strum the whole night; hold, and the light gathers until you let go. Press a cable and one voice goes silent.',
