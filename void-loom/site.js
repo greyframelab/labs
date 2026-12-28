@@ -25,6 +25,7 @@ function setLang(l){ LANG=l; document.documentElement.lang=l; try{localStorage.s
   if(window.onLang) window.onLang(l); paintMx(); }
 
 /* navegación */
+{ const f=()=>document.body.classList.toggle('scrolled',scrollY>24); addEventListener('scroll',f,{passive:true}); f(); }
 (function(){ const mb=document.querySelector('.menu-b'), menu=document.getElementById('menu');
   if(mb){ mb.onclick=()=>{ const o=menu.classList.toggle('open'); mb.setAttribute('aria-expanded',o); };
     menu.addEventListener('click',e=>{ if(e.target.closest('a')){ menu.classList.remove('open'); mb.setAttribute('aria-expanded','false'); } }); }
