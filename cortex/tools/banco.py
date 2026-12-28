@@ -10,7 +10,7 @@ sos=lambda x,s:signal.sosfilt(s,x,axis=0)
 lp=lambda x,f,o=2:sos(x,signal.butter(o,f/(SR/2),output='sos'))
 hp=lambda x,f,o=2:sos(x,signal.butter(o,f/(SR/2),'high',output='sos'))
 bp=lambda x,a,b,o=2:sos(x,signal.butter(o,[a/(SR/2),b/(SR/2)],'band',output='sos'))
-Z=np.fromfile('/home/claude/labs/cortex/noche.bin','u1').reshape(-1,6,5)/255*1.5
+Z=np.fromfile('/home/claude/labs/cortex/tools/noche.bin','u1').reshape(-1,6,5)/255*1.5
 B=np.array([a.mean(0) for a in np.array_split(Z,17)]);D=B.mean(2);D=(D-D.min(0))/(D.max(0)-D.min(0));de,th,al,si,be,ga=D.T
 zz=(B.mean(2)-B.mean((0,2)))/B.mean(2).std(0);dom=zz.argmax(1)
 TR=[{0:0,1:0,2:7,3:1,4:3,5:3}[d] for d in dom];TR=[t if t<6 else -5 for t in TR];print('banda dominante',dom.tolist(),'tono',TR)
