@@ -1,7 +1,7 @@
 // VØID_LOOM · NOBODY — el GUION. Cada ciclo es un organoide y una sesión de código: alguien le pregunta y él solo puede disparar.
 // El tiempo es el de la grabación, segundo a segundo. Solo se estiran, 6,5 veces, los dos segundos más densos. Cada organoide sigue donde lo dejó.
 // La última pregunta no tiene hora fija: se busca un silencio que está en la grabación, se pregunta cuando empieza, y se espera.
-// Al final el programa interpreta la respuesta que acabas de ver y devuelve un valor: NOBODY.
+// Al final el programa interpreta la respuesta que acabas de ver y devuelve un valor: nobody.
 import { busca } from './datos.js';
 export const CPS = 24, LENTO = 6.5;
 const miles = (n) => n.toString().replace(/\B(?=(\d{3})+$)/g, ',');

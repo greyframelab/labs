@@ -8,7 +8,7 @@ La pieza `nobody/` empaquetada para Windows y Mac (Electron).
 - **Memoria**: recuerda por qué segundo va cada organoide. Si se apaga la sala, al día siguiente sigue ahí.
 - **Modo instalación** (menú Nobody): arranca sola, abre la salida en el proyector y no se cierra con Escape. También «Abrir al encender el ordenador».
 - Hay destellos: hace falta un aviso en la entrada de la sala.
-- En pantallas con `?calidad=alta` la luz se carga a resolución completa (unos 600 MB de memoria gráfica; por defecto, unos 440 MB).
+- La luz entra a 1920 px y en la gráfica solo están los planos que tocan (unos 350 MB). Con `?calidad=alta`, a 2560 px (unos 600 MB).
 
 Se genera sola con GitHub Actions (`.github/workflows/nobody-app.yml`) al cambiar `nobody/` o `nobody-app/` en main; los ejecutables quedan en la release `nobody-app-latest`.
 
