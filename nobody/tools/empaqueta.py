@@ -12,7 +12,7 @@ def limpia(a,wall,dos=1):
             f=cv2.GaussianBlur(d,(0,0),5);G=np.abs(cv2.Sobel(f.max(-1),cv2.CV_32F,1,0))+np.abs(cv2.Sobel(f.max(-1),cv2.CV_32F,0,1));e=cv2.bilateralFilter(cv2.GaussianBlur(d,(0,0),2.2),0,.10,9);w=w*(n[...,None]>0);d=d*(1-w)+e*w
     return (d**2*4+np.minimum(hi,3 if wall else 99))*m
 def plano(s,k):
-    wall=k in'VW';H,W=(1080,1920) if s=='h' else (1920,1080);nb=47 if wall else 10;f=f'{W0}{"b" if s=="h" else "v"}/{k}'
+    wall=k in'VWF';H,W=(1080,1920) if s=='h' else (1920,1080);nb=47 if wall else 10;f=f'{W0}{"b" if s=="h" else "v"}/{k}'
     if s=='h' and wall and os.path.exists(f+'.npy'):b=np.load(f+'.npy',mmap_mode='r');bb=np.load(f+'_bb.npy') if wall else None;g=lambda i:np.asarray(b[i],np.float32)
     else:
         rr=np.memmap(f+'.f32',np.float32,'r',shape=(H,W,nb,3));bb=None;g=lambda i:limpia(np.array(rr[:,:,i]),wall and i<45)
