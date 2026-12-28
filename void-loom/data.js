@@ -374,7 +374,7 @@ const WORKS={
    spec:[['Partitura','La propia serie: 18 piezas con sus partituras'],['Audio','Grabado · Síntesis (impermanencia) · Ambient NADIR'],['Formato','Instalación continua, sala oscura, proyección, estéreo · OJO opcional · app de escritorio, sin conexión'],['Año','2026']]}},
 };
 
-const GAL={"nobody": 3, "out-of-true": 3, "blind-spot": 3, "hotplug": 3, "panopticon": 3, "no-architect": 3, "near-miss": 3, "all-clear": 3, "was": 3, "spawn": 3, "event-horizon": 3, "sever": 3, "static": 3, "pathogen": 3, "daemon": 3, "veil": 3, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
+const GAL={"nobody": 3, "out-of-true": 3, "blind-spot": 3, "hotplug": 3, "panopticon": 3, "no-architect": 3, "near-miss": 3, "all-clear": 3, "was": 3, "spawn": 3, "event-horizon": 3, "sever": 3, "static": 3, "pathogen": 3, "daemon": 3, "veil": 5, "ledger": 3, "unvisited": 3, "the-listener": 3, "overhead": 3, "unreachable": 3, "murmullo": 3, "cortex": 3, "rostro": 3, "ojo": 3, "semilla": 3, "live": 3};
 
 const SERIES=[['lab-26-masa','Masa'],['lab-27-estratos','Estratos'],['lab-28-eco','Eco'],['lab-29-teseracto','Teseracto'],['lab-30-campo','Campo'],['lab-31-grieta','Grieta'],['lab-32-cimatica','Cimática'],['lab-33-escarcha','Escarcha'],['lab-34-horizonte','Horizonte'],['lab-36-engranaje','Engranaje'],['lab-37-tokamak','Tokamak'],['lab-38-ciudad','Ciudad'],['lab-39-espejos','Espejos'],['lab-40-pliegue','Pliegue'],['lab-41-anillo','Anillo'],['lab-42-orbitas','Órbitas'],['lab-43-estrella','Estrella'],['lab-44-surco','Surco']];
 
