@@ -37,7 +37,7 @@ export const EMOCIONES = {
   'ÉXTASIS': sym({ stretch: 0.4,  eyeBlink: 0.7, eyeLookUp: 1.0, browInnerUp: 0.6, browOuterUp: 0.5, jawOpen: 0.55, mouthFunnel: 0.3, mouthSmile: 0.35, pitch: -0.45, roll: 0.1 }),
   'VERGÜENZA': sym({ eyeLookDown: 1.0, mouthPress: 0.6, mouthRollLower: 0.5, mouthSmile: 0.15, browInnerUp: 0.5, eyeBlink: 0.3, pitch: 0.45, yaw: 0.35 }),
   'CONFUSIÓN': { browDown_L: 0.9, browOuterUp_R: 1.0, eyeSquint_L: 0.5, mouthLeft: 0.6, mouthPress_R: 0.4, jawLeft: 0.2, roll: 0.25, pitch: -0.05 },
-  LLANTO:    sym({ melt: 0.25,  browInnerUp: 1.3, eyeSquint: 1.0, eyeBlink: 0.6, cheekRaiser: 0.9, mouthFrown: 1.2, mouthStretch: 0.8, jawOpen: 0.35, mouthLowerDown: 0.5, noseSneer: 0.4, pitch: 0.3, tremor: 0.4 }),
+  LLANTO:    sym({ melt: 0.25,  browInnerUp: 1.3, eyeSquint: 0.7, eyeBlink: 0.16, cheekRaiser: 0.9, mouthFrown: 1.2, mouthStretch: 0.8, jawOpen: 0.35, mouthLowerDown: 0.5, noseSneer: 0.4, pitch: 0.1, tremor: 0.4 }),
   'SÚPLICA': sym({ browInnerUp: 1.3, eyeWide: 0.5, eyeLookUp: 0.6, mouthFrown: 0.6, jawOpen: 0.25, mouthFunnel: 0.2, pitch: -0.25, thrust: 0.4, tremor: 0.3 }),
   'DESESPERACIÓN': sym({ melt: 0.45,  browInnerUp: 1.2, browDown: 0.4, eyeWide: 0.6, jawOpen: 0.6, mouthStretch: 1.1, mouthFrown: 0.8, pitch: -0.15, roll: -0.2, tremor: 0.8 }),
   'NÁUSEA':  sym({ bulge: 0.45,  noseSneer: 0.7, mouthFrown: 0.7, cheekPuff: 1.0, mouthPucker: 0.3, eyeSquint: 0.7, eyeBlink: 0.3, browDown: 0.4, pitch: 0.25 }),

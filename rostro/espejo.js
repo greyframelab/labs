@@ -10,11 +10,11 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export function crearEspejo() {
   let human = null, video = null, stream = null, running = false, status = 'apagado', lastFace = 0, detMs = 0;
-  const base = {}; let baseN = 0;           // cara neutra del visitante (se aprende sola)
+  const base = {}; let baseT = 0, turno = 0;  // cara neutra del visitante (se aprende sola, y de nuevo con cada persona)
   const sm = {};                             // rasgos suavizados
   const out = { presencia: 0, c: null, emo: {}, rasgos: {}, emocion: 'NINGUNA' };
 
-  async function arrancar(deviceId, onStatus) {
+  async function arrancar(deviceId, onStatus, onFin) {
     const say = (s) => { status = s; onStatus && onStatus(s); };
     if (!human) {
       say('cargando visión');
@@ -31,12 +31,14 @@ export function crearEspejo() {
     say('abriendo cámara');
     stream = await navigator.mediaDevices.getUserMedia({ video: Object.assign({ width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, deviceId ? { deviceId: { exact: deviceId } } : {}), audio: false });
     video = document.createElement('video'); video.muted = true; video.playsInline = true; video.srcObject = stream; await video.play();
-    running = true; say('mirando'); bucle();
+    // si la cámara se desenchufa o se apaga, avisa: la consola vuelve a intentarlo sola
+    for (const tr of stream.getTracks()) tr.addEventListener('ended', () => { if (running) { parar(); onFin && onFin(); } });
+    running = true; say('mirando'); bucle(++turno);
     return video;
   }
   function parar() { running = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; status = 'apagado'; out.presencia = 0; }
-  async function bucle() {
-    while (running) {
+  async function bucle(yo) {
+    while (running && yo === turno) {
       const t0 = performance.now();
       if (video && video.readyState >= 2) { try { await human.detect(video); detMs = detMs * 0.9 + (performance.now() - t0) * 0.1; } catch (e) { /* sigue */ } }
       await new Promise(r => setTimeout(r, Math.max(4, 40 - (performance.now() - t0))));   // ~25 lecturas por segundo como mucho
@@ -69,10 +71,14 @@ export function crearEspejo() {
     const now = performance.now();
     const R = f && rasgos(f);
     if (R) {
+      // más de 3 s sin nadie: llega otra persona y su cara neutra se aprende de cero
+      if (now - lastFace > 3000) { baseT = 0; for (const k in base) delete base[k]; for (const k in sm) delete sm[k]; }
       lastFace = now;
       for (const k in R) sm[k] = sm[k] == null ? R[k] : sm[k] + (R[k] - sm[k]) * 0.45;
-      // cara neutra: media lenta, que casi no aprende mientras hay expresión fuerte
-      const tau = baseN < 40 ? 0.08 : 0.004; baseN++;
+      // cara neutra, en segundos: rápida al llegar, lenta después y casi parada mientras hay una expresión fuerte
+      // (así una mueca mantenida no se borra a los pocos segundos)
+      baseT += dt; const fuerte = base.boca != null && (Math.abs(sm.boca - base.boca) > 0.05 || Math.abs(sm.sonrisa - base.sonrisa) > 0.015 || Math.abs(sm.cejas - base.cejas) > 0.015);
+      const tau = 1 - Math.exp(-dt / (baseT < 1.2 ? 0.35 : fuerte ? 90 : 15));
       for (const k in R) base[k] = base[k] == null ? R[k] : base[k] + (sm[k] - base[k]) * tau;
     }
     const pres = now - lastFace < 600 ? 1 : 0;

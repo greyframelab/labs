@@ -6,14 +6,16 @@ import { crearPieza, nuevoCodigo, accAt, ACENTOS, ESTILOS } from './partitura.js
 import { EMOCIONES, pose } from './rig.js';
 import { crearSonido } from './sonido.js';
 import { crearEspejo } from './espejo.js';
+import { crearCalidad } from './calidad.js';
 
 const $ = (id) => document.getElementById(id);
 const S = {
   modo: 'auto', estilo: null, acc: null, emo: null, ambient: true, vol: 0.7, bri: 1, seguro: true, apagado: false, solo: false,
   vista: 'auto',
-  fx: { glitch: true, estela: true, atmos: true, destellos: true, laser: true, doble: true, lente: true },
+  fx: { glitch: true, estela: true, atmos: true, destellos: true, laser: true, doble: true, lente: true, esquirlas: true },
   amp: 1, verCam: false, tecla: null, teclaUlt: null, teclaW: 0,
   autoTipo: 'continuo', piezaN: 0, accNow: '',
+  res: 1080, cam: null, museo: false, salidaInfo: null,
   P: null, an: null, t0: 0, si: 0, hist: [], hi: -1, salida: false, salidaVista: 0,
 };
 // TECLADO: cada tecla pone una emoción en directo, encima de la pieza (que sigue con su ritmo); G la suelta
@@ -26,6 +28,10 @@ const TECLAS = {
 // LUZ: emociones positivas con Mayús + la misma tecla
 const TECLAS_LUZ = { q: 'ALEGRÍA', w: 'EUFORIA', e: 'TERNURA', r: 'AMOR', t: 'SERENIDAD', y: 'ALIVIO', u: 'ESPERANZA', i: 'MARAVILLA', o: 'ORGULLO',
   s: 'GRATITUD', d: 'CURIOSIDAD', f: 'DIVERSIÓN', j: 'SATISFACCIÓN', k: 'INSPIRACIÓN', l: 'COMPLICIDAD', g: null };
+// AJUSTES: lo que se deja puesto en la consola sigue ahí al volver a abrir la app
+const AJ = 'rostro.ajustes', GUARDA = ['vol', 'bri', 'ambient', 'seguro', 'fx', 'vista', 'amp', 'autoTipo', 'res', 'cam'];
+try { const g = JSON.parse(localStorage.getItem(AJ) || '{}'); for (const k of GUARDA) if (g[k] != null && typeof g[k] === (k === 'cam' ? 'string' : typeof S[k])) S[k] = k === 'fx' ? Object.assign({}, S.fx, g.fx) : g[k]; } catch (e) { /* sin memoria: arranca con lo de fábrica */ }
+let gT = 0; const guardar = () => { clearTimeout(gT); gT = setTimeout(() => { try { localStorage.setItem(AJ, JSON.stringify(Object.fromEntries(GUARDA.map(k => [k, S[k]])))); } catch (e) { /* sin memoria */ } }, 300); };
 let esc, snd, ctx; const esp = crearEspejo(); let espOn = false;
 
 // ---------------------------------------------------------------- arranque
@@ -35,9 +41,12 @@ $('go').onclick = async () => {
   try {
     log('PREPARANDO EL SONIDO', 0.15);
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 });
-    await ctx.resume(); snd = crearSonido(ctx); snd.volumen(S.vol);
+    // arrancando sola en un navegador, el sonido puede pedir un clic: entonces vuelve el botón
+    await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 3000))]); if (ctx.state !== 'running') throw new Error('el navegador pide un clic para el sonido');
+    snd = crearSonido(ctx); snd.volumen(S.vol); snd.ambiente(S.ambient);
     log('MODELANDO EL ROSTRO', 0.4);
-    esc = await crearEscena($('c'), '#FF1A1A'); esc.fx(S.fx); esc.vista(S.vista);
+    esc = await crearEscena($('c'), '#FF1A1A'); esc.fx(S.fx); esc.vista(S.vista); esc.seguro(S.seguro);
+    $('c').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(reiniciar, 1500); });
     log('CALENTANDO LA LUZ', 0.85);
     tamano(); esc.pose(pose('REPOSO'), 0); esc.render(0, 0);
     log('', 1);
@@ -45,7 +54,7 @@ $('go').onclick = async () => {
     const q = new URLSearchParams(location.search);
     if (q.get('modo') === 'manual') setModo('manual'); else if (q.get('modo') === 'espejo') setModo('espejo');
     nueva(q.get('pieza') || null);
-    if (q.has('museo')) proyectar();
+    if (S.museo) proyectar();
     // el cerebro de la obra lo marca un worker: el navegador no lo frena aunque la consola quede tapada
     // por la proyección o minimizada (requestAnimationFrame sí se para). La vista previa va aparte.
     try { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 15);'], { type: 'text/javascript' }))); wk.onmessage = () => logica(performance.now()); }
@@ -53,8 +62,12 @@ $('go').onclick = async () => {
     requestAnimationFrame(pintar);
   } catch (e) {
     console.error(((e)=>!document.createElement('canvas').getContext('webgl2')||/webgl|shader|context|gpu|gl_|framebuffer|texture/i.test(String(e&&(e.message||e))))(e) ? '[ROSTRO_GPU_FALLO]' : '[ROSTRO_ERROR]', e); $('bootlog').classList.add('err'); log('NO SE PUDO ARRANCAR: ' + (e && e.message || e)); $('go').classList.remove('off');
+    if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+    if (S.museo) setTimeout(() => $('go').classList.contains('off') || $('go').click(), 10000);   // en sala no hay nadie para pulsar: lo reintenta sola
   }
 };
+// recarga la consola y vuelve a arrancar sola (si el sistema se lleva la gráfica o el sonido no vuelve)
+function reiniciar() { const u = new URL(location.href); u.searchParams.set('arranca', '1'); location.replace(u); }
 
 // ---------------------------------------------------------------- piezas
 function nueva(code, fromHist = false) {
@@ -63,8 +76,10 @@ function nueva(code, fromHist = false) {
   const opts = { evitar: prevAcc };
   if (S.modo === 'manual') { if (S.estilo) opts.estilo = S.estilo; if (S.acc) opts.acc = S.acc; if (S.emo) opts.emo = S.emo; }
   // AUTOMÁTICO · CONTINUO: un paso sin cortes por todas las expresiones; el siguiente empieza justo donde acaba este
-  const sigue = !!(prev && prev.continuo && S.modo === 'auto' && S.autoTipo === 'continuo' && !fromHist && ctx.currentTime - S.t0 >= prev.dur - 0.1);
-  if (S.modo === 'auto' && S.autoTipo === 'continuo') { opts.continuo = true; opts.primera = !sigue; if (prev && prev.orden) opts.desde = prev.orden[prev.orden.length - 1]; }
+  // ESPEJO usa el mismo paso: sin nadie delante, la obra es la del AUTOMÁTICO
+  const cont = S.modo !== 'manual' && S.autoTipo === 'continuo';
+  const sigue = !!(prev && prev.continuo && S.modo !== 'manual' && S.autoTipo === 'continuo' && !fromHist && ctx.currentTime - S.t0 >= prev.dur - 0.1);
+  if (cont) { opts.continuo = true; opts.primera = !sigue; if (prev && prev.orden) opts.desde = prev.orden[prev.orden.length - 1]; }
   S.P = crearPieza(code, opts);
   S.t0 = sigue ? S.t0 + prev.dur : ctx.currentTime + 0.25; S.si = 0;
   S.piezaMsg = { type: 'pieza', id: ++S.piezaN, code, opts, seed: code.charCodeAt(0) * 31 + code.charCodeAt(1), intensidad: S.seguro ? 0.9 : 1, sigue,
@@ -107,10 +122,11 @@ $('bCsv').onclick = () => {
 };
 
 // ---------------------------------------------------------------- bucle
-let last = 0, fpsAvg = 60, lowFor = 0, nivel = 0, lastShot = '', lastPreview = 0;
+let last = 0, lastShot = '', lastPreview = 0;
 const NIVELES = [{ esc: 1, fps: 60, ligera: false }, { esc: 0.8, fps: 60, ligera: false }, { esc: 0.8, fps: 30, ligera: false }, { esc: 0.8, fps: 30, ligera: true }, { esc: 0.6, fps: 30, ligera: true }];
+const cal = crearCalidad(NIVELES);
 const salCh = new BroadcastChannel('rostro-salida');
-salCh.onmessage = (e) => { if (e.data && e.data.type === 'vivo') { if (e.data.id !== S.piezaN && S.piezaMsg) salCh.postMessage(S.piezaMsg); S.salidaVista = performance.now(); if (!S.salida) { S.salida = true; $('bProj').classList.add('on'); esc.calidad(true); tamano(); } } };
+salCh.onmessage = (e) => { if (e.data && e.data.type === 'vivo') { if (e.data.id !== S.piezaN && S.piezaMsg) salCh.postMessage(S.piezaMsg); S.salidaVista = performance.now(); S.salidaInfo = e.data; if (!S.salida) { S.salida = true; $('bProj').classList.add('on'); esc.calidad(true); tamano(); } } };
 let fadeOut = 1;
 const LAT = () => Math.min(0.2, ctx.outputLatency || ctx.baseLatency || 0);
 
@@ -118,7 +134,8 @@ let V = null; // último estado calculado (lo dibuja la vista previa)
 function logica(ts) {
   if (!S.P) return;
   const dt = last ? (ts - last) / 1000 : 0; last = ts;
-  if (S.salida && performance.now() - S.salidaVista > 6000) { S.salida = false; $('bProj').classList.remove('on'); esc.calidad(NIVELES[nivel].ligera); tamano(); }
+  vigilar(dt);
+  if (S.salida && performance.now() - S.salidaVista > 6000) { S.salida = false; $('bProj').classList.remove('on'); esc.calidad(cal.N.ligera); tamano(); }
   const P = S.P, now = ctx.currentTime - S.t0;
   // sonido: programa los golpes que caen en los próximos 250 ms (el reloj es el del audio: sin deriva)
   while (S.si < P.events.length && P.events[S.si].t < now + 0.25) {
@@ -132,8 +149,8 @@ function logica(ts) {
   fadeOut += ((S.apagado ? 0 : 1) - fadeOut) * Math.min(1, dt * 1.2);
   const fade = fadeP * fadeOut;
   snd.vivo(st, ctx.currentTime, P.continuo ? 1 : Math.max(0, Math.min(1, (P.dur + 3 - tt) / 3)));
-  if (P.continuo && tt >= P.dur) { if (S.modo === 'auto' && S.autoTipo === 'continuo') nueva(); else nueva(null); return; }
-  if (!P.continuo && tt > P.dur + 2.6) { if (S.modo === 'auto') nueva(); else nueva(P.code, true); return; }
+  if (P.continuo && tt >= P.dur) { nueva(); return; }
+  if (!P.continuo && tt > P.dur + 2.6) { if (S.modo !== 'manual') nueva(); else nueva(P.code, true); return; }
   // en el continuo, el acento cambia con cada expresión (los entornos están en caché: sin tirón)
   const ac = accAt(P, tt); if (ac !== S.accNow) { S.accNow = ac; esc.acento(ac); document.documentElement.style.setProperty('--acc', ac); }
   const hayVista = !document.hidden;
@@ -156,10 +173,10 @@ function logica(ts) {
   } else if (!espOn) S.an.externo(null, 0);
   let pl = S.an.plano(tt);
   // con alguien delante, planos frontales: un espejo se mira de frente
-  if (pres > 0.5 && !FRONTAL.has(pl.name)) pl = { name: 'medio', since: pl.since, at: pl.at };
+  if (pres > 0.5 && !FRONTAL.has(pl.name)) pl = { name: 'frente', since: pl.since, at: pl.at };
   // la salida calcula la pieza por su cuenta: aquí solo va el reloj (en tiempo de pared) y la sala
   const msg = { type: 'reloj', code: P.code, start: performance.timeOrigin + performance.now() - (ctx.currentTime - S.t0 - LAT()) * 1000, // compensa la latencia de salida del audio
-    fadeOut, bri: S.bri, seguro: S.seguro, ext, forzarMedio: pres > 0.5, fx: S.fx, vista: S.vista };
+    fadeOut, bri: S.bri, seguro: S.seguro, ext, forzarMedio: pres > 0.5, fx: S.fx, vista: S.vista, res: S.res };
   salCh.postMessage(msg);
 
   V = { st, pl, tt, fade };
@@ -173,33 +190,39 @@ function logica(ts) {
   }
 }
 
+// VIGILANCIA: una sala funciona sola todo el día. Cada segundo mira que el sonido corra y que el proyector siga vivo
+let vT = 0, vAudio = -1, vParado = 0;
+function vigilar(dt) {
+  vT += dt; if (vT < 1) return; const paso = Math.min(vT, 5); vT = 0;
+  if (ctx.currentTime === vAudio) { vParado += paso; if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (vParado > 20 && S.museo) reiniciar(); }
+  else { vParado = 0; vAudio = ctx.currentTime; }
+  const ya = performance.now(); if (S.museo && !S.salida && ya - tAbre > 45000 && ya - S.salidaVista > 20000) proyectar();   // se cerró o se colgó la salida: la vuelve a abrir
+}
+
 // vista previa: solo dibuja. Con la SALIDA abierta va pequeña, ligera y a 12 fps, para dejar la gráfica al proyector
 let lastP = 0;
 function pintar(ts) {
   requestAnimationFrame(pintar);
   if (!V) return;
   const dt = lastP ? (ts - lastP) / 1000 : 0;
-  const prevFps = S.salida ? 12 : NIVELES[nivel].fps;
+  const prevFps = S.salida ? 12 : cal.N.fps;
   if (ts - lastPreview < 1000 / prevFps - 2) return;
   lastPreview = ts; lastP = ts;
   if (!S.salida) {
-    // calidad automática: si no llega, baja por pasos; la resolución solo cambia en un corte de plano
-    if (dt > 0 && dt < 0.5) fpsAvg += (1 / dt - fpsAvg) * 0.05;
-    const N = NIVELES[nivel];
-    if (fpsAvg < N.fps * 0.82) lowFor += dt; else lowFor = Math.max(0, lowFor - dt * 0.5);
+    // calidad automática: baja por pasos y vuelve a subir cuando se despeja; solo en un corte de plano
     const corte = V.pl.name + V.pl.at !== lastShot; lastShot = V.pl.name + V.pl.at;
-    if (lowFor > 2.5 && nivel < NIVELES.length - 1 && corte) { nivel++; lowFor = 0; esc.calidad(NIVELES[nivel].ligera); tamano(); }
-    $('chFps').textContent = Math.round(fpsAvg) + (nivel ? ` · Q${nivel}` : '');
-  } else $('chFps').textContent = 'EN EL PROYECTOR';
+    if (cal.paso(dt, corte)) { esc.calidad(cal.N.ligera); tamano(); }
+    $('chFps').textContent = Math.round(cal.fps) + (cal.n ? ` · Q${cal.n}` : '');
+  } else { const i = S.salidaInfo; $('chFps').textContent = i && i.w ? `PROYECTOR ${i.fps} · ${i.w}×${i.h}${i.nivel ? ` · Q${i.nivel}` : ''}` : 'EN EL PROYECTOR'; }
   const { st, pl, tt, fade } = V;
   esc.pose(st.c, tt, st.bumps, st.emo); esc.camara(pl.name, pl.since); esc.luz(st.rim, st.sweep, st.swx, S.bri); esc.render(tt, fade, st.glitch, st.speed, st.morphAge);
 }
 
-const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos']);
+const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos', 'frente', 'ojos']);
 const hudT = {}; function hudTick(ts, k = 'a') { if (ts - (hudT[k] || 0) > 200) { hudT[k] = ts; return true; } return false; }
 
 function tamano() {
-  const v = $('c'), r = v.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), k = NIVELES[nivel].esc;
+  const v = $('c'), r = v.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), k = cal.N.esc;
   const pv = S.salida ? 0.4 : 1;
   esc.tamano(r.width * dpr * k * pv, r.height * dpr * k * pv);
 }
@@ -208,6 +231,7 @@ addEventListener('resize', () => esc && tamano());
 // ---------------------------------------------------------------- controles
 function setAuto(tipo) {
   S.autoTipo = tipo; [...$('segAuto').children].forEach(b => b.classList.toggle('on', b.dataset.a === tipo));
+  guardar();
   if (S.modo === 'auto') { setModo('auto'); if (S.P && !!S.P.continuo !== (tipo === 'continuo')) nueva(); }
 }
 $('segAuto').onclick = (e) => { const b = e.target.closest('button'); if (b) setAuto(b.dataset.a); };
@@ -225,17 +249,24 @@ function setModo(m) {
     espejo: 'La cabeza copia la cara de quien tiene delante y la lleva al extremo. El ritmo y los golpes siguen; sin nadie delante, vuelve al AUTOMÁTICO.' }[m];
   if (m === 'espejo' && !espOn) encenderEspejo(); else if (m !== 'espejo' && espOn) apagarEspejo();
 }
-async function encenderEspejo(deviceId) {
+let reCam = 0;
+const reintentaCam = () => { clearTimeout(reCam); reCam = setTimeout(() => { if (S.modo === 'espejo' && !espOn) encenderEspejo(); }, 8000); };
+async function encenderEspejo(deviceId = S.cam) {
+  clearTimeout(reCam);
   try {
-    const v = await esp.arrancar(deviceId, s => { $('eCam').textContent = s.toUpperCase(); });
+    const di = s => { $('eCam').textContent = s.toUpperCase(); };
+    const fin = () => { espOn = false; S.an && S.an.externo(null, 0); $('ledEsp').className = 'led err'; $('eCam').textContent = 'CÁMARA DESCONECTADA · REINTENTANDO'; reintentaCam(); };
+    let v; try { v = await esp.arrancar(deviceId, di, fin); } catch (e) { if (!deviceId) throw e; v = await esp.arrancar(null, di, fin); }  // la elegida no está: usa la que haya
+    if (S.modo !== 'espejo') { apagarEspejo(); return; }
     espOn = true; $('ledEsp').className = 'led on';
     const pv = $('camPrev'); pv.srcObject = v.srcObject; pv.play().catch(() => {});
     const cams = await esp.camaras(); const sel = $('selCam');
     sel.innerHTML = cams.map((c, i) => `<option value="${c.deviceId}">${(c.label || 'CÁMARA ' + (i + 1)).toUpperCase()}</option>`).join(''); $('rowCam').classList.toggle('hide', cams.length < 2);
-  } catch (e) { console.error(e); $('eCam').textContent = 'SIN CÁMARA: ' + (e && e.name || e); $('ledEsp').className = 'led err'; }
+    const uso = v.srcObject.getVideoTracks()[0]; const did = uso && uso.getSettings().deviceId; if (did) sel.value = did;
+  } catch (e) { console.error(e); $('eCam').textContent = 'SIN CÁMARA: ' + (e && e.name || e) + ' · REINTENTANDO'; $('ledEsp').className = 'led err'; reintentaCam(); }
 }
 function apagarEspejo() { esp.parar(); espOn = false; S.an && S.an.externo(null, 0); $('ledEsp').className = 'led'; $('eCam').textContent = 'APAGADA'; }
-$('selCam').onchange = () => { esp.parar(); encenderEspejo($('selCam').value); };
+$('selCam').onchange = () => { S.cam = $('selCam').value; guardar(); esp.parar(); espOn = false; encenderEspejo(S.cam); };
 $('bCam').onclick = () => { S.verCam = !S.verCam; $('bCam').classList.toggle('on', S.verCam); $('camPrev').classList.toggle('hide', !S.verCam); };
 $('segMode').onclick = (e) => { const b = e.target.closest('button'); if (b) { setModo(b.dataset.m); } };
 $('bNew').onclick = () => nueva();
@@ -248,12 +279,18 @@ $('emoList').innerHTML = ['AL AZAR', ...Object.keys(EMOCIONES).filter(e => e !==
 $('emoList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.emo = b.dataset.e === 'AL AZAR' ? null : b.dataset.e; [...$('emoList').children].forEach(x => x.classList.toggle('on', x === b)); nueva(); };
 $('segSt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.estilo = b.dataset.s === 'AZAR' ? null : b.dataset.s; [...$('segSt').children].forEach(x => x.classList.toggle('on', x === b)); nueva(); };
 $('segAud').onclick = (e) => { const b = e.target.closest('button'); if (b) setAmbient(b.dataset.a === '1'); };
-function setAmbient(on) { S.ambient = on; snd && snd.ambiente(on); [...$('segAud').children].forEach(x => x.classList.toggle('on', (x.dataset.a === '1') === on)); $('chAud').textContent = on ? 'BASE + AMBIENT' : 'BASE'; }
-const rng = (id, out, fn) => { const r = $(id); const set = () => { r.style.setProperty('--v', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); $(out).textContent = r.value; fn(+r.value); }; r.oninput = set; set(); };
+function setAmbient(on) { S.ambient = on; guardar(); snd && snd.ambiente(on); [...$('segAud').children].forEach(x => x.classList.toggle('on', (x.dataset.a === '1') === on)); $('chAud').textContent = on ? 'BASE + AMBIENT' : 'BASE'; }
+const rng = (id, out, fn) => { const r = $(id); const set = () => { r.style.setProperty('--v', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); $(out).textContent = r.value; fn(+r.value); guardar(); }; r.oninput = set; set(); };
+$('rVol').value = Math.round(S.vol * 100); $('rBri').value = Math.round(S.bri * 100); $('rAmp').value = Math.round(S.amp * 100);
 rng('rVol', 'oVol', v => { S.vol = v / 100; snd && snd.volumen(S.vol); });
 rng('rBri', 'oBri', v => { S.bri = v / 100; });
 rng('rAmp', 'oAmp', v => { S.amp = v / 100; });
-$('bSafe').onclick = () => { S.seguro = !S.seguro; $('bSafe').classList.toggle('on', S.seguro); };
+$('bSafe').onclick = () => { S.seguro = !S.seguro; $('bSafe').classList.toggle('on', S.seguro); esc && esc.seguro(S.seguro); guardar(); };
+$('bSafe').classList.toggle('on', S.seguro);
+function setRes(v) { S.res = v; [...$('segRes').children].forEach(b => b.classList.toggle('on', +b.dataset.r === v)); guardar(); }
+$('segRes').onclick = (e) => { const b = e.target.closest('button'); if (b) setRes(+b.dataset.r); };
+setRes([1080, 1440, 2160].includes(S.res) ? S.res : 1080);
+$('bFab').onclick = () => { try { localStorage.removeItem(AJ); } catch (e) { /* nada */ } clearTimeout(gT); if (ctx) reiniciar(); else location.reload(); };
 $('bBlack').onclick = () => apagar();
 function apagar() { S.apagado = !S.apagado; $('bBlack').classList.toggle('on', S.apagado); snd && snd.silencio(S.apagado); }
 $('bProj').onclick = () => proyectar();
@@ -298,11 +335,14 @@ $('teclasLuz').innerHTML = 'qwertyuiosdfjklg'.split('').map(k => `<button data-k
 $('teclasLuz').onclick = (e) => { const b = e.target.closest('button'); if (b && esc) tecla(b.dataset.k, true); };
 // VISTA: NORMAL, CÓDIGO (la piel es el código que la mueve), VECTORES (campo de fuerzas) o AUTO (cambia sola en los cambios)
 const VISTAS = ['auto', 'normal', 'codigo', 'vectores'];
-function setVista(v) { S.vista = v; esc && esc.vista(v); [...$('segVista').children].forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function setVista(v) { S.vista = v; guardar(); esc && esc.vista(v); [...$('segVista').children].forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
 $('segVista').onclick = (e) => { const b = e.target.closest('button'); if (b) setVista(b.dataset.v); };
-setVista(S.vista);
+setVista(VISTAS.includes(S.vista) ? S.vista : 'auto');
 // FX: interruptores (por defecto, todos activos); la salida los recibe en el reloj
-const FXN = { glitch: 'GLITCH EN LOS GOLPES', estela: 'ESTELA', atmos: 'ATMÓSFERA Y HACES', destellos: 'DESTELLOS', laser: 'LÁSER', doble: 'DOBLE EXPOSICIÓN', lente: 'LENTE' };
-$('fxList').innerHTML = Object.entries(FXN).map(([k, n]) => `<button class="tbtn on" data-fx="${k}">${n}</button>`).join('');
-$('fxList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.fx; S.fx[k] = !S.fx[k]; b.classList.toggle('on', S.fx[k]); esc && esc.fx(S.fx); };
-setModo('auto'); setAmbient(true);
+const FXN = { glitch: 'GLITCH EN LOS GOLPES', estela: 'ESTELA', atmos: 'ATMÓSFERA Y HACES', destellos: 'DESTELLOS', laser: 'LÁSER', doble: 'DOBLE EXPOSICIÓN', lente: 'LENTE', esquirlas: 'ESQUIRLAS' };
+$('fxList').innerHTML = Object.entries(FXN).map(([k, n]) => `<button class="tbtn${S.fx[k] ? ' on' : ''}" data-fx="${k}">${n}</button>`).join('');
+$('fxList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.fx; S.fx[k] = !S.fx[k]; b.classList.toggle('on', S.fx[k]); esc && esc.fx(S.fx); guardar(); };
+[...$('segAuto').children].forEach(b => b.classList.toggle('on', b.dataset.a === S.autoTipo));
+setModo('auto'); setAmbient(S.ambient);
+// MODO INSTALACIÓN (?museo) y tras una recarga de emergencia (?arranca): empieza sola, sin que nadie pulse
+{ const q = new URLSearchParams(location.search); S.museo = q.has('museo'); if (S.museo || q.has('arranca')) $('go').click(); }

@@ -41,7 +41,7 @@ const INSTALL = cfg.instalacion || process.argv.includes('--instalacion');
 const pageURL = () => 'rostro://app/index.html' + (INSTALL ? '?museo&modo=' + (cfg.modo === 'espejo' ? 'espejo' : 'auto') : '');
 const OUT_DIR = (kind) => path.join(app.getPath(kind === 'video' ? 'videos' : 'pictures'), 'VØID_LOOM ROSTRO');
 
-let win = null, quitting = false;
+let win = null, sal = null, quitting = false;   // consola y SALIDA
 
 function serveLocal(req) {
   const u = new URL(req.url);
@@ -74,7 +74,15 @@ function moveNext() {
   setTimeout(() => fullOn(next), 150);
 }
 // en instalación, la obra va al proyector (o a la única pantalla) a pantalla completa
-function placeInstall() { if (win && INSTALL && !external()) fullOn(screen.getPrimaryDisplay()); }
+function placeInstall() { if (win && INSTALL && !external()) fullOn(screen.getPrimaryDisplay()); placeSalida(); }
+// la SALIDA sigue al proyector: si se apaga y vuelve, o cambia de resolución, se recoloca a pantalla completa
+function placeSalida() {
+  if (!sal || sal.isDestroyed()) return;
+  const d = external() || (win ? displayOf(win) : screen.getPrimaryDisplay()), b = sal.getBounds();
+  if (b.x === d.bounds.x && b.y === d.bounds.y && b.width === d.bounds.width && b.height === d.bounds.height) return;
+  if (process.platform === 'darwin') sal.setSimpleFullScreen(false); else sal.setFullScreen(false);
+  setTimeout(() => { if (!sal || sal.isDestroyed()) return; sal.setBounds(d.bounds); if (process.platform === 'darwin') sal.setSimpleFullScreen(true); else sal.setFullScreen(true); }, 200);
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -93,12 +101,16 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('did-create-window', (w) => {
+    if (sal && !sal.isDestroyed()) sal.destroy();   // solo una salida: si la anterior se colgó, esta la sustituye
+    sal = w; w.on('closed', () => { if (sal === w) sal = null; });
+    w.webContents.on('render-process-gone', () => { setTimeout(() => { if (!w.isDestroyed()) w.webContents.reload(); }, 1500); });
     const d = external() || displayOf(win);
     w.setBounds(d.bounds);
     if (process.platform === 'darwin') w.setSimpleFullScreen(true); else w.setFullScreen(true);
     w.webContents.on('before-input-event', (e, i) => { if (i.key === 'Escape') e.preventDefault(); });
   });
-  win.webContents.on('render-process-gone', () => { if (!win.isDestroyed()) win.loadURL(pageURL()); });
+  // si la consola se cae, vuelve y arranca sola aunque no esté en modo instalación
+  win.webContents.on('render-process-gone', () => { setTimeout(() => { if (win && !win.isDestroyed()) win.loadURL(pageURL() + (INSTALL ? '' : '?arranca=1')); }, 1000); });
   // la página avisa si la GPU no pudo preparar la cabeza: se prueba el siguiente modo gráfico
   win.webContents.on('console-message', (...args) => {
     const msg = typeof args[2] === 'string' ? args[2] : (args[0] && args[0].message) || '';
@@ -180,4 +192,5 @@ app.whenReady().then(async () => {
   await win.loadURL(pageURL());
   screen.on('display-added', () => setTimeout(placeInstall, 800));
   screen.on('display-removed', () => setTimeout(placeInstall, 800));
+  screen.on('display-metrics-changed', () => setTimeout(placeSalida, 800));
 });
