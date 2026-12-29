@@ -36,7 +36,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .en input{width:120px}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.4</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.5</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
@@ -164,36 +164,37 @@ const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 // ---------------------------------------------------------------- worlds
 // brk: which breaks belong · kick/snare/hat: how the world scores the bank · r: ranges energy moves in
+const sg3 = a => [...a, ...a, ...a.map(() => 'surge')]; // Surge XT in a third of the chunks
 const WORLDS = {
   FRACTURE: { tw: [.05, .25, 0.83, 0.17], sub: 'breakcore', col: '#FF1A1A', bpm: [164, 176], swing: 0, ghost: .25, fill: .5,
     brk: b => b.bpm >= 120 || /^brk[0-5]$|brk1[45]/.test(b.id), vari: 1,
     kick: k => k.cen / 6000 - Math.abs(k.decay - .22), snare: k => k.cen / 5000 - Math.abs(k.decay - .2), hat: k => -k.decay,
     r: { chaos: [0.3, 0.64], roll: [0.15, 0.45], rev: [0.05, 0.3], pitch: [0, 0.15], less: [0, 0.15], stut: [0.11, 0.44], tape: [0.03, 0.11], crush: [0, 0.09], cut: [0.65, 1], gate: [0, 0.1] },
-    stride: 1, kit: 'break', bass: ['reese', 'sample', 'surge', 'surge'], sg: ['dub', 'terror', 'metal'], drones: [['pad0m_38', .5, .4], ['pad2sus_38', .5, .3]], air: d => d.cen > 250, lead: 'stab', stab: ['poly4_38', 'poly0_38'],
+    stride: 1, kit: 'break', bass: sg3(['reese', 'sample', 'reese']), sg: ['dub', 'terror', 'metal'], drones: [['pad0m_38', .5, .4], ['pad2sus_38', .5, .3]], air: d => d.cen > 250, lead: 'stab', stab: ['poly4_38', 'poly0_38'],
     prog: [[0, 'i'], [8, 'VI'], [3, 'III'], [10, 'VII']], cbars: 2, scale: 'minor' },
   JUNGLE: { tw: [.05, .3, 0.88, 0.10], sub: 'rolling breaks', col: '#00FF9C', bpm: [168, 174], swing: .06, ghost: .55, fill: .6,
     brk: b => /jungle|dnb|break|170|157|180/i.test(b.name || '') || /^brk[0-5]$/.test(b.id), vari: 1,
     kick: k => k.low - Math.abs(k.decay - .18), snare: k => k.cen / 4000 - Math.abs(k.decay - .25), hat: k => -k.decay,
     r: { chaos: [0.25, 0.52], roll: [0.2, 0.39], rev: [0.02, 0.2], pitch: [0, 0.12], less: [0, 0.12], stut: [0.08, 0.3], tape: [0.02, 0.09], crush: [0, 0.06], cut: [0.7, 1], gate: [0, 0.05] },
-    stride: 1, kit: 'jungle', bass: ['sub', 'reese', 'surge'], sg: ['dusty', 'fm3', 'wood'], drones: [['pad2sus_38', .5, .35], ['strm_38', .5, .25]], air: d => d.cen < 400, lead: 'bell',
+    stride: 1, kit: 'jungle', bass: sg3(['sub', 'reese', 'sub']), sg: ['dusty', 'fm3', 'wood'], drones: [['pad2sus_38', .5, .35], ['strm_38', .5, .25]], air: d => d.cen < 400, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [3, 'III'], [8, 'VI']], cbars: 4, scale: 'aeol5' },
   LATTICE: { tw: [.15, .35, 0.66, 0.15], sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], swing: .12, ghost: .3, fill: .35,
     brk: b => /glitch|idm|weird|plastic|minimal|electro|tape|crunch/i.test(b.name || '') || (b.bpm >= 90 && b.bpm <= 126), vari: 0,
     kick: k => -k.decay * 2 + k.cen / 9000, snare: k => -k.decay, hat: k => -k.decay,
     r: { chaos: [0.35, 0.6], roll: [0.1, 0.33], rev: [0.05, 0.25], pitch: [0.05, 0.15], less: [0.2, 0.5], stut: [0.08, 0.33], tape: [0, 0.06], crush: [0.02, 0.14], cut: [0.55, 0.92], gate: [0, 0.15] },
-    stride: 1, kit: 'idm', bass: ['fm', 'acid', 'surge', 'surge'], sg: ['fm3', 'wood', 'metal'], drones: [['pad2sus_38', .5, .4], ['pad8five_38', .5, .25]], air: d => true, lead: 'bell',
+    stride: 1, kit: 'idm', bass: sg3(['fm', 'acid', 'fm']), sg: ['fm3', 'wood', 'metal'], drones: [['pad2sus_38', .5, .4], ['pad8five_38', .5, .25]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [8, 'VI'], [7, 'v']], cbars: 2, scale: 'dorian' },
   MONOLITH: { tw: [.3, .6, 0.44, 0.05], sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], swing: .05, ghost: .15, fill: .4,
     brk: b => b.bpm <= 105 || /big|heavy|slow|crunch|hard/i.test(b.name || ''), vari: 1,
     kick: k => k.low * 2 + k.decay, snare: k => k.decay + k.low, hat: k => -k.cen / 9000,
     r: { chaos: [0.1, 0.34], roll: [0.05, 0.2], rev: [0.05, 0.35], pitch: [0.1, 0.23], less: [0.1, 0.3], stut: [0.06, 0.25], tape: [0.05, 0.15], crush: [0.03, 0.14], cut: [0.5, 0.85], gate: [0, 0.07] },
-    stride: 2, kit: 'heavy', bass: ['reese', 'surge', 'surge', 'sub'], sg: ['dub', 'dusty', 'terror'], drones: [['trem_38', .5, .4], ['strm_38', .5, .3], ['pad4m_38', .5, .25]], air: d => d.cen < 350, lead: 'braam', stab: ['braam0_38', 'braam2_38'],
+    stride: 2, kit: 'heavy', bass: sg3(['reese', 'sample', 'sub']), sg: ['dub', 'dusty', 'terror'], drones: [['trem_38', .5, .4], ['strm_38', .5, .3], ['pad4m_38', .5, .25]], air: d => d.cen < 350, lead: 'braam', stab: ['braam0_38', 'braam2_38'],
     prog: [[0, 'i'], [1, 'II'], [0, 'i'], [8, 'VI']], cbars: 4, scale: 'phryg' },
   VOID: { tw: [.25, .45, 0.50, 0.06], sub: 'dark broken breaks', col: '#8A2BFF', bpm: [84, 100], swing: .04, ghost: .2, fill: .3,
     brk: b => b.bpm <= 125, vari: 1,
     kick: k => -k.cen / 3000, snare: k => -k.cen / 4000, hat: k => -k.cen / 9000,
     r: { chaos: [0.3, 0.56], roll: [0.05, 0.26], rev: [0.15, 0.5], pitch: [0.1, 0.2], less: [0.1, 0.4], stut: [0.08, 0.3], tape: [0.05, 0.17], crush: [0.02, 0.12], cut: [0.45, 0.8], gate: [0, 0.05] },
-    stride: 1, kit: 'break', bass: ['sub', 'fm', 'surge'], sg: ['wood', 'dusty'], drones: [['pad1m_38', .5, .3], ['pad5sus_38', .5, .25], ['pad6five_38', 1, .15]], air: d => true, lead: 'bell',
+    stride: 1, kit: 'break', bass: sg3(['sub', 'fm']), sg: ['wood', 'dusty'], drones: [['pad1m_38', .5, .3], ['pad5sus_38', .5, .25], ['pad6five_38', 1, .15]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [3, 'III'], [8, 'VI'], [5, 'iv']], cbars: 4, scale: 'minor' }
 };
 const WN = Object.keys(WORLDS);
