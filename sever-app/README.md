@@ -18,6 +18,7 @@ La pieza `sever/` empaquetada para Windows y Mac (Electron). Motor de mutación 
 - **Reloj en un Web Worker**: el tempo no se resiente si el sistema va cargado.
 - **MIDI**: salida en 5 canales (trozos desde C1 para Simpler › Slice, bajo, kit, lead, acordes), **entrada con Learn** (DDJ-200 u otro controlador) y **Export .mid** de los últimos compases.
 - **Surge XT**: seis bajos de Surge XT grabados (Another Dubstep, Wooden Alien, Highpass Terror, FM Bass 3, Metallic Electro, Dusty Bass), con glide y cada mundo con los suyos; tres pads más para los drones y cuatro texturas en la capa de aire.
+- **Teclado MIDI** (Keys): desde el Do3 hacia arriba tocas encima con el sonido que elijas (bajo de Surge, pad, campana o pluck); por debajo del Do3, una nota cambia la tonalidad en el siguiente compás. **Clock**: sigue el reloj MIDI del teclado o de Ableton (tempo, start y stop).
 - **Next**: sin AUTO, crea un patrón nuevo en el siguiente compás (otros breaks, semilla, chunk, TIME, kit, bajo, drones y armonía) sin salir del mundo. **R** es la mutación ligera (solo semilla).
 - **Teclas**: espacio play · A auto · N next · 1–5 mundo · C código · H hold · R semilla · E exportar.
 

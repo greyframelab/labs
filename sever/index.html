@@ -36,7 +36,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .en input{width:120px}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.3</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.4</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
@@ -631,7 +631,8 @@ function schedule() {
 
 function barTick(t, s) {
   barNo++;
-  if (bpm !== bpmTarget) { bpm = Math.abs(bpmTarget - bpm) < 1.5 ? bpmTarget : bpm + (bpmTarget - bpm) / 2; $('bpmv').textContent = Math.round(bpm) + ' BPM'; }
+  if (bpm !== bpmTarget && !CLK.ext) { bpm = Math.abs(bpmTarget - bpm) < 1.5 ? bpmTarget : bpm + (bpmTarget - bpm) / 2; $('bpmv').textContent = Math.round(bpm) + ' BPM'; }
+  if (KEYS.pendingRoot !== null) { P.root = KEYS.pendingRoot; KEYS.pendingRoot = null; barNo = 0; code.log('  ♪ key → ' + ROOTS[P.root]); syncUI(); }
   if (auto) arranger(t, s);
   if (pendingWorld) { applyWorld(pendingWorld, t, s, true); pendingWorld = null; nextArm = false; }
   else if (nextArm) { nextArm = false; doNext(t, s); }
@@ -816,7 +817,7 @@ function applyWorld(name, t, s, transition) {
   if (pickB) P.brk = BREAKS.findIndex(b => b.id === pickB);
   const b2 = br.filter(id => id !== pickB); if (b2.length) P.brk2 = (id0 => BREAKS.findIndex(b => b.id === id0))(pick(b2));
   [P.t4, P.t8, P.t16, P.t32] = w.tw;
-  bpmTarget = Math.round(lerp(w.bpm[0], w.bpm[1], Math.random()) / 2) * 2;
+  if (!CLK.ext) bpmTarget = Math.round(lerp(w.bpm[0], w.bpm[1], Math.random()) / 2) * 2;
   if (!playing) { bpm = bpmTarget; }
   setBpmUI();
   document.documentElement.style.setProperty('--acc', w.col);
@@ -827,6 +828,75 @@ function applyWorld(name, t, s, transition) {
   }
   shapeByEnergy(true);
   worldsUI(); brkUI(); syncUI();
+}
+// KEYS: a MIDI keyboard plays on top (C3 and up) and leads the harmony (below C3).
+const KEYS = { mode: 'both', snd: 'bass', held: {}, pendingRoot: null };
+function keyDown(n, v) {
+  if (KEYS.mode === 'off' || !loaded) return;
+  if (n < 48) { if (KEYS.mode !== 'play') { KEYS.pendingRoot = n % 12; toast('Key → ' + ROOTS[n % 12] + (playing ? ' · next bar' : '')); if (!playing) { P.root = n % 12; KEYS.pendingRoot = null; syncUI(); } } return; }
+  if (KEYS.mode === 'follow') return;
+  if (ctx.state !== 'running') ctx.resume();
+  keyUp(n); KEYS.held[n] = keyVoice(n, .35 + v * .65);
+  vis.ev.push({ t: ctx.currentTime, k: 'key' }); code.log('  ♪ key ' + ROOTS[n % 12] + (Math.floor(n / 12) - 1) + ' · ' + KEYS.snd);
+  const t = ctx.currentTime; note(3, n, v, t, .2, curS, 1);
+}
+function keyUp(n) { const k = KEYS.held[n]; if (!k) return; delete KEYS.held[n]; k(); }
+function keysOff() { for (const n in KEYS.held) keyUp(+n); }
+function keyVoice(n, v) {
+  const t = ctx.currentTime + .005, f = mtof(n), a = ctx.createGain(), p = ctx.createStereoPanner(), srcs = [];
+  let bus = G.lead, rel = .08, peak = v * .3;
+  a.gain.setValueAtTime(0, t);
+  if (KEYS.snd === 'bass') {
+    const m = n - 24, sg = SG_BASS[(chunk && chunk.bv.sg) || W().sg[0]], root = m >= 41 ? 44 : 38, id = sg[0] + '_' + root, b = buf[id];
+    if (!b) return () => {};
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 1; s.loopEnd = b.duration - .5; s.playbackRate.value = mtof(m) / mtof(root);
+    s.connect(a); srcs.push([s, .01]); bus = G.bass; peak = v * .5 * sg[1]; rel = .06;
+    a.gain.linearRampToValueAtTime(peak, t + .004);
+  } else if (KEYS.snd === 'pad') {
+    const id = pick(droneSet.length ? droneSet.map(d => d[0]) : PADS.filter(x => buf[x])), b = buf[id];
+    if (!b) return () => {};
+    for (const [dt, pn] of [[-.004, -.6], [.004, .6]]) {
+      const s = ctx.createBufferSource(), sp = ctx.createStereoPanner(); s.buffer = b; s.loop = true; s.loopStart = 1; s.loopEnd = b.duration - 1;
+      s.playbackRate.value = mtof(n - 12) / mtof(38) * (1 + dt); sp.pan.value = pn; s.connect(sp); sp.connect(a); srcs.push([s, 1 + Math.random() * 2]);
+    }
+    peak = v * .32; rel = 1.2; a.gain.linearRampToValueAtTime(peak, t + .35);
+  } else if (KEYS.snd === 'bell') {
+    const c = osc('sine', f, t), m = osc('sine', f * 3.5, t), mg = ctx.createGain();
+    mg.gain.setValueAtTime(f * 4, t); mg.gain.exponentialRampToValueAtTime(f * .2, t + 1.5);
+    m.connect(mg); mg.connect(c.frequency); c.connect(a); srcs.push([c, 0], [m, 0]);
+    peak = v * .16; rel = 1.4; a.gain.linearRampToValueAtTime(peak, t + .003); a.gain.setTargetAtTime(peak * .35, t + .01, .6);
+  } else {
+    const o = osc('sawtooth', f, t), o2 = osc('square', f * 1.003, t), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 4; lp.frequency.setValueAtTime(3600, t); lp.frequency.setTargetAtTime(500, t, .12);
+    o.connect(lp); o2.connect(lp); lp.connect(a); srcs.push([o, 0], [o2, 0]);
+    peak = v * .11; rel = .25; a.gain.linearRampToValueAtTime(peak, t + .002); a.gain.setTargetAtTime(peak * .5, t + .01, .3);
+  }
+  p.pan.value = clamp((n - 66) / 30, -.5, .5); a.connect(p); p.connect(bus);
+  for (const [s, off] of srcs) s.start(t, off);
+  return () => {
+    const u = ctx.currentTime; a.gain.cancelScheduledValues(u); a.gain.setValueAtTime(a.gain.value, u); a.gain.setTargetAtTime(0, u, rel / 4);
+    for (const [s] of srcs) { try { s.stop(u + rel * 1.5); } catch (e) {} }
+    setTimeout(() => p.disconnect(), (rel * 1.5 + .2) * 1000);
+  };
+}
+// CLOCK: follow MIDI clock (24 ppq): tempo from the tick rate, start/stop, and a gentle pull on the phase.
+const CLK = { ext: false, ticks: [], n: 0, run: false };
+function clockIn(st, ts) {
+  if (!CLK.ext) return;
+  if (st === 0xFA || st === 0xFB) { CLK.n = 0; CLK.run = true; CLK.ticks = []; if (!playing && loaded) start(); else if (!loaded) start(); return; }
+  if (st === 0xFC) { CLK.run = false; if (playing) stop(); return; }
+  if (st !== 0xF8) return;
+  CLK.ticks.push(ts); if (CLK.ticks.length > 49) CLK.ticks.shift();
+  if (CLK.ticks.length >= 25) {
+    const per = (CLK.ticks[CLK.ticks.length - 1] - CLK.ticks[0]) / (CLK.ticks.length - 1), b = 60000 / (per * 24);
+    if (b > 40 && b < 300) { const r = Math.round(b * 10) / 10; if (Math.abs(r - bpmTarget) > .15) { bpmTarget = r; bpm = r; setBpmUI(); } }
+  }
+  if (CLK.run && playing && CLK.n % 6 === 0) {
+    const sd = stepDur(), now = ctx.currentTime, ours = (step - CLK.s0) - (nextT - now) / sd, theirs = CLK.n / 6, err = ours - theirs;
+    if (CLK.s0 === undefined || Math.abs(err) > 4) CLK.s0 = step - (nextT - now) / sd - theirs;
+    else nextT += err * sd * .12;
+  }
+  CLK.n++;
 }
 // NEXT: the same world, something new on the next bar: other breaks, seed, chunk, TIME,
 // kit, bass, drones and harmony. Reseed (R) is the light mutation; NEXT is a new section.
@@ -973,7 +1043,11 @@ let learn = false, learnT = null, map = {};
 try { map = JSON.parse(localStorage.getItem('sever.midimap') || '{}'); } catch (e) {}
 function onMidiIn(e) {
   const [st, d1, d2] = e.data, ty = st & 0xF0, ch = st & 15, key = (ty === 0xB0 ? 'cc' : 'n') + ch + ':' + d1;
-  if (ty !== 0xB0 && !(ty === 0x90 && d2 > 0)) return;
+  if (st >= 0xF8) return clockIn(st, e.timeStamp);
+  const off = ty === 0x80 || (ty === 0x90 && d2 === 0);
+  if (off) { keyUp(d1); return; }
+  if (ty !== 0xB0 && ty !== 0x90) return;
+  if (ty === 0x90 && !learn && !map[key]) return keyDown(d1, d2 / 127);
   if (learn && learnT) { map[key] = learnT; try { localStorage.setItem('sever.midimap', JSON.stringify(map)); } catch (x) {} toast('Mapped ' + key + ' → ' + learnT); learnT = null; return; }
   const tgt = map[key]; if (!tgt) return;
   const el = $(tgt); if (!el) return;
@@ -1004,8 +1078,11 @@ function render() {
     if (type === 'sel2') return `<div class="row r2"><label for="i-brk2">${lab}</label><select id="i-brk2"></select></div>`;
     if (k === 'midi') return `<div class="row r2"><label for="i-midi">MIDI out</label><select id="i-midi"><option value="">Enable MIDI…</option></select></div>
       <div class="row r2"><label for="i-midin">MIDI in</label><select id="i-midin"><option value="">Enable MIDI…</option></select></div>
+      <div class="row r2"><label for="i-keys">Keys</label><select id="i-keys"><option value="both">Play + follow</option><option value="play">Play</option><option value="follow">Follow</option><option value="off">Off</option></select></div>
+      <div class="row r2"><label for="i-ksnd">Key sound</label><select id="i-ksnd"><option value="bass">Surge bass</option><option value="pad">Pad</option><option value="bell">Bell</option><option value="pluck">Pluck</option></select></div>
+      <div class="row r2"><label for="i-clock">Clock</label><select id="i-clock"><option value="int">Internal</option><option value="ext">MIDI clock in</option></select></div>
       <div class="acts"><button class="btn" id="hold">Hold</button><button class="btn" id="reseed">Reseed</button><button class="btn" id="export">Export .mid</button><button class="btn" id="learn">Learn</button></div>
-      <p class="note">Out · ch 1 break slices from C1 (same break in Simpler › Slice) · ch 2 bass · ch 3 kit (C1 kick, D1 snare, F#1 hats, C#2 impacts) · ch 4 lead · ch 5 chords. In · press Learn, touch a slider or button, move a knob or pad on your controller (DDJ-200 included). Export saves the last bars as a 6-track .mid.</p>`;
+      <p class="note">Out · ch 1 break slices from C1 (same break in Simpler › Slice) · ch 2 bass · ch 3 kit (C1 kick, D1 snare, F#1 hats, C#2 impacts) · ch 4 lead · ch 5 chords. In · press Learn, touch a slider or button, move a knob or pad on your controller (DDJ-200 included). Export saves the last bars as a 6-track .mid. Keys · a MIDI keyboard plays on top from C3 up; below C3 a note sets the key on the next bar (Follow). Clock · follow tempo, start and stop from your keyboard or DAW.</p>`;
     if (type === 'sel') return `<div class="row r2"><label for="i-brk">${lab}</label><select id="i-brk"></select></div>`;
     if (type === 'root') return `<div class="row r2"><label for="i-root">${lab}</label><select id="i-root">${ROOTS.map((r, i) => `<option value="${i}">${r}</option>`).join('')}</select></div>`;
     if (type === 'seg' || type === 'segs') return rowSeg(k, lab, opts, suf || '');
@@ -1059,7 +1136,7 @@ function setP(k, v) {
   if (k === 'brk' || k === 'brk2') loadBuf(BREAKS[v].id).then(brkUI);
   if (k === 'chunk' && playing) { chunkRep = 0; newChunk(chunk); chunkStart = Math.ceil(step / 16) * 16; }
 }
-function setBpmUI() { $('bpmv').textContent = Math.round(bpmTarget) + ' BPM'; }
+function setBpmUI() { $('bpmv').textContent = (CLK.ext ? 'EXT ' : '') + Math.round(bpmTarget) + ' BPM'; }
 
 $('panels').addEventListener('input', e => { if (e.target.type === 'range') { if (learn) { learnT = e.target.id; toast('Move a control to map ' + e.target.id.slice(2)); } setP(e.target.id.slice(2), +e.target.value); } });
 $('panels').addEventListener('change', e => {
@@ -1068,6 +1145,9 @@ $('panels').addEventListener('change', e => {
   if (e.target.id === 'i-root') setP('root', +e.target.value);
   if (e.target.id === 'i-midi') pickMidi(e.target.value);
   if (e.target.id === 'i-midin') pickMidiIn(e.target.value);
+  if (e.target.id === 'i-keys') { KEYS.mode = e.target.value; keysOff(); }
+  if (e.target.id === 'i-ksnd') { KEYS.snd = e.target.value; keysOff(); }
+  if (e.target.id === 'i-clock') { CLK.ext = e.target.value === 'ext'; CLK.ticks = []; if (CLK.ext && !midiAcc) initMidi(); toast(CLK.ext ? 'Clock · following MIDI clock' : 'Clock · internal'); setBpmUI(); }
 });
 $('panels').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1089,8 +1169,9 @@ $('worlds').addEventListener('click', e => {
   sec = { len: pick([16, 24, 32]), bar: 0, riser: false, bd: -1 }; toast(b.dataset.w + ' · next bar');
 });
 $('i-energy').addEventListener('input', e => { energy = +e.target.value; energyMoved = true; setEnergyUI(); if (learn) learnT = 'i-energy'; if (loaded) shapeByEnergy(true); });
-document.addEventListener('pointerdown', e => { if ((e.target.id === 'i-midi' || e.target.id === 'i-midin') && !midiAcc) initMidi(); });
-document.addEventListener('focusin', e => { if ((e.target.id === 'i-midi' || e.target.id === 'i-midin') && !midiAcc) initMidi(); });
+const MIDISEL = ['i-midi', 'i-midin', 'i-clock'];
+document.addEventListener('pointerdown', e => { if (MIDISEL.includes(e.target.id) && !midiAcc) initMidi(); });
+document.addEventListener('focusin', e => { if (MIDISEL.includes(e.target.id) && !midiAcc) initMidi(); });
 
 function toggleCode() { document.body.classList.toggle('nocode'); }
 function reseed() { seed = (Math.random() * 1e6) | 0; chunkRep = 0; chunkNo++; newChunk(null); seedUI(); toast('New seed ' + hex(seed)); }
@@ -1130,7 +1211,7 @@ async function start() {
   $('play').classList.add('on'); $('play').textContent = 'Stop';
 }
 function stop() {
-  playing = false; stopClock(); nextArm = false; $('next').classList.remove('on');
+  playing = false; stopClock(); keysOff(); CLK.s0 = undefined; nextArm = false; $('next').classList.remove('on');
   if (fx) fx.port.postMessage({ type: 'clear' });
   const now = ctx.currentTime;
   for (const g of [G.drone, G.air]) g.gain.setTargetAtTime(0, now, .4);
