@@ -36,10 +36,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .en input{width:120px}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.2</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
+  <button class="btn" id="next" title="Next: a new pattern on the next bar (N)">Next</button>
   <div class="bpm"><button id="bd" aria-label="Tempo down">−</button><span id="bpmv">165 BPM</span><button id="bu" aria-label="Tempo up">+</button></div>
   <label class="en" for="i-energy">Energy<input type="range" id="i-energy" min="0" max="1" step="0.001" value="0.6"></label>
  </div>
@@ -65,7 +66,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 
 #stat{position:absolute;left:20px;bottom:12px;right:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);pointer-events:none}
 #stat b{font-weight:400;color:var(--ink)}
-body.clean #stat{display:none}
+body.clean #stat,body.clean header,body.clean #worlds,body.clean main,body.clean footer{display:none}body.clean #stage{height:100vh;border:0}
 #code{overflow:hidden;font-size:10.5px;line-height:1.65;white-space:pre;color:var(--dim);min-width:0;columns:2 520px;column-gap:40px}
 body.nocode .pan.code{display:none}
 .pan.code,.pan.wide{grid-column:1/-1}
@@ -122,7 +123,7 @@ footer{padding:14px 20px 28px;display:flex;flex-wrap:wrap;justify-content:space-
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#000;padding:10px 16px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 </style>
-<footer><span>VØID_LOOM · SEVER · break chop + fracture + modulation</span><span>Keys: space play · A auto · 1–5 world · C code · H hold · R reseed · E export</span></footer>
+<footer><span>VØID_LOOM · SEVER · break chop + fracture + modulation</span><span>Keys: space play · A auto · N next · R reseed · 1–5 world · C code · H hold · E export</span></footer>
 <div id="toast"></div>
 
 <script>
@@ -258,7 +259,7 @@ async function boot() {
   await loadWorld(P.world, (a, b) => say(core.length + a, core.length + b));
   graph();
   loaded = true;
-  window.__sever = { ctx, G, P };
+  window.__sever = { ctx, G, P, vis, peaks, breaks: () => BREAKS, buf };
   // the rest of the bank arrives in the background, one world at a time
   (async () => { for (const n of WN) if (n !== P.world) await loadWorld(n); })();
 }
@@ -624,7 +625,8 @@ function barTick(t, s) {
   barNo++;
   if (bpm !== bpmTarget) { bpm = Math.abs(bpmTarget - bpm) < 1.5 ? bpmTarget : bpm + (bpmTarget - bpm) / 2; $('bpmv').textContent = Math.round(bpm) + ' BPM'; }
   if (auto) arranger(t, s);
-  if (pendingWorld) { applyWorld(pendingWorld, t, s, true); pendingWorld = null; }
+  if (pendingWorld) { applyWorld(pendingWorld, t, s, true); pendingWorld = null; nextArm = false; }
+  else if (nextArm) { nextArm = false; doNext(t, s); }
   const w = W();
   if (barNo % w.cbars === 0) { setChord(t, Math.floor(barNo / w.cbars)); chordHits(t, s); }
   if (auto || energyMoved) shapeByEnergy();
@@ -742,7 +744,7 @@ function kitStep(w, s, t, i16, st, sd, mute, bar, ev) {
   const sn = (v, d = .35) => { hit(S, t, { gain: tk * 1.5 * v, dur: d }); note(2, 38, v, t, .08, s, 1); };
   const hh = (v, d = .06, tt = t) => { hit(H, tt, { gain: tk * .7 * v, dur: d, pan: (st.s2 - .5) * .6 }); note(2, 42, v, tt, .04, s, .5); };
   // fill on the last bar of a phrase
-  const phraseEnd = (bar === chunk.bars - 1 && chunkRep === P.rep - 1) || (auto && sec.bar === sec.len - 1);
+  const phraseEnd = (bar === chunk.bars - 1 && chunkRep === P.rep - 1) || (auto && sec.bar === sec.len - 1) || nextArm;
   if (phraseEnd && i16 >= 8 && !mute && st.g < w.fill * (.5 + energy)) {
     const sub = i16 >= 12 ? 2 : 1;
     for (let j = 0; j < sub; j++) hit(st.v < .5 ? S : PC, t + j * sd / sub, { gain: tk * (.6 + (i16 - 8) / 12) * 1.3, dur: .12, pan: (j - .5) * .4, rate: 1 + (i16 - 8) * .02 });
@@ -817,6 +819,35 @@ function applyWorld(name, t, s, transition) {
   }
   shapeByEnergy(true);
   worldsUI(); brkUI(); syncUI();
+}
+// NEXT: the same world, something new on the next bar: other breaks, seed, chunk, TIME,
+// kit, bass, drones and harmony. Reseed (R) is the light mutation; NEXT is a new section.
+let nextArm = false, nextNo = 0;
+function armNext() {
+  if (!playing && !loaded) { start(); return; }
+  if (!playing) { doNext(0, 0); toast('Next · new pattern'); start(); return; }
+  nextArm = true; $('next').classList.add('on'); toast('Next · on the next bar');
+}
+function doNext(t, s) {
+  const w = W(), br = pools[P.world].brk.filter(id => buf[id]), idx = id0 => BREAKS.findIndex(b => b.id === id0);
+  const cur = BREAKS[P.brk] && BREAKS[P.brk].id, fresh = br.filter(id => id !== cur);
+  if (fresh.length) P.brk = idx(pick(fresh));
+  const b2 = br.filter(id => id !== BREAKS[P.brk].id); if (b2.length) P.brk2 = idx(pick(b2));
+  if (Math.random() < .5) P.layer = .05 + Math.random() * .25;
+  [P.t4, P.t8, P.t16, P.t32] = w.tw.map(v => clamp(v * (.55 + Math.random() * .9)));
+  P.chunk = pick([1, 2, 2, 2, 4]); P.rep = pick([2, 4, 4, 8]);
+  P.root = (P.root + pick([0, 0, 5, 7, -5, 3, -3]) + 12) % 12;
+  seed = (Math.random() * 1e6) | 0; nextNo++;
+  if (ctx && playing) {
+    lastF = 0; lastRate = 0; chunkNo++; chunkRep = 0; newChunk(null); chunkStart = s;
+    barNo = ((Math.random() * w.prog.length) | 0) * w.cbars - 1;
+    newKit(); newAir(t); newDrones(Math.random() < .15);
+    if (Math.random() < .6) impact(t, s, .55);
+    if (fx) fx.port.postMessage({ type: 'clear' });
+  } else { chunkNo++; chunkRep = 0; if (ctx) newChunk(null); }
+  code.log('  >> next #' + nextNo + ' · ' + (BREAKS[P.brk] ? BREAKS[P.brk].n : '') + ' · chunk ' + P.chunk + '×' + P.rep);
+  $('next') && $('next').classList.remove('on');
+  seedUI(); brkUI(); syncUI();
 }
 // drones change every section: a pad or two from the whole bank, sometimes none
 let droneSet = [], padTone = { wave: 'sawtooth', det: 7, on: 1 };
@@ -1091,7 +1122,7 @@ async function start() {
   $('play').classList.add('on'); $('play').textContent = 'Stop';
 }
 function stop() {
-  playing = false; stopClock();
+  playing = false; stopClock(); nextArm = false; $('next').classList.remove('on');
   if (fx) fx.port.postMessage({ type: 'clear' });
   const now = ctx.currentTime;
   for (const g of [G.drone, G.air]) g.gain.setTargetAtTime(0, now, .4);
@@ -1102,6 +1133,7 @@ function stop() {
 $('play').onclick = () => playing ? stop() : start();
 $('gate').onclick = () => start();
 $('auto').onclick = () => { if (learn) { learnT = 'auto'; return; } auto = !auto; $('auto').classList.toggle('on', auto); toast(auto ? 'Auto · infinite arrangement' : 'Auto off'); if (auto && !playing) start(); };
+$('next').onclick = () => { if (learn) { learnT = 'next'; return; } armNext(); };
 $('bd').onclick = () => { bpmTarget = Math.max(60, bpmTarget - 1); if (!playing) bpm = bpmTarget; setBpmUI(); };
 $('bu').onclick = () => { bpmTarget = Math.min(240, bpmTarget + 1); if (!playing) bpm = bpmTarget; setBpmUI(); };
 document.addEventListener('keydown', e => {
@@ -1111,6 +1143,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'a') $('auto').click();
   else if (k === 'h' && $('hold')) $('hold').click();
   else if (k === 'r') reseed();
+  else if (k === 'n') armNext();
   else if (k === 'e') exportMid();
   else if (k === 'c') toggleCode();
   else if ('12345'.includes(k) && k) $('worlds').children[+k - 1].click();
