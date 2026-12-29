@@ -19,7 +19,10 @@ html,body{margin:0;background:#000;height:100%;overflow:hidden;font:400 11px/1.6
 #consola{display:grid;height:100%;grid-template-columns:1fr 360px}
 #vista{position:relative;display:flex;align-items:center;justify-content:center;padding:18px}
 #marco{position:relative;width:100%;aspect-ratio:16/9;max-height:100%;border:1px solid #16181d}
-#t{position:absolute;inset:0;width:100%;height:100%;display:block} #c{display:none}
+#t{position:absolute;inset:0;width:100%;height:100%;display:block}
+#llena{display:none}
+body.llena #marco{position:fixed;inset:0;z-index:8;aspect-ratio:auto;max-height:none;border:0;height:100vh;height:100dvh;background:#000;cursor:none}
+@media(max-width:820px){html,body{overflow:auto;height:auto}#consola{display:block;height:auto}#vista{flex-direction:column;gap:12px;padding:14px}#marco{aspect-ratio:4/5}#llena{display:block}#vista .pie{display:none}#panel{border:0;padding:8px 14px 40px;overflow:visible}body.llena{overflow:hidden}}
 #vista .pie{position:absolute;left:20px;bottom:6px;font-size:9px;color:#4a4e57}
 #panel{border-left:1px solid #16181d;padding:22px;display:flex;flex-direction:column;gap:18px;overflow:auto}
 h1{margin:0;font-size:12px;letter-spacing:.34em;color:#d6d9e0;font-weight:400} h2{margin:0 0 6px;font-size:9px;letter-spacing:.3em;color:#4f535c;font-weight:400}
@@ -43,7 +46,7 @@ input[type=number]{width:90px;background:#0b0c0f;border:1px solid #2a2e36;color:
   <div class="pie"><span id="carga-t">LEYENDO EL CIELO</span><span id="carga-s">0 S</span></div>
 </div></div>
 <div id="consola">
-  <div id="vista"><div id="marco"><canvas id="c"></canvas><canvas id="t"></canvas></div><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
+  <div id="vista"><div id="marco"><canvas id="t"></canvas></div><button id="llena">VER A PANTALLA COMPLETA</button><div class="pie">VISTA PREVIA · F PANTALLA COMPLETA</div></div>
   <div id="panel">
     <h1>VØID_LOOM · OVERHEAD</h1>
     <div><button id="arrancar">ARRANCAR</button></div>
@@ -53,12 +56,13 @@ input[type=number]{width:90px;background:#0b0c0f;border:1px solid #2a2e36;color:
       <div class="f">DUEÑOS <b id="e-fdue">—</b></div>
       <div class="f">MÁQUINAS <b id="e-total">—</b></div>
       <div class="f">DE UN SOLO DUEÑO <b id="e-uno">—</b></div>
+      <div class="f">LÁMINAS (PLANOS) <b id="e-cuenta">—</b></div>
       <div class="f">LEÍDO HACE <b id="e-hace">—</b></div></div>
     <div><h2>AHORA</h2>
       <div class="f">SIGUIENDO A <b id="e-sat">—</b></div>
       <div class="f">ALTURA <b id="e-alt">—</b></div>
-      <div class="f">PRÓXIMO CORTE <b id="e-lanz">—</b></div>
-      <div class="f">CUENTA <b id="e-cuenta">—</b></div>
+      <div class="f">EL DUEÑO <b id="e-lanz">—</b></div>
+      <div class="f">LÁMINAS A LA VISTA <b id="e-hojas">—</b></div>
       <div class="f">MOMENTO <b id="e-mov">—</b></div>
       <div class="f">SONIDO <b id="e-sonido">—</b></div>
       <div class="f">SALIDA <b id="e-salida">SIN ABRIR</b></div></div>
@@ -66,9 +70,9 @@ input[type=number]{width:90px;background:#0b0c0f;border:1px solid #2a2e36;color:
       <label>LATITUD <input type="number" id="lat" step="0.01" value="41.39"></label>
       <label>LONGITUD <input type="number" id="lon" step="0.01" value="2.17"></label>
       <label>VOLUMEN <input type="range" id="vol" min="0" max="1.2" step="0.01" value="0.9"></label></div>
-    <div class="nota">El dato es real y en directo: las órbitas de todos los satélites activos (CelesTrak) y su dueño (SATCAT). La pieza no se repite: es una vigilia continua sobre la sala que sigue a la máquina real que pasa por encima en cada momento. EL OBJETO llega cuando un satélite iluminado cruza casi por la vertical; LA CUENTA, a los :20 y :40; EL DUEÑO, en punto, cada hora. Si no hay red, la pieza sigue con la última instantánea (MEMORIA) y la consola lo dice. La ubicación de la sala cambia el satélite elegido y la cuenta.</div>
+    <div class="nota">El dato es real y en directo: las órbitas de todos los satélites activos (CelesTrak) y su dueño (SATCAT). Cada lámina es un plano orbital real: los satélites que comparten dueño y camino van montados en su canto. Una vuelta dura 100 segundos: una máquina corta la primera lámina, entran las de los demás dueños, pasa cerca la Starlink que está más alta sobre la sala, se apaga todo lo que no es de SpaceX y el cielo se vacía. Cada vuelta mira hacia otro lado del cielo de ese momento. Si no hay red, la pieza sigue con la última instantánea (MEMORIA) y la consola lo dice.</div>
   </div>
 </div>
-<script src="vendor/satellite.min.js"></script><script src="cielo.js"></script><script src="testigo.js"></script><script src="datos.js"></script>
+<script src="vendor/satellite.min.js"></script><script src="cielo.js"></script><script src="datos.js"></script>
 <script type="module" src="main.js"></script>
 </body></html>

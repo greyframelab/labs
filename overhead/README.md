@@ -2,19 +2,22 @@
 
 Durante cien mil años el cielo fue lo único que compartimos todos. En seis años se han colocado encima unas diez mil máquinas, casi todas de un solo dueño, y la industria las llama *constelaciones*.
 
-OVERHEAD enseña ese techo en directo, desde la sala, y nunca se repite. Es una **vigilia continua**: la cámara sigue a la máquina real que en cada momento pasa más alta sobre la sala, y los momentos fuertes los dispara el dato.
+OVERHEAD enseña ese techo en directo, desde la sala: miras hacia arriba y ves el cielo repartido en láminas de cristal. **Cada lámina es un plano orbital real**: los satélites que comparten dueño y camino van montados en su canto, y su color dice de quién son.
 
 *Overhead* significa "encima de ti" y también "el coste que no se ve".
 
-## La vigilia y sus momentos
-| | Cuándo | Qué pasa |
-|---|---|---|
-| VIGILIA | siempre | La cámara sigue a la máquina real que está más alta sobre la sala y cambia de plano y de máquina cada 40 s. Los planos son CERCA (a pocos metros), ESCOLTA (a unos kilómetros, sobre la curva de la Tierra), CÉNIT (sobre la vertical de la sala, que late, con las ciudades reales debajo) y HORIZONTE (a ras de la capa, mirando al borde de la Tierra). Encuadre, óptica y movimiento salen de la propia máquina y de la hora. |
-| EL OBJETO | cuando un satélite iluminado pasa a más de 70° sobre la sala (el mejor paso de cada 5 min) | Primer plano a escala real, el destello real del sol en sus paneles y su identidad. |
-| LA CUENTA | a los :20 y :40 de cada hora | La cámara se aleja de la máquina que sigue y cuenta las reales a su alrededor. |
-| EL DUEÑO | en punto, cada hora | La jaula entera. Cada máquina toma el color de su dueño. Silencio. Se apaga todo lo que no es de un solo dueño. Quedan las cifras de esa hora. |
+## Una vuelta (100 segundos)
+| Segundo | Qué pasa |
+|---|---|
+| 0–10 | Cielo casi vacío. Una máquina lo cruza y corta la primera lámina. |
+| 8–19 | Entran al compás las láminas de los demás dueños, hasta que el cielo queda ocupado. |
+| 19 y 53 | Pasa muy cerca la Starlink que en ese momento está más alta sobre la sala. |
+| 72–86 | EL DUEÑO: corte y silencio; se apaga todo lo que no es de SpaceX. |
+| 86–99 | Vuelven los demás y las láminas se retiran. |
 
-Todo es función del reloj y del dato: la consola y la salida ven lo mismo sin hablarse más que para pasarse el dato. `pelicula.html` (`pieza.js`) conserva la versión de 94 s para el Reel y las candidaturas.
+Cada vuelta elige otra dirección del cielo de ese momento y otra versión de la música. La vuelta la marca el reloj: la consola y la salida calculan lo mismo sin hablarse más que para pasarse el dato.
+
+**Real:** posiciones, planos, dueños, luces de las ciudades y dirección del sol, a la hora y a la velocidad de verdad. **Licencias:** la altura (×5,5), el tamaño de las máquinas, el cristal y los tubos, el recorrido del paso cercano y un anochecer permanente.
 
 ## El dato
 - **Órbitas:** todos los satélites activos de [CelesTrak](https://celestrak.org) (TLE), propagados con SGP4 ([satellite.js](https://github.com/shashwatak/satellite-js), MIT). Si CelesTrak no responde, se usa su [espejo público](https://github.com/astrion-tech/celestrak-mirror). Sin red, la pieza usa `memoria/cielo.tle` y la consola marca MEMORIA.
@@ -24,15 +27,10 @@ Todo es función del reloj y del dato: la consola y la salida ven lo mismo sin h
 - **Frecuencia:** se relee cada 6 horas. Las órbitas no cambian más deprisa; las posiciones se calculan en cada frame.
 
 ## Sonido
-Sin pista grabada: todo se sintetiza en directo (`motor.js`) y la partitura (`partitura.js`) traduce lo que hace el director en gestos. Es dark ambient de drones:
-- **Capas continuas:** sub que respira y se aparta en los golpes, cinta de sierras con paso bajo resonante que sigue la tensión, espectro de parciales que caminan solos y nube de granos. La densidad de granos sigue cuántas máquinas iluminadas hay sobre la sala.
-- **Pasos reales:** cada máquina iluminada que entra en el cielo de la sala es un doppler que lo cruza.
-- **Gestos de los momentos:** reversos antes de cada corte, el destello de vidrio en EL OBJETO, la escalera de Shepard en LA CUENTA (con cada máquina contada) y la tensión en anillo, el silencio real y la ruptura en EL DUEÑO.
-
-`escucha.html` renderiza el mismo motor sin tiempo real, para validar. `tools/audio_pelicula.py` es la banda sonora de la película de 94 s.
+OVH-7 0X56 · C4NOPY: 36 compases a 86,4 BPM, pedal en Mi, tres versiones con la misma forma (`snd/`, hechas con `tools/c4nopy.py`). Drones oscuros, 808 y ritmo roto; cada dueño tiene una voz (coro, tuba, canto grave) y SpaceX es un enjambre de pulsos. Bancos: los de VEIL y BLIND SPOT (Surge XT 1.3.4, GPL-3, y grabaciones y síntesis propias). `sonido.js` las coloca con el reloj y las funde entre vuelta y vuelta.
 
 ## Sala
-- `index.html` es la **consola**: estado del dato, satélite de la vuelta, cuenta, sonido, ubicación de la sala y volumen.
+- `index.html` es la **consola**: estado del dato, máquina que se sigue, láminas, sonido, ubicación de la sala y volumen. En el móvil, el botón VER A PANTALLA COMPLETA deja solo la obra.
 - `salida.html` es la **salida**: el proyector, a pantalla completa, sincronizado por BroadcastChannel y reloj común.
 - **App de escritorio:** en `../overhead-app/`, release `overhead-app-latest`.
 - **Ubicación:** por defecto Barcelona (41,39 N · 2,17 E). Se cambia en la consola.
@@ -41,3 +39,7 @@ Sin pista grabada: todo se sintetiza en directo (`motor.js`) y la partitura (`pa
 - `tools/prepara.mjs`: regenera la MEMORIA (órbitas, estrellas y dueños).
 - `tools/render.js`: render determinista frame a frame de `pelicula.html` o, con `PAGINA=vigilia.html`, de la vigilia desde un instante.
 - `tools/audio_pelicula.py`: la banda sonora para el render.
+- `tools/hojas.js`: fotogramas de la versión 7 en cualquier instante y medida de saltos de una vuelta (`saltos`).
+- `tools/c4nopy.py`: la música.
+
+La versión 6 (vigilia, `director.js`, `ascension.js`, `motor.js`, `partitura.js`, `glosas.js`, `pieza.js`) sigue en la carpeta para el Reel antiguo y la película; la consola y la salida ya no la usan.
