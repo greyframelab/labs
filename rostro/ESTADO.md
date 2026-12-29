@@ -92,7 +92,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 - [ ] Presentación de ROSTRO para festivales, firmada como VØID_LOOM, con una diapositiva de la consola. Está por confirmar si quedó hecha en otra conversación.
 
 ## Para retomar
-- Rama de trabajo: `rostro-continuo`, al día con main. Para cosas nuevas, abre una rama nueva desde main.
+- Todo está en main. Para cosas nuevas, abre una rama nueva desde main.
 - Archivos clave en `rostro/`:
   - `rig.js`: emociones y poses.
   - `anim.js`: movimiento.
