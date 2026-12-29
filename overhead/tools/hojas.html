@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>OVERHEAD 7 · fotogramas</title></head><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script src="../vendor/satellite.min.js"></script><script src="../cielo.js"></script>
+<script type="module">
+// Fotogramas sueltos y comprobación de saltos: tools/hojas.js. window.foto(ISO, w, h) y window.sigue(ms)
+import { crearHojas } from '../hojas.js';
+const j=async f=>(await fetch('../memoria/'+f));let D=null;const c=document.getElementById('c');
+const base={canvas:c,preservar:true,tle:await (await j('cielo.tle')).text(),duenos:await (await j('duenos.json')).json(),estrellas:await (await j('estrellas.json')).json(),luces:'../memoria/luces.png'};
+window.foto=async(iso,w,h,q=.93)=>{const t=Date.parse(iso);if(!D)D=await crearHojas({...base,w,h,cuando:t});else D.resize(w,h);D.saltar();const i=D.frame(t);window.info=i;return c.toDataURL('image/jpeg',q);};
+window.sigue=(t,q=.8)=>{window.info=D.frame(t);return c.toDataURL('image/jpeg',q);};
+document.title='LISTO';
+</script></body></html>
