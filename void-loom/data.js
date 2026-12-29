@@ -304,7 +304,7 @@ const WORKS={
    q:'Duerme, y sueña con la última persona que la tocó.',
    spec:[['Partitura','CAP Sleep Database n16 (PhysioNet, ODC-BY): 8,5 horas, cinco canales'],['Anatomía','Plantilla MNI ICBM152; no es el cerebro de la persona grabada'],['Modos','Se toca con las manos, la voz o una Pioneer DDJ-200 · toca sola'],['Sonido','340 frases: diecisiete medias horas, cinco cables, cuatro sueños; dark IDM de 88 a 122 BPM'],['Formato','Pantalla táctil o proyección, sala oscura, estéreo con sub · app de escritorio'],['Año','2026']]}},
 
- 'rostro':{t:'ROSTRO',acc:A.magenta,img:'img/rostro.jpg',open:'../rostro/',rel:'rostro-app-latest',src:'rostro',
+ 'rostro':{t:'ROSTRO',acc:A.magenta,img:'img/rostro.jpg',imgV:'img/rostro-v.jpg',open:'../rostro/',rel:'rostro-app-latest',src:'rostro',
   en:{kind:'Projected sculpture · Interactive',line:'A giant head of black lacquer that cannot stop feeling.',score:'42 expressions, its own sound',
    txt:['A giant human head in black lacquer, projected in a dark room, contorting through the whole range of human emotion to the rhythm of its own sound. Fear, rage, scream, panic, laughter — and then tenderness, gratitude, light.',
     'It looks for you. An instant after each blow its eyes find yours and hold them: rage does not let go, shame looks away. Pupils open with fear and with love; when it cries, the tear takes its time. Each emotion brings its own light, from the floor, from above, from the side or face to face.',

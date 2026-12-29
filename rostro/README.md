@@ -65,7 +65,7 @@ Una semilla decide el estilo de sonido, el tempo, el acento, la raíz y el arco 
 | Impacto | La ruptura: la emoción salta al extremo. |
 
 ## Que el espectador lo sienta
-- **Mirada:** los ojos tienen esclera, iris (teñido por el acento) y pupila, y se giran hacia la cámara, que es donde está el espectador. En cada cambio primero siente y, un instante después, te encuentra. Cada emoción sostiene la mirada a su manera (`MIRA` en `escena.js`): la furia no te suelta, la vergüenza la evita, el éxtasis no te ve.
+- **Mirada:** los ojos tienen esclera, iris castaño oscuro (natural: el color lo pone la luz, no el ojo) y pupila, y se giran hacia la cámara, que es donde está el espectador. En cada cambio primero siente y, un instante después, te encuentra. Cada emoción sostiene la mirada a su manera (`MIRA` en `escena.js`): la furia no te suelta, la vergüenza la evita, el éxtasis no te ve.
 - **Pupila:** abierta con miedo, amor o maravilla; cerrada con furia, odio o locura.
 - **Lágrimas:** llanto, tristeza, desesperación, agonía, súplica… El ojo se enrojece, desborda, la lágrima baja por la mejilla y, al pasar, se seca despacio.
 - **Luz:** cada familia tiene la suya (`LUCES`). Miedo, desde el suelo; pena, desde arriba; rabia, dura y de lado; ternura y alegría, de frente y cálida.
