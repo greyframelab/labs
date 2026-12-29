@@ -1,6 +1,6 @@
 // node preview.js dir w h fps t0 t1 modo|sim [audio]  — mismo motor; con 'sim' toca un visitante simulado
 const {chromium}=require('/opt/npm-tools/node_modules/playwright-core'),fs=require('fs'),http=require('http'),path=require('path');
-const [,,out,w,h,fps,t0,t1,modo,audio]=process.argv,ROOT=path.join(__dirname,'app3');
+const [,,out,w,h,fps,t0,t1,modo,audio]=process.argv,ROOT=path.join(__dirname,process.env.APP||'app4');
 const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':{'.js':'text/javascript','.html':'text/html','.json':'application/json','.jpg':'image/jpeg','.mp3':'audio/mpeg'}[path.extname(f)]||'application/octet-stream'});r.end(b);});}).listen(0,async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});const p=await b.newPage({viewport:{width:+w,height:+h}});p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log('C',m.text().slice(0,400))});p.on('pageerror',e=>console.log('PE',e.message));
  await p.goto(`http://127.0.0.1:${srv.address().port}/?render=1`);await p.waitForFunction(()=>/LISTO|ERR/.test(document.title),null,{timeout:120000});const tt=await p.title();if(/ERR/.test(tt)){console.log(tt);process.exit(1);}

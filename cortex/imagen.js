@@ -26,7 +26,7 @@ void main(){vec2 p=q*2.-1.;
   for(int k=0;k<5;k++){vec2 w=u+vec2(sin(u.y*24.+uT*83.),cos(u.x*22.+uT*71.))*uV[k]*.0016;float fl=.62+.55*pow(.5+.5*sin(rr*34.+uT*(5.+float(k))+float(k)*2.),3.);c+=capa(17+k,w)*uL[k]*fl*bo;}
   c+=(capa(22,u)*uL[5]+capa(23,u)*uL[6]+capa(24,u)*uL[7])*bo;}
  float tc=dot(vec3(0.,-14.,8.)-uE,uFb)/max(df,.05);
- for(int i=0;i<17;i++){float x0=-120.+15.*float(i),X=uX[i],w=smoothstep(14.,55.,abs(x0-uEb.x));float t=(X-uE.x)/(abs(d.x)<1e-5?1e-5:d.x);vec3 A=uE+d*t,B=uE+d*tc;A.x=x0;vec3 Bb=B;Bb.x-=X-x0;
+ for(int i=0;i<17;i++){float x0=-120.+15.*float(i),X=uX[i],w=smoothstep(26.,150.,abs(x0-uEb.x));float t=(X-uE.x)/(abs(d.x)<1e-5?1e-5:d.x);vec3 A=uE+d*t,B=uE+d*tc;A.x=x0;vec3 Bb=B;Bb.x-=X-x0;
   vec2 ua=pr(A),ub=pr(Bb);vec2 uu=mix(ub,ua,w);float b=bord(uu);if(b<=0.)continue;float v=capa(i,uu)*b;if(v<.0004)continue;vec3 Q=mix(vec3(x0,B.yz),A,w);
   float s=clamp((66.-Q.y)/164.,0.,1.);vec3 k0=uC[i*4],k1=uC[i*4+1],k2=uC[i*4+2],k3=uC[i*4+3];vec3 col=s<.3?mix(k0,k1,s/.3):s<.62?mix(k1,k2,(s-.3)/.32):mix(k2,k3,(s-.62)/.38);
   vec3 hu=col/max(.02,max(col.r,max(col.g,col.b)));
@@ -36,9 +36,13 @@ void main(){vec2 p=q*2.-1.;
   c+=v*col;}
  o=vec4(c*1.75,1.);}`;
 const F_BL = HD + `uniform sampler2D uI;uniform vec2 uD;void main(){vec3 c=texture(uI,q).rgb*.1964;c+=(texture(uI,q+uD*1.411).rgb+texture(uI,q-uD*1.411).rgb)*.2969;c+=(texture(uI,q+uD*3.294).rgb+texture(uI,q-uD*3.294).rgb)*.0945;c+=(texture(uI,q+uD*5.176).rgb+texture(uI,q-uD*5.176).rgb)*.0104;o=vec4(c,1.);}`;
-const F_FIN = HD + `uniform sampler2D uI,uB,uB2,uB3;uniform float uT,uAb,uFd;uniform vec2 uRes;
+const F_FIN = HD + `uniform sampler2D uI,uB,uB2,uB3;uniform float uT,uAb,uFd,uNi;uniform vec2 uRes;
+// la luz se calcula a su resolución y se amplía aquí: Catmull-Rom (9 lecturas) y enfoque que respeta los bordes
+vec3 cr(vec2 u){vec2 s=vec2(textureSize(uI,0)),p=u*s,c=floor(p-.5)+.5,f=p-c;vec2 a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),g=f*(.5+f*(2.-1.5*f)),h=f*f*(-.5+.5*f),m=b+g,o=g/m;vec2 A=(c-1.)/s,B=(c+o)/s,D=(c+2.)/s;
+ return max(vec3(0),texture(uI,vec2(B.x,A.y)).rgb*m.x*a.y+texture(uI,vec2(A.x,B.y)).rgb*a.x*m.y+texture(uI,B).rgb*m.x*m.y+texture(uI,vec2(D.x,B.y)).rgb*h.x*m.y+texture(uI,vec2(B.x,D.y)).rgb*m.x*h.y)/(m.x*m.y+m.x*(a.y+h.y)+m.y*(a.x+h.x));}
+vec3 nit(vec2 u){vec2 e=1./vec2(textureSize(uI,0));vec3 c=cr(u),n=texture(uI,u+vec2(0,e.y)).rgb,s=texture(uI,u-vec2(0,e.y)).rgb,w=texture(uI,u-vec2(e.x,0)).rgb,x=texture(uI,u+vec2(e.x,0)).rgb;vec3 lo=min(c,min(min(n,s),min(w,x))),hi=max(c,max(max(n,s),max(w,x)));return clamp(c+(c-.25*(n+s+w+x))*uNi,lo*.7,hi*1.15);}
 vec3 ac(vec3 x){return x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);}
-void main(){vec2 d=q-.5;vec3 c=vec3(texture(uI,q+d*uAb).r,texture(uI,q).g,texture(uI,q-d*uAb).b)*.84+texture(uB,q).rgb*.10+texture(uB2,q).rgb*.10+texture(uB3,q).rgb*.10;
+void main(){vec2 d=q-.5;vec3 c=nit(q);if(uAb>.0002)c.rb=vec2(texture(uI,q+d*uAb).r,texture(uI,q-d*uAb).b)*min(1.,uAb*400.)+c.rb*(1.-min(1.,uAb*400.));c=c*.84+texture(uB,q).rgb*.10+texture(uB2,q).rgb*.10+texture(uB3,q).rgb*.10;
  vec3 y=ac(max(c,0.));float m=dot(y,vec3(.3333));y=m+(y-m)*1.15;y*=1.-.34*dot(d*vec2(1.7,1.5),d*vec2(1.7,1.5));y=pow(clamp(y*uFd,0.,1.),vec3(.4545));o=vec4(y+(h1(gl_FragCoord.xy+fract(uT)*61.)-.5)*.013,1.);}`;
 
 // paquete: [largo de cabecera][índice JSON][datos]
@@ -54,27 +58,27 @@ export async function crearImagen(cv, base = '') {
   const [CAM, N2, sil] = await Promise.all([fetch(base + 'luz.json').then((r) => r.json()), fetch(base + 'noche3.json').then((r) => r.json()), fetch(base + 'silueta.bin').then((r) => r.arrayBuffer())]);
   const SIL = new Uint8Array(sil), dentro = (i, y, z) => { const a = Math.round((y + 112) / 4), b = Math.round((z + 72) / 4); if (a < 0 || b < 0 || a > 47 || b > 39) return false; const n = (i * 40 + b) * 48 + a; return !!(SIL[n >> 3] & (128 >> (n & 7))); };
   // ---- planos: tres en memoria de vídeo como mucho; el resto espera comprimido
-  const PLN = {}, orden = [];
+  const PLN = {}, orden = [], MOVIL = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)), LADO = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), +(new URLSearchParams(location.search).get('lado')) || (MOVIL ? 1920 : 2560)), MAXP = MOVIL ? 3 : 4;
   const cargar = (k) => {
     if (!CAM[k]) return Promise.reject(Error('plano ' + k));
     if (PLN[k]) { orden.splice(orden.indexOf(k), 1); orden.push(k); return PLN[k].lista; }
-    const S = { k, ok: false, ...CAM[k] }; PLN[k] = S; orden.push(k); S.m = marco(S.e, S.a);
+    const S = { k, ok: false, ...CAM[k] }; PLN[k] = S; orden.push(k); S.m = marco(S.e, S.a); const ek = Math.min(1, LADO / Math.max(S.w, S.h)), rw = Math.round(S.w * ek), rh = Math.round(S.h * ek); let tw, th;
     S.lista = (async () => {
       const D = abre(await fetch(base + `luz/${k}.bin`).then((r) => { if (!r.ok) throw Error('luz ' + k); return r.arrayBuffer(); })), z = D('z.bin'), c = D('c.bin');
-      const im = await Promise.all([...Array(9)].map((_, j) => createImageBitmap(new Blob([D(j + '.jpg')], { type: 'image/jpeg' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
-      S.cab = new Uint8Array(c); S.tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, S.tx); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGB8, S.w, S.h, 9);
+      const im = await Promise.all([...Array(9)].map((_, j) => createImageBitmap(new Blob([D(j + '.jpg')], { type: 'image/jpeg' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(ek < 1 ? { resizeWidth: rw, resizeHeight: rh, resizeQuality: 'high' } : {}) })));
+      tw = im[0].width; th = im[0].height; S.cab = new Uint8Array(c); S.tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, S.tx); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGB8, tw, th, 9);
       for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, p, gl.CLAMP_TO_EDGE);
-      for (let j = 0; j < 9; j++) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, S.tx); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, j, S.w, S.h, 1, gl.RGB, gl.UNSIGNED_BYTE, im[j]); im[j].close(); if (!parado) await new Promise((r) => setTimeout(r, 12)); }   // una capa por fotograma: sin tirón
+      for (let j = 0; j < 9; j++) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, S.tx); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, j, tw, th, 1, gl.RGB, gl.UNSIGNED_BYTE, im[j]); im[j].close(); if (!parado) await new Promise((r) => setTimeout(r, 12)); }   // una capa por fotograma: sin tirón
       S.zt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, S.zt); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, S.w >> 2, S.h >> 2, 0, gl.RED, gl.HALF_FLOAT, new Uint16Array(z)); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
       S.ok = true;
-      while (orden.filter((x) => PLN[x].ok).length > 4) { const v = orden.find((x) => PLN[x].ok && x !== act && x !== k); if (!v) break; gl.deleteTexture(PLN[v].tx); gl.deleteTexture(PLN[v].zt); delete PLN[v]; orden.splice(orden.indexOf(v), 1); }
+      while (orden.filter((x) => PLN[x].ok).length > MAXP) { const v = orden.find((x) => PLN[x].ok && x !== act && x !== k); if (!v) break; gl.deleteTexture(PLN[v].tx); gl.deleteTexture(PLN[v].zt); delete PLN[v]; orden.splice(orden.indexOf(v), 1); }
       return S;
     })(); S.lista.catch((e) => { console.warn('plano', k, e); delete PLN[k]; orden.splice(orden.indexOf(k), 1); }); return S.lista;
   };
-  let act = null, W = 0, H = 0, fb = [], parado = false, cur = null;
+  let act = null, W = 0, H = 0, CW = 0, CH = 0, fb = [], parado = false, cur = null;
   const mk = (w, h) => { const t = gl.createTexture(), f = gl.createFramebuffer(); w = Math.max(2, w | 0); h = Math.max(2, h | 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; };
-  const resize = (w, h) => { if (w === W && h === H) return; W = w; H = h; cv.width = w; cv.height = h; fb.forEach((f) => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); }); fb = [mk(w, h), mk(w >> 2, h >> 2), mk(w >> 2, h >> 2), mk(w >> 3, h >> 3), mk(w >> 3, h >> 3), mk(w >> 5, h >> 5), mk(w >> 5, h >> 5)]; };
-  const usa = (P, f) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f ? f.f : null); gl.viewport(0, 0, f ? f.w : W, f ? f.h : H); };
+  const resize = (w, h, cw = w, ch = h) => { if (cw !== CW || ch !== CH) { CW = cw; CH = ch; cv.width = cw; cv.height = ch; } if (w === W && h === H) return; W = w; H = h; fb.forEach((f) => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); }); fb = [mk(w, h), mk(w >> 2, h >> 2), mk(w >> 2, h >> 2), mk(w >> 3, h >> 3), mk(w >> 3, h >> 3), mk(w >> 5, h >> 5), mk(w >> 5, h >> 5)]; };
+  const usa = (P, f) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f ? f.f : null); gl.viewport(0, 0, f ? f.w : CW, f ? f.h : CH); };
   const tex = (P, n, i, t, ty = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(ty, t); gl.uniform1i(P.u[n], i); };
   const fuera = 1.0;
   function camara(S, mv) {                                         // cámara viva alrededor de la calculada
@@ -90,7 +94,7 @@ export async function crearImagen(cv, base = '') {
     for (const [n, v] of [['uE', c.e], ['uF', c.f], ['uR', c.r], ['uU', c.u], ['uEb', S.e], ['uFb', S.m.f], ['uRb', S.m.r], ['uUb', S.m.u]]) gl.uniform3fv(u[n], v);
     gl.uniform4f(u.uP, c.fov, c.a, S.fov, c.ab); gl.uniform2f(u.uSh, c.sx, c.sy); gl.uniform1f(u.uT, t % 1000); gl.uniform1f(u.uG, E.glitch); gl.uniform4fv(u.uW, E.W); gl.uniform4fv(u.uWc, E.Wc); gl.uniform2fv(u.uWk, E.Wk); gl.uniform1i(u.uNW, E.nW); gl.drawArrays(gl.TRIANGLES, 0, 3);
     let src = fb[0]; for (const [a, b] of [[1, 2], [3, 4], [5, 6]]) for (const [de, ha, dx, dy] of [[src, fb[b], 1, 0], [fb[b], fb[a], 0, 1], [fb[a], fb[b], 1, 0], [fb[b], fb[a], 0, 1]]) { usa(PB, ha); tex(PB, 'uI', 0, de.t); const k = de === src ? 1.2 : 1.6; gl.uniform2f(PB.u.uD, dx * k / ha.w, dy * k / ha.h); gl.drawArrays(gl.TRIANGLES, 0, 3); src = fb[a]; }
-    usa(PF, null); tex(PF, 'uI', 0, fb[0].t); tex(PF, 'uB', 1, fb[1].t); tex(PF, 'uB2', 2, fb[3].t); tex(PF, 'uB3', 3, fb[5].t); gl.uniform1f(PF.u.uT, t % 100); gl.uniform1f(PF.u.uAb, .0012 + .010 * E.golpe); gl.uniform1f(PF.u.uFd, E.fundido); gl.uniform2f(PF.u.uRes, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    usa(PF, null); tex(PF, 'uI', 0, fb[0].t); tex(PF, 'uB', 1, fb[1].t); tex(PF, 'uB2', 2, fb[3].t); tex(PF, 'uB3', 3, fb[5].t); gl.uniform1f(PF.u.uT, t % 100); gl.uniform1f(PF.u.uNi, .55); gl.uniform1f(PF.u.uAb, .010 * E.golpe); gl.uniform1f(PF.u.uFd, E.fundido); gl.uniform2f(PF.u.uRes, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // ---- dónde toca la mano: x,y de 0 a 1 -> lámina, altura (0–4) y punto real del cerebro
   const pantalla = (P, c = cur) => { const w = sub(P, c.e), z = dot(w, c.f); return [.5 + .5 * (dot(w, c.r) / z - c.sx) / c.fov / c.a, .5 - .5 * (dot(w, c.u) / z - c.sy) / c.fov]; };

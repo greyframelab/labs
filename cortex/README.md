@@ -42,7 +42,7 @@ Cada arranque elige sueño, mezcla y plano. Sola, encadena escenas de duración 
 - **De la obra, no del dato:** los cables gruesos, la máquina, las notas de la mano y los puntos de luz sobre los pliegues.
 
 ## Cómo funciona
-- `tools/luz.c`: trazador propio. Calcula cada plano con 25 luces separadas: 17 láminas, 5 cables y 3 focos. `empaqueta.py` y `paquete.py` lo convierten en `luz/*.bin`.
+- `tools/luz.c`: trazador propio. Calcula cada plano con 25 luces separadas: 17 láminas, 5 cables y 3 focos. Va en dos pasadas: lo que se ve directo, a 2560×1440 y sin ruido, y lo que llega tras rebotar, alisado. `empaqueta.py` y `paquete.py` lo convierten en `luz/*.bin`.
 - `imagen.js`: enciende esas luces en directo. Cada lámina es un plano real reproyectado, por eso vibra, se separa y la cámara se mueve.
 - `sonido.js`: reloj, cambio de frase a compás y cortador del motor de BLIND SPOT.
 - `instrumento.js`: gestos, energía, rotura, respuesta y sueño. `entradas.js`: dedos, teclado, DDJ-200 y voz.
