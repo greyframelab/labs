@@ -64,17 +64,26 @@ export function crearRitmo({ tope = 2.1e6, minEsc = 0.55, alCambiar = null, adap
 // consola, el sonido y los datos le roban tiempo al proyector y la imagen da tirones. Con noopener va en otro proceso y la
 // consola y la salida solo se hablan por BroadcastChannel (como ya hacían). Como sin opener no hay ventana a la que volver,
 // se pregunta antes si ya hay una salida viva para no abrir dos.
-const tAbre = {};
+const canal = (nombre) => new BroadcastChannel('voidloom-salida-' + nombre);
 export function abreSalida(url, nombre, rasgos = 'popup') {
-  if (performance.now() - (tAbre[nombre] ?? -1e9) < 15000) return Promise.resolve(false);   // recién abierta: aún está cargando
-  const c = new BroadcastChannel('voidloom-salida-' + nombre); let viva = false;
+  const c = canal(nombre); let viva = false;
   c.onmessage = (e) => { if (e.data === 'aqui') viva = true; };
   c.postMessage('quien');
-  return new Promise((ok) => setTimeout(() => { c.close(); if (!viva) { tAbre[nombre] = performance.now(); window.open(url, nombre, rasgos + ',noopener'); } ok(!viva); }, 150));
+  return new Promise((ok) => setTimeout(() => { c.close(); if (!viva) window.open(url, nombre, rasgos + ',noopener'); ok(!viva); }, 150));
 }
-export function cierraSalida(nombre) { const c = new BroadcastChannel('voidloom-salida-' + nombre); c.postMessage('cierra'); setTimeout(() => c.close(), 100); }
-// en la página de salida: responde a «quien» y se cierra con «cierra»
+export function cierraSalida(nombre) { const c = canal(nombre); c.postMessage('cierra'); setTimeout(() => c.close(), 100); }
+// botón de la consola: ABRIR -> ABRIENDO… -> CERRAR. Siempre dice en qué estado está la salida; si la ventana no llega a abrirse, lo avisa.
+// Vuelve a ABRIR en cuanto la salida se cierra (se despide con «adios») o si deja de contestar.
+export function botonSalida(b, nombre, abre) {
+  const c = canal(nombre); let est = 'no', t = 0, sordo = 0;
+  const pon = (e) => { est = e; t = performance.now(); b.textContent = { no: 'ABRIR LA SALIDA', abre: 'ABRIENDO…', si: 'CERRAR LA SALIDA', mal: 'VENTANA BLOQUEADA' }[e]; };
+  c.onmessage = (e) => { if (e.data === 'aqui') { if (est === 'si') t = performance.now(); else if (performance.now() > sordo) pon('si'); } if (e.data === 'adios') { sordo = 0; pon('no'); } };
+  b.onclick = () => { if (est === 'si') { c.postMessage('cierra'); sordo = performance.now() + 5000; pon('no'); } else if (est !== 'abre') { sordo = 0; pon('abre'); abre(); } };
+  setInterval(() => { c.postMessage('quien'); const d = performance.now() - t; if (est === 'abre' && d > 8000) pon('mal'); if (est === 'si' && d > 20000) pon('no'); }, 2000); c.postMessage('quien');
+}
+// en la página de salida: se anuncia, responde a «quien», se cierra con «cierra» y se despide
 export function soySalida(nombre) {
-  const c = new BroadcastChannel('voidloom-salida-' + nombre);
+  const c = canal(nombre);
   c.onmessage = (e) => { if (e.data === 'quien') c.postMessage('aqui'); if (e.data === 'cierra') window.close(); };
+  addEventListener('pagehide', () => c.postMessage('adios')); c.postMessage('aqui');
 }
