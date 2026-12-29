@@ -13,7 +13,7 @@ Una radiografía necesita luz detrás. La placa del animal está a oscuras y cad
 
 ## Qué es de la obra y qué no
 - Reales: las especies, las fechas, y cuántos registros hay cada año.
-- De la obra: las radiografías, la máquina, los colores, en qué sitio cae cada lámina, el ritmo (los años no duran lo mismo) y el sonido. En los años con más de 26 registros la tira los cuenta todos, pero solo se encienden 26 láminas (4 tubos por año en vida).
+- De la obra: las radiografías, la máquina, los colores, en qué sitio cae cada lámina, el ritmo (los años no duran lo mismo) y el sonido. En los años con más de 26 registros la tira los cuenta todos, pero solo se encienden 26 láminas (4 tubos por año en vida). La tira mide igual en los doce; hasta 14 registros por año la altura es proporcional y, a partir de ahí, crece en logaritmo para que quepan todos.
 - **Anatomía.** El tigre está contrastado con el atlas del esqueleto del tilacino (Warburton y otros, 2019): 7 cervicales, 13 torácicas, 6 lumbares, 2 sacras, 22 caudales, fórmula dental; el largo de los huesos es aproximado. **Los otros once están modelados a partir de anatomía general y no se han contrastado con esqueletos publicados.** Si la pieza va a un museo de ciencias, hay que revisarlos.
 - Todos se ven al mismo tamaño aproximado en la placa: no están a escala entre sí.
 
