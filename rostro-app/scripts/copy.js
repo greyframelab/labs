@@ -5,7 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const DST = path.join(__dirname, '..', 'www');
-const skip = (p) => path.basename(p).startsWith('.') || /README\.md$/.test(p) || /[\\/]tools([\\/]|$)/.test(p);
+// el escaneo antiguo ya no se usa: no se mete en la app
+const VIEJO = /^(LeePerrySmith|Map-SPEC|Infinite-Level)/;
+const skip = (p) => VIEJO.test(path.basename(p)) || path.basename(p).startsWith('.') || /README\.md$/.test(p) || /[\\/]tools([\\/]|$)/.test(p);
 fs.rmSync(DST, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'rostro'), DST, { recursive: true, filter: (p) => !skip(p) });
 fs.cpSync(path.join(ROOT, 'ojo', 'vendor', 'human'), path.join(DST, 'ojo', 'vendor', 'human'), { recursive: true });

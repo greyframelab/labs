@@ -12,8 +12,8 @@ export const ESTILOS = {
 const TENSION = ['MIEDO', 'SORPRESA', 'TRISTEZA', 'DESPRECIO', 'ASCO', 'SOSPECHA', 'VERGÜENZA', 'CONFUSIÓN', 'NÁUSEA', 'ARROGANCIA', 'SÚPLICA', 'CURIOSIDAD'];
 const RUPTURA = ['FURIA', 'GRITO', 'PÁNICO', 'RISA', 'DOLOR', 'MIEDO', 'HORROR', 'ODIO', 'LOCURA', 'AGONÍA', 'ÉXTASIS', 'DESESPERACIÓN', 'BURLA', 'LLANTO', 'EUFORIA'];
 const ECO = ['ANGUSTIA', 'TRISTEZA', 'REPOSO', 'AGOTAMIENTO', 'VÉRTIGO', 'SERENIDAD', 'ALIVIO', 'MARAVILLA'];
-const PLANOS_T = ['medio', 'macro', 'ojo', 'perfil', 'lejos'];
-const PLANOS_R = ['contra', 'boca', 'macro', 'ojo', 'medio', 'perfil'];
+const PLANOS_T = ['medio', 'macro', 'orbita', 'ojo', 'perfil', 'vertigo', 'lejos', 'cenital'];
+const PLANOS_R = ['contra', 'boca', 'suelo', 'macro', 'ojo', 'medio', 'nuca', 'perfil', 'vertigo'];
 
 export function rng(seedStr) {
   let h = 1779033703 ^ seedStr.length;
@@ -108,7 +108,7 @@ const EXTREMAS = new Set(['FURIA', 'GRITO', 'PÁNICO', 'HORROR', 'ODIO', 'LOCURA
 const CALMAS = new Set(['SERENIDAD', 'TERNURA', 'AMOR', 'ALIVIO', 'ESPERANZA', 'GRATITUD', 'SATISFACCIÓN', 'INSPIRACIÓN', 'AGOTAMIENTO', 'TRISTEZA', 'VERGÜENZA', 'ORGULLO', 'ANGUSTIA']);
 const familia = (e) => EXTREMAS.has(e) ? 'X' : CALMAS.has(e) ? 'C' : 'T';
 const ACC_FAM = { X: ['#FF1A1A', '#8A2BFF', '#FF2BD6'], T: ['#00E5FF', '#39FF6A', '#8A2BFF'], C: ['#E8E6FF', '#00E5FF'], LX: ['#FFB000', '#FF2BD6'], LC: ['#FFB000', '#E8E6FF'] };
-const PLANOS_FAM = { X: ['boca', 'macro', 'contra', 'ojo'], T: ['medio', 'perfil', 'macro', 'ojo'], C: ['medio', 'lejos', 'perfil'], R: ['macro', 'boca', 'ojo', 'contra', 'perfil'] };
+const PLANOS_FAM = { X: ['boca', 'macro', 'contra', 'ojo', 'suelo', 'vertigo'], T: ['medio', 'perfil', 'macro', 'orbita', 'ojo', 'cenital', 'nuca'], C: ['medio', 'orbita', 'lejos', 'perfil', 'cenital'], R: ['macro', 'boca', 'ojo', 'contra', 'perfil', 'cenital', 'suelo'] };
 const POSES = {};
 function distancia(a, b) {
   const A = POSES[a] || (POSES[a] = pose(a)), B = POSES[b] || (POSES[b] = pose(b)); let s = 0;

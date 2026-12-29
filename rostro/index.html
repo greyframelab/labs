@@ -242,8 +242,12 @@ body.solo{cursor:none}
         <h3>SALA</h3>
         <div class="sl"><span>VOLUMEN</span><input type="range" id="rVol" min="0" max="100" value="70"><output id="oVol">70</output></div>
         <div class="sl"><span>BRILLO</span><input type="range" id="rBri" min="40" max="140" value="100"><output id="oBri">100</output></div>
-        <div class="row"><button class="tbtn on" id="bSafe" title="destellos limitados para público general">DESTELLOS SEGUROS</button><button class="tbtn" id="bBlack" title="B">APAGAR</button></div>
-        <div class="row"><button class="tbtn" id="bShot" title="C">CAPTURA</button></div>
+        <div class="note">NITIDEZ EN EL PROYECTOR</div>
+        <div class="seg" id="segRes"><button data-r="1080">1080P</button><button data-r="1440">1440P</button><button data-r="2160">4K</button></div>
+        <div class="note">1080P va fluido en casi cualquier equipo; 1440P y 4K piden una gráfica potente. Si no llega, la calidad baja sola en un corte de plano y vuelve a subir cuando puede. Arriba, en FPS, se ve lo que está dibujando el proyector.</div>
+        <div class="row"><button class="tbtn on" id="bSafe" title="barridos, glitch, láser y doble exposición contenidos para público general">DESTELLOS SEGUROS</button><button class="tbtn" id="bBlack" title="B">APAGAR</button></div>
+        <div class="row"><button class="tbtn" id="bShot" title="C">CAPTURA</button><button class="tbtn" id="bFab">AJUSTES DE FÁBRICA</button></div>
+        <div class="note">Lo que dejes puesto se guarda y sigue ahí al volver a abrir.</div>
       </div>
       <div class="sect">
         <h3>REGISTRO <em id="nLog">0</em></h3>
