@@ -30,7 +30,7 @@ ch.onmessage = (e) => {
     haveClock = true; sala = d; if (d.fx) esc.fx(d.fx); if (d.vista) esc.vista(d.vista); esc.seguro(d.seguro); if (d.res && d.res !== res) { res = d.res; size(); if (listo) preparar(); }
   }
 };
-const vivo = () => ch.postMessage({ type: 'vivo', code, id, fps: Math.round(cal.fps), nivel: cal.n, w: cv.width, h: cv.height, k: cal.N.k, hz: Math.round(rit.hz) });
+const vivo = () => ch.postMessage({ type: 'vivo', code, id, fps: Math.round(cal.fps), nivel: cal.n, w: cv.width, h: cv.height, k: cal.N.k, hz: Math.round(rit.hz), gpu: esc.gpu, medidas: cal.medidas, caidos: cal.caidos });
 addEventListener('dblclick', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
 document.addEventListener('fullscreenchange', () => hint.classList.toggle('off', !!document.fullscreenElement));
 setTimeout(() => hint.classList.add('off'), 9000);

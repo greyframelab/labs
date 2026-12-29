@@ -67,7 +67,7 @@ Una semilla decide el estilo de sonido, el tempo, el acento, la raíz y el arco 
 ## Que el espectador lo sienta
 - **Mirada:** los ojos tienen esclera, iris castaño oscuro (natural: el color lo pone la luz, no el ojo) y pupila, y se giran hacia la cámara, que es donde está el espectador. En cada cambio primero siente y, un instante después, te encuentra. Cada emoción sostiene la mirada a su manera (`MIRA` en `escena.js`): la furia no te suelta, la vergüenza la evita, el éxtasis no te ve.
 - **Pupila:** abierta con miedo, amor o maravilla; cerrada con furia, odio o locura.
-- **Lágrimas:** llanto, tristeza, desesperación, agonía, súplica… El ojo se enrojece, desborda, la lágrima baja por la mejilla y, al pasar, se seca despacio.
+- **Llanto:** el ojo se enrojece y se aguanta abierto. Sin lágrimas sobre la piel (descartadas).
 - **Luz:** cada familia tiene la suya (`LUCES`). Miedo, desde el suelo; pena, desde arriba; rabia, dura y de lado; ternura y alegría, de frente y cálida.
 - **Tiempo:** cada expresión dura dos compases y medio, y las que piden calma (llanto, ternura, súplica, amor…) tres y medio, cara a cara y sin entrar nunca en una ráfaga.
 
@@ -139,6 +139,7 @@ Además, siempre activos salvo en calidad ligera: sombra de contacto (cuencas, n
 - **BASE:** el sonido del clip de validación. Bombo esculpido, chapa FM, crujidos de cuerda física, bajo con armónicos para el móvil, impacto y dron aditivo en la raíz.
 - **BASE + AMBIENT:** encima, dark ambient: capas de dron (sierras desafinadas, coro aditivo, cuerpo grave en una reverb de 9 s), ruido oscuro (retumbo, aliento, polvo), flanger en el eco y el sonido de la piel al estirarse, que sigue la velocidad de la deformación.
 - **La garganta (en AMBIENT):** cada familia de emoción tiene una voz grabada con Surge XT: susurros para el miedo, garganta rota para la furia, coro en tritono para el grito, acorde mayor solo para la luz. Todas salen por la boca de la cabeza: cuando la abre, el sonido se abre; cuando se retuerce o se derrite, el tono se va con ella. Cada cambio de cara cae con el acorde de su familia. Archivos en `snd/`, generados con `tools/voces.py`; si no cargan, suenan las voces sintetizadas.
+- **El lecho va pregrabado:** drones y ruidos son bucles de 16 s con su reverb dentro (`snd/c_*.mp3`), que se mezclan en vivo. Sintetizados en directo ocupaban entre el 74 % y el 121 % de un núcleo; ahora, el 32 % (medido en la misma máquina, sin gráfica). Si cambian los osciladores de `sonido.js`, se vuelven a grabar con `tools/capas.py`.
 - **Regla:** ninguna capa deja un tono quieto por encima de 250 Hz. El dron metálico anterior dejaba uno en 750 Hz y se oía como un pitido.
 
 Se cambia en directo. Agudos domados (estante −6 dB desde 2,2 kHz) y limitador en el máster; el nivel de sala lo pone VOLUMEN.
@@ -151,10 +152,11 @@ Se cambia en directo. Agudos domados (estante −6 dB desde 2,2 kHz) y limitador
 
 Por defecto:
 - **DESTELLOS SEGUROS** limita los pulsos de luz y el barrido.
-- **Proyección en tiempo real:** el reloj de la obra (sonido, pieza y emoción) lo marca un worker que el navegador no frena aunque la consola quede tapada por la proyección o minimizada. Con la SALIDA abierta, la vista previa de la consola baja a 12 fps, pequeña y en calidad ligera, para dejar la gráfica al proyector. La SALIDA dibuja a la nitidez elegida en SALA: 1080p (por defecto), 1440p o 4K. La consola enseña los fotogramas, la resolución interna y el nivel (Q0 es el mejor).
+- **Proyección en tiempo real:** el reloj de la obra (sonido, pieza y emoción) lo marca un worker que el navegador no frena aunque la consola quede tapada por la proyección o minimizada. Con la SALIDA abierta, la vista previa es una foto por plano, para dejar la gráfica al proyector. La SALIDA dibuja a la nitidez elegida en SALA: 1080p (por defecto), 1440p o 4K. La consola enseña los fotogramas, la resolución interna y el nivel (Q0 es el mejor).
 - **Sala sin nadie:** los ajustes se guardan. Con `?museo` arranca sola, reabre la SALIDA si se cierra o se cuelga, y se recupera si el sistema se lleva la gráfica o el sonido.
 - Fluidez: la deformación va entera en la gráfica y la SALIDA calcula la pieza por su cuenta, sincronizada por reloj con el audio de la consola (no espera mensajes, así que no da tirones).
-- **Fluidez primero** (`ritmo.js`, `calidad.js`): se dibuja en un divisor exacto del refresco de la pantalla (60 a 60 Hz, 72 a 144 Hz) y la cara sigue el reloj del sonido alisado, sin sus escalones. Al arrancar, en negro, prepara todos los materiales y mide la gráfica para escoger el nivel. Si aun así no llega, baja la resolución interna (hasta el 50 %) antes que los fotogramas; el acabado se hace siempre a la resolución de salida. Si va justa, el cambio espera a un corte de plano; si va mal, es inmediato.
+- **Pensada para un portátil normal, sin gráfica dedicada.** La imagen no depende del sonido: si el audio tropieza, la cara sigue. Proyectando, la consola solo dibuja una imagen por plano. Al pulsar en **FPS** se copia un informe (gráfica, tiempos, fotogramas tarde) para saber qué falla en un equipo concreto.
+- **Fluidez primero** (`ritmo.js`, `calidad.js`): se dibuja en un divisor exacto del refresco de la pantalla (60 a 60 Hz, 72 a 144 Hz) y la cara sigue el reloj del sonido alisado, sin sus escalones. Al arrancar, en negro, prepara todos los materiales y mide la gráfica para escoger el nivel. Si aun así no llega, baja la resolución interna (hasta el 48 %) antes que los fotogramas; el acabado se hace siempre a la resolución de salida. Si va justa, el cambio espera a un corte de plano; si va mal, es inmediato.
 - App de escritorio para sala, sin internet: [`rostro-app/`](../rostro-app/README.md).
 
 ## Archivos
@@ -170,6 +172,7 @@ Por defecto:
 - `vendor/three-rostro.js`: three.js r170 y los módulos que usa, en un solo archivo (sin internet en sala).
 - `tools/build_cara.py`: convierte el ICT Face Model (OBJ) a `cara.json` + `cara.bin`.
 - `tools/frame.html` y `tools/render.html`: un frame de prueba y el render fotograma a fotograma de una pieza.
+- `tools/hornear.html` y `tools/capas.py`: graban el lecho de sonido en bucles.
 - `tools/render-audio.html`: render del audio de una pieza sin tiempo real, para medirlo.
 
 ## Créditos

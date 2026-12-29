@@ -41,7 +41,7 @@ $('go').onclick = async () => {
   const log = (m, p) => { $('bootlog').textContent = m; if (p != null) $('bootfill').style.transform = `scaleX(${p})`; };
   try {
     log('PREPARANDO EL SONIDO', 0.15);
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 });
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 0.12, sampleRate: 48000 });
     // arrancando sola en un navegador, el sonido puede pedir un clic: entonces vuelve el botón
     await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 3000))]); if (ctx.state !== 'running') throw new Error('el navegador pide un clic para el sonido');
     snd = crearSonido(ctx, await cargarBanco(ctx)); reloj = crearReloj(ctx); snd.volumen(S.vol); snd.ambiente(S.ambient);
@@ -143,7 +143,7 @@ function logica(ts) {
   while (S.si < P.events.length && P.events[S.si].t < now + 0.25) {
     const e = P.events[S.si++]; if (e.t >= now - 0.05) snd.golpe(e, S.t0 + e.t, P);
   }
-  const tt = Math.max(0, reloj.ahora(ts) - S.t0);   // la cara se mueve con el reloj alisado; los golpes, con el del sonido
+  const tt = Math.max(0, reloj.ahora(ts) - S.t0 - LAT());   // la cara se mueve con el reloj alisado; los golpes, con el del sonido
   const st = S.an.avanzar(Math.min(tt, P.dur));
   if (S.seguro) { st.sweep *= 0.6; st.rim = Math.min(st.rim, 1.4); }
   // negro → negro: cada pieza entra y sale de la oscuridad
@@ -192,6 +192,16 @@ function logica(ts) {
   }
 }
 
+// INFORME: al pulsar en FPS se copia lo que hace falta para saber por qué va lenta en un ordenador concreto
+const porSoftware = (g) => /swiftshader|llvmpipe|basic render|software/i.test(g || '');
+$('bInf').onclick = async () => {
+  const i = S.salida && S.salidaInfo, tx = ['ROSTRO · informe', `gráfica: ${(i ? i.gpu : esc.gpu)}${porSoftware(esc.gpu) ? ' (SIN ACELERACIÓN)' : ''}`,
+    `consola: ${Math.round(cal.fps)} fps · Q${cal.n} · ${Math.round(rit.hz)} Hz · tarde ${cal.caidos}% · ms ${cal.medidas.join('/')} · ${$('c').width}×${$('c').height}`,
+    i ? `proyector: ${i.fps} fps · Q${i.nivel} · ${i.hz} Hz · tarde ${i.caidos}% · ms ${(i.medidas || []).join('/')} · ${i.w}×${i.h}` : 'proyector: cerrado',
+    `sonido: latencia ${Math.round(LAT() * 1000)} ms · tropiezos ${reloj.tropiezos} · ${S.ambient ? 'AMBIENT' : 'BASE'}`, `núcleos ${navigator.hardwareConcurrency} · pantalla ${screen.width}×${screen.height} ×${devicePixelRatio}`].join('\n');
+  try { await navigator.clipboard.writeText(tx); $('chFps').textContent = 'INFORME COPIADO'; } catch (e) { prompt('Informe', tx); }
+};
+
 // VIGILANCIA: una sala funciona sola todo el día. Cada segundo mira que el sonido corra y que el proyector siga vivo
 let vT = 0, vAudio = -1, vParado = 0;
 function vigilar(dt) {
@@ -201,18 +211,20 @@ function vigilar(dt) {
   const ya = performance.now(); if (S.museo && !S.salida && ya - tAbre > 45000 && ya - S.salidaVista > 20000) proyectar();   // se cerró o se colgó la salida: la vuelve a abrir
 }
 
-// vista previa: solo dibuja. Con la SALIDA abierta va pequeña, ligera y a 12 fps, para dejar la gráfica al proyector
-const VISTA_MINI = { opt: false, fino: false };
+// vista previa: solo dibuja. Con la SALIDA abierta es una foto por plano
+const VISTA_MINI = { opt: false };
 function pintar(ts) {
   requestAnimationFrame(pintar);
   if (!S.P) return;
-  let dt; if (S.salida) { if (ts - lastPreview < 82) return; lastPreview = ts; } else { dt = rit.toca(ts); if (!dt) return; }
+  let dt;
+  // proyectando, la gráfica es para el proyector: aquí solo se dibuja una imagen en cada corte de plano, donde un respingo no se ve
+  if (S.salida) { if (ts - lastPreview < 400) return; const k = V && V.pl.name + V.pl.at; if (!V || (k === lastShot && ts - lastPreview < 20000)) return; lastShot = k; lastPreview = ts; } else { dt = rit.toca(ts); if (!dt) return; }
   logica(ts); if (!V) return;
   if (!S.salida) {
     // calidad automática: baja por pasos y vuelve a subir cuando se despeja; solo en un corte de plano
     const corte = V.pl.name + V.pl.at !== lastShot; lastShot = V.pl.name + V.pl.at;
     if (cal.paso(dt, corte)) esc.nivel(cal.N);
-    $('chFps').textContent = Math.round(cal.fps) + (cal.n ? ` · Q${cal.n}` : '');
+    if (hudTick(ts, 'f')) $('chFps').textContent = Math.round(cal.fps) + (cal.n ? ` · Q${cal.n}` : '') + (porSoftware(esc.gpu) ? ' · SIN GRÁFICA' : '');
   } else { const i = S.salidaInfo; $('chFps').textContent = i && i.w ? `PROYECTOR ${i.fps} · ${Math.round(i.w * i.k)}×${Math.round(i.h * i.k)}${i.nivel ? ` · Q${i.nivel}` : ''}` : 'EN EL PROYECTOR'; }
   const { st, pl, tt, fade } = V;
   esc.pose(st.c, tt, st.bumps, st.emo); esc.camara(pl.name, pl.since); esc.luz(st.rim, st.sweep, st.swx, S.bri); esc.render(tt, fade, st.glitch, st.speed, st.morphAge);
@@ -222,7 +234,7 @@ const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos', 'frente', 'oj
 const hudT = {}; function hudTick(ts, k = 'a') { if (ts - (hudT[k] || 0) > 200) { hudT[k] = ts; return true; } return false; }
 
 function tamano() {
-  const v = $('c'), r = v.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2) * (S.salida ? 0.4 : 1), px = r.width * r.height * dpr * dpr, k = Math.min(1, Math.sqrt(1.9e6 / px));   // la vista previa nunca pide más que un 1080p
+  const v = $('c'), r = v.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2) * (S.salida ? 0.4 : 1), px = r.width * r.height * dpr * dpr, k = Math.min(1, Math.sqrt(1.3e6 / px));   // la vista previa nunca pide más que un 900p
   esc.tamano(r.width * dpr * k, r.height * dpr * k);
 }
 addEventListener('resize', () => esc && tamano());

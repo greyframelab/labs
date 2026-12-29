@@ -41,12 +41,16 @@ function impulso(ctx, dur, damp, pre = 0.02) {
 
 // voces y golpes de snd/. Devuelve {} con lo que se haya podido cargar
 export async function cargarBanco(ctx, base = './snd/') {
-  const B = {}; await Promise.all(['v_miedo', 'v_furia', 'v_grito', 'v_panico', 'v_dolor', 'v_risa', 'v_tristeza', 'v_angustia', 'v_asco', 'v_desprecio', 'v_luz', 'v_sorpresa', 'g_x', 'g_t', 'g_c', 'g_l', 'g_bajo', 'g_imp0', 'g_imp1']
+  const B = {}; await Promise.all(['v_miedo', 'v_furia', 'v_grito', 'v_panico', 'v_dolor', 'v_risa', 'v_tristeza', 'v_angustia', 'v_asco', 'v_desprecio', 'v_luz', 'v_sorpresa', 'g_x', 'g_t', 'g_c', 'g_l', 'g_bajo', 'g_imp0', 'g_imp1', 'c_base0', 'c_base1', 'c_base2', 'c_dronA', 'c_dronB', 'c_dronC', 'c_retumbo', 'c_aliento', 'c_polvo']
     .map(async (n) => { try { const r = await fetch(base + n + '.mp3'); if (r.ok) B[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('sonido', n, e); } }));
   return B;
 }
 
-export function crearSonido(ctx, B = {}) {
+// CAPAS: el lecho (dron base en tres aperturas, drones, ruidos) va pregrabado en bucles de 16 s con su reverb dentro (tools/hornear.html).
+// En vivo eran 72 osciladores y una reverb de 9 s: el 74 % de un núcleo. Cuando no llegaba, el reloj del sonido se paraba y la cara con él.
+const FBASE = [420, 800, 1500], NIVEL_C = { c_dronA: 5, c_dronB: 2, c_dronC: 2, c_polvo: 1 / 3 };
+// horno: nombre de la capa que se graba, sola y sin máster (solo lo usa tools/hornear.html)
+export function crearSonido(ctx, B = {}, horno = '') {
   const now = () => ctx.currentTime;
   const out = ctx.createGain(); out.gain.value = 0.7;
   const trim = ctx.createGain(); trim.gain.value = 0.385; // nivel interno ≈ −14 LUFS; el de sala lo pone VOLUMEN
@@ -57,13 +61,14 @@ export function crearSonido(ctx, B = {}) {
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.knee.value = 0;
   const bus = ctx.createGain();
   const mk = ctx.createGain(); mk.gain.value = 1.05; // nivel tras el limitador: ≈ −14 LUFS en ambos modos
-  bus.connect(trim).connect(hp).connect(shelf).connect(glue).connect(lim).connect(mk).connect(out).connect(ctx.destination);
+  if (horno) bus.connect(ctx.destination); else bus.connect(trim).connect(hp).connect(shelf).connect(glue).connect(lim).connect(mk).connect(out).connect(ctx.destination);
   // bus de batería con saturación paralela (el bombo se oye en altavoces pequeños)
   const drum = ctx.createGain(); drum.connect(bus);
   { const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 180; const ws = ctx.createWaveShaper(); ws.curve = curva(3); const g = ctx.createGain(); g.gain.value = 0.45; drum.connect(h).connect(ws).connect(g).connect(bus); }
   // espacios: SALA (cercana, oscura) y ABISMO (larga, 9 s, muy oscura)
   const sala = ctx.createConvolver(); sala.buffer = impulso(ctx, 2.6, 3200); const salaG = ctx.createGain(); salaG.gain.value = 0.55; sala.connect(salaG).connect(bus);
-  const abismo = ctx.createConvolver(); abismo.buffer = impulso(ctx, 9, 1400, 0.05); const abG = ctx.createGain(); abG.gain.value = 0.8; abismo.connect(abG).connect(bus);
+  const abismo = ctx.createConvolver(); abismo.buffer = impulso(ctx, B.c_dronB ? 3.2 : 9, 1400, 0.05);   // la cola larga ya va grabada en las capas; esta es para golpes y voces
+  const abG = ctx.createGain(); abG.gain.value = 0.8; abismo.connect(abG).connect(bus);
   // flanger de máster para el ECO (el grave queda fuera)
   const flIn = ctx.createGain(), flHP = ctx.createBiquadFilter(); flHP.type = 'highpass'; flHP.frequency.value = 220;
   const flD = ctx.createDelay(0.05); flD.delayTime.value = 0.004; const flFb = ctx.createGain(); flFb.gain.value = 0.72;
@@ -82,41 +87,48 @@ export function crearSonido(ctx, B = {}) {
   // ---------------- capas continuas
   const L = {}; // nombre → gain (para automatizar)
   const capa = (name, g0 = 0) => { const g = ctx.createGain(); g.gain.value = g0; L[name] = g; g.connect(bus); return g; };
+  const giroC = [], bucle = (n, dest) => { const q = ctx.createBufferSource(); q.buffer = B[n]; q.loop = true; q.loopStart = 0.1; q.loopEnd = 16.1; const nv = ctx.createGain(); nv.gain.value = NIVEL_C[n] || 1; q.connect(nv).connect(dest); q.start(0, 0.1 + Math.random() * 15); giroC.push(q.detune); return q; };
+  const grabada = (n) => { if (!B['c_' + n]) return false; const g = capa(n); if (n === 'dronA') { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 2; L.dronAf = f; f.connect(g); bucle('c_dronA', f); } else bucle('c_' + n, g); return true; };
   let root = 36;
   const oscs = []; // osciladores que siguen la raíz: {o, mul}
   const osc = (type, mul, det = 0) => { const o = ctx.createOscillator(); o.type = type; o.detune.value = det; oscs.push({ o, mul }); o.start(); return o; };
 
   // DRON BASE (el del clip): parciales de la raíz con un formante que se abre hacia la ruptura, quinta abajo; se agacha con el bombo
   const duck = ctx.createGain(); duck.connect(bus); const baseG = ctx.createGain(); baseG.gain.value = 0; baseG.connect(duck); L.base = baseG;
-  const parc = [];
+  const parc = [], bG = [];
+  if (B.c_base0) for (let i = 0; i < 3; i++) { const g = ctx.createGain(); g.gain.value = 0; g.connect(baseG); bucle('c_base' + i, g); bG.push(g); }
+  else {
   for (let k = 2; k <= 19; k++) for (const det of [-0.12, 0.12]) {
     const o = osc('sine', 0.5 * k, det * k), g = ctx.createGain(); g.gain.value = 0; o.connect(pan(det * 4)).connect(g).connect(baseG); parc.push({ k, g });
   }
   { const o = osc('sine', 0.75), g = ctx.createGain(); g.gain.value = 0.14; o.connect(g).connect(baseG); }
   send(baseG, 0, 0.25);
-  const formante = (fc, when) => { const r0 = hz(root) * 0.5; for (const p of parc) p.g.gain.setTargetAtTime(Math.exp(-((((r0 * p.k) - fc) / (fc * 0.5)) ** 2)) / p.k ** 0.25 * 0.11, when, 0.4); };
+  }
+  const formante = (fc, when) => {
+    if (bG.length) { const x = Math.max(0, Math.min(2, fc < FBASE[1] ? Math.log(fc / FBASE[0]) / Math.log(FBASE[1] / FBASE[0]) : 1 + Math.log(fc / FBASE[1]) / Math.log(FBASE[2] / FBASE[1]))); bG.forEach((g, i) => g.gain.setTargetAtTime(Math.cos(Math.min(1, Math.abs(x - i)) * Math.PI / 2), when, 0.4)); return; }
+    const r0 = hz(root) * 0.5; for (const p of parc) p.g.gain.setTargetAtTime(Math.exp(-((((r0 * p.k) - fc) / (fc * 0.5)) ** 2)) / p.k ** 0.25 * 0.11, when, 0.4); };
   // DRON A: sierras desafinadas en la raíz, filtro que respira
-  { const g = capa('dronA'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 3; L.dronAf = f;
+  if (!grabada('dronA')) { const g = capa('dronA'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 3; L.dronAf = f;
     lfo(0.045, 160, f.frequency); for (const [m, d, p] of [[1, -9, -0.5], [1, 7, 0.5], [2, -4, -0.2], [0.5, 3, 0.2]]) { const o = osc('sawtooth', m, d); const pp = pan(p); o.connect(pp).connect(f); }
     f.connect(g); send(g, 0.2, 0.35, 0.3); }
   // DRON B: coro aditivo; cada parcial con su deriva lenta (formante que se mueve)
-  { const g = capa('dronB'); for (const [m, a] of [[2, .5], [3, .42], [4, .3], [5, .26], [6, .2], [8, .14], [10, .1], [12, .07]]) {
+  if (!grabada('dronB')) { const g = capa('dronB'); for (const [m, a] of [[2, .5], [3, .42], [4, .3], [5, .26], [6, .2], [8, .14], [10, .1], [12, .07]]) {
       const o = osc('sine', m, (Math.random() - 0.5) * 8), gg = ctx.createGain(); gg.gain.value = a * 0.5; lfo(0.02 + Math.random() * 0.06, a * 0.45, gg.gain);
       o.connect(gg).connect(pan((Math.random() - 0.5) * 1.4)).connect(g); }
     send(g, 0, 0.6, 0.2); }
   // DRON C: cuerpo grave en el abismo (fondo). Antes era un FM metálico en la 4.ª con una banda fija en 750 Hz: se oía como un
   // pitido continuo. Regla: ninguna capa deja un tono quieto por encima de 250 Hz. Este va dos octavas más abajo, late y respira
-  { const g = capa('dronC'); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 230; lp.Q.value = 0.5; lfo(0.037, 90, lp.frequency);
+  if (!grabada('dronC')) { const g = capa('dronC'); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 230; lp.Q.value = 0.5; lfo(0.037, 90, lp.frequency);
     const mg = ctx.createGain(); mg.gain.value = 0; L.fmIdx = mg; const mod = osc('sine', 0.5, 5); mod.connect(mg);
     for (const [m, d, a, v] of [[1, -7, 0.13, 0.031], [1, 6, 0.13, 0.043], [1.5, 3, 0.09, 0.059]]) { const o = osc('sine', m, d); mg.connect(o.frequency); const t = ctx.createGain(); t.gain.value = a; lfo(v, a * 0.6, t.gain); o.connect(t).connect(lp); }
     lp.connect(g); g.disconnect(); const dry = ctx.createGain(); dry.gain.value = 0.25; g.connect(dry).connect(bus); send(g, 0, 1.1); }
   // SUB: seno en la raíz, mono, para el peso
   { const g = capa('sub'); osc('sine', 1).connect(g); }
   // RUIDO: retumbo marrón (viento grave), aliento que barre, polvo
-  { const g = capa('retumbo'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 170; lfo(0.03, 60, f.frequency); loop(NB.brown).connect(f).connect(g); send(g, 0, 0.4); }
-  { const g = capa('aliento'); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.value = 650; L.alientoF = f;
+  if (!grabada('retumbo')) { const g = capa('retumbo'); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 170; lfo(0.03, 60, f.frequency); loop(NB.brown).connect(f).connect(g); send(g, 0, 0.4); }
+  if (!grabada('aliento')) { const g = capa('aliento'); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.value = 650; L.alientoF = f;
     lfo(0.07, 380, f.frequency); const pa = pan(0); lfo(0.05, 0.8, pa.pan); loop(NB.pink, 0.8).connect(f).connect(pa).connect(g); send(g, 0.3, 0.6, 0.4); }
-  { const g = capa('polvo'); // crujido de vinilo/arena: impulsos dispersos muy filtrados
+  if (!grabada('polvo')) { const g = capa('polvo'); // crujido de vinilo/arena: impulsos dispersos muy filtrados
     const n = ctx.sampleRate * 5, b = ctx.createBuffer(2, n, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let k = 0; k < 160; k++) { const i = Math.floor(Math.random() * (n - 200)), a = Math.random() ** 3; for (let j = 0; j < 60; j++) d[i + j] += a * (Math.random() * 2 - 1) * Math.exp(-j / 8); } }
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.8; loop(b).connect(f).connect(g); send(g, 0.4, 0.3); }
@@ -162,7 +174,7 @@ export function crearSonido(ctx, B = {}) {
   const VGAIN = { LUZ: 0.05, MIEDO: 0.05, FURIA: 0.09, GRITO: 0.09, 'PÁNICO': 0.22, DOLOR: 0.06, RISA: 0.08, TRISTEZA: 0.07, ANGUSTIA: 0.08, ASCO: 0.5, DESPRECIO: 0.08, SORPRESA: 0.35 };
   const VREAL = 2.6;   // las grabadas están todas a −20 LUFS: un solo nivel
 
-  function raiz(m, when = now()) { root = m; for (const { o, mul } of oscs) o.frequency.setTargetAtTime(hz(m) * mul, when, 0.3); for (const d of giro) d.setTargetAtTime((m - 36) * 100, when, 0.3); }
+  function raiz(m, when = now()) { root = m; for (const { o, mul } of oscs) o.frequency.setTargetAtTime(hz(m) * mul, when, 0.3); for (const d of giro) d.setTargetAtTime((m - 36) * 100, when, 0.3); for (const d of giroC) d.setTargetAtTime((m - 36) * 100, when, 0.3); }
   raiz(36);
 
   // ---------------- golpes (en el instante exacto de la partitura)
@@ -271,6 +283,11 @@ export function crearSonido(ctx, B = {}) {
     n.connect(bp).connect(g).connect(p).connect(bus); send(p, 0, 0.4, 0.5); n.start(when, Math.random() * 3); n.stop(when + 1);
   }
 
+  if (horno) {   // una capa, sola
+    raiz(36, 0); for (const k in L) if (L[k].gain) L[k].gain.value = 0;
+    if (horno.startsWith('base')) { L.base.gain.value = 1; const r0 = hz(36) * 0.5, fc = FBASE[+horno[4]]; for (const p of parc) p.g.gain.value = Math.exp(-((((r0 * p.k) - fc) / (fc * 0.5)) ** 2)) / p.k ** 0.25 * 0.11; }
+    else { L[horno].gain.value = 1; L.dronAf.frequency.value = 1500; L.dronAf.Q.value = 0; L.fmIdx.gain.value = 20; }
+  }
   const ACT = { 'SEÑAL': { dronA: .12, dronB: .2, dronC: .45, sub: .1, retumbo: .35, aliento: .12, polvo: .25, fm: 40, lp: 260 },
     'TENSIÓN': { dronA: .2, dronB: .26, dronC: .6, sub: .16, retumbo: .4, aliento: .18, polvo: .3, fm: 120, lp: 420 },
     'RUPTURA': { dronA: .3, dronB: .2, dronC: .75, sub: .2, retumbo: .5, aliento: .26, polvo: .35, fm: 420, lp: 900 },
@@ -311,7 +328,7 @@ export function crearSonido(ctx, B = {}) {
       formante((FORM[st.act] + 600 * pre) * (1 + 0.2 * Math.max(0, M.skull)), when);
       L.sub.gain.setTargetAtTime(A.sub * fadeK * 0.45, when, 0.8);
       for (const k of ['dronA', 'dronB', 'dronC', 'retumbo', 'aliento', 'polvo']) L[k].gain.setTargetAtTime(A[k] * fadeK * aK * AMB, when, 0.8);
-      L.fmIdx.gain.setTargetAtTime(A.fm * 0.12 * (1 + M.skull * 0.5), when, 0.5);
+      if (L.fmIdx) L.fmIdx.gain.setTargetAtTime(A.fm * 0.12 * (1 + M.skull * 0.5), when, 0.5);
       L.dronAf.frequency.setTargetAtTime(A.lp * (1 + M.jaw * 0.5), when, 0.4);
       const c = M;
       L.pielF.frequency.setTargetAtTime(220 + 520 * Math.max(0, c.jaw) + 300 * Math.max(0, c.skull), when, 0.05);

@@ -19,6 +19,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 | #149 | Este documento |
 | 2.0 | Ojos que miran al espectador, luz por emoción, lágrimas, óptica, planos nuevos, y app que arranca y se recupera sola |
 | 2.1 | Fluidez (imagen en 4 pasadas, código sin tirones, ritmo por refresco, calidad medida al arrancar) y voces nuevas con Surge XT |
+| 2.2 | Para portátil normal: sonido pregrabado, imagen independiente del audio, niebla ligera, informe de rendimiento. Sin lágrimas |
 
 ## Decisiones
 
@@ -68,6 +69,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 - En vertical se abre el plano para que la cabeza quepa entera.
 
 ## Descartado
+- Las lágrimas sobre la piel (29 dic 2026).
 - Que la cara se abra en placas y se vea la máquina (29 dic 2026): se pierde la expresión.
 - La cabeza anterior (escaneo de Lee Perry-Smith): poca definición y deformación rara.
 - Los cortes duros en los hombros.

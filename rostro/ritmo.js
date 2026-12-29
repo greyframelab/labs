@@ -24,14 +24,16 @@ export function crearRitmo() {
   };
 }
 
-// reloj del sonido, alisado: sigue al de verdad sin sus escalones. ahora(ts) → segundos de AudioContext
+// reloj de la imagen: corre con el del ordenador y se arrima al del sonido poco a poco (como mucho un 3 %).
+// Si el sonido tropieza, la cara no se entera; solo salta si se han separado más de un segundo (el audio se ha parado y ha vuelto)
 export function crearReloj(ctx) {
-  let off = null, ult = 0;
+  let off = null, ult = 0, med = 0, tropiezos = 0;
   return {
+    get tropiezos() { return tropiezos; },
     ahora(ts) {
-      const p = performance.now(), bruto = p / 1000 - ctx.currentTime;
-      if (off === null || Math.abs(bruto - off) > 0.12 || ctx.state !== 'running') { off = bruto; ult = 0; }
-      else off += (bruto - off) * (1 - Math.exp(-Math.min(0.1, Math.max(0, (p - ult) / 1000)) / 1.5));
+      const p = performance.now(), bruto = p / 1000 - ctx.currentTime, dt = Math.min(0.1, Math.max(0, (p - ult) / 1000));
+      if (off === null || Math.abs(bruto - off) > 1) { if (off !== null) tropiezos++; off = med = bruto; }
+      else { if (bruto - med > 0.04) { tropiezos++; med = bruto; } med += (bruto - med) * (1 - Math.exp(-dt / 1.5)); const d = med - off; off += Math.max(-0.03 * dt, Math.min(0.03 * dt, d * dt)); }
       ult = p; return ts / 1000 - off;
     },
   };
