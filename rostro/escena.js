@@ -150,24 +150,24 @@ float ign(vec2 c){ return fract(52.9829189 * fract(dot(c, vec2(0.06711056, 0.005
 `;
 const DISOLVER = 'float bF = bustoFade(vObj); if (bF < ign(gl_FragCoord.xy) * 0.9) discard;';
 
-// el ojo: esclera ahumada con venas, iris de fibras que recoge el acento, anillo oscuro y una pupila que se abre o se cierra con lo que siente
+// el ojo: esclera ahumada con venas, iris castaño de fibras, anillo oscuro y una pupila que se abre o se cierra con lo que siente
 const OJO = `
 float oh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float on(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(oh(i), oh(i + vec2(1, 0)), f.x), mix(oh(i + vec2(0, 1)), oh(i + vec2(1, 1)), f.x), f.y); }
 vec3 ojoC(vec3 p, out vec3 e){
   vec3 c = vec3(sign(p.x) * 0.605, 1.66, 1.55), d = normalize(p - c); float r = acos(clamp(d.z, -1.0, 1.0)), a = atan(d.y, d.x);
-  float R = 0.47, x = r / R, pu = uPupil; float dentro = smoothstep(1.02, 0.93, x);
-  // fibras: finas y radiales, con pliegues; el acento solo tiñe, el ámbar rodea la pupila
+  float R = 0.47, x = r / R, pu = uPupil; float dentro = smoothstep(1.06, 0.86, x);
+  // fibras: finas y radiales, con pliegues; el ámbar rodea la pupila
   float ra = a * 22.0 + on(vec2(a * 5.0, x * 2.0)) * 2.4, fib = pow(on(vec2(ra, x * 1.6)), 1.6) * 0.6 + pow(on(vec2(ra * 2.7, x * 2.6 + 3.0)), 2.0) * 0.6;
   float cor = smoothstep(pu - 0.01, pu + 0.07, x), colla = 0.5 + 0.02 * sin(a * 13.0);
-  vec3 ac = mix(uIris, vec3(dot(uIris, vec3(0.33))), 0.45);
-  vec3 ir = mix(vec3(0.30, 0.17, 0.07) + ac * 0.18, ac * 0.30 + 0.015, smoothstep(colla - 0.12, colla + 0.16, x)) * (0.22 + 1.7 * fib) * smoothstep(1.0, 0.72, x) * cor;
+  vec3 ac = vec3(0.20, 0.135, 0.085) + uIris * 0.03;   // iris humano, castaño oscuro: lo único natural de la cara. El acento ya está en la luz
+  vec3 ir = mix(vec3(0.135, 0.070, 0.030), ac * 0.20 + 0.003, smoothstep(colla - 0.12, colla + 0.16, x)) * (0.45 + 1.05 * fib) * smoothstep(1.0, 0.72, x) * cor;
   float v = smoothstep(0.62, 0.72, on(vec2(a * 7.0 + on(d.xy * 11.0) * 3.0, r * 5.0))) * smoothstep(0.6, 1.3, r);
   // la esclera nunca es blanca: ahumada, enrojecida hacia los lagrimales, y con la sombra del párpado encima
   float som = smoothstep(0.42, -0.05, d.y) * smoothstep(1.35, 0.55, r) * smoothstep(-0.75, -0.2, d.y);
-  vec3 es = mix(vec3(0.155, 0.148, 0.140), vec3(0.15, 0.040, 0.032), clamp(v * 0.55 + smoothstep(0.75, 1.25, r) * (0.35 + 0.5 * uAgua), 0.0, 1.0)) * (0.18 + 0.95 * som) * smoothstep(0.96, 1.14, x);
+  vec3 es = mix(vec3(0.155, 0.148, 0.140), vec3(0.15, 0.040, 0.032), clamp(v * 0.55 + smoothstep(0.75, 1.25, r) * (0.35 + 0.5 * uAgua), 0.0, 1.0)) * (0.18 + 0.95 * som) * mix(0.25, 1.0, smoothstep(0.92, 1.16, x));
   ir *= 0.35 + 0.75 * smoothstep(0.36, -0.12, d.y);
-  e = mix(es * 0.20, ir * 0.24, dentro); return mix(es, ir, dentro);
+  e = mix(es * 0.20, ir * 0.18, dentro); return mix(es, ir, dentro);
 }
 `;
 function inyectar(mat, U, piel, ojo = false) {
