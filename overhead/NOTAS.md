@@ -1,5 +1,15 @@
 # OVERHEAD · notas de trabajo (28 nov 2026)
 
+## v7 (29 dic 2026): el cielo en láminas
+Toni pidió subirla mucho de nivel. Lo de abajo (vigilia, planos, sonido en vivo) es de la v6 y queda como historia.
+- **Punto de vista:** desde la sala, mirando hacia arriba. La vista desde fuera (bola con órbitas) se descartó: parecía visualización científica y se acercaba a VEIL.
+- **Láminas (`hojas.js`):** planos orbitales reales, agrupados por dueño, inclinación, nodo y altura. Cristal con refracción (copia de la escena a ¼ y 1/16), canto, juntas entre satélites y tubos detrás. Se ven unas 9–14 a la vez.
+- **Apertura:** al probarla, Toni preguntó qué eran las bandas. Por eso una máquina corta la primera lámina delante de ti y las demás entran después: la imagen explica la regla, sin rótulos.
+- **Vueltas de 100 s:** `vuelta()` puntúa 24 direcciones del cielo real y elige entre las mejores, para que no se repita el encuadre.
+- **Tiempo real a velocidad real.** La prueba previa iba a ×12.
+- **Rendimiento:** `ritmo-gpu.js` en la salida; si baja de resolución o cae a 30 fps, quedan 9 láminas (`alivio`). **Sin medir en una gráfica real.**
+- **Pendiente:** fps en la gráfica de Toni y en el PC de sala, validar la música de oído, Reel nuevo, icono propio.
+
 ## Decisiones
 - **Nombre:** OVERHEAD (antes CÉNIT). Desde ahora, las piezas van con nombre en inglés.
 - **Concepto:** el cielo convertido en techo. Se va de una máquina a todas, y de todas a un solo dueño.
