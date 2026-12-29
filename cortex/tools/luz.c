@@ -6,6 +6,9 @@
 #include <pthread.h>
 #define NB 25
 #define FLOOR -116.f
+#ifndef MOR
+#define MOR 1   // 1: el conector muerde las láminas · 0: hilo tensado de lado a lado
+#endif
 typedef struct{float x,y,z;}V;
 #define I static inline
 I V v(float a,float b,float c){V r={a,b,c};return r;}I V add(V a,V b){return v(a.x+b.x,a.y+b.y,a.z+b.z);}I V sub(V a,V b){return v(a.x-b.x,a.y-b.y,a.z-b.z);}I V mul(V a,float s){return v(a.x*s,a.y*s,a.z*s);}I V had(V a,V b){return v(a.x*b.x,a.y*b.y,a.z*b.z);}
@@ -34,7 +37,7 @@ static Pt P[9000];static int NP;static int CE[200],CS[200],NC;static float CL[20
 static void curve(V a,V b,V c,V d,int n,int bin,float r,int kind){V u=v(0,0,1);CS[NC]=NP;float s=0;V o=a;for(int i=0;i<=n;i++){float t=i/(float)n,w=1-t;V q=add(add(mul(a,w*w*w),mul(b,3*w*w*t)),add(mul(c,3*w*t*t),mul(d,t*t*t)));V T=add(add(mul(sub(b,a),w*w),mul(sub(c,b),2*w*t)),mul(sub(d,c),t*t));T=nrm(T);if(!i){u=nrm(cross(T,fabsf(T.z)<.9f?v(0,0,1):v(1,0,0)));}u=nrm(sub(u,mul(T,dot(u,T))));s+=len(sub(q,o));o=q;P[NP++]=(Pt){q,u,cross(T,u),s,NC,r,kind|(bin<<4)};}CE[NC]=NP;CL[NC]=s;NC++;}
 typedef struct{V c,h;float r;int ty;}Bx;static Bx B[40];static int NBX;
 static void bx(float x,float y,float z,float a,float b,float c,float r,int ty){B[NBX++]=(Bx){v(x,y,z),v(a,b,c),r,ty};}
-static V EP[6],EN[6];
+static V EP[6],EN[6];static float RM[200];
 static float fbx(const Bx*b,V p){float x=fabsf(p.x-b->c.x)-b->h.x+b->r,y=fabsf(p.y-b->c.y)-b->h.y+b->r,z=fabsf(p.z-b->c.z)-b->h.z+b->r;return mn(mx(x,mx(y,z)),0)+sqrtf(mx(x,0)*mx(x,0)+mx(y,0)*mx(y,0)+mx(z,0)*mx(z,0))-b->r;}
 // rejilla gruesa: distancia mínima a ejes y punto más cercano
 #define GC 5.f
@@ -52,6 +55,8 @@ static float cab(V p,int near,int*m,int*bin){float best=1e9;int c0=P[near].c;int
   float ph=an-S*6.2832f/52;ph-=6.2832f*floorf(ph/6.2832f+.5f);float hd=sqrtf((d-R-.9f)*(d-R-.9f)+ph*ph*R*R*.62f)-1.0f;hd*=.75f;if(hd<best){best=hd;*m=3;*bin=bn;}
   float rem=CL[c0]-S;cy=mx(d-(R+3.2f),rem-20);if(cy<best){best=cy;*m=2;}float g=S/3.f;g-=floorf(g);cy=mx(d-(R+3.7f-(g<.45f?.9f:0)),fabsf(rem-11)-6);if(cy<best){best=cy;*m=4;}}
  else if(kd==1){best=(d-R);*m=1;float ph=an-S*6.2832f/16;ph-=3.14159f*floorf(ph/3.14159f+.5f);float hd=(sqrtf((d-R)*(d-R)+ph*ph*R*R*.7f)-.72f)*.75f;if(hd<best){best=hd;*m=3;*bin=bn;}float rem=CL[c0]-S;float cy=mx(d-(R+1.5f),fabsf(rem-9)-6);if(cy<best){best=cy;*m=2;}}
+ else if(kd==3&&MOR){float g=S/3.2f;g-=floorf(g);float mid=fabsf(S-CL[c0]*.5f);best=(d-(R-(g<.4f&&mid<CL[c0]*.5f-1?.7f:0)))*.85f;*m=4;for(int q=-1;q<=1;q+=2){float hd=(sqrtf((d-R)*(d-R)+(an-q*1.75f)*(an-q*1.75f)*R*R)-.5f)*.8f;hd=mx(hd,mid-CL[c0]*.5f);if(hd<best){best=hd;*m=3;*bin=bn;}}float cy=mx(d-(R+.5f),fabsf(mid-CL[c0]*.5f+1.2f)-1.f);if(cy<best){best=cy;*m=2;}}
+ else if(kd==3){float lib=mn(S,CL[c0]-S);R*=.35f+.65f*ss(0,34,lib);best=d-R;*m=2;float hd=(sqrtf((d-R)*(d-R)+an*an*R*R)-.24f*ss(0,30,lib))*.8f;if(hd<best){best=hd;*m=3;*bin=bn;}float cy=mx(d-(R+.6f),fabsf(S-RM[c0])-12.2f);if(cy<best){best=cy;*m=2;}cy=1e9f;if(cy<best){best=cy;*m=4;}}
  else{best=d-R;*m=(c0&3)==0?4:1;}
  return best;}
 static float mach(V p,int*m,int*bin){float x=(p.x-G0[0])/GC,y=(p.y-G0[1])/GC,z=(p.z-G0[2])/GC;if(x<0||y<0||z<0||x>=GNX-1||y>=GNY-1||z>=GNZ-1){*m=0;float a=mx(mx(-x,x-GNX+1),mx(mx(-y,y-GNY+1),mx(-z,z-GNZ+1)));return a*GC+3;}
@@ -109,12 +114,18 @@ int main(int c,char**a){W=atoi(a[2]);H=atoi(a[3]);SPP=atoi(a[4]);E=v(atof(a[5]),
  // electrodos reales del montaje: Fp2 F4 C4 P4 O2 A1 (MNI aprox. del sistema 10-20)
  static const float el[6][3]={{29,68,-4},{50,36,46},{60,-14,62},{46,-70,54},{30,-100,8},{-84,-22,-40}};
  for(int i=0;i<6;i++){V m=v(el[i][0],el[i][1],el[i][2]),dr=nrm(sub(m,v(0,-18,8)));V h=hitb(dr,add(m,mul(dr,30)));V w=add(h,mul(dr,2.5f));EP[i]=v(w2(w.x+80)+(w.x>0?4:-4),w.y,w.z);EN[i]=nrm(dr);fprintf(stderr,"el%d %.0f %.0f %.0f\n",i,EP[i].x,EP[i].y,EP[i].z);}
+ for(int e=0;e<6;e++){V dr=nrm(v(0,EN[e].y,EN[e].z));float r[241],q[241],xc=e==5?-84:cl(EP[e].x,-108,108);int n=0,i0=0;
+  float x0=0;for(float x=-122;x<=122.01f;x+=1){float xb=YB[0]+(x+120)/240*129,k=130,sd,ws;xb=cl(xb,YB[0],YB[NS-1]);for(;k>4;k-=.25f){vs(xb,-18+dr.y*k+112,8+dr.z*k+72,&sd,&ws);if(sd>0)break;}if(k<=4){if(x<xc&&n){n=0;}else if(n)break;continue;}if(!n)x0=x;if(fabsf(x-xc)<.6f)i0=n;r[n]=k;n++;}
+  // hilo tensado: envolvente convexa del perfil (toca los cantos que sobresalen y cruza recto los huecos), suavizada
+  for(int i=0;i<n;i++){float b=r[i];for(int a=0;a<i;a+=1)for(int c=n-1;c>i;c-=2){float t=(i-a)/(float)(c-a),h=r[a]+(r[c]-r[a])*t;if(h>b)b=h;}q[i]=b;}memcpy(r,q,sizeof r);
+  for(int p=0;p<2;p++){for(int i=0;i<n;i++){float m=0;int w=i<n-1-i?i:n-1-i;if(w>9)w=9;for(int j=-w;j<=w;j++)m+=r[i+j];q[i]=m/(2*w+1);}memcpy(r,q,sizeof r);}
+  CS[NC]=NP;float S=0;V o=v(0,0,0);for(int i=MOR?mx(i0-17,0):0,i9=MOR?mn(n,i0+18):n,ia=i;i<i9;i+=2){V a=v(x0+i,-18+dr.y*(r[i]+(MOR?.8f:.3f)),8+dr.z*(r[i]+(MOR?.8f:.3f)));int i1=i+2<n?i+2:i,i2=i>1?i-2:i;V T=nrm(v(i1-i2,dr.y*(r[i1]-r[i2]),dr.z*(r[i1]-r[i2]))),u=nrm(sub(dr,mul(T,dot(dr,T))));if(i>ia)S+=len(sub(a,o));o=a;if(abs(i-i0)<2){RM[NC]=S;EP[e]=add(a,mul(u,MOR?3.6f:1.2f));EN[e]=u;}P[NP++]=(Pt){a,u,cross(T,u),S,NC,MOR?4.3f:.55f,3|((e<5?e:4)<<4)};}CE[NC]=NP;CL[NC]=S;NC++;}
  static const int pr[5][2]={{0,1},{1,2},{2,3},{3,4},{2,5}};
  static const float sx[5]={205,222,228,218,175},ty[5]={190,90,-10,-150,-60},tz[5]={92,170,190,140,-62};
  for(int k=0;k<5;k++){V m=mul(add(EP[pr[k][0]],EP[pr[k][1]]),.5f);V j=v(sx[k],k==4?-60:m.y+(k==0?30:k==3?-40:0),k==4?-88:m.z+(k==0?34:52));V en=v(330+15*k,ty[k]*1.25f,k==4?-120:330);if(k==0)en=v(330,360,250);if(k==3)en=v(330,-365,230);if(k==4)en=v(350,-330,-100);
   V jd=nrm(sub(m,j));V k1=add(j,mul(jd,-190)),k2=add(j,mul(jd,-90));if(k==4){en=v(385,-352,-100);k1=v(330,-250,-101);k2=v(add(j,mul(jd,-90)).x,add(j,mul(jd,-90)).y,-103);}   // el del suelo se apoya en él, no se hunde
   curve(en,k1,k2,j,90,k,k==2?9.f:7.6f,0);
-  for(int q=0;q<2;q++){int e=pr[k][q];V x=add(EP[e],mul(EN[e],12));V side=v(0,q?-6:6,0);V c1=add(add(j,side),mul(jd,46));V c2=add(x,mul(EN[e],k==4&&q?46:52));if(k==4&&q){c1=v(20,-40,-112);c2=v(-150,-30,-100);}curve(add(j,mul(side,.6f)),c1,c2,x,60,k,2.3f,1);}}
+  for(int q=0;q<2;q++){int e=pr[k][q];V x=add(EP[e],mul(EN[e],12));V side=v(0,q?-6:6,0);V c1=add(add(j,side),mul(jd,46));V c2=add(x,mul(EN[e],k==4&&q?46:52));if(k==4&&q){c1=v(40,-44,-110);c2=add(x,mul(EN[e],38));if(c2.z<-108)c2.z=-108;}curve(add(j,mul(side,.6f)),c1,c2,x,60,k,2.3f,1);}}
  for(int i=0;i<30;i++){float A=hs(i,1,3),B_=hs(i,2,3),C=hs(i,3,3);V p=v(215+110*A,-300+600*B_,330),q=v(200+130*C,-340+680*hs(i,4,3),330-60*A);float r=1.2f+1.9f*hs(i,5,3)*hs(i,6,3)+.4f;p.z=q.z=338;p.y=cl(p.y*1.15f,-350,340);float f=i%3?-60-95*hs(i,7,3):60-190*hs(i,7,3);curve(p,v(200+90*C,p.y+(q.y-p.y)*.12f,f),v(200+120*A,q.y+(p.y-q.y)*.15f,f+50*(B_-.5f)),q,90,0,r,2);
   // los que se cruzarían por delante de esta cámara no se cuelgan
   {V dr=nrm(sub(A_,E));int mal=0;for(int n=CS[NC-1];n<NP;n++){V e=sub(P[n].p,E);float t=cl(dot(e,dr),0,300);if(len(sub(e,mul(dr,t)))<30+t*FOV*1.1f)mal=1;}if(mal&&E.x>150){NC--;NP=CS[NC];}}}
