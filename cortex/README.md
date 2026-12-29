@@ -28,9 +28,9 @@ Cuantas más manos y más ganas, más cables entran: dron, bombo, bajo, percusi�
 | Sueño | Tempo | Tono | Carácter |
 |---|---|---|---|
 | A | 108 | Re# | El de la 2.0: bombo roto, cuerda, rojo a violeta |
-| B | 122 | Do# | Sierras y FM, azul eléctrico |
+| B | 122 | Do# | Sierras y FM, azul con turquesa, dorado y rojo |
 | C | 88 | Sol | Lento y con espacio, arcos y coro, verde y ámbar |
-| D | 100 | La# | Glitch y sonido triturado, rosa y blanco |
+| D | 100 | La# | Glitch y sonido triturado, rojo y rosa con azul, verde y ámbar |
 
 Cada arranque elige sueño, mezcla y plano. Sola, encadena escenas de duración variable y cambia de sueño. Dormida, prepara otro para quien llegue.
 

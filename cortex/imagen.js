@@ -42,7 +42,7 @@ vec3 cr(vec2 u){vec2 s=vec2(textureSize(uI,0)),p=u*s,c=floor(p-.5)+.5,f=p-c;vec2
  return max(vec3(0),texture(uI,vec2(B.x,A.y)).rgb*m.x*a.y+texture(uI,vec2(A.x,B.y)).rgb*a.x*m.y+texture(uI,B).rgb*m.x*m.y+texture(uI,vec2(D.x,B.y)).rgb*h.x*m.y+texture(uI,vec2(B.x,D.y)).rgb*m.x*h.y)/(m.x*m.y+m.x*(a.y+h.y)+m.y*(a.x+h.x));}
 vec3 nit(vec2 u){vec2 e=1./vec2(textureSize(uI,0));vec3 c=cr(u),n=texture(uI,u+vec2(0,e.y)).rgb,s=texture(uI,u-vec2(0,e.y)).rgb,w=texture(uI,u-vec2(e.x,0)).rgb,x=texture(uI,u+vec2(e.x,0)).rgb;vec3 lo=min(c,min(min(n,s),min(w,x))),hi=max(c,max(max(n,s),max(w,x)));return clamp(c+(c-.25*(n+s+w+x))*uNi,lo*.7,hi*1.15);}
 vec3 ac(vec3 x){return x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);}
-void main(){vec2 d=q-.5;vec3 c=nit(q);if(uAb>.0002)c.rb=vec2(texture(uI,q+d*uAb).r,texture(uI,q-d*uAb).b)*min(1.,uAb*400.)+c.rb*(1.-min(1.,uAb*400.));c=c*.84+texture(uB,q).rgb*.10+texture(uB2,q).rgb*.10+texture(uB3,q).rgb*.10;
+void main(){vec2 d=q-.5;vec3 c=nit(q);if(uAb>.0002)c.rb=vec2(texture(uI,q+d*uAb).r,texture(uI,q-d*uAb).b)*min(1.,uAb*400.)+c.rb*(1.-min(1.,uAb*400.));{float l=dot(c,vec3(.30,.48,.22));c=max(vec3(0),mix(vec3(l),c,1.42));}c=c*.84+texture(uB,q).rgb*.10+texture(uB2,q).rgb*.10+texture(uB3,q).rgb*.10;
  vec3 y=ac(max(c,0.));float m=dot(y,vec3(.3333));y=m+(y-m)*1.15;y*=1.-.34*dot(d*vec2(1.7,1.5),d*vec2(1.7,1.5));y=pow(clamp(y*uFd,0.,1.),vec3(.4545));o=vec4(y+(h1(gl_FragCoord.xy+fract(uT)*61.)-.5)*.013,1.);}`;
 
 // paquete: [largo de cabecera][índice JSON][datos]
