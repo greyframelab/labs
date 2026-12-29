@@ -21,7 +21,14 @@ La app no está firmada con certificado de pago, así que la primera vez el sist
 - No deja que el sistema frene la animación cuando la ventana pierde el foco ni que la pantalla se apague.
 - La SALIDA calcula la pieza por su cuenta, sincronizada por reloj con la consola, así que no da tirones aunque la consola esté ocupada.
 - Si la tarjeta no consigue preparar la cabeza con el modo gráfico por defecto (Direct3D en Windows), la app se reinicia sola probando otro (OpenGL, D3D11on12, Vulkan) y recuerda el que funciona.
-- Calidad automática: si no llega a 60 fps, baja la resolución, fija 30 fps estables y, si hace falta, quita sombras y bloom. Los cambios esperan a un corte de plano.
+- Calidad automática: si no llega a 60 fps, baja la resolución, fija 30 fps estables y, si hace falta, quita sombras, bloom y óptica. Cuando la gráfica se despeja, vuelve a subir. Los cambios esperan a un corte de plano.
+- Nitidez del proyector: 1080p, 1440p o 4K (consola › SALA).
+
+## Si algo se cae
+
+- Los ajustes de la consola se guardan entre arranques.
+- La SALIDA sigue al proyector si se apaga, vuelve o cambia de resolución. Si se cuelga, se recarga; en modo instalación, si se cierra, se reabre.
+- Si se cae la consola, vuelve y arranca sola. La cámara de ESPEJO se reintenta sola.
 
 ## ESPEJO, sin internet
 

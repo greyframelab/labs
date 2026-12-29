@@ -42,7 +42,7 @@ const PX = { 1080: 2.2e6, 1440: 3.9e6, 2160: 8.6e6 }; let res = 1080;
 const size = () => { let d = Math.min(devicePixelRatio || 1, 2); const px = innerWidth * innerHeight * d * d; if (px > PX[res]) d *= Math.sqrt(PX[res] / px);
   esc.tamano(innerWidth * d * cal.N.k, innerHeight * d * cal.N.k); };
 addEventListener('resize', size); size(); setInterval(vivo, 500); vivo();
-const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos']);
+const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos', 'frente', 'ojos']);
 function frame(ts) {
   requestAnimationFrame(frame);
   if (!an || !haveClock) return;
@@ -52,7 +52,7 @@ function frame(ts) {
   an.externo(sala.ext ? sala.ext.c : null, sala.ext ? sala.ext.w : 0, sala.ext ? sala.ext.emo : null);
   const st = an.avanzar(tt);
   if (sala.seguro) { st.sweep *= 0.6; st.rim = Math.min(st.rim, 1.4); }
-  let pl = an.plano(tt); if (sala.forzarMedio && !FRONTAL.has(pl.name)) pl = { name: 'medio', since: pl.since, at: pl.at };
+  let pl = an.plano(tt); if (sala.forzarMedio && !FRONTAL.has(pl.name)) pl = { name: 'frente', since: pl.since, at: pl.at };
   if (cal.paso(dd, pl.at !== lastCut)) { esc.calidad(cal.N.l); size(); } lastCut = pl.at;
   const fadeP = P.continuo ? (P.primera ? Math.min(1, tRaw / 1.2) : 1) : Math.max(0, Math.min(1, tRaw / 1.2, (P.dur + 1.5 - tRaw) / 2.2));
   esc.acento(accAt(P, tt));

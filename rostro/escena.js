@@ -191,8 +191,8 @@ function inyectar(mat, U, piel, ojo = false) {
     if (piel) fs = fs.replace('gl_FragColor.rgb *= bF * bF;', 'gl_FragColor.rgb *= bF * bF;\n{ float dS = (vObj.y - uScan) / 0.016; float tr = vObj.y > uScan ? exp(-(vObj.y - uScan) / 0.3) * 0.08 : 0.0; gl_FragColor.rgb += uScanCol * uScanK * (2.2 * exp(-dS * dS) + tr) * bF; }\n'
       // VISTA CÓDIGO: la piel es el código que la mueve. Proyección cilíndrica en reposo: el texto va pegado a la piel y se estira, se retuerce y se derrite con ella
       + '{ gl_FragColor.rgb *= 1.0 - 0.55 * uVec; if (uCode > 0.002) { float ang = atan(vRest.x, vRest.z - 0.3); vec2 cu = vec2(ang / 6.2831853 + 0.5, (vRest.y + 1.0) / 4.8);'
-      + ' float gc = texture2D(tCode, cu).r; float act = smoothstep(0.004, 0.11, vDef); vec3 ink = mix(vec3(0.82, 0.86, 0.9), uScanCol * 1.4, 0.35 + 0.65 * act);'
-      + ' gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - 0.6 * uCode) + ink * gc * (0.06 + 1.7 * act * act + 0.5 * act) * uCode * bF * bF; } }');
+      + ' float ox = abs(vRest.x) - 0.605, cara = smoothstep(0.9, 1.3, vRest.z) * max(exp(-(ox * ox * 5.0 + (vRest.y - 1.66) * (vRest.y - 1.66) * 9.0)), exp(-(vRest.x * vRest.x * 2.6 + (vRest.y - 0.38) * (vRest.y - 0.38) * 7.0)));  // ojos y boca, casi limpios: la expresión se lee por encima del código\n float gc = texture2D(tCode, cu).r; float act = smoothstep(0.004, 0.11, vDef); vec3 ink = mix(vec3(0.82, 0.86, 0.9), uScanCol * 1.4, 0.35 + 0.65 * act);'
+      + ' gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - 0.3 * uCode) + ink * gc * (0.05 + 0.42 * act * act + 0.26 * act) * uCode * (1.0 - 0.75 * cara) * bF * bF; } }');
     s.fragmentShader = fs;
   };
   mat.customProgramCacheKey = () => 'rostro-' + (piel ? 'piel' : ojo ? 'ojo' : 'otro');
@@ -554,7 +554,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
       ghostLive = mAge > 0.6; doble.uniforms.uA.value = FX.doble && mAge < 1.2 ? 0.45 * suave * Math.exp(-mAge / 0.22) : 0; doble.uniforms.uS.value = 1 + Math.min(1.2, mAge) * 0.14;
       fin.uniforms.uLensP.value = FX.lente ? (Math.exp(-mAge / 0.18) + g * 0.5) * suave : 0;
       // vista: en AUTO elige en cada cambio de expresión, con la hora del cambio como semilla (consola y salida eligen lo mismo)
-      if (vista === 'auto' && mAge < 50) { const key = Math.round((t - mAge) * 10); if (key !== vAutoKey) { vAutoKey = key; const h = Math.abs(Math.sin(key * 12.9898) * 43758.5453) % 1; vAuto = h < 0.55 ? 'normal' : 'codigo'; } } // VECTORES no entra sola: solo a mano
+      if (vista === 'auto' && mAge < 50) { const key = Math.round((t - mAge) * 10); if (key !== vAutoKey) { vAutoKey = key; const h = Math.abs(Math.sin(key * 12.9898) * 43758.5453) % 1; const fam = LUZ_DE[codeEmo]; vAuto = h < 0.62 || fam === 'calida' || fam === 'cenital' ? 'normal' : 'codigo'; } } // VECTORES no entra sola: solo a mano
       const vv = vista === 'auto' ? vAuto : vista, dv = t > lastV && t - lastV < 0.25 ? t - lastV : 1 / 30; lastV = t;
       const kv = 1 - Math.exp(-dv / 0.12); vCode += ((vv === 'codigo' ? 1 : 0) - vCode) * kv; vVec += ((vv === 'vectores' ? 1 : 0) - vVec) * kv;
       U.uCode.value = vCode; U.uVec.value = vVec; vecMesh.visible = vVec > 0.01;

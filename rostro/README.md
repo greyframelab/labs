@@ -64,6 +64,13 @@ Una semilla decide el estilo de sonido, el tempo, el acento, la raíz y el arco 
 | Barrido | Una luz blanca recorre la cara (solo en la ruptura). |
 | Impacto | La ruptura: la emoción salta al extremo. |
 
+## Que el espectador lo sienta
+- **Mirada:** los ojos tienen esclera, iris (teñido por el acento) y pupila, y se giran hacia la cámara, que es donde está el espectador. En cada cambio primero siente y, un instante después, te encuentra. Cada emoción sostiene la mirada a su manera (`MIRA` en `escena.js`): la furia no te suelta, la vergüenza la evita, el éxtasis no te ve.
+- **Pupila:** abierta con miedo, amor o maravilla; cerrada con furia, odio o locura.
+- **Lágrimas:** llanto, tristeza, desesperación, agonía, súplica… El ojo se enrojece, desborda, la lágrima baja por la mejilla y, al pasar, se seca despacio.
+- **Luz:** cada familia tiene la suya (`LUCES`). Miedo, desde el suelo; pena, desde arriba; rabia, dura y de lado; ternura y alegría, de frente y cálida.
+- **Tiempo:** cada expresión dura dos compases y medio, y las que piden calma (llanto, ternura, súplica, amor…) tres y medio, cara a cara y sin entrar nunca en una ráfaga.
+
 ## Teclado: emoción en directo
 Cada tecla pone esa emoción al momento, con su propio golpe, encima de la pieza. El ritmo y el sonido siguen; las voces del sonido cambian con la emoción. Funciona en cualquier modo y manda sobre ESPEJO. También están como botones en la consola (TECLADO).
 
@@ -101,12 +108,14 @@ Una cámara mira la sala desde cerca del proyector, a la altura de la cara. La c
 - copia también el giro de la cabeza, como un espejo;
 - el ritmo, los golpes y el sonido siguen: los espasmos del bombo caen encima de la cara del visitante, y las voces de las emociones siguen lo que la cámara lee;
 - con alguien delante, solo planos frontales (un espejo se mira de frente);
-- la cara neutra de cada visitante se aprende sola en el primer segundo, así funciona con cualquier cara.
+- la cara neutra se aprende sola en el primer segundo y de nuevo con cada visitante (tras 3 s sin nadie). Mientras hay una expresión fuerte casi no aprende: una mueca mantenida no se borra;
+- sin nadie delante, la obra es el mismo paso continuo del AUTOMÁTICO;
+- si la cámara se desconecta, lo reintenta sola cada 8 s.
 
 En la consola: estado de la cámara, presencia, emoción que lee, **EXAGERAR** (50–200 %) y **VER CÁMARA** (solo en la consola, nunca en la proyección). La imagen no se guarda ni sale de la máquina: solo se leen la boca, las cejas, los ojos y el giro. Usa la visión de OJO (Human, modelos locales en `../ojo/models`), sin internet.
 
 ## FX (consola › FX)
-Siete efectos que van con el sonido. Por defecto, todos activos; cada uno se enciende o apaga en directo y la proyección cambia al momento.
+Ocho efectos que van con el sonido. Los que saltan en cada cambio son breves y suaves sobre la cara: la expresión manda. Por defecto, todos activos; cada uno se enciende o apaga en directo y la proyección cambia al momento.
 - **GLITCH EN LOS GOLPES:** separación RGB y franjas desplazadas en los tirones (crujidos), los cortes digitales y el impacto. Solo dura el golpe.
 - **ESTELA:** los gestos rápidos dejan un eco que se apaga. Dura más cuanto más rápido es el gesto, se mide en segundos (igual a 30 que a 60 fps) y se borra en cada corte de plano.
 - **ATMÓSFERA Y HACES:** conos de luz con niebla que se mueve (el de la clave y el del acento, que late con los golpes) y polvo flotando dentro del haz.
@@ -114,6 +123,11 @@ Siete efectos que van con el sonido. Por defecto, todos activos; cada uno se enc
 - **LÁSER:** en cada cambio de expresión, una línea del color del acento recorre la cara de arriba abajo en menos de un segundo, como un escáner.
 - **DOBLE EXPOSICIÓN:** la cara de antes se queda un instante sobreimpresionada sobre la nueva, algo más grande, y se disuelve.
 - **LENTE:** aberración cromática en los bordes, como un objetivo grande; da un tirón con cada cambio y cada golpe.
+- **ESQUIRLAS:** partículas de luz que salen de detrás de la cabeza en cada cambio, sin tapar la cara.
+
+Además, siempre activos salvo en calidad ligera: sombra de contacto (cuencas, nariz, comisuras) y profundidad de campo con el foco en los ojos.
+
+**DESTELLOS SEGUROS** (SALA) contiene los barridos, el glitch, el láser, la doble exposición, la lente y las esquirlas.
 
 ## Vista (`Tab`, consola › VISTA)
 - **NORMAL:** la laca negra.
@@ -135,7 +149,8 @@ Se cambia en directo. Agudos domados (estante −6 dB desde 2,2 kHz) y limitador
 
 Por defecto:
 - **DESTELLOS SEGUROS** limita los pulsos de luz y el barrido.
-- **Proyección en tiempo real:** el reloj de la obra (sonido, pieza y emoción) lo marca un worker que el navegador no frena aunque la consola quede tapada por la proyección o minimizada. Con la SALIDA abierta, la vista previa de la consola baja a 12 fps, pequeña y en calidad ligera, para dejar la gráfica al proyector. La SALIDA dibuja como mucho ~1080p de píxeles reales aunque el proyector sea 4K.
+- **Proyección en tiempo real:** el reloj de la obra (sonido, pieza y emoción) lo marca un worker que el navegador no frena aunque la consola quede tapada por la proyección o minimizada. Con la SALIDA abierta, la vista previa de la consola baja a 12 fps, pequeña y en calidad ligera, para dejar la gráfica al proyector. La SALIDA dibuja a la nitidez elegida en SALA: 1080p (por defecto), 1440p o 4K. Si la gráfica no llega, la calidad baja sola en un corte de plano y vuelve a subir cuando se despeja (`calidad.js`).
+- **Sala sin nadie:** los ajustes se guardan. Con `?museo` arranca sola, reabre la SALIDA si se cierra o se cuelga, y se recupera si el sistema se lleva la gráfica o el sonido.
 - Fluidez: la deformación va entera en la gráfica y la SALIDA calcula la pieza por su cuenta, sincronizada por reloj con el audio de la consola (no espera mensajes, así que no da tirones).
 - Sin saltos en ordenadores modestos: si no llega a 60 fps baja la resolución al 85 %, fija 30 fps, quita sombras y bloom y, al final, baja al 65 %. Los cambios esperan a un corte de plano. Con la salida abierta, la vista previa de la consola va a 15 fps.
 - App de escritorio para sala, sin internet: [`rostro-app/`](../rostro-app/README.md).

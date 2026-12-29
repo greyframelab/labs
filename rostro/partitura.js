@@ -12,8 +12,8 @@ export const ESTILOS = {
 const TENSION = ['MIEDO', 'SORPRESA', 'TRISTEZA', 'DESPRECIO', 'ASCO', 'SOSPECHA', 'VERGÜENZA', 'CONFUSIÓN', 'NÁUSEA', 'ARROGANCIA', 'SÚPLICA', 'CURIOSIDAD'];
 const RUPTURA = ['FURIA', 'GRITO', 'PÁNICO', 'RISA', 'DOLOR', 'MIEDO', 'HORROR', 'ODIO', 'LOCURA', 'AGONÍA', 'ÉXTASIS', 'DESESPERACIÓN', 'BURLA', 'LLANTO', 'EUFORIA'];
 const ECO = ['ANGUSTIA', 'TRISTEZA', 'REPOSO', 'AGOTAMIENTO', 'VÉRTIGO', 'SERENIDAD', 'ALIVIO', 'MARAVILLA'];
-const PLANOS_T = ['medio', 'macro', 'orbita', 'ojo', 'perfil', 'vertigo', 'lejos', 'cenital'];
-const PLANOS_R = ['contra', 'boca', 'suelo', 'macro', 'ojo', 'medio', 'nuca', 'perfil', 'vertigo'];
+const PLANOS_T = ['frente', 'macro', 'orbita', 'ojos', 'perfil', 'vertigo', 'medio', 'cenital'];
+const PLANOS_R = ['frente', 'boca', 'suelo', 'macro', 'ojos', 'contra', 'nuca', 'perfil', 'vertigo'];
 
 export function rng(seedStr) {
   let h = 1779033703 ^ seedStr.length;
@@ -99,16 +99,18 @@ export function accAt(P, t) {
 }
 
 // ---------------------------------------------------------------- CONTINUO
-// Un paso por TODAS las expresiones, sin parar: cada una dura dos compases (las calmas algo más) y cada
+// Un paso por TODAS las expresiones, sin parar: cada una dura dos compases y medio (las calmas, tres y medio: hay que darles tiempo) y cada
 // cambio es un golpe plástico (la materia se estira, se retuerce y rebota) con corte de plano, giro de luz y
 // cambio de acento. El orden busca el contraste máximo: de la expresión actual salta a la más lejana de unas
 // pocas candidatas, alternando oscuridad y luz. Cada cierto tiempo, una RÁFAGA: cuatro o cinco caras a medio
 // compás cada una. Al acabar, empieza otro paso con otro orden, sin hueco.
 const EXTREMAS = new Set(['FURIA', 'GRITO', 'PÁNICO', 'HORROR', 'ODIO', 'LOCURA', 'AGONÍA', 'DESESPERACIÓN', 'DOLOR', 'MIEDO', 'LLANTO', 'RISA', 'EUFORIA', 'ÉXTASIS', 'BURLA', 'ASCO', 'NÁUSEA']);
 const CALMAS = new Set(['SERENIDAD', 'TERNURA', 'AMOR', 'ALIVIO', 'ESPERANZA', 'GRATITUD', 'SATISFACCIÓN', 'INSPIRACIÓN', 'AGOTAMIENTO', 'TRISTEZA', 'VERGÜENZA', 'ORGULLO', 'ANGUSTIA']);
+// estas no se pueden decir deprisa: nunca van en una ráfaga y siempre tienen su tiempo
+const LENTAS = new Set([...CALMAS, 'LLANTO', 'SÚPLICA', 'DESESPERACIÓN', 'AGONÍA', 'MARAVILLA']);
 const familia = (e) => EXTREMAS.has(e) ? 'X' : CALMAS.has(e) ? 'C' : 'T';
 const ACC_FAM = { X: ['#FF1A1A', '#8A2BFF', '#FF2BD6'], T: ['#00E5FF', '#39FF6A', '#8A2BFF'], C: ['#E8E6FF', '#00E5FF'], LX: ['#FFB000', '#FF2BD6'], LC: ['#FFB000', '#E8E6FF'] };
-const PLANOS_FAM = { X: ['boca', 'macro', 'contra', 'ojo', 'suelo', 'vertigo'], T: ['medio', 'perfil', 'macro', 'orbita', 'ojo', 'cenital', 'nuca'], C: ['medio', 'orbita', 'lejos', 'perfil', 'cenital'], R: ['macro', 'boca', 'ojo', 'contra', 'perfil', 'cenital', 'suelo'] };
+const PLANOS_FAM = { X: ['frente', 'boca', 'ojos', 'macro', 'frente', 'contra', 'suelo', 'vertigo'], T: ['frente', 'medio', 'ojos', 'perfil', 'macro', 'orbita', 'frente', 'cenital', 'nuca'], C: ['frente', 'ojos', 'frente', 'orbita', 'medio', 'perfil'], R: ['macro', 'boca', 'ojos', 'contra', 'perfil', 'cenital', 'suelo'] };
 const POSES = {};
 function distancia(a, b) {
   const A = POSES[a] || (POSES[a] = pose(a)), B = POSES[b] || (POSES[b] = pose(b)); let s = 0;
@@ -135,11 +137,11 @@ export function crearContinuo(code, opts = {}) {
   const segs = []; let t = 0, sinRafaga = 0, rafaga = 0;
   orden.forEach((emo, i) => {
     let u;
-    if (rafaga > 0) { u = 1; rafaga--; }
+    if (rafaga > 0 && !LENTAS.has(emo)) { u = 1; rafaga--; }
     else {
       sinRafaga++;
-      if (i > 3 && sinRafaga >= 9 + Math.floor(r() * 3) && orden.length - i > 6) { rafaga = 3 + Math.floor(r() * 2); sinRafaga = 0; u = 1; }
-      else u = familia(emo) === 'C' ? 5 : familia(emo) === 'X' ? 4 : (r() < 0.3 ? 3 : 4);
+      if (i > 3 && !LENTAS.has(emo) && sinRafaga >= 9 + Math.floor(r() * 3) && orden.length - i > 6) { rafaga = 3 + Math.floor(r() * 2); sinRafaga = 0; u = 1; }
+      else u = familia(emo) === 'C' || LENTAS.has(emo) ? 7 : familia(emo) === 'X' ? 5 : (r() < 0.3 ? 4 : 5);   // tiempo para que llegue: golpe, te mira, se sostiene
     }
     segs.push({ emo, t0: t, t1: t + u * HALF, fam: familia(emo), luz: LUZ.includes(emo), rafaga: u === 1 }); t += u * HALF;
   });
@@ -161,7 +163,7 @@ export function crearContinuo(code, opts = {}) {
     const pal = s.luz ? (s.fam === 'C' ? ACC_FAM.LC : ACC_FAM.LX) : ACC_FAM[s.fam];
     let ac = r.pick(pal); if (ac === lastAcc) ac = pal[(pal.indexOf(ac) + 1) % pal.length]; if (opts.acc) ac = opts.acc;
     accs.push([s.t0, ac]); lastAcc = ac;
-    const pp = s.rafaga ? PLANOS_FAM.R : PLANOS_FAM[s.fam];
+    const pp = s.rafaga ? PLANOS_FAM.R : LENTAS.has(s.emo) ? PLANOS_FAM.C : PLANOS_FAM[s.fam];   // las que piden tiempo, cara a cara
     let sh = r.pick(pp); if (sh === lastShot) sh = pp[(pp.indexOf(sh) + 1) % pp.length];
     shots.push([s.t0, sh]); lastShot = sh;
   });

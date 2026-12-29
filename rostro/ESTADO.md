@@ -1,4 +1,4 @@
-# VØID_LOOM · ROSTRO · estado (28 nov 2026)
+# VØID_LOOM · ROSTRO · estado (29 dic 2026)
 
 Una cabeza gigante de laca negra, proyectada en una sala oscura, que se contorsiona con todas las emociones al ritmo de su propio sonido.
 - Código: carpeta `rostro/` del repo greyframelab/labs.
@@ -6,7 +6,7 @@ Una cabeza gigante de laca negra, proyectada en una sala oscura, que se contorsi
 - Funciona como SEMILLA: una consola, una SALIDA que va al proyector, AUTOPLAY y la app de escritorio.
 
 ## PRs
-Todas están mergeadas y la rama `rostro-continuo` no tiene nada pendiente de subir a main.
+Todas están mergeadas y no queda nada pendiente de subir a main.
 
 | PR | Qué |
 |---|---|
@@ -16,8 +16,13 @@ Todas están mergeadas y la rama `rostro-continuo` no tiene nada pendiente de su
 | #132 | Proyección fiable en tiempo real, emociones de luz y busto que se disuelve |
 | #133 | Paso continuo radical y FX nuevos |
 | #135 | Vistas CÓDIGO y VECTORES, haz de luz sin borde y formato vertical |
+| #149 | Este documento |
+| 2.0 | Ojos que miran al espectador, luz por emoción, lágrimas, óptica, planos nuevos, y app que arranca y se recupera sola |
 
 ## Decisiones
+
+**Criterio (29 dic 2026)**
+- El espectador tiene que sentir esas emociones: la expresión manda y ningún FX la tapa. La cabeza, siempre entera.
 
 **Cabeza y aspecto**
 - **Cabeza:** ICT Face Model (ICT-FaceKit, licencia MIT). Es una cara media, no una persona concreta, y sustituye al escaneo anterior, que tenía poca definición y se deformaba de forma rara.
@@ -61,6 +66,7 @@ Todas están mergeadas y la rama `rostro-continuo` no tiene nada pendiente de su
 - En vertical se abre el plano para que la cabeza quepa entera.
 
 ## Descartado
+- Que la cara se abra en placas y se vea la máquina (29 dic 2026): se pierde la expresión.
 - La cabeza anterior (escaneo de Lee Perry-Smith): poca definición y deformación rara.
 - Los cortes duros en los hombros.
 - El borde circular del haz de luz detrás de la cabeza.

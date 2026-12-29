@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const S = {
   modo: 'auto', estilo: null, acc: null, emo: null, ambient: true, vol: 0.7, bri: 1, seguro: true, apagado: false, solo: false,
   vista: 'auto',
-  fx: { glitch: true, estela: true, atmos: true, destellos: true, laser: true, doble: true, lente: true },
+  fx: { glitch: true, estela: true, atmos: true, destellos: true, laser: true, doble: true, lente: true, esquirlas: true },
   amp: 1, verCam: false, tecla: null, teclaUlt: null, teclaW: 0,
   autoTipo: 'continuo', piezaN: 0, accNow: '',
   res: 1080, cam: null, museo: false, salidaInfo: null,
@@ -173,7 +173,7 @@ function logica(ts) {
   } else if (!espOn) S.an.externo(null, 0);
   let pl = S.an.plano(tt);
   // con alguien delante, planos frontales: un espejo se mira de frente
-  if (pres > 0.5 && !FRONTAL.has(pl.name)) pl = { name: 'medio', since: pl.since, at: pl.at };
+  if (pres > 0.5 && !FRONTAL.has(pl.name)) pl = { name: 'frente', since: pl.since, at: pl.at };
   // la salida calcula la pieza por su cuenta: aquí solo va el reloj (en tiempo de pared) y la sala
   const msg = { type: 'reloj', code: P.code, start: performance.timeOrigin + performance.now() - (ctx.currentTime - S.t0 - LAT()) * 1000, // compensa la latencia de salida del audio
     fadeOut, bri: S.bri, seguro: S.seguro, ext, forzarMedio: pres > 0.5, fx: S.fx, vista: S.vista, res: S.res };
@@ -218,7 +218,7 @@ function pintar(ts) {
   esc.pose(st.c, tt, st.bumps, st.emo); esc.camara(pl.name, pl.since); esc.luz(st.rim, st.sweep, st.swx, S.bri); esc.render(tt, fade, st.glitch, st.speed, st.morphAge);
 }
 
-const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos']);
+const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos', 'frente', 'ojos']);
 const hudT = {}; function hudTick(ts, k = 'a') { if (ts - (hudT[k] || 0) > 200) { hudT[k] = ts; return true; } return false; }
 
 function tamano() {
@@ -339,7 +339,7 @@ function setVista(v) { S.vista = v; guardar(); esc && esc.vista(v); [...$('segVi
 $('segVista').onclick = (e) => { const b = e.target.closest('button'); if (b) setVista(b.dataset.v); };
 setVista(VISTAS.includes(S.vista) ? S.vista : 'auto');
 // FX: interruptores (por defecto, todos activos); la salida los recibe en el reloj
-const FXN = { glitch: 'GLITCH EN LOS GOLPES', estela: 'ESTELA', atmos: 'ATMÓSFERA Y HACES', destellos: 'DESTELLOS', laser: 'LÁSER', doble: 'DOBLE EXPOSICIÓN', lente: 'LENTE' };
+const FXN = { glitch: 'GLITCH EN LOS GOLPES', estela: 'ESTELA', atmos: 'ATMÓSFERA Y HACES', destellos: 'DESTELLOS', laser: 'LÁSER', doble: 'DOBLE EXPOSICIÓN', lente: 'LENTE', esquirlas: 'ESQUIRLAS' };
 $('fxList').innerHTML = Object.entries(FXN).map(([k, n]) => `<button class="tbtn${S.fx[k] ? ' on' : ''}" data-fx="${k}">${n}</button>`).join('');
 $('fxList').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.fx; S.fx[k] = !S.fx[k]; b.classList.toggle('on', S.fx[k]); esc && esc.fx(S.fx); guardar(); };
 [...$('segAuto').children].forEach(b => b.classList.toggle('on', b.dataset.a === S.autoTipo));
