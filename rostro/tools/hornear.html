@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>ROSTRO · hornear capas</title>
+<script type="module">
+// Graba una capa continua del sonido (dron, ruido) con su reverb: window.capa('dronA') → base64 de Float32 estéreo entrelazado.
+// Lo recoge tools/capas.py, que cierra el bucle y lo guarda en snd/c_*.mp3. Usa los osciladores de sonido.js: si cambian, hay que volver a grabar.
+import { crearSonido } from '../sonido.js';
+window.capa = async (n, dur = 30) => {
+  const ctx = new OfflineAudioContext(2, 48000 * dur, 48000); crearSonido(ctx, {}, n); const b = await ctx.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1), x = new Float32Array(L.length * 2);
+  for (let i = 0; i < L.length; i++) { x[2 * i] = L[i]; x[2 * i + 1] = R[i]; }
+  return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([x.buffer])); });
+};
+window.listo = true;
+</script>
