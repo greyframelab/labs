@@ -6,11 +6,12 @@ import {
   WebGLRenderer, WebGLRenderTarget, HalfFloatType, Scene, Color, Mesh, PlaneGeometry, MeshBasicMaterial, DoubleSide, FrontSide, PMREMGenerator,
   PerspectiveCamera, SpotLight, MeshPhysicalMaterial, MeshStandardMaterial, MeshDepthMaterial, RGBADepthPacking, Vector2, Vector3, Vector4, Matrix3, Euler, Matrix4,
   AgXToneMapping, PCFSoftShadowMap,
-  EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass, AfterimagePass,
+  UnrealBloomPass, DataTexture, RGFormat, UnsignedByteType, NearestFilter, LinearFilter, LinearMipmapLinearFilter,
   ConeGeometry, ShaderMaterial, OrthographicCamera, CanvasTexture, LineSegments, LineBasicMaterial, AdditiveBlending, BufferGeometry, Float32BufferAttribute, Points, Object3D, DepthTexture,
 } from './vendor/three-rostro.js';
 import { cargarCara } from './cara.js';
 import { ARKIT } from './rig.js';
+import { ACENTOS } from './partitura.js';
 
 export const SHOTS = {
   medio:  { pos: [0.5, 1.4, 12.0], look: [0, 1.2, 0], fov: 26, drift: 0.22 },
@@ -90,20 +91,23 @@ vObj = transformed; vRest = position;
 }
 `;
 // --- piel: poros + arrugas que nacen con la expresión (bump procedural con derivadas de pantalla)
+const COLS = 243, ROWS = 72;   // rejilla del código sobre la piel
 const FRAG_SKIN_HEAD = `
-varying vec3 vObj; uniform vec4 uWrk; uniform vec4 uWrk2; uniform float uPore; uniform float uScan, uScanK; uniform vec3 uScanCol; varying vec3 vRest; varying float vDef; uniform sampler2D tCode; uniform float uCode, uVec, uLag, uLagY;
+#define COLS ${COLS}.0
+#define ROWS ${ROWS}.0
+varying vec3 vObj; uniform vec4 uWrk; uniform vec4 uWrk2; uniform float uPore; uniform float uScan, uScanK; uniform vec3 uScanCol; varying vec3 vRest; varying float vDef; uniform sampler2D tGl, tCar; uniform float uFino, uCode, uVec, uLag, uLagY;
 float h31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vnoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float g2(vec2 d, vec2 r){ return exp(-dot(d / r, d / r)); }
 float segD(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
-float skinR(vec3 p, float fino){
+float skinM(vec3 p, out float det){   // devuelve las arrugas; en 'det', los poros. Se evalúa una vez y sirve para la piel y para el barniz
   float ax = abs(p.x), front = smoothstep(0.6, 1.8, p.z);
   float h = 0.0;
   // poros y textura fina (en la cara, más suave en el cráneo)
-  h += (vnoise(p * 60.0) - 0.5) * 0.0012 * uPore + (vnoise(p * 130.0) - 0.5) * 0.0005 * uPore; h *= fino;
-  h += (vnoise(p * 14.0) - 0.5) * 0.0015 * fino;
+  det = (vnoise(p * 14.0) - 0.5) * 0.0015;
+  if (uFino > 0.5) det += (vnoise(p * 60.0) - 0.5) * 0.0012 * uPore + (vnoise(p * 130.0) - 0.5) * 0.0005 * uPore;
   // frente: líneas horizontales al subir las cejas
   float fw = g2(vec2(p.x, p.y - 2.62), vec2(1.05, 0.42)) * front;
   h -= fw * uWrk.x * 0.017 * pow(abs(sin(p.y * 24.0 + vnoise(p * 3.0) * 2.5)), 6.0);
@@ -129,8 +133,6 @@ float skinR(vec3 p, float fino){
   h += g2(vec2(ax - 0.55, p.y + 1.35), vec2(0.12, 0.9)) * uWrk2.z * 0.028 * smoothstep(-0.5, 0.8, p.z);
   return h;
 }
-float skinH(vec3 p){ return skinR(p, 1.0); }
-float skinS(vec3 p){ return skinR(p, 0.22); }
 vec3 perturb(vec3 pos, vec3 n, float h){
   vec3 dx = dFdx(pos), dy = dFdy(pos); vec2 dh = vec2(dFdx(h), dFdy(h));
   vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -178,9 +180,9 @@ function inyectar(mat, U, piel, ojo = false) {
       .replace('#include <morphtarget_vertex>', VERT_POS);
     const pre = (piel ? FRAG_SKIN_HEAD : 'varying vec3 vObj;\n') + FRAG_BUSTO;
     let fs = pre + s.fragmentShader.replace('void main() {', 'void main() {\n' + DISOLVER);
-    if (piel) fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 nLisa = normal; normal = perturb(-vViewPosition, normal, skinH(vObj));')
+    if (piel) fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 nLisa = normal; float hDet, hMac = skinM(vObj, hDet); normal = perturb(-vViewPosition, normal, hMac + hDet);')
       // el barniz también se arruga con la cara (antes era liso y se comía la expresión); el brillo tiene huellas y zonas más mates
-      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(mix(nLisa, perturb(-vViewPosition, nLisa, skinS(vObj)), 0.85));')
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(mix(nLisa, perturb(-vViewPosition, nLisa, hMac + 0.22 * hDet), 0.85));')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.72 + 0.62 * vnoise(vObj * 3.1) + 0.3 * vnoise(vObj * 21.0)), 0.12, 0.7);');
     if (ojo) fs = 'varying vec3 vRest; uniform vec3 uIris; uniform float uPupil, uAgua, uTime;\n' + OJO + fs
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 oE; diffuseColor.rgb = ojoC(vRest, oE);')
@@ -191,7 +193,11 @@ function inyectar(mat, U, piel, ojo = false) {
     if (piel) fs = fs.replace('gl_FragColor.rgb *= bF * bF;', 'gl_FragColor.rgb *= bF * bF;\n{ float dS = (vObj.y - uScan) / 0.016; float tr = vObj.y > uScan ? exp(-(vObj.y - uScan) / 0.3) * 0.08 : 0.0; gl_FragColor.rgb += uScanCol * uScanK * (2.2 * exp(-dS * dS) + tr) * bF; }\n'
       // VISTA CÓDIGO: la piel es el código que la mueve. Proyección cilíndrica en reposo: el texto va pegado a la piel y se estira, se retuerce y se derrite con ella
       + '{ gl_FragColor.rgb *= 1.0 - 0.55 * uVec; if (uCode > 0.002) { float ang = atan(vRest.x, vRest.z - 0.3); vec2 cu = vec2(ang / 6.2831853 + 0.5, (vRest.y + 1.0) / 4.8);'
-      + ' float ox = abs(vRest.x) - 0.605, cara = smoothstep(0.9, 1.3, vRest.z) * max(exp(-(ox * ox * 5.0 + (vRest.y - 1.66) * (vRest.y - 1.66) * 9.0)), exp(-(vRest.x * vRest.x * 2.6 + (vRest.y - 0.38) * (vRest.y - 0.38) * 7.0)));  // ojos y boca, casi limpios: la expresión se lee por encima del código\n float gc = texture2D(tCode, cu).r; float act = smoothstep(0.004, 0.11, vDef); vec3 ink = mix(vec3(0.82, 0.86, 0.9), uScanCol * 1.4, 0.35 + 0.65 * act);'
+      + ` float ox = abs(vRest.x) - 0.605, cara = smoothstep(0.9, 1.3, vRest.z) * max(exp(-(ox * ox * 5.0 + (vRest.y - 1.66) * (vRest.y - 1.66) * 9.0)), exp(-(vRest.x * vRest.x * 2.6 + (vRest.y - 0.38) * (vRest.y - 0.38) * 7.0)));  // ojos y boca, casi limpios: la expresión se lee por encima del código
+ vec2 qc = vec2(cu.x * COLS, (1.0 - cu.y) * ROWS); float gc = 0.0;
+ if (qc.y > 0.0 && qc.y < ROWS) { vec2 info = texelFetch(tCar, ivec2(min(qc, vec2(COLS, ROWS) - 0.5)), 0).rg; float id = floor(info.r * 255.0 + 0.5); vec2 GR = vec2(16.0, 8.0);
+ vec2 gx = dFdx(cu) * vec2(COLS, -ROWS), gy = dFdy(cu) * vec2(COLS, -ROWS); gx *= min(1.0, 0.6 / max(length(gx), 1e-4)); gy *= min(1.0, 0.6 / max(length(gy), 1e-4));
+ gc = textureGrad(tGl, (vec2(mod(id, 16.0), floor(id / 16.0)) + fract(qc)) / GR, gx / GR, gy / GR).r * info.g; } float act = smoothstep(0.004, 0.11, vDef); vec3 ink = mix(vec3(0.82, 0.86, 0.9), uScanCol * 1.4, 0.35 + 0.65 * act);`
       + ' gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - 0.3 * uCode) + ink * gc * (0.05 + 0.42 * act * act + 0.26 * act) * uCode * (1.0 - 0.75 * cara) * bF * bF; } }');
     s.fragmentShader = fs;
   };
@@ -234,13 +240,10 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
     uniforms: { uCol: { value: new Color(col) }, uK: { value: k }, uT: { value: 0 }, uLen: { value: 1 } },
     vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
     fragmentShader: `uniform vec3 uCol; uniform float uK, uT, uLen; varying vec3 vP; varying vec3 vN; varying vec3 vV;
-      float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-      float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-        return mix(mix(mix(h(i), h(i+vec3(1,0,0)), f.x), mix(h(i+vec3(0,1,0)), h(i+vec3(1,1,0)), f.x), f.y), mix(mix(h(i+vec3(0,0,1)), h(i+vec3(1,0,1)), f.x), mix(h(i+vec3(0,1,1)), h(i+vec3(1,1,1)), f.x), f.y), f.z); }
       void main(){
         float a = clamp(0.5 - vP.y / uLen, 0.0, 1.0);          // 0 en el foco, 1 al final del cono
         float edge = pow(abs(dot(vN, vV)), 2.6);                 // bordes muy suaves: el haz no tiene silueta
-        float fog = 0.55 + 0.45 * n3(vP * 1.3 + vec3(0.0, -uT * 0.25, uT * 0.1));
+        vec3 q = vP * 1.7 + vec3(0.0, -uT * 0.32, uT * 0.13); float fog = 0.775 + 0.225 * sin(q.x + 1.3 * sin(q.y * 0.8)) * sin(q.y + 1.1 * sin(q.z * 1.1 + 2.0));   // niebla en ondas: sin ruido por píxel
         gl_FragColor = vec4(uCol * uK * edge * fog * smoothstep(0.0, 0.15, a) * (1.0 - a * 0.6) * smoothstep(1.0, 0.45, a), 1.0); // se apaga antes de acabar: sin borde circular al final
       }`,
     transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
@@ -277,7 +280,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   const esquirlas = new Points(eg, esqMat); esquirlas.frustumCulled = false; esquirlas.renderOrder = 3; sc.add(esquirlas);
 
   const cara = await cargarCara(base);
-  const U = { tCode: { value: null }, uCode: { value: 0 }, uVec: { value: 0 }, uScan: { value: -9 }, uScanK: { value: 0 }, uScanCol: { value: new Color(accentHex) }, uStretch: { value: 0 }, uTwist: { value: 0 }, uMelt: { value: 0 }, uBulge: { value: 0 }, uHeadR: { value: new Matrix3() }, uPivot: { value: PIVOT.clone() }, uThrust: { value: 0 }, uTremor: { value: 0 }, uTime: { value: 0 },
+  const U = { tGl: { value: null }, tCar: { value: null }, uFino: { value: 1 }, uCode: { value: 0 }, uVec: { value: 0 }, uScan: { value: -9 }, uScanK: { value: 0 }, uScanCol: { value: new Color(accentHex) }, uStretch: { value: 0 }, uTwist: { value: 0 }, uMelt: { value: 0 }, uBulge: { value: 0 }, uHeadR: { value: new Matrix3() }, uPivot: { value: PIVOT.clone() }, uThrust: { value: 0 }, uTremor: { value: 0 }, uTime: { value: 0 },
     uBump: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -99, 0.3)) }, uBumpA: { value: new Array(6).fill(0) },
     uWrk: { value: new Vector4() }, uWrk2: { value: new Vector4() }, uPore: { value: 1 },
     uLag: { value: 0 }, uLagY: { value: 0 }, uIris: { value: new Color(accentHex) }, uPupil: { value: 0.38 }, uAgua: { value: 0 } };
@@ -299,10 +302,16 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   // ---------------------------------------------------------------- VISTA CÓDIGO
   // Un lienzo de 72 renglones que envuelve la cabeza: cada altura lleva el código de lo que mueve esa zona
   // (cejas arriba, ojos, mejillas y nariz, boca, mandíbula; el cuello lleva el giro; el cráneo, la emoción y la plástica).
-  const CW = 2048, CH = 1152, ROWS = 72, RH = CH / ROWS;
-  const lienzo = document.createElement('canvas'); lienzo.width = CW; lienzo.height = CH;
-  const ctx = lienzo.getContext('2d');
-  const codeTex = new CanvasTexture(lienzo); codeTex.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); U.tCode.value = codeTex;
+  // La cabeza lleva una rejilla de letras (un índice por casilla) y un alfabeto dibujado una sola vez: en cada cambio
+  // solo viajan 35 KB a la gráfica. Antes se redibujaba y se subía un lienzo de 2048 × 1152, y se notaba el tirón.
+  const ALFABETO = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('') + 'ØΔΣÁÉÍÓÚÑáéíóúñ·';
+  const IDX = Object.fromEntries([...ALFABETO].map((c, i) => [c, i]));
+  try { await Promise.race([document.fonts.load('500 55px "JetBrains Mono"', 'Mx0'), new Promise((k) => setTimeout(k, 2500))]); } catch (e) { /* sin la tipografía, la del sistema */ }
+  { const GW = 34, GH = 64, lz = document.createElement('canvas'); lz.width = GW * 16; lz.height = GH * 8; const cx = lz.getContext('2d');
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, lz.width, lz.height); cx.fillStyle = '#fff'; cx.font = '500 55px "JetBrains Mono", "DejaVu Sans Mono", monospace'; cx.textBaseline = 'alphabetic';
+    [...ALFABETO].forEach((c, i) => cx.fillText(c, (i % 16) * GW, ((i >> 4) + 0.82) * GH));
+    const tg = new CanvasTexture(lz); tg.flipY = false; tg.minFilter = LinearMipmapLinearFilter; tg.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); U.tGl.value = tg; }
+  const letras = new Uint8Array(COLS * ROWS * 2), codeTex = new DataTexture(letras, COLS, ROWS, RGFormat, UnsignedByteType); codeTex.minFilter = codeTex.magFilter = NearestFilter; U.tCar.value = codeTex;
   const zona = (y) => y > 2.45 ? 'craneo' : y > 1.86 ? 'ceja' : y > 1.3 ? 'ojo' : y > 0.64 ? 'mejilla' : y > 0.2 ? 'boca' : y > -0.25 ? 'mandibula' : 'cuello';
   const DE = {
     ceja: ARKIT.filter(n => /^brow/.test(n)), ojo: ARKIT.filter(n => /^eye|^Pupil/.test(n)), mejilla: ARKIT.filter(n => /^cheek|^nose/.test(n)),
@@ -312,12 +321,11 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   const rowY = (i) => 3.8 - 4.8 * (i + 0.5) / ROWS;
   const filas = new Array(ROWS).fill(null), GLIFOS = '01{}[]();=+-*/<>#ØΔΣ%&|^~$@:._';
   let codeC = {}, codeEmo = '', codeTick = -1, codeOn = false;
-  ctx.font = '500 ' + Math.round(RH * 0.86) + 'px "JetBrains Mono", "DejaVu Sans Mono", monospace'; const cw = ctx.measureText('M').width;
   const fmt = (v) => (v < 0 ? '' : ' ') + (+v || 0).toFixed(2);
   function fila(i, t) {
     const z = zona(rowY(i)), lista = DE[z], segs = []; let n = 0, k = i * 3;
     const push = (s, bright) => { segs.push([n, s, bright]); n += s.length; };
-    while (n < CW / cw + 8) {
+    while (n < COLS) {
       if (z === 'craneo' && k % 5 === 0) { push('emocion = ', 0); push('"' + codeEmo + '"', 1); push(';  ', 0); }
       else if (z === 'craneo' && k % 5 === 2) { push('t = ', 0); push(t.toFixed(3), 1); push(';  ', 0); }
       else { const nm = lista[k % lista.length]; push(nm + ' =', 0); push(fmt(codeC[nm]), 1); push(';  ', 0); }
@@ -325,16 +333,15 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
     }
     return segs;
   }
-  function basura(i) { let s = ''; for (let j = 0; j < CW / cw + 2; j++) s += GLIFOS[(Math.random() * GLIFOS.length) | 0]; return [[0, s, 1]]; }
+  function basura(i) { let s = ''; for (let j = 0; j < COLS; j++) s += GLIFOS[(Math.random() * GLIFOS.length) | 0]; return [[0, s, 1]]; }
   function pintarCodigo(t, mAge) {
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH); ctx.textBaseline = 'alphabetic';
+    letras.fill(0);
     const sc = U.uScan.value, rees = mAge < 0.9;
     for (let i = 0; i < ROWS; i++) {
       const y = rowY(i);
       // en cada cambio de expresión el código se reescribe con el láser: arriba ya nuevo, en la línea basura, debajo el de antes
       if (!rees || y > sc + 0.14 || !filas[i]) filas[i] = fila(i, t); else if (y > sc - 0.14) filas[i] = basura(i);
-      const by = (i + 0.82) * RH;
-      for (const [x, s, b] of filas[i]) { ctx.fillStyle = b ? '#ffffff' : '#6c6c6c'; ctx.fillText(s, x * cw, by); }
+      for (const [x, s, b] of filas[i]) for (let j = 0; j < s.length && x + j < COLS; j++) { const o = (i * COLS + x + j) * 2; letras[o] = IDX[s[j]] || 0; letras[o + 1] = b ? 255 : 108; }
     }
     codeTex.needsUpdate = true;
   }
@@ -370,99 +377,94 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   })();
   let suave = 1, vista = 'auto', vCode = 0, vVec = 0, vAuto = 'normal', vAutoKey = null, lastV = -1;
 
-  // composición: MSAA real, recorte de brillos antes del bloom, viñeta y grano sutil
-  const rt = new WebGLRenderTarget(16, 16, { type: HalfFloatType, samples: msaa });
-  rt.depthTexture = new DepthTexture(16, 16);
-  const comp = new EffectComposer(r, rt);
-  comp.addPass(new RenderPass(sc, cam));
-  comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: VS,
-    fragmentShader: 'uniform sampler2D tDiffuse;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*min(1.,1.6/max(m,1e-4)),1.);}' }));
-  // FX · DESTELLOS: los brillos de la laca se alargan en horizontal, con un poco del acento
-  const destellos = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uRes: { value: new Vector2(16, 9) }, uAcc: { value: accent }, uK: { value: 1 } },
-    vertexShader: VS,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform vec3 uAcc; uniform float uK; varying vec2 v;
-      void main(){ vec3 c = texture2D(tDiffuse, v).rgb; vec3 s = vec3(0.0); float px = 1.0 / uRes.x;
-        // muestras continuas (paso de 3 px) y suavizadas en vertical: una línea limpia, nunca rayas
-        for (int i = -32; i <= 32; i++) { float o = float(i) * 3.0 * px * (uRes.x / 1280.0); float w = exp(-abs(float(i)) / 11.0);
-          vec3 t = texture2D(tDiffuse, v + vec2(o, 0.0)).rgb + texture2D(tDiffuse, v + vec2(o, 1.5 / uRes.y)).rgb + texture2D(tDiffuse, v - vec2(-o, 1.5 / uRes.y)).rgb;
-          t /= 3.0; float l = max(max(t.r, t.g), t.b); s += t * max(0.0, l - 1.25) * w; }
-        s = s * 0.065 * uK; s = mix(s, uAcc * dot(s, vec3(0.333)), 0.35);
-        gl_FragColor = vec4(c + s, 1.0); }`,
-  });
-  comp.addPass(destellos);
-  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.15, 0.6, 0.86); comp.addPass(bloom);
-  // FX · ESTELA: el movimiento deja un eco que se apaga (más largo cuanto más rápido es el gesto)
-  const estela = new AfterimagePass(0.0); comp.addPass(estela);
-  // FX · GLITCH: separación RGB y franjas desplazadas en tirones e impacto
-  const glitch = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uG: { value: 0 }, uT: { value: 0 } },
-    vertexShader: VS,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uG, uT; varying vec2 v;
-      float h(float x){ return fract(sin(x * 91.17 + uT * 13.0) * 43758.5453); }
-      void main(){ vec2 uv = v; float band = floor(uv.y * (14.0 + 30.0 * h(1.0)));
-        float on = step(1.0 - uG * 0.55, h(band)); uv.x += (h(band + 7.0) - 0.5) * 0.16 * uG * on;
-        float ca = 0.009 * uG + 0.004 * uG * on;
-        vec3 c = vec3(texture2D(tDiffuse, uv + vec2(ca, 0.0)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - vec2(ca, 0.0)).b);
-        gl_FragColor = vec4(c, 1.0); }`,
-  });
-  // FX · DOBLE EXPOSICIÓN: la cara anterior se queda un instante sobreimpresionada sobre la nueva y se disuelve
-  const ghostRT = new WebGLRenderTarget(16, 16, { type: HalfFloatType });
-  const blitCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1), blitMat = new MeshBasicMaterial({ map: null, depthTest: false, depthWrite: false });
-  const blitScene = new Scene(); blitScene.add(new Mesh(new PlaneGeometry(2, 2), blitMat));
-  const doble = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, tGhost: { value: ghostRT.texture }, uA: { value: 0 }, uS: { value: 1 } },
-    vertexShader: VS,
-    fragmentShader: `uniform sampler2D tDiffuse, tGhost; uniform float uA, uS; varying vec2 v;
-      void main(){ vec3 c = texture2D(tDiffuse, v).rgb; vec3 g = texture2D(tGhost, (v - 0.5) / uS + 0.5).rgb * uA;
-        gl_FragColor = vec4(max(c, g) + g * 0.2, 1.0); }`,
-  });
-  let ghostTick = 0, ghostLive = true;
-  const dobleRender = doble.render.bind(doble);
-  doble.render = (rr, wb, rb, dt, mk) => {
-    // mientras no hay cambio, guarda la imagen cada pocos fotogramas: al cambiar, queda la cara de antes
-    if (ghostLive && (ghostTick++ % 3 === 0)) { blitMat.map = rb.texture; const prev = rr.getRenderTarget(); rr.setRenderTarget(ghostRT); rr.render(blitScene, blitCam); rr.setRenderTarget(prev); }
-    if (doble.uniforms.uA.value > 0.004) dobleRender(rr, wb, rb, dt, mk); else { blitMat.map = rb.texture; rr.setRenderTarget(doble.renderToScreen ? null : wb); rr.render(blitScene, blitCam); }
-  };
-  comp.addPass(doble);
-  comp.addPass(glitch);
-  // ÓPTICA: sombra de contacto (cuencas, aletas de la nariz, comisuras) y desenfoque de objetivo. El foco va a los ojos
-  const optica = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, tZ: { value: null }, uRes: { value: new Vector2(16, 9) }, uF: { value: 10 }, uA: { value: 1 }, uP: { value: new Vector2(1, 1) } },
-    vertexShader: VS,
-    fragmentShader: `uniform sampler2D tDiffuse, tZ; uniform vec2 uRes, uP; uniform float uF, uA; varying vec2 v;
+  // ---------------------------------------------------------------- COMPOSICIÓN
+  // Cuatro pasadas a pantalla completa (antes eran doce, todas con antialias ×4):
+  //  1 escena, con antialias → 2 óptica y recorte → 3 brillos y estela → 4 acabado, ya a la resolución de salida
+  // Lo borroso (óptica, destellos, halo) se calcula en pequeño: no se distingue y cuesta una fracción.
+  const Q = { k: 1, opt: true, brillo: true, fino: true };
+  const RT = (o = {}) => { const t = new WebGLRenderTarget(16, 16, Object.assign({ type: HalfFloatType, depthBuffer: false }, o)); t.texture.generateMipmaps = false; return t; };
+  const rtEsc = RT({ depthBuffer: true, samples: msaa }); rtEsc.depthTexture = new DepthTexture(16, 16);
+  const rtOpt = RT(), rtA = RT(), rtMed = RT(), rtDes = RT(), ghostRT = RT(); let rtE = RT(), rtE0 = RT();
+  const blitCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1), blitScene = new Scene(), blitQ = new Mesh(new PlaneGeometry(2, 2)); blitQ.frustumCulled = false; blitScene.add(blitQ);
+  const paso = (uniforms, fragmentShader) => new ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false });
+  const dibujar = (m, dest) => { blitQ.material = m; r.setRenderTarget(dest); r.render(blitScene, blitCam); };
+  // ÓPTICA (media resolución): sombra de contacto en a (cuencas, aletas de la nariz, comisuras) y desenfoque de objetivo en rgb. El foco va a los ojos
+  const uResI = { value: new Vector2(16, 9) }, uF = { value: 10 }, uAo = { value: 1 }, uP = { value: new Vector2(1, 1) };
+  const optU = { uF, uA: uAo, uP };
+  const OPTICA = `uniform sampler2D tDiffuse, tZ; uniform vec2 uRes, uP; uniform float uF, uA; varying vec2 v;
       float z(vec2 u){ float d = texture2D(tZ, u).r; return 10.0 / (100.0 - d * 99.9); }                       // cerca 0,1 · lejos 100
-      float ig(vec2 c){ return fract(52.9829189 * fract(dot(c, vec2(0.06711056, 0.00583715)))); }
       float coc(float zz){ return clamp((abs(zz - uF) - 0.3) / max(zz, 1.0) * 62.0 * uA, 0.0, 9.0) * uRes.y / 1080.0; }
-      void main(){ float z0 = z(v), g = ig(gl_FragCoord.xy) * 6.2832, c0 = coc(z0); vec3 c = texture2D(tDiffuse, v).rgb;
+  `;
+  const mOpt = paso({ tDiffuse: { value: rtEsc.texture }, tZ: { value: rtEsc.depthTexture }, uRes: uResI, uF, uA: uAo, uP }, OPTICA + `
+      float ig(vec2 c){ return fract(52.9829189 * fract(dot(c, vec2(0.06711056, 0.00583715)))); }
+      void main(){ float z0 = z(v), g = ig(gl_FragCoord.xy) * 6.2832, c0 = coc(z0); vec3 c = min(texture2D(tDiffuse, v).rgb, vec3(3.0));   // tope: un píxel suelto muy brillante no deja un punto
         float oc = 0.0; if (z0 < 40.0) { vec2 ra = uP * 0.24 / z0; for (int i = 0; i < 12; i++) { float k = (float(i) + 0.5) / 12.0, a = g + float(i) * 2.39996; float dz = z0 - z(v + vec2(cos(a), sin(a)) * ra * k); oc += smoothstep(0.015, 0.07, dz) * smoothstep(0.5, 0.18, dz); } oc /= 12.0; }
         vec3 s = c; float w = 1.0; float R = 9.0 * uRes.y / 1080.0;
-        for (int i = 0; i < 26; i++) { float k = sqrt((float(i) + 0.5) / 26.0) * R, a = g * 0.25 + float(i) * 2.39996; vec2 u = v + vec2(cos(a) * 0.86, sin(a)) * k / uRes; float zi = z(u), ci = coc(zi); if (zi > z0) ci = min(ci, c0 * 1.4); float q = smoothstep(k - 1.2, k + 0.2, ci); s += texture2D(tDiffuse, u).rgb * q; w += q; }
-        gl_FragColor = vec4(s / w * (1.0 - 0.72 * oc), 1.0); }`,
-  });
-  const opR = optica.render.bind(optica); optica.render = (rr, wb, rb, dt, mk) => { optica.uniforms.tZ.value = rb.depthTexture; opR(rr, wb, rb, dt, mk); };
-  comp.insertPass(optica, 1);
-  const fin = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uRes: { value: new Vector2(16, 9) }, uFade: { value: 1 }, uLens: { value: 1 }, uLensP: { value: 0 } },
-    vertexShader: VS,
-    fragmentShader: `uniform sampler2D tDiffuse;uniform float uT,uFade,uLens,uLensP;uniform vec2 uRes;varying vec2 v;
-    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uT)*43758.5453);}
-    void main(){vec2 dd=v-.5;float r2=dot(dd,dd);vec2 off=dd*(uLens*0.05*r2+uLensP*0.014); // FX · LENTE: aberración cromática radial y tirón en cada golpe
-    vec3 c=vec3(texture2D(tDiffuse,v+off).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-off).b);vec2 d=v-.5;d.x*=uRes.x/uRes.y;
-    c*=smoothstep(1.05,.25,length(d));
-    float l=dot(c,vec3(.299,.587,.114));c+=(h(v*uRes)-.5)*.016*(1.-l);
-    gl_FragColor=vec4(max(c,0.)*uFade,1.);}`,
-  });
-  comp.addPass(fin); comp.addPass(new OutputPass());
+        for (int i = 0; i < 18; i++) { float k = sqrt((float(i) + 0.5) / 18.0) * R, a = g * 0.25 + float(i) * 2.39996; vec2 u = v + vec2(cos(a) * 0.86, sin(a)) * k / uRes; float zi = z(u), ci = coc(zi); if (zi > z0) ci = min(ci, c0 * 1.4); float q = smoothstep(k - 1.2, k + 0.2, ci); s += min(texture2D(tDiffuse, u).rgb, vec3(3.0)) * q; w += q; }
+        gl_FragColor = vec4(s / w, oc); }`);
+  // une lo nítido con lo desenfocado y recorta los brillos extremos antes del halo
+  const mUne = paso({ tDiffuse: { value: rtEsc.texture }, tZ: { value: rtEsc.depthTexture }, tO: { value: rtOpt.texture }, uRes: uResI, uF, uA: uAo, uP, uOn: { value: 1 } }, OPTICA + `uniform sampler2D tO; uniform float uOn;
+      void main(){ vec3 c = texture2D(tDiffuse, v).rgb;
+        if (uOn > 0.5) { vec4 o = texture2D(tO, v); c = mix(c, o.rgb, smoothstep(0.35, 1.5, coc(z(v)) * 1080.0 / uRes.y)) * (1.0 - 0.72 * o.a); }
+        float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * min(1.0, 1.6 / max(m, 1e-4)), 1.0); }`);
+  const mCopia = paso({ tDiffuse: { value: null } }, 'uniform sampler2D tDiffuse; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(tDiffuse, v).rgb, 1.0); }');
+  // FX · DESTELLOS: los brillos de la laca se alargan en horizontal, con un poco del acento (un cuarto de ancho)
+  const mDes = paso({ tDiffuse: { value: rtMed.texture }, uAcc: { value: accent } }, `uniform sampler2D tDiffuse; uniform vec3 uAcc; varying vec2 v;
+      void main(){ vec3 s = vec3(0.0);
+        for (int i = -24; i <= 24; i++) { float o = float(i) * 4.0 / 1280.0; float w = exp(-abs(float(i)) * 1.3333 / 11.0) * 1.3333;
+          vec3 t = texture2D(tDiffuse, v + vec2(o, 0.0)).rgb; float l = max(max(t.r, t.g), t.b); s += t * max(0.0, l - 1.25) * w; }
+        s *= 0.065; gl_FragColor = vec4(mix(s, uAcc * dot(s, vec3(0.333)), 0.2), 1.0); }`);
+  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.15, 0.6, 0.86);
+  // FX · ESTELA: el movimiento deja un eco que se apaga (más largo cuanto más rápido es el gesto). Suma aquí destellos y halo
+  const mEst = paso({ tDiffuse: { value: rtA.texture }, tD: { value: rtDes.texture }, tB: { value: bloom.renderTargetsHorizontal[0].texture }, tV: { value: null }, uD: { value: 1 }, uB: { value: 1 }, damp: { value: 0 } },
+    `uniform sampler2D tDiffuse, tD, tB, tV; uniform float uD, uB, damp; varying vec2 v;
+      void main(){ vec3 c = texture2D(tDiffuse, v).rgb; if (uD > 0.5) c += texture2D(tD, v).rgb; if (uB > 0.5) c += texture2D(tB, v).rgb;
+        if (damp > 0.0) { vec3 o = texture2D(tV, v).rgb; c = max(c, o * damp * step(0.1, o)); }
+        gl_FragColor = vec4(c, 1.0); }`);
+  // ACABADO, todo en una pasada: doble exposición (la cara anterior se queda un instante sobre la nueva), glitch, lente, viñeta, grano y color
+  const fin = paso({ tDiffuse: { value: null }, tGhost: { value: ghostRT.texture }, uA: { value: 0 }, uS: { value: 1 }, uG: { value: 0 }, uTg: { value: 0 }, uT: { value: 0 }, uRes: { value: new Vector2(16, 9) }, uPx: { value: new Vector2() }, uNit: { value: 0 }, uFade: { value: 1 }, uLens: { value: 1 }, uLensP: { value: 0 } },
+    `uniform sampler2D tDiffuse, tGhost; uniform float uA, uS, uG, uTg, uT, uFade, uLens, uLensP, uNit; uniform vec2 uRes, uPx; varying vec2 v;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uT) * 43758.5453); }
+      float h1(float x){ return fract(sin(x * 91.17 + uTg * 13.0) * 43758.5453); }
+      vec3 im(vec2 u){ vec3 c = texture2D(tDiffuse, u).rgb; if (uA > 0.004) { vec3 g = texture2D(tGhost, (u - 0.5) / uS + 0.5).rgb * uA; c = max(c, g) + g * 0.2; } return c; }
+      // GLITCH: franjas desplazadas (xy) y separación de color (z) en tirones e impacto
+      vec3 gl(vec2 u){ if (uG <= 0.0) return vec3(u, 0.0); float band = floor(u.y * (14.0 + 30.0 * h1(1.0))), on = step(1.0 - uG * 0.55, h1(band)); u.x += (h1(band + 7.0) - 0.5) * 0.16 * uG * on; return vec3(u, 0.009 * uG + 0.004 * uG * on); }
+      void main(){ vec2 d = v - 0.5; vec2 off = d * (uLens * 0.05 * dot(d, d) + uLensP * 0.014);   // LENTE: aberración radial y tirón en cada golpe
+        vec3 a = gl(v + off), b = gl(v), e = gl(v - off); vec3 c0 = im(b.xy), c = vec3(im(a.xy + vec2(a.z, 0.0)).r, c0.g, im(e.xy - vec2(e.z, 0.0)).b);
+        // si la cabeza se dibuja por debajo de la resolución de salida, recupera el filo
+        if (uNit > 0.0) { vec3 m = (texture2D(tDiffuse, b.xy + vec2(uPx.x, 0.0)).rgb + texture2D(tDiffuse, b.xy - vec2(uPx.x, 0.0)).rgb + texture2D(tDiffuse, b.xy + vec2(0.0, uPx.y)).rgb + texture2D(tDiffuse, b.xy - vec2(0.0, uPx.y)).rgb) * 0.25;
+          float n = dot(c0 - m, vec3(0.3, 0.6, 0.1)); c = max(c + clamp(n, -0.12, 0.12) * uNit, 0.0); }
+        d.x *= uRes.x / uRes.y; c *= smoothstep(1.05, 0.25, length(d));
+        float l = dot(c, vec3(0.299, 0.587, 0.114)); c += (h(v * uRes) - 0.5) * 0.016 * (1.0 - l);
+        gl_FragColor = vec4(max(c, 0.0) * uFade, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`);
+  let ghostTick = 0, ghostLive = true;
+  function reservar() {   // tamaños internos según la calidad
+    const w = Math.max(2, Math.round(W * Q.k)), h = Math.max(2, Math.round(H * Q.k)), m = (n, d) => Math.max(2, Math.round(n / d));
+    if (rtEsc.width === w && rtEsc.height === h) return;
+    rtEsc.setSize(w, h); rtA.setSize(w, h); rtE.setSize(w, h); rtE0.setSize(w, h); rtOpt.setSize(m(w, 2), m(h, 2)); rtMed.setSize(m(w, 2), m(h, 2)); ghostRT.setSize(m(w, 2), m(h, 2)); rtDes.setSize(m(w, 4), m(h, 2)); bloom.setSize(w, h);
+    uResI.value.set(w, h); fin.uniforms.uPx.value.set(1 / w, 1 / h); fin.uniforms.uNit.value = Q.k < 0.99 ? Math.min(0.8, (1 - Q.k) * 1.7) : 0; polvoMat.uniforms.uPx.value = esqMat.uniforms.uPx.value = h / 720; corte = true;
+  }
+  function componer(damp) {
+    r.setRenderTarget(rtEsc); r.render(sc, cam);
+    if (Q.opt) dibujar(mOpt, rtOpt); mUne.uniforms.uOn.value = Q.opt ? 1 : 0; dibujar(mUne, rtA);
+    if (Q.brillo) { mCopia.uniforms.tDiffuse.value = rtA.texture; dibujar(mCopia, rtMed); if (hayDest) dibujar(mDes, rtDes); bloom.render(r, null, rtMed, 0, false); }
+    mEst.uniforms.uD.value = hayDest; mEst.uniforms.uB.value = Q.brillo ? 1 : 0; mEst.uniforms.tV.value = rtE0.texture; mEst.uniforms.damp.value = damp; dibujar(mEst, rtE);
+    // mientras no hay cambio, guarda la imagen cada pocos fotogramas: al cambiar, queda la cara de antes
+    if (ghostLive && ghostTick++ % 3 === 0) { mCopia.uniforms.tDiffuse.value = rtE.texture; dibujar(mCopia, ghostRT); }
+    fin.uniforms.tDiffuse.value = rtE.texture; dibujar(fin, null); const x = rtE; rtE = rtE0; rtE0 = x;
+  }
 
-  let rimNow = 1, lastR = 0, corte = false, lastShot = '', lastSince = 0;
+  let rimNow = 1, lastR = 0, corte = false, hayDest = 1, lastShot = '', lastSince = 0;
   const v3 = (a) => new Vector3(...a), eul = new Euler(), m4 = new Matrix4(), anchorD = new Vector3(), w = new Float32Array(cara.nTargets);
   const restNose = new Vector3(cara.rest[NOSE * 3], cara.rest[NOSE * 3 + 1], cara.rest[NOSE * 3 + 2]);
-  let curAcc = accentHex, W = 0, H = 0, lig = false;
+  let curAcc = accentHex, W = 0, H = 0;
   // en vertical (reel, pantalla girada) abre el campo para que la cabeza quepa igual que en horizontal
   const vfov = (fv) => { const a = W / H; if (!(a < 1)) return fv; const k = 0.95 / a; return 2 * Math.atan(Math.tan(fv * Math.PI / 360) * k) * 180 / Math.PI; };
   const FX = { glitch: true, estela: true, atmos: true, destellos: true, laser: true, doble: true, lente: true, esquirlas: true };
-  const aplicarFx = () => { glitch.enabled = FX.glitch; estela.enabled = FX.estela; atmos.visible = FX.atmos; destellos.enabled = FX.destellos && !lig; fin.uniforms.uLens.value = FX.lente ? 1 : 0; };
+  const aplicarFx = () => { atmos.visible = FX.atmos; hayDest = FX.destellos && Q.brillo ? 1 : 0; fin.uniforms.uLens.value = FX.lente ? 1 : 0; };
   aplicarFx();
   // --- estado de la emoción: luz, mirada, pupila y lágrimas pasan de una a otra sin saltos
   const L = { key: LUCES.neutra.key.slice(), g: LUCES.neutra.g.slice(), col: new Color(0xe9eef6) }, cT = new Color(), oj = { l: new Vector3(0.605, 1.66, 1.55), r: new Vector3(-0.605, 1.66, 1.55) }, q0 = new Vector3(), m3 = new Matrix3();
@@ -497,16 +499,31 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   }
   return {
     renderer: r,
+    // tamaño de la imagen final. La cabeza se dibuja a W·k × H·k y el último paso la lleva a la resolución entera
     tamano(wd, ht) {
       wd = Math.max(2, Math.round(wd)); ht = Math.max(2, Math.round(ht)); if (wd === W && ht === H) return;
-      W = wd; H = ht; r.setSize(wd, ht, false); comp.setSize(wd, ht); cam.aspect = wd / ht; cam.updateProjectionMatrix(); fin.uniforms.uRes.value.set(wd, ht); ghostRT.setSize(Math.max(2, wd >> 1), Math.max(2, ht >> 1)); destellos.uniforms.uRes.value.set(wd, ht); optica.uniforms.uRes.value.set(wd, ht); polvoMat.uniforms.uPx.value = esqMat.uniforms.uPx.value = ht / 720;
+      W = wd; H = ht; r.setSize(wd, ht, false); cam.aspect = wd / ht; cam.updateProjectionMatrix(); fin.uniforms.uRes.value.set(wd, ht); reservar();
     },
     acento(hex) {
       if (hex === curAcc) return; curAcc = hex; accent.set(hex);
       rimA.color.copy(accent); rimB.color.copy(accent); hazRim.material.uniforms.uCol.value.copy(accent); U.uScanCol.value.copy(accent); U.uIris.value.copy(accent); accStrip.material.uniforms.uC.value.copy(accent).multiplyScalar(5); bakeEnv();
     },
-    // ligera: sin sombras ni bloom, poros más suaves (para gráficas integradas)
-    calidad(ligera) { lig = ligera; key.castShadow = !ligera; bloom.enabled = optica.enabled = !ligera; U.uPore.value = ligera ? 0.6 : 1; r.shadowMap.needsUpdate = true; aplicarFx(); },
+    // calidad: k (resolución interna 0..1) · opt (sombra de contacto y desenfoque) · brillo (destellos y halo) · fino (poros).
+    // Nada de esto recompila materiales: cambiar de nivel no para la imagen
+    nivel(o) { Object.assign(Q, { k: 1, opt: true, brillo: true, fino: true }, o); U.uFino.value = Q.fino ? 1 : 0; if (W) reservar(); aplicarFx(); },
+    // todo lo que la gráfica prepara la primera vez (materiales, vistas, un entorno por acento) se prepara aquí, antes de empezar
+    calentar() {
+      const a0 = curAcc; for (const a of ACENTOS) this.acento(a); this.acento(a0);
+      U.uCode.value = 1; vecMesh.visible = esquirlas.visible = atmos.visible = true; U.uVec.value = 0.01; r.compile(sc, cam); componer(0); U.uCode.value = U.uVec.value = 0; vecMesh.visible = false; aplicarFx();
+    },
+    // milisegundos reales por fotograma en el peor caso (primer plano con código), esperando a que la gráfica acabe
+    medir(n = 7) {
+      const gl = r.getContext(), px = new Uint8Array(4), ts = []; this.camara('macro', 0); U.uCode.value = 1;
+      const uno = () => { fin.uniforms.uFade.value = 0; componer(0.1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+      for (let i = 0; i < 3; i++) { const t0 = performance.now(); uno(); const d = performance.now() - t0; if (i && d > 90) { U.uCode.value = vCode; corte = true; return d; } }   // muy lejos de llegar: no hace falta afinar
+      for (let i = 0; i < n; i++) { const t0 = performance.now(); uno(); ts.push(performance.now() - t0); }
+      U.uCode.value = vCode; corte = true; return ts.sort((a, b) => a - b)[n >> 1];
+    },
     // FX: { glitch, estela, atmos, destellos } — cada uno se enciende y se apaga en directo
     fx(o) { Object.assign(FX, o); aplicarFx(); },
     // c: controles (53 expresiones + cabeza); bumps: impulsos bajo la piel
@@ -541,8 +558,8 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
       const fv = S.zoom ? 2 * Math.atan(Math.tan(S.fov * Math.PI / 360) * d0 / (d0 - av)) * 180 / Math.PI : S.fov;
       cam.position.copy(p.addScaledVector(dir, av)); cam.fov = vfov(fv); cam.updateProjectionMatrix(); cam.lookAt(l);
       // el foco, en los ojos (o en la boca si el plano es de la boca); en los planos lejanos el objetivo se cierra
-      q0.set(0, name === 'boca' ? 0.45 : 1.62, 1.75).add(anchorD); m4.copy(cam.matrixWorldInverse); cam.updateMatrixWorld(); optica.uniforms.uF.value = Math.max(0.5, -q0.applyMatrix4(cam.matrixWorldInverse).z);
-      optica.uniforms.uA.value = Math.min(1.25, 26 / cam.fov) * (name === 'nuca' || name === 'cenital' ? 0 : 1); { const k = 0.5 / Math.tan(cam.fov * Math.PI / 360); optica.uniforms.uP.value.set(k / cam.aspect, k); }
+      q0.set(0, name === 'boca' ? 0.45 : 1.62, 1.75).add(anchorD); m4.copy(cam.matrixWorldInverse); cam.updateMatrixWorld(); optU.uF.value = Math.max(0.5, -q0.applyMatrix4(cam.matrixWorldInverse).z);
+      optU.uA.value = Math.min(1.25, 26 / cam.fov) * (name === 'nuca' || name === 'cenital' ? 0 : 1); { const k = 0.5 / Math.tan(cam.fov * Math.PI / 360); optU.uP.value.set(k / cam.aspect, k); }
       mirar();
     },
     luz(rim, sw = 0, swx = 0, bri = 1) {
@@ -554,23 +571,23 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
       const mk = Math.max(0, 1 - mAge / 0.9); maPrev = mAge;
       esquirlas.visible = FX.esquirlas && mAge < 3.5; esqMat.uniforms.uE.value = mAge; esqMat.uniforms.uT.value = t % 500; esqMat.uniforms.uK.value = 0.9 * suave;
       U.uScan.value = 3.3 - Math.min(1, mAge / 0.9) * 5.0; U.uScanK.value = FX.laser ? mk * mk * 0.7 * suave : 0;
-      ghostLive = mAge > 0.6; doble.uniforms.uA.value = FX.doble && mAge < 1.2 ? 0.45 * suave * Math.exp(-mAge / 0.22) : 0; doble.uniforms.uS.value = 1 + Math.min(1.2, mAge) * 0.14;
+      ghostLive = mAge > 0.6; fin.uniforms.uA.value = FX.doble && mAge < 1.2 ? 0.45 * suave * Math.exp(-mAge / 0.22) : 0; fin.uniforms.uS.value = 1 + Math.min(1.2, mAge) * 0.14;
       fin.uniforms.uLensP.value = FX.lente ? (Math.exp(-mAge / 0.18) + g * 0.5) * suave : 0;
       // vista: en AUTO elige en cada cambio de expresión, con la hora del cambio como semilla (consola y salida eligen lo mismo)
       if (vista === 'auto' && mAge < 50) { const key = Math.round((t - mAge) * 10); if (key !== vAutoKey) { vAutoKey = key; const h = Math.abs(Math.sin(key * 12.9898) * 43758.5453) % 1; const fam = LUZ_DE[codeEmo]; vAuto = h < 0.62 || fam === 'calida' || fam === 'cenital' ? 'normal' : 'codigo'; } } // VECTORES no entra sola: solo a mano
       const vv = vista === 'auto' ? vAuto : vista, dv = t > lastV && t - lastV < 0.25 ? t - lastV : 1 / 30; lastV = t;
       const kv = 1 - Math.exp(-dv / 0.12); vCode += ((vv === 'codigo' ? 1 : 0) - vCode) * kv; vVec += ((vv === 'vectores' ? 1 : 0) - vVec) * kv;
       U.uCode.value = vCode; U.uVec.value = vVec; vecMesh.visible = vVec > 0.01;
-      if (vCode > 0.01 && (t - codeTick > 1 / 15 || t < codeTick)) { codeTick = t; pintarCodigo(t, mAge); }
+      if (vCode > 0.01 && (t - codeTick > 1 / 20 || t < codeTick)) { codeTick = t; pintarCodigo(t, mAge); }
       fin.uniforms.uT.value = t % 97; fin.uniforms.uFade.value = fade;
-      glitch.uniforms.uG.value = Math.min(1, g * suave); glitch.uniforms.uT.value = Math.floor(t * 24) % 97; glitch.enabled = FX.glitch && g > 0.01;
+      fin.uniforms.uG.value = FX.glitch && g > 0.01 ? Math.min(1, g * suave) : 0; fin.uniforms.uTg.value = Math.floor(t * 24) % 97;
       // la estela dura en segundos, no en fotogramas (igual a 60 que a 30 fps), y se borra en cada corte de plano
       const dtR = t > lastR && t - lastR < 0.25 ? t - lastR : 1 / 60; lastR = t; // tiempo de la pieza: vale igual en directo y en render
       const tau = 0.05 + 0.09 * Math.min(1.4, speed);
-      estela.uniforms.damp.value = corte ? 0 : Math.exp(-dtR / tau); corte = false;
+      const damp = corte || !FX.estela ? 0 : Math.exp(-dtR / tau); corte = false;
       hazKey.material.uniforms.uT.value = t; hazRim.material.uniforms.uT.value = t; polvoMat.uniforms.uT.value = t;
       hazRim.material.uniforms.uK.value = 0.075 * Math.min(2, rimNow);
-      comp.render();
+      componer(damp);
     },
   };
 }

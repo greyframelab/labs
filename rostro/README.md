@@ -137,7 +137,9 @@ Además, siempre activos salvo en calidad ligera: sombra de contacto (cuencas, n
 
 ## Audio (`A`)
 - **BASE:** el sonido del clip de validación. Bombo esculpido, chapa FM, crujidos de cuerda física, bajo con armónicos para el móvil, impacto y dron aditivo en la raíz.
-- **BASE + AMBIENT:** encima, dark ambient: capas de dron (sierras desafinadas, coro aditivo, pad FM en una reverb de 9 s), ruido oscuro (retumbo, aliento, polvo), flanger en el eco, una voz por emoción y el sonido de la piel al estirarse, que sigue la velocidad de la deformación.
+- **BASE + AMBIENT:** encima, dark ambient: capas de dron (sierras desafinadas, coro aditivo, cuerpo grave en una reverb de 9 s), ruido oscuro (retumbo, aliento, polvo), flanger en el eco y el sonido de la piel al estirarse, que sigue la velocidad de la deformación.
+- **La garganta (en AMBIENT):** cada familia de emoción tiene una voz grabada con Surge XT: susurros para el miedo, garganta rota para la furia, coro en tritono para el grito, acorde mayor solo para la luz. Todas salen por la boca de la cabeza: cuando la abre, el sonido se abre; cuando se retuerce o se derrite, el tono se va con ella. Cada cambio de cara cae con el acorde de su familia. Archivos en `snd/`, generados con `tools/voces.py`; si no cargan, suenan las voces sintetizadas.
+- **Regla:** ninguna capa deja un tono quieto por encima de 250 Hz. El dron metálico anterior dejaba uno en 750 Hz y se oía como un pitido.
 
 Se cambia en directo. Agudos domados (estante −6 dB desde 2,2 kHz) y limitador en el máster; el nivel de sala lo pone VOLUMEN.
 
@@ -149,10 +151,10 @@ Se cambia en directo. Agudos domados (estante −6 dB desde 2,2 kHz) y limitador
 
 Por defecto:
 - **DESTELLOS SEGUROS** limita los pulsos de luz y el barrido.
-- **Proyección en tiempo real:** el reloj de la obra (sonido, pieza y emoción) lo marca un worker que el navegador no frena aunque la consola quede tapada por la proyección o minimizada. Con la SALIDA abierta, la vista previa de la consola baja a 12 fps, pequeña y en calidad ligera, para dejar la gráfica al proyector. La SALIDA dibuja a la nitidez elegida en SALA: 1080p (por defecto), 1440p o 4K. Si la gráfica no llega, la calidad baja sola en un corte de plano y vuelve a subir cuando se despeja (`calidad.js`).
+- **Proyección en tiempo real:** el reloj de la obra (sonido, pieza y emoción) lo marca un worker que el navegador no frena aunque la consola quede tapada por la proyección o minimizada. Con la SALIDA abierta, la vista previa de la consola baja a 12 fps, pequeña y en calidad ligera, para dejar la gráfica al proyector. La SALIDA dibuja a la nitidez elegida en SALA: 1080p (por defecto), 1440p o 4K. La consola enseña los fotogramas, la resolución interna y el nivel (Q0 es el mejor).
 - **Sala sin nadie:** los ajustes se guardan. Con `?museo` arranca sola, reabre la SALIDA si se cierra o se cuelga, y se recupera si el sistema se lleva la gráfica o el sonido.
 - Fluidez: la deformación va entera en la gráfica y la SALIDA calcula la pieza por su cuenta, sincronizada por reloj con el audio de la consola (no espera mensajes, así que no da tirones).
-- Sin saltos en ordenadores modestos: si no llega a 60 fps baja la resolución al 85 %, fija 30 fps, quita sombras y bloom y, al final, baja al 65 %. Los cambios esperan a un corte de plano. Con la salida abierta, la vista previa de la consola va a 15 fps.
+- **Fluidez primero** (`ritmo.js`, `calidad.js`): se dibuja en un divisor exacto del refresco de la pantalla (60 a 60 Hz, 72 a 144 Hz) y la cara sigue el reloj del sonido alisado, sin sus escalones. Al arrancar, en negro, prepara todos los materiales y mide la gráfica para escoger el nivel. Si aun así no llega, baja la resolución interna (hasta el 50 %) antes que los fotogramas; el acabado se hace siempre a la resolución de salida. Si va justa, el cambio espera a un corte de plano; si va mal, es inmediato.
 - App de escritorio para sala, sin internet: [`rostro-app/`](../rostro-app/README.md).
 
 ## Archivos
@@ -160,8 +162,9 @@ Por defecto:
 - `cara.js`: carga la cara y sus 53 expresiones (`assets/cara.json` + `assets/cara.bin`, 5 MB).
 - `rig.js`: las doce emociones como mezclas de expresiones, y el resumen de la cara para el sonido.
 - `anim.js`: convierte cada evento en gesto y da a cada emoción su manera de moverse (muelles, sacadas, parpadeo, sollozos…).
-- `escena.js`: la cabeza de laca negra en la gráfica (expresiones, giro, piel procedural), la luz, los planos y la composición con MSAA (three.js).
-- `sonido.js`: síntesis en el navegador (WebAudio), BASE y AMBIENT.
+- `escena.js`: la cabeza de laca negra en la gráfica (expresiones, giro, piel procedural), la luz, los planos y la composición en cuatro pasadas, con antialias solo en la primera (three.js).
+- `ritmo.js`: a qué fotogramas se dibuja y el reloj alisado. `calidad.js`: niveles y calidad automática.
+- `sonido.js`: WebAudio, BASE y AMBIENT. `snd/`: voces y golpes de Surge XT 1.3.4 (GPL-3) e impactos del banco de `daemon/`.
 - `espejo.js`: ESPEJO (cámara → rasgos de la cara → objetivo exagerado para el rostro).
 - `app.js` / `index.html`: consola. `salida.js` / `salida.html`: proyector.
 - `vendor/three-rostro.js`: three.js r170 y los módulos que usa, en un solo archivo (sin internet en sala).

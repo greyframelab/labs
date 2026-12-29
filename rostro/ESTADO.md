@@ -18,6 +18,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 | #135 | Vistas CÓDIGO y VECTORES, haz de luz sin borde y formato vertical |
 | #149 | Este documento |
 | 2.0 | Ojos que miran al espectador, luz por emoción, lágrimas, óptica, planos nuevos, y app que arranca y se recupera sola |
+| 2.1 | Fluidez (imagen en 4 pasadas, código sin tirones, ritmo por refresco, calidad medida al arrancar) y voces nuevas con Surge XT |
 
 ## Decisiones
 
@@ -43,7 +44,8 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 - **ESPEJO** (tecla 3): la cabeza copia y exagera la cara del visitante. No guarda ni proyecta su imagen.
 
 **Audio**
-- Dos capas: BASE y BASE + AMBIENT (dron, ruido oscuro y efectos). Se cambia con A.
+- Dos capas: BASE (no se toca) y BASE + AMBIENT (dron, ruido oscuro, efectos y una voz de Surge XT por familia de emoción, que sale por la boca). Se cambia con A.
+- Sin tonos quietos por encima de 250 Hz: Toni oyó un pitido continuo (750 Hz) y era el dron metálico.
 
 **FX** (todos activos por defecto y con interruptor en la consola)
 - Glitch.
@@ -98,7 +100,8 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
   - `anim.js`: movimiento.
   - `partitura.js`: paso continuo y piezas.
   - `escena.js`: render, FX y vistas.
-  - `sonido.js`: audio.
+  - `sonido.js`: audio. `snd/` + `tools/voces.py`: voces y golpes.
+  - `ritmo.js` y `calidad.js`: fluidez.
   - `app.js`: consola.
   - `salida.js`: proyector.
   - `tools/render.html`: render fotograma a fotograma (`?continuo=1&w=&h=&vista=`).
