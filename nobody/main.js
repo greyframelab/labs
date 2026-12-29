@@ -4,7 +4,7 @@ import { cargaDatos, busca } from './datos.js';
 import { siguiente, nuevaMemoria, aGrab } from './director.js';
 import { crearTejido } from './tejido.js';
 import { Motor } from './motor.js';
-import { crearRitmo, abreSalida, soySalida } from './ritmo-gpu.js';
+import { crearRitmo, abreSalida, botonSalida, soySalida } from './ritmo-gpu.js';
 const ch = new BroadcastChannel('voidloom-nobody'), $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), CLAVE = 'voidloom-nobody-memoria';
 // por dónde va cada organoide se guarda: si la sala se apaga, mañana sigue ahí
 const lee = () => { try { const m = JSON.parse(localStorage.getItem(CLAVE)); if (m && m.r && m.n >= 0) return m; } catch (e) {} return nuevaMemoria(); }, guarda = (m) => { try { localStorage.setItem(CLAVE, JSON.stringify(m)); } catch (e) {} };
@@ -18,7 +18,7 @@ export async function consola() {
   paso(3, 'LISTO', 'CONSOLA · SALIDA'); li(3).className = 'ok'; clearInterval(crono); $('carga').classList.add('fuera'); setTimeout(() => ($('carga').style.display = 'none'), 1000);
   let mem = lee(), p, t0; const manda = () => ch.postMessage({ tipo: 'ciclo', mem, t0 }), empieza = (m) => { mem = m; guarda(m); p = siguiente(m, O); t0 = Date.now(); manda(); }, seg = () => (Date.now() - t0) / 1000; empieza(mem);
   let on = false; function arrancar() { if (on || !sonOK) return; on = true; $('arrancar').disabled = true; $('arrancar').textContent = 'EN MARCHA'; actx.resume(); M.volumen(+$('vol').value); M.arranca(); setInterval(() => { if (actx.state !== 'running') actx.resume(); }, 3000); }
-  $('arrancar').onclick = arrancar; $('vol').oninput = () => on && M.volumen(+$('vol').value); $('salida').onclick = () => abreSalida('salida.html' + location.search, 'nobody', 'popup,width=1280,height=720');
+  $('arrancar').onclick = arrancar; $('vol').oninput = () => on && M.volumen(+$('vol').value); const abreS = () => abreSalida('salida.html' + location.search, 'nobody', 'popup,width=1280,height=720'); botonSalida($('salida'), 'nobody', abreS);
   $('sigue').onclick = () => { if (M.w) M.w.port.postMessage({ calla: 1 }); if (M.fx) M.corta(); empieza(p.mem); };
   let tSal = -1e9, inf = ''; ch.onmessage = (e) => { const m = e.data || {}; if (m.tipo === 'hola') { tSal = performance.now(); manda(); } if (m.tipo === 'aqui') { tSal = performance.now(); inf = m.info; } };
   addEventListener('keydown', (e) => { if (/^f$/i.test(e.key)) $('marco').requestFullscreen?.(); }); const re = () => { const [w, h] = tam(); E.resize(w, h); }; addEventListener('resize', re); document.addEventListener('fullscreenchange', re);
@@ -28,7 +28,7 @@ export async function consola() {
   const total = O.reduce((a, o) => a + o.dur, 0);
   setInterval(() => { const t = seg(), n = performance.now(), o = O[p.k], r = aGrab(p, t), i = busca(o.T, r); fps = Math.round(nF * 1000 / (n - tF)); nF = 0; tF = n; $('e-id').textContent = o.id; $('e-fecha').textContent = o.fecha.toUpperCase(); $('e-seg').textContent = `${r.toFixed(1)} / ${o.dur}`; $('e-ult').textContent = i ? `CH_${o.C[i - 1]} · ${o.sinV ? '----' : o.A[i - 1].toFixed(1)} µV` : '—'; $('e-ritmo').textContent = i - busca(o.T, r - 1);
     $('e-mom').textContent = t < p.s1 ? 'INTERROGATORIO' : t < p.v0 ? 'LA DESCARGA, 6,5 VECES MÁS LENTA' : t < p.v1 ? 'EL CAMPO: LOS 45' : t < p.pide ? 'SE ESPERA UN SILENCIO' : t < p.resp ? '¿HAY ALGUIEN?' : t < p.fin ? 'RESPONDE' : 'EL JUICIO'; $('e-preg').textContent = t < p.pide ? `EN ${Math.round(p.pide - t)} S` : 'HECHA'; $('e-sil').textContent = `${(p.resp - p.pide).toFixed(1)} S`; $('e-n').textContent = p.n + 1; $('e-rec').textContent = `${(Object.values(mem.r).reduce((a, b) => a + b, 0) / total * 100).toFixed(1)} %`; $('e-son').textContent = on ? 'EN MARCHA' : 'PARADO'; $('e-sal').textContent = n - tSal < 4000 ? 'ABIERTA' + (inf ? ' · ' + inf : '') : 'CERRADA'; $('e-fps').textContent = fps; }, 1000);
-  setInterval(manda, 20e3); if (INST) { arrancar(); setTimeout(() => $('salida').click(), 1200); } window.__nb = { E, O, M, get p() { return p; }, seg };
+  setInterval(manda, 20e3); if (INST) { arrancar(); setTimeout(abreS, 1200); } window.__nb = { E, O, M, get p() { return p; }, seg };
 }
 export async function salida() {
   soySalida('nobody'); let E = null, p = null, t0 = 0, n = 0, tn = performance.now(); const R = crearRitmo({ alCambiar: (w, h) => E && E.resize(w, h) }), [w, h] = R.dims(); let O;

@@ -72,7 +72,7 @@ function createWindow() {
   win.webContents.on('did-create-window', (w) => {
     const d = external() || displayOf(win);
     w.setBounds(d.bounds); setFull(w, true);
-    w.webContents.on('before-input-event', (e, i) => { if (i.key === 'Escape') e.preventDefault(); });
+    w.webContents.on('before-input-event', (e, i) => { if (i.key !== 'Escape' || i.type !== 'keyDown') return; e.preventDefault(); if (!INSTALL) w.close(); });   // Escape cierra la salida; en modo instalación no hace nada
   });
   win.webContents.on('render-process-gone', () => { if (!win.isDestroyed()) win.loadURL(pageURL()); });
   win.webContents.on('console-message', (...args) => {

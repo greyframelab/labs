@@ -29,6 +29,7 @@
 - Tipografía: Departure Mono (píxel, OFL) para todo, también el final. El rótulo grande NOBODY con la matriz de VØID_LOOM se probó en la 2.0 y se quitó: rompía la sesión de código. La firma y la ficha van como comentarios (`# VØID_LOOM`).
 - Versión 2 (28 dic, por la tarde): los rótulos sueltos no se entendían; todo pasa a una sola sesión de código. Planos nuevos con escala (el tejido pequeño en la máquina, contrapicado, por detrás, campo de los 45); fuera los que se repetían. Portada de la web nueva.
 - Versión 2.1: al tejido le faltaba calidad y se veía pixelado. Tejido y máquina rehechos con más geometría (surcos, venas, capilares, película húmeda; bordes de luz lisos) y la luz limpiada con Open Image Denoise guiado por color y normal. Planos a 2560 px; en la gráfica solo están los cuatro que tocan.
+- Versión 2.1.1: el botón ABRIR LA SALIDA se quedaba mudo si ya había una salida abierta (aunque estuviera tapada) y durante 15 s tras abrirla. Ahora dice su estado (ABRIR, ABRIENDO…, CERRAR, VENTANA BLOQUEADA) y Escape cierra la salida, salvo en modo instalación.
 - Al vídeo de 66 s dio el sí («me gusta todo, sigue hasta el final»).
 
 ## Pendiente
