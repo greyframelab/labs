@@ -475,6 +475,9 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
       const c = s === 'L' ? oj.l : oj.r; q0.copy(cam.position); q0.z -= U.uThrust.value; q0.sub(PIVOT).applyMatrix3(m3).add(PIVOT).sub(c).normalize();
       const x = Math.max(-1, Math.min(1, Math.atan2(q0.x, q0.z) / 0.6)), y = Math.max(-1, Math.min(1, Math.asin(q0.y) / 0.5)), fuera = s === 'L' ? x : -x;
       const o = { Up: Math.max(0, y), Down: Math.max(0, -y), Out: Math.max(0, fuera), In: Math.max(0, -fuera) };
+      // llorando, el párpado pesa pero deja ver el ojo: solo cierra del todo al parpadear
+      const ab = U.uAgua.value * mira, ib = cara.names['eyeBlink_' + s], iq = cara.names['eyeSquint_' + s], b = mesh.morphTargetInfluences[ib], par = Math.max(0, Math.min(1, (b - 0.75) / 0.25));
+      mesh.morphTargetInfluences[ib] = b * (1 - 0.8 * ab * (1 - par)); mesh.morphTargetInfluences[iq] *= 1 - 0.6 * ab * (1 - par);
       for (const d of DIRS) { const i = cara.names['eyeLook' + d + '_' + s]; mesh.morphTargetInfluences[i] += (o[d] - mesh.morphTargetInfluences[i]) * mira; }
     }
   }
