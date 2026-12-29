@@ -21,7 +21,9 @@ const fallo = (e) => { console.error(/webgl|shader|context|framebuffer|texture/i
 async function monta() { IM = await crearImagen(cv); await IM.cargar(vert ? 'vA' : 'hA'); }
 if (RENDER) { try { await monta(); IM.parado = true; window.CX = { IM, crearSonido, crearInstrumento }; document.title = 'LISTO'; } catch (e) { fallo(e); } }
 else {
-  const R = crearRitmo({ minEsc: .5, alCambiar: (w, h) => IM && IM.resize(w, h) });
+  const R = crearRitmo({ tope: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 2.1e6 : 3.7e6, minEsc: .72, alCambiar: (w, h) => talla(w, h) });
+  // el lienzo va siempre a la resolución de la pantalla (hasta 4K); solo la luz se ajusta a la gráfica
+  function talla(w, h) { if (!IM) return; const d = Math.min(3, devicePixelRatio || 1), cw = innerWidth * d, ch = innerHeight * d, k = Math.min(1, Math.sqrt(8.3e6 / (cw * ch))); IM.resize(w, h, Math.max(w, Math.round(cw * k)), Math.max(h, Math.round(ch * k))); }
   // antes de tocar: el cerebro ya respira en la portada
   const mudo = { M: { hits: {} }, ST: 60 / 108 / 4, BAR: 60 / 27, LOOP: 120 / 27, t0: 0, v: [0, 1, 2, 3, 4].map((i) => ({ i, on: false, k: -1 })), lista: () => false, sueño: () => new Promise(() => {}), cambia() {}, nota() {}, fx() {}, abre() {}, nivel() {}, frase() {}, agacha() {}, corta: () => [] };
   let P0; const ya = () => (viva ? ac.currentTime : performance.now() / 1000);
@@ -29,7 +31,7 @@ else {
   const rehaz = () => { const m = I.modo, a = I; I = crearInstrumento(S, IM.N2, { modo: m, vertical: vert }); I.adopta(a); I.conecta(IM); I.e = a.e; I.dormida = a.dormida; I.vida = a.vida; I.cab = a.cab; I.ultima = a.ultima; I.mem = a.mem; enlaza(); IM.cargar(I.plano); };
   const px = new Proxy({}, { get: (_, k) => { const v = I[k]; return typeof v === 'function' ? v.bind(I) : v; }, set: (_, k, v) => { I[k] = v; return true; } }), enlaza = () => { I.quierePlano = (p) => IM.cargar(p).then(() => { I.planoQ = p; I.corte(ya(), true); }); };
   let nObra = 0; const bucle = (now) => { requestAnimationFrame(bucle); if (!R.paso(now)) return; const t = ya(); if (viva) { if (oye) { const n = S.niveles(); nObra = Math.max(...n); oye.tick(Math.min(1, nObra)); } if (I.modo !== 'auto' && I.dormida) document.body.classList.add('quieta'); const pl = I.plano, E = I.tick(t); if (I.plano !== pl) R.alCorte(); IM.frame(t, E); } else if (P0) IM.frame(t, P0.tick(t)); };
-  try { await monta(); IM.resize(...R.dims()); P0 = crearInstrumento(mudo, IM.N2, { modo: 'pub', vertical: vert }); requestAnimationFrame(bucle); IM.cargar(vert ? 'vD' : 'hD');
+  try { await monta(); talla(...R.dims()); P0 = crearInstrumento(mudo, IM.N2, { modo: 'pub', vertical: vert }); requestAnimationFrame(bucle); IM.cargar(vert ? 'vD' : 'hD');
     const AC = window.AudioContext || window.webkitAudioContext; ac = new AC({ latencyHint: 'interactive' }); S = await crearSonido(ac); const ini = crearInstrumento(S, IM.N2, { vertical: vert }), pre = Promise.all([S.baja('dream'), S.baja(ini.kit + 'k' + ini.vk[2])]);   // cada arranque, otro sueño y otra mezcla
     const arranca = async (modo, conVoz) => { if (viva || fin) return; fin = 1; for (const b of ['t', 's', 'm']) $(b).disabled = true; $('t').textContent = 'Conectando…'; const rz = ac.resume(); if (navigator.audioSession) try { navigator.audioSession.type = conVoz ? 'play-and-record' : 'playback'; } catch (e) {}
       try { await S.prepara(); await S.sueño(ini.kit, ini.vk); await Promise.race([rz, new Promise((r) => setTimeout(r, 1500))]); I = crearInstrumento(S, IM.N2, { modo, vertical: vert }); I.adopta(ini); S.empieza(ac.currentTime + .1, I.kit, I.vk); I.conecta(IM); enlaza(); viva = true; tactil(cv, px, IM, ya); teclado(px, ya, { k: () => oye && oye.calibra(), n: (t) => I.rompe(t), m: () => { I.modo = I.modo === 'auto' ? 'pub' : 'auto'; I.ultima = ya(); if (I.modo === 'auto') I.dormida = false; }, enter: () => pant() }); ddj(px, S, ya);
