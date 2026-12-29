@@ -36,7 +36,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px
 .en input{width:120px}
 </style>
 <header>
- <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.2</em></div>
+ <div class="brand"><small>VØID_LOOM</small><h1>SEVER</h1><em>break mutation engine · v0.5.3</em></div>
  <div class="tr">
   <button class="btn red" id="play">Play</button>
   <button class="btn" id="auto" title="Infinite random autoplay">Auto</button>
@@ -154,7 +154,11 @@ const OLD_HITS = ['k_tight', 'k_fm', 'k_hard', 'k_dist', 'k_boom', 's_fmlo', 's_
   'mt0', 'mt1', 'mt2', 'mt4', 'mt6', 'imp1', 'imp3', 'imp6', 'gong0', 'sub0', 'sub1', 'rsr0', 'rsr1', 'rsr4', 'taiko0', 'timp0', 'bdr0',
   'metal0', 'metal1', 'metal2', 'metal3', 'metal4', 'metal5', 'tex36', 'tex12', 'tex15', 'tex19', 'tex23'];
 const TONAL = ['pad0m_38', 'pad1m_38', 'pad2sus_38', 'pad4m_38', 'pad5sus_38', 'pad6five_38', 'pad8five_38', 'strm_38', 'trem_38',
-  'bass12_38', 'bass14_38', 'bass16_38', 'bass18_38', 'poly0_38', 'poly4_38', 'braam0_38', 'braam2_38'];
+  'bass12_38', 'bass14_38', 'bass16_38', 'bass18_38', 'poly0_38', 'poly4_38', 'braam0_38', 'braam2_38',
+  'pad7b2_38', 'pad9m_38', 'pad10sus_38'];
+// Surge XT basses (rendered at D2 = 38 and G#2 = 44), gain-matched; textures for the air layer
+const SG_BASS = { dub: ['bass6', 1.9], wood: ['bass7', 1], terror: ['bass8', .95], fm3: ['bass9', 1], metal: ['bass10', 2.4], dusty: ['bass11', 1.6] };
+const SG_TEX = { FRACTURE: ['tex10', 'tex14'], JUNGLE: ['tex13', 'tex11'], LATTICE: ['tex11', 'tex13'], MONOLITH: ['tex10', 'tex11'], VOID: ['tex14', 'tex13'] };
 const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], phryg: [0, 1, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], aeol5: [0, 2, 3, 5, 7, 8, 10] };
 const ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -165,31 +169,31 @@ const WORLDS = {
     brk: b => b.bpm >= 120 || /^brk[0-5]$|brk1[45]/.test(b.id), vari: 1,
     kick: k => k.cen / 6000 - Math.abs(k.decay - .22), snare: k => k.cen / 5000 - Math.abs(k.decay - .2), hat: k => -k.decay,
     r: { chaos: [0.3, 0.64], roll: [0.15, 0.45], rev: [0.05, 0.3], pitch: [0, 0.15], less: [0, 0.15], stut: [0.11, 0.44], tape: [0.03, 0.11], crush: [0, 0.09], cut: [0.65, 1], gate: [0, 0.1] },
-    stride: 1, kit: 'break', bass: ['reese', 'sample', 'reese'], drones: [['pad0m_38', .5, .4], ['pad2sus_38', .5, .3]], air: d => d.cen > 250, lead: 'stab', stab: ['poly4_38', 'poly0_38'],
+    stride: 1, kit: 'break', bass: ['reese', 'sample', 'surge', 'surge'], sg: ['dub', 'terror', 'metal'], drones: [['pad0m_38', .5, .4], ['pad2sus_38', .5, .3]], air: d => d.cen > 250, lead: 'stab', stab: ['poly4_38', 'poly0_38'],
     prog: [[0, 'i'], [8, 'VI'], [3, 'III'], [10, 'VII']], cbars: 2, scale: 'minor' },
   JUNGLE: { tw: [.05, .3, 0.88, 0.10], sub: 'rolling breaks', col: '#00FF9C', bpm: [168, 174], swing: .06, ghost: .55, fill: .6,
     brk: b => /jungle|dnb|break|170|157|180/i.test(b.name || '') || /^brk[0-5]$/.test(b.id), vari: 1,
     kick: k => k.low - Math.abs(k.decay - .18), snare: k => k.cen / 4000 - Math.abs(k.decay - .25), hat: k => -k.decay,
     r: { chaos: [0.25, 0.52], roll: [0.2, 0.39], rev: [0.02, 0.2], pitch: [0, 0.12], less: [0, 0.12], stut: [0.08, 0.3], tape: [0.02, 0.09], crush: [0, 0.06], cut: [0.7, 1], gate: [0, 0.05] },
-    stride: 1, kit: 'jungle', bass: ['sub', 'reese', 'sub'], drones: [['pad2sus_38', .5, .35], ['strm_38', .5, .25]], air: d => d.cen < 400, lead: 'bell',
+    stride: 1, kit: 'jungle', bass: ['sub', 'reese', 'surge'], sg: ['dusty', 'fm3', 'wood'], drones: [['pad2sus_38', .5, .35], ['strm_38', .5, .25]], air: d => d.cen < 400, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [3, 'III'], [8, 'VI']], cbars: 4, scale: 'aeol5' },
   LATTICE: { tw: [.15, .35, 0.66, 0.15], sub: 'idm · polymeter', col: '#00E5FF', bpm: [96, 120], swing: .12, ghost: .3, fill: .35,
     brk: b => /glitch|idm|weird|plastic|minimal|electro|tape|crunch/i.test(b.name || '') || (b.bpm >= 90 && b.bpm <= 126), vari: 0,
     kick: k => -k.decay * 2 + k.cen / 9000, snare: k => -k.decay, hat: k => -k.decay,
     r: { chaos: [0.35, 0.6], roll: [0.1, 0.33], rev: [0.05, 0.25], pitch: [0.05, 0.15], less: [0.2, 0.5], stut: [0.08, 0.33], tape: [0, 0.06], crush: [0.02, 0.14], cut: [0.55, 0.92], gate: [0, 0.15] },
-    stride: 1, kit: 'idm', bass: ['fm', 'acid', 'fm'], drones: [['pad2sus_38', .5, .4], ['pad8five_38', .5, .25]], air: d => true, lead: 'bell',
+    stride: 1, kit: 'idm', bass: ['fm', 'acid', 'surge', 'surge'], sg: ['fm3', 'wood', 'metal'], drones: [['pad2sus_38', .5, .4], ['pad8five_38', .5, .25]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [5, 'iv'], [8, 'VI'], [7, 'v']], cbars: 2, scale: 'dorian' },
   MONOLITH: { tw: [.3, .6, 0.44, 0.05], sub: 'half-time · heavy', col: '#FFB000', bpm: [136, 150], swing: .05, ghost: .15, fill: .4,
     brk: b => b.bpm <= 105 || /big|heavy|slow|crunch|hard/i.test(b.name || ''), vari: 1,
     kick: k => k.low * 2 + k.decay, snare: k => k.decay + k.low, hat: k => -k.cen / 9000,
     r: { chaos: [0.1, 0.34], roll: [0.05, 0.2], rev: [0.05, 0.35], pitch: [0.1, 0.23], less: [0.1, 0.3], stut: [0.06, 0.25], tape: [0.05, 0.15], crush: [0.03, 0.14], cut: [0.5, 0.85], gate: [0, 0.07] },
-    stride: 2, kit: 'heavy', bass: ['reese', 'sample', 'sub'], drones: [['trem_38', .5, .4], ['strm_38', .5, .3], ['pad4m_38', .5, .25]], air: d => d.cen < 350, lead: 'braam', stab: ['braam0_38', 'braam2_38'],
+    stride: 2, kit: 'heavy', bass: ['reese', 'surge', 'surge', 'sub'], sg: ['dub', 'dusty', 'terror'], drones: [['trem_38', .5, .4], ['strm_38', .5, .3], ['pad4m_38', .5, .25]], air: d => d.cen < 350, lead: 'braam', stab: ['braam0_38', 'braam2_38'],
     prog: [[0, 'i'], [1, 'II'], [0, 'i'], [8, 'VI']], cbars: 4, scale: 'phryg' },
   VOID: { tw: [.25, .45, 0.50, 0.06], sub: 'dark broken breaks', col: '#8A2BFF', bpm: [84, 100], swing: .04, ghost: .2, fill: .3,
     brk: b => b.bpm <= 125, vari: 1,
     kick: k => -k.cen / 3000, snare: k => -k.cen / 4000, hat: k => -k.cen / 9000,
     r: { chaos: [0.3, 0.56], roll: [0.05, 0.26], rev: [0.15, 0.5], pitch: [0.1, 0.2], less: [0.1, 0.4], stut: [0.08, 0.3], tape: [0.05, 0.17], crush: [0.02, 0.12], cut: [0.45, 0.8], gate: [0, 0.05] },
-    stride: 1, kit: 'break', bass: ['sub', 'fm'], drones: [['pad1m_38', .5, .3], ['pad5sus_38', .5, .25], ['pad6five_38', 1, .15]], air: d => true, lead: 'bell',
+    stride: 1, kit: 'break', bass: ['sub', 'fm', 'surge'], sg: ['wood', 'dusty'], drones: [['pad1m_38', .5, .3], ['pad5sus_38', .5, .25], ['pad6five_38', 1, .15]], air: d => true, lead: 'bell',
     prog: [[0, 'i'], [3, 'III'], [8, 'VI'], [5, 'iv']], cbars: 4, scale: 'minor' }
 };
 const WN = Object.keys(WORLDS);
@@ -233,12 +237,12 @@ function buildPools() {
     pools[n] = {
       brk: br.map(b => b.id), kick: top('kick', w.kick, 12), snare: top('snare', w.snare, 10).concat(top('clap', w.snare, 2)),
       hat: top('hat', w.hat, 10), perc: top('perc', x => Math.random(), 8),
-      air: (ROLE.drone || []).filter(w.air).map(x => x.id), bass: (ROLE.bass || []).map(x => x.id), riser: (ROLE.riser || []).map(x => x.id), impact: (ROLE.impact || []).map(x => x.id)
+      air: SG_TEX[n].concat((ROLE.drone || []).filter(w.air).map(x => x.id)), sg: w.sg.flatMap(k => [SG_BASS[k][0] + '_38', SG_BASS[k][0] + '_44']), bass: (ROLE.bass || []).map(x => x.id), riser: (ROLE.riser || []).map(x => x.id), impact: (ROLE.impact || []).map(x => x.id)
     };
   }
 }
 async function loadWorld(n, onp) {
-  const p = pools[n], ids = [...new Set([...p.brk.slice(0, 14), ...p.kick, ...p.snare, ...p.hat, ...p.perc, ...p.air.slice(0, 6), ...p.bass, ...p.riser, ...p.impact])];
+  const p = pools[n], ids = [...new Set([...p.brk.slice(0, 14), ...p.kick, ...p.snare, ...p.hat, ...p.perc, ...p.air.slice(0, 6), ...p.bass, ...p.sg, ...p.riser, ...p.impact])];
   let d = 0;
   for (let i = 0; i < ids.length; i += 8) { await Promise.all(ids.slice(i, i + 8).map(loadBuf)); d += 8; onp && onp(Math.min(d, ids.length), ids.length); }
 }
@@ -427,6 +431,10 @@ function bassNote(t, midi, len, vel) {
     a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel * .32, t + .003); a.gain.setValueAtTime(vel * .32, t + len); a.gain.linearRampToValueAtTime(0, t + len + .02);
     o.connect(lp); lp.connect(a); a.connect(G.bass); o.start(t); o.stop(t + len + .04);
     const sub = osc('sine', f / 2, t), sg = ctx.createGain(); sg.gain.setValueAtTime(vel * .2, t); sg.gain.linearRampToValueAtTime(0, t + len + .02); sub.connect(sg); sg.connect(G.bass); sub.start(t); sub.stop(t + len + .04);
+  } else if (mode === 'surge') {
+    const [base, gn] = SG_BASS[bv.sg], root = midi >= 41 ? 44 : 38, id = base + '_' + root, rate = f / mtof(root);
+    if (buf[id]) hit(id, t, { bus: G.bass, rate, glideFrom: lastRate && Math.abs(lastRate / rate - 1) < .5 ? lastRate : 0, gain: vel * .5 * gn, off: .01, dur: len + .04, fin: .003, fout: .035 });
+    lastRate = rate;
   } else if (mode === 'sample') {
     const b = BANK.find(x => x.id === bv.sample), rate = f / mtof(b ? b.midi : 36);
     hit(bv.sample, t, { bus: G.bass, rate, glideFrom: lastRate && Math.abs(lastRate / rate - 1) < .5 ? lastRate : 0, gain: vel * .55, dur: len + .04, fin: .004, fout: .03 });
@@ -532,7 +540,7 @@ function newChunk(keep) {
   const steps = [];
   for (let i = 0; i < n; i++) { const old = keep && keep.steps[i % keep.steps.length]; steps.push(old && R() > P.liv ? old : fresh()); }
   const FAM = { FRACTURE: ['eu5', 'off', 'long', 'sync', 'roll'], JUNGLE: ['jung', 'jung', 'long', 'sync'], LATTICE: ['eu7', 'eu5', 'sync', 'roll', 'acid'], MONOLITH: ['heavy', 'long', 'sync'], VOID: ['drone', 'drone', 'pulse'] }[P.world];
-  const bv = { fam: pick(FAM, R()), mode: pick(w.bass, R()), ratio: pick([1, 1, 2, .5, 1.5, 3], R()), idx: 1.5 + R() * 3.5, cut: 350 + R() * 1400, width: .6 + R() * .9, wave: pick(['sawtooth', 'square'], R()), res: R(), sample: pick(pools[P.world].bass.length ? pools[P.world].bass : ['x'], R()) };
+  const bv = { fam: pick(FAM, R()), mode: pick(w.bass, R()), ratio: pick([1, 1, 2, .5, 1.5, 3], R()), idx: 1.5 + R() * 3.5, cut: 350 + R() * 1400, width: .6 + R() * .9, wave: pick(['sawtooth', 'square'], R()), res: R(), sample: pick(pools[P.world].bass.length ? pools[P.world].bass : ['x'], R()), sg: pick(W().sg, R()) };
   let bass = []; let deg = 0;
   const reuse = motif[P.world] && R() < .45;
   if (reuse) bass = transform(motif[P.world], R).slice(0, n);
@@ -563,9 +571,9 @@ function newChunk(keep) {
     if (w.lead === 'bell') on = P.world === 'VOID' ? eu(3, 16, chunkNo % 16)[i % 16] && R() < .7 : eu(5, 13, chunkNo % 13)[(chunkStart + i) % 13] && R() < .7;
     lead.push(on ? { d: [0, 2, 4, 6, 7, 9][(R() * 6) | 0], o: R() < .3 ? 12 : 0, v: .5 + R() * .5, len: P.world === 'VOID' ? 2.5 + R() * 3 : .5 + R() * 1.2 } : null);
   }
-  if (G.bassLp) G.bassLp.frequency.setTargetAtTime(bv.mode === 'acid' ? 6000 : 900 + bv.cut, ctx.currentTime, .3);
+  if (G.bassLp) G.bassLp.frequency.setTargetAtTime(bv.mode === 'acid' ? 6000 : bv.mode === 'surge' ? 2400 + bv.cut * 2 : 900 + bv.cut, ctx.currentTime, .3);
   chunk = { bars, n, steps, bass, bv, lead, tseed: keep && R() > P.liv ? keep.tseed : (R() * 1e9) | 0, rot: { tick: (R() * 5) | 0, k: (R() * 11) | 0, b: (R() * 7) | 0 }, impact: R() < .55, reuse };
-  code.bass = bv.mode + (bv.mode === 'fm' ? ' r' + bv.ratio + ' i' + bv.idx.toFixed(1) : bv.mode === 'sample' ? ' ' + bv.sample : bv.mode === 'acid' ? ' ' + bv.wave.slice(0, 3) + ' q' + bv.res.toFixed(2) : '') + ' · ' + bv.fam + (reuse ? ' · motif↺' : '');
+  code.bass = bv.mode + (bv.mode === 'fm' ? ' r' + bv.ratio + ' i' + bv.idx.toFixed(1) : bv.mode === 'sample' ? ' ' + bv.sample : bv.mode === 'surge' ? ' ' + bv.sg + ' (surge xt)' : bv.mode === 'acid' ? ' ' + bv.wave.slice(0, 3) + ' q' + bv.res.toFixed(2) : '') + ' · ' + bv.fam + (reuse ? ' · motif↺' : '');
 }
 
 // TIME (as in TATAT): the chunk is cut into notes of 1/4, 1/8, 1/16 or 1/32 by weight.
@@ -851,7 +859,7 @@ function doNext(t, s) {
 }
 // drones change every section: a pad or two from the whole bank, sometimes none
 let droneSet = [], padTone = { wave: 'sawtooth', det: 7, on: 1 };
-const PADS = ['pad0m_38', 'pad1m_38', 'pad2sus_38', 'pad4m_38', 'pad5sus_38', 'pad6five_38', 'pad8five_38', 'strm_38', 'trem_38'];
+const PADS = ['pad0m_38', 'pad1m_38', 'pad2sus_38', 'pad4m_38', 'pad5sus_38', 'pad6five_38', 'pad8five_38', 'strm_38', 'trem_38', 'pad7b2_38', 'pad9m_38', 'pad10sus_38'];
 function newDrones(silent) {
   const w = W(), n = Math.random() < .5 ? 1 : 2;
   droneSet = silent ? [] : Array.from({ length: n }, (_, i) => i === 0 && Math.random() < .5 ? pick(w.drones) : [pick(PADS), pick([.5, .5, 1]), .3 + Math.random() * .15]);
