@@ -7,6 +7,9 @@
 //  · ruido: retumbo marrón, aliento que barre, polvo; todo oscuro, nada estridente
 //  · cada emoción tiene su voz, que sube con su peso en el rostro
 //  · el movimiento suena: la piel que se estira, el tendón que se tuerce, lo que empuja bajo la piel
+// LA GARGANTA (AMBIENT): cada familia de emoción tiene una voz grabada con Surge XT (coros, susurros, gargantas; tools/voces.py).
+// Todas pasan por la boca de la cabeza: si la abre, el sonido se abre; si se retuerce o se derrite, el tono se va con ella.
+// Si los archivos no cargan, quedan las voces sintetizadas de antes: la obra nunca se queda muda.
 // Funciona igual en tiempo real (AudioContext) y en render (OfflineAudioContext).
 
 const hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -36,7 +39,14 @@ function impulso(ctx, dur, damp, pre = 0.02) {
   return b;
 }
 
-export function crearSonido(ctx) {
+// voces y golpes de snd/. Devuelve {} con lo que se haya podido cargar
+export async function cargarBanco(ctx, base = './snd/') {
+  const B = {}; await Promise.all(['v_miedo', 'v_furia', 'v_grito', 'v_panico', 'v_dolor', 'v_risa', 'v_tristeza', 'v_angustia', 'v_asco', 'v_desprecio', 'v_luz', 'v_sorpresa', 'g_x', 'g_t', 'g_c', 'g_l', 'g_bajo', 'g_imp0', 'g_imp1']
+    .map(async (n) => { try { const r = await fetch(base + n + '.mp3'); if (r.ok) B[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('sonido', n, e); } }));
+  return B;
+}
+
+export function crearSonido(ctx, B = {}) {
   const now = () => ctx.currentTime;
   const out = ctx.createGain(); out.gain.value = 0.7;
   const trim = ctx.createGain(); trim.gain.value = 0.385; // nivel interno ≈ −14 LUFS; el de sala lo pone VOLUMEN
@@ -46,7 +56,7 @@ export function crearSonido(ctx) {
   const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -20; glue.ratio.value = 2.5; glue.attack.value = 0.02; glue.release.value = 0.3; glue.knee.value = 10;
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.knee.value = 0;
   const bus = ctx.createGain();
-  const mk = ctx.createGain(); mk.gain.value = 0.78; // nivel tras el limitador: ≈ −14 LUFS en ambos modos
+  const mk = ctx.createGain(); mk.gain.value = 1.05; // nivel tras el limitador: ≈ −14 LUFS en ambos modos
   bus.connect(trim).connect(hp).connect(shelf).connect(glue).connect(lim).connect(mk).connect(out).connect(ctx.destination);
   // bus de batería con saturación paralela (el bombo se oye en altavoces pequeños)
   const drum = ctx.createGain(); drum.connect(bus);
@@ -94,10 +104,12 @@ export function crearSonido(ctx) {
       const o = osc('sine', m, (Math.random() - 0.5) * 8), gg = ctx.createGain(); gg.gain.value = a * 0.5; lfo(0.02 + Math.random() * 0.06, a * 0.45, gg.gain);
       o.connect(gg).connect(pan((Math.random() - 0.5) * 1.4)).connect(g); }
     send(g, 0, 0.6, 0.2); }
-  // DRON C: pad FM metálico grave, solo en el abismo (fondo)
-  { const g = capa('dronC'); const car = osc('sine', 4, -3), mod = osc('sine', 4 * 1.414), mg = ctx.createGain(); mg.gain.value = 0; L.fmIdx = mg;
-    mod.connect(mg).connect(car.frequency); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-    car.connect(lp).connect(g); g.disconnect(); const dry = ctx.createGain(); dry.gain.value = 0.25; g.connect(dry).connect(bus); send(g, 0, 1.1); }
+  // DRON C: cuerpo grave en el abismo (fondo). Antes era un FM metálico en la 4.ª con una banda fija en 750 Hz: se oía como un
+  // pitido continuo. Regla: ninguna capa deja un tono quieto por encima de 250 Hz. Este va dos octavas más abajo, late y respira
+  { const g = capa('dronC'); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 230; lp.Q.value = 0.5; lfo(0.037, 90, lp.frequency);
+    const mg = ctx.createGain(); mg.gain.value = 0; L.fmIdx = mg; const mod = osc('sine', 0.5, 5); mod.connect(mg);
+    for (const [m, d, a, v] of [[1, -7, 0.13, 0.031], [1, 6, 0.13, 0.043], [1.5, 3, 0.09, 0.059]]) { const o = osc('sine', m, d); mg.connect(o.frequency); const t = ctx.createGain(); t.gain.value = a; lfo(v, a * 0.6, t.gain); o.connect(t).connect(lp); }
+    lp.connect(g); g.disconnect(); const dry = ctx.createGain(); dry.gain.value = 0.25; g.connect(dry).connect(bus); send(g, 0, 1.1); }
   // SUB: seno en la raíz, mono, para el peso
   { const g = capa('sub'); osc('sine', 1).connect(g); }
   // RUIDO: retumbo marrón (viento grave), aliento que barre, polvo
@@ -117,9 +129,14 @@ export function crearSonido(ctx) {
     o.connect(ws).connect(lp).connect(g); send(g, 0.3, 0.6); }
 
   // ---------------- voces de las emociones (suben con su peso en el rostro)
-  const V = {};
+  const V = {}, REAL = new Set(), giro = [];   // giro: afinación de las voces grabadas (sigue a la raíz y a la cara)
+  // LA BOCA: un filtro que se abre con la mandíbula. Se aparta con el bombo
+  const boca = ctx.createBiquadFilter(); boca.type = 'lowpass'; boca.frequency.value = 700; boca.Q.value = 1.5; const bocaG = ctx.createGain(); bocaG.gain.value = 1; boca.connect(bocaG).connect(duck); send(bocaG, 0.18, 0.3, 0.12);
+  const VOZ_REAL = { MIEDO: 'v_miedo', FURIA: 'v_furia', GRITO: 'v_grito', 'PÁNICO': 'v_panico', DOLOR: 'v_dolor', RISA: 'v_risa', TRISTEZA: 'v_tristeza', ANGUSTIA: 'v_angustia', ASCO: 'v_asco', DESPRECIO: 'v_desprecio', LUZ: 'v_luz', SORPRESA: 'v_sorpresa' };
   const OFF = globalThis.ROSTRO_OFF || [];
-  const voz = (name, build, s = 0.3, a = 0.6) => { if (OFF.includes(name)) return; const g = ctx.createGain(); g.gain.value = 0; V[name] = g; build(g); g.connect(bus); send(g, s, a, 0.15); };
+  const voz = (name, build, s = 0.3, a = 0.6) => { if (OFF.includes(name)) return; const g = ctx.createGain(); g.gain.value = 0; V[name] = g;
+    const buf = B[VOZ_REAL[name]]; if (buf) { const q = ctx.createBufferSource(); q.buffer = buf; q.loop = true; q.loopStart = 0.1; q.loopEnd = 10.1; q.connect(g).connect(boca); q.start(0, 0.1 + Math.random() * 9); giro.push(q.detune); REAL.add(name); return; }
+    build(g); g.connect(bus); send(g, s, a, 0.15); };
   voz('MIEDO', g => { for (const [m, d] of [[8, 0], [8, 31]]) { const o = osc('sine', m, d), t = ctx.createGain(); t.gain.value = 0.5; lfo(9, 0.5, t.gain); o.connect(t).connect(g); } });
   voz('FURIA', g => { const o = osc('sawtooth', 1, -6), o2 = osc('sawtooth', 1.003, 6); const ws = ctx.createWaveShaper(); ws.curve = curva(6); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lfo(5.3, 260, lp.frequency); const am = ctx.createGain(); am.gain.value = 0.6; lfo(31, 0.4, am.gain);
     o.connect(ws); o2.connect(ws); ws.connect(lp).connect(am).connect(g); }, 0.2, 0.3);
@@ -143,8 +160,9 @@ export function crearSonido(ctx) {
   const VOZ_DE = { ...Object.fromEntries(LUCES.map(k => [k, 'LUZ'])), EUFORIA: ['LUZ', 'RISA'], 'DIVERSIÓN': ['LUZ', 'RISA'], MARAVILLA: ['LUZ', 'SORPRESA'], HORROR: 'PÁNICO', ODIO: 'FURIA', LOCURA: 'RISA', 'AGONÍA': 'GRITO', 'ÉXTASIS': 'SORPRESA', 'VERGÜENZA': 'TRISTEZA', 'CONFUSIÓN': 'DESPRECIO',
     LLANTO: 'TRISTEZA', 'SÚPLICA': 'ANGUSTIA', 'DESESPERACIÓN': 'ANGUSTIA', 'NÁUSEA': 'ASCO', BURLA: 'RISA', SOSPECHA: 'DESPRECIO', ARROGANCIA: 'DESPRECIO', AGOTAMIENTO: 'ANGUSTIA', 'VÉRTIGO': 'MIEDO' };
   const VGAIN = { LUZ: 0.05, MIEDO: 0.05, FURIA: 0.09, GRITO: 0.09, 'PÁNICO': 0.22, DOLOR: 0.06, RISA: 0.08, TRISTEZA: 0.07, ANGUSTIA: 0.08, ASCO: 0.5, DESPRECIO: 0.08, SORPRESA: 0.35 };
+  const VREAL = 2.6;   // las grabadas están todas a −20 LUFS: un solo nivel
 
-  function raiz(m, when = now()) { root = m; for (const { o, mul } of oscs) o.frequency.setTargetAtTime(hz(m) * mul, when, 0.3); }
+  function raiz(m, when = now()) { root = m; for (const { o, mul } of oscs) o.frequency.setTargetAtTime(hz(m) * mul, when, 0.3); for (const d of giro) d.setTargetAtTime((m - 36) * 100, when, 0.3); }
   raiz(36);
 
   // ---------------- golpes (en el instante exacto de la partitura)
@@ -181,7 +199,17 @@ export function crearSonido(ctx) {
     n.connect(ng).connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(g); const p = pan((Math.random() - .5) * 1.4); g.connect(p).connect(bus); send(p, 0.3, 0.5);
     n.start(when, Math.random() * 4); n.stop(when + 0.05);
   }
+  const toca = (n, when, v, { semis = 0, p = 0, dest = drum, s = 0, a = 0, dur = 0 } = {}) => {
+    const q = ctx.createBufferSource(); q.buffer = B[n]; q.detune.value = semis * 100; const g = ctx.createGain(); g.gain.setValueAtTime(v, when); if (dur) g.gain.setTargetAtTime(0, when + dur, 0.09);
+    const pp = pan(p); q.connect(g).connect(pp).connect(dest); send(pp, s, a); q.start(when); if (dur) q.stop(when + dur + 0.6); };
+  // cada cambio de cara se dice con el acorde de su familia: roto en las extremas, metal en la tensión, cinta en la calma, mayor en la luz
+  function acorde(when, v, P, t) {
+    if (!amb || !P) return; let n = 'g_t';
+    if (P.segs) { let sg = P.segs[0]; for (const x of P.segs) if (x.t0 <= t + 0.02) sg = x; else break; n = sg.luz ? 'g_l' : sg.fam === 'X' ? 'g_x' : sg.fam === 'C' ? 'g_c' : 'g_t'; } else n = 'g_x';
+    if (B[n]) toca(n, when, 0.55 + 0.35 * v, { semis: root - 36, dest: bus, s: 0.2, a: 0.35 });
+  }
   function bajo(when, midi, dur, v) {
+    if (amb && B.g_bajo) { toca('g_bajo', when, v * 0.62, { semis: midi - 36, dur }); return; }
     const o = ctx.createOscillator(), o2 = ctx.createOscillator(); o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = hz(midi); o2.frequency.value = hz(midi) * 1.004; // sin octava abajo: a 30 Hz el móvil no lo oye
     const ws = ctx.createWaveShaper(); ws.curve = curva(2); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4;
     lp.frequency.setValueAtTime(900, when); lp.frequency.setTargetAtTime(160, when, 0.12);
@@ -189,7 +217,9 @@ export function crearSonido(ctx) {
     const sg = ctx.createGain(); sg.gain.value = 0.5; o2.connect(sg).connect(lp); o.connect(ws).connect(lp).connect(g).connect(drum);
     o.start(when); o2.start(when); o.stop(when + dur * 2.5); o2.stop(when + dur * 2.5);
   }
+  let nImp = 0;
   function impacto(when) {
+    if (amb && B.g_imp0) toca(nImp++ % 2 && B.g_imp1 ? 'g_imp1' : 'g_imp0', when, 0.85, { semis: root - 38 > 3 ? root - 50 : root - 38, a: 0.3 });
     const o = ctx.createOscillator(), g = ctx.createGain(), ws = ctx.createWaveShaper(); ws.curve = curva(1.6);
     o.frequency.setValueAtTime(120, when); o.frequency.setTargetAtTime(30, when, 0.09); env(g, when, 0.002, 0.9, 0.8);
     o.connect(ws).connect(g).connect(drum); o.start(when); o.stop(when + 5);
@@ -253,7 +283,7 @@ export function crearSonido(ctx) {
     volumen(v) { master = v; out.gain.setTargetAtTime(muted ? 0 : v, now(), 0.1); },
     silencio(m) { muted = m; out.gain.setTargetAtTime(m ? 0 : master, now(), 0.4); },
     raiz,
-    ambiente(on) { amb = !!on; trim.gain.setTargetAtTime(amb ? 0.385 : 0.78, now(), 0.5); mk.gain.setTargetAtTime(amb ? 0.78 : 1.15, now(), 0.5); },
+    ambiente(on) { amb = !!on; trim.gain.setTargetAtTime(amb ? 0.385 : 0.78, now(), 0.5); mk.gain.setTargetAtTime(amb ? 1.05 : 1.15, now(), 0.5); },
     get conAmbient() { return amb; },
     // pieza nueva: raíz y voces a cero
     pieza(P, when = now()) { raiz(P.root, when); },
@@ -264,10 +294,10 @@ export function crearSonido(ctx) {
         case 'metal': chapa(when, e.v); piel(when + 0.01, e.v * 0.6); break;
         case 'creak': crujido(when, e.v); break;
         case 'bass': bajo(when, e.midi, e.dur, e.v); break;
-        case 'impact': impacto(when); break;
+        case 'impact': impacto(when); acorde(when, 1, P, e.t); break;
         case 'glitch': glitch(when, e.v); break;
         case 'sweep': barrido(when, e.dir || 1); break;
-        case 'morph': morph(when, e.v); break;
+        case 'morph': morph(when, e.v); acorde(when, e.v, P, e.t); break;
         case 'swell': oleaje(when, when + (e.dur || 0.55)); break;
       }
     },
@@ -281,7 +311,7 @@ export function crearSonido(ctx) {
       formante((FORM[st.act] + 600 * pre) * (1 + 0.2 * Math.max(0, M.skull)), when);
       L.sub.gain.setTargetAtTime(A.sub * fadeK * 0.45, when, 0.8);
       for (const k of ['dronA', 'dronB', 'dronC', 'retumbo', 'aliento', 'polvo']) L[k].gain.setTargetAtTime(A[k] * fadeK * aK * AMB, when, 0.8);
-      L.fmIdx.gain.setTargetAtTime(A.fm * (1 + M.skull * 0.5), when, 0.5);
+      L.fmIdx.gain.setTargetAtTime(A.fm * 0.12 * (1 + M.skull * 0.5), when, 0.5);
       L.dronAf.frequency.setTargetAtTime(A.lp * (1 + M.jaw * 0.5), when, 0.4);
       const c = M;
       L.pielF.frequency.setTargetAtTime(220 + 520 * Math.max(0, c.jaw) + 300 * Math.max(0, c.skull), when, 0.05);
@@ -289,13 +319,15 @@ export function crearSonido(ctx) {
       L.piel.gain.setTargetAtTime(Math.min(0.5, st.speed * 0.09) * fadeK * aK, when, 0.04);
       L.tendonHz.frequency.setTargetAtTime(hz(root) * (1.5 + 1.2 * Math.abs(c.twist) + 0.8 * Math.abs(c.roll)), when, 0.06);
       L.tendon.gain.setTargetAtTime(Math.min(0.06, (Math.abs(c.twist) + Math.abs(c.roll)) * 0.05) * fadeK * aK, when, 0.1);
-      L.angustiaHz.frequency.setTargetAtTime(hz(root) * (3 - 1.4 * Math.max(0, c.melt)), when, 0.5);
-      L.angustiaHz2.frequency.setTargetAtTime(hz(root) * (3.02 - 1.45 * Math.max(0, c.melt)), when, 0.5);
-      L.sorpF.frequency.setTargetAtTime(300 + 900 * Math.max(0, c.brow), when, 0.2);
+      if (L.angustiaHz) L.angustiaHz.frequency.setTargetAtTime(hz(root) * (3 - 1.4 * Math.max(0, c.melt)), when, 0.5);
+      if (L.angustiaHz2) L.angustiaHz2.frequency.setTargetAtTime(hz(root) * (3.02 - 1.45 * Math.max(0, c.melt)), when, 0.5);
+      if (L.sorpF) L.sorpF.frequency.setTargetAtTime(300 + 900 * Math.max(0, c.brow), when, 0.2);
       L.aliento.gain.setTargetAtTime(A.aliento * (1 + st.speed * 0.15) * fadeK * aK, when, 0.3);
       // las emociones nuevas suenan con la voz de su familia
       const ev = {}; for (const [k, val] of Object.entries(st.emo || {})) { for (const vz of [].concat(VOZ_DE[k] || k)) ev[vz] = (ev[vz] || 0) + val; }
-      for (const [name, g] of Object.entries(V)) g.gain.setTargetAtTime(Math.min(1.2, ev[name] || 0) * (VGAIN[name] || 0.06) * fadeK * aK * AMB, when, 0.35);
+      for (const [name, g] of Object.entries(V)) g.gain.setTargetAtTime(Math.min(1.2, ev[name] || 0) * (REAL.has(name) ? VREAL : (VGAIN[name] || 0.06)) * fadeK * aK * AMB, when, REAL.has(name) ? 0.18 : 0.35);
+      const abre = Math.max(0, Math.min(1.3, c.jaw)); boca.frequency.setTargetAtTime(480 * 2 ** (3.1 * Math.min(1, 0.25 + abre)), when, 0.05); boca.Q.setTargetAtTime(1 + 3 * abre, when, 0.1);
+      const tono = (root - 36) * 100 + 90 * c.twist - 260 * Math.max(0, c.melt) + 40 * c.roll; for (const d of giro) d.setTargetAtTime(tono, when, 0.09);
       flWet.gain.setTargetAtTime((st.act === 'ECO' ? 0.55 : 0.08) * aK, when, 1.2);
     },
   };

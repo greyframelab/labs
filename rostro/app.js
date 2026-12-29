@@ -4,9 +4,10 @@ import { crearEscena } from './escena.js';
 import { crearAnimador } from './anim.js';
 import { crearPieza, nuevoCodigo, accAt, ACENTOS, ESTILOS } from './partitura.js';
 import { EMOCIONES, pose } from './rig.js';
-import { crearSonido } from './sonido.js';
+import { crearSonido, cargarBanco } from './sonido.js';
 import { crearEspejo } from './espejo.js';
 import { crearCalidad } from './calidad.js';
+import { crearRitmo, crearReloj, medirRefresco } from './ritmo.js';
 
 const $ = (id) => document.getElementById(id);
 const S = {
@@ -32,7 +33,7 @@ const TECLAS_LUZ = { q: 'ALEGRÍA', w: 'EUFORIA', e: 'TERNURA', r: 'AMOR', t: 'S
 const AJ = 'rostro.ajustes', GUARDA = ['vol', 'bri', 'ambient', 'seguro', 'fx', 'vista', 'amp', 'autoTipo', 'res', 'cam'];
 try { const g = JSON.parse(localStorage.getItem(AJ) || '{}'); for (const k of GUARDA) if (g[k] != null && typeof g[k] === (k === 'cam' ? 'string' : typeof S[k])) S[k] = k === 'fx' ? Object.assign({}, S.fx, g.fx) : g[k]; } catch (e) { /* sin memoria: arranca con lo de fábrica */ }
 let gT = 0; const guardar = () => { clearTimeout(gT); gT = setTimeout(() => { try { localStorage.setItem(AJ, JSON.stringify(Object.fromEntries(GUARDA.map(k => [k, S[k]])))); } catch (e) { /* sin memoria */ } }, 300); };
-let esc, snd, ctx; const esp = crearEspejo(); let espOn = false;
+let esc, snd, ctx, reloj; const esp = crearEspejo(); let espOn = false;
 
 // ---------------------------------------------------------------- arranque
 $('go').onclick = async () => {
@@ -43,12 +44,12 @@ $('go').onclick = async () => {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback', sampleRate: 48000 });
     // arrancando sola en un navegador, el sonido puede pedir un clic: entonces vuelve el botón
     await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 3000))]); if (ctx.state !== 'running') throw new Error('el navegador pide un clic para el sonido');
-    snd = crearSonido(ctx); snd.volumen(S.vol); snd.ambiente(S.ambient);
+    snd = crearSonido(ctx, await cargarBanco(ctx)); reloj = crearReloj(ctx); snd.volumen(S.vol); snd.ambiente(S.ambient);
     log('MODELANDO EL ROSTRO', 0.4);
     esc = await crearEscena($('c'), '#FF1A1A'); esc.fx(S.fx); esc.vista(S.vista); esc.seguro(S.seguro);
     $('c').addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(reiniciar, 1500); });
     log('CALENTANDO LA LUZ', 0.85);
-    tamano(); esc.pose(pose('REPOSO'), 0); esc.render(0, 0);
+    tamano(); esc.pose(pose('REPOSO'), 0); esc.calentar(); rit.pantalla(await medirRefresco()); await cal.escoger(esc); esc.render(0, 0);
     log('', 1);
     $('boot').classList.add('off');
     const q = new URLSearchParams(location.search);
@@ -57,8 +58,8 @@ $('go').onclick = async () => {
     if (S.museo) proyectar();
     // el cerebro de la obra lo marca un worker: el navegador no lo frena aunque la consola quede tapada
     // por la proyección o minimizada (requestAnimationFrame sí se para). La vista previa va aparte.
-    try { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 15);'], { type: 'text/javascript' }))); wk.onmessage = () => logica(performance.now()); }
-    catch (err) { setInterval(() => logica(performance.now()), 15); }
+    try { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 14);'], { type: 'text/javascript' }))); wk.onmessage = pulso; }
+    catch (err) { setInterval(pulso, 14); }
     requestAnimationFrame(pintar);
   } catch (e) {
     console.error(((e)=>!document.createElement('canvas').getContext('webgl2')||/webgl|shader|context|gpu|gl_|framebuffer|texture/i.test(String(e&&(e.message||e))))(e) ? '[ROSTRO_GPU_FALLO]' : '[ROSTRO_ERROR]', e); $('bootlog').classList.add('err'); log('NO SE PUDO ARRANCAR: ' + (e && e.message || e)); $('go').classList.remove('off');
@@ -83,7 +84,7 @@ function nueva(code, fromHist = false) {
   S.P = crearPieza(code, opts);
   S.t0 = sigue ? S.t0 + prev.dur : ctx.currentTime + 0.25; S.si = 0;
   S.piezaMsg = { type: 'pieza', id: ++S.piezaN, code, opts, seed: code.charCodeAt(0) * 31 + code.charCodeAt(1), intensidad: S.seguro ? 0.9 : 1, sigue,
-    start: performance.timeOrigin + performance.now() - (ctx.currentTime - S.t0 - LAT()) * 1000 };
+    start: performance.timeOrigin + performance.now() - (reloj.ahora(performance.now()) - S.t0 - LAT()) * 1000 };
   S.an = crearAnimador(S.P, S.piezaMsg.seed, S.piezaMsg.intensidad, sigue ? S.an : null);
   if (typeof salCh !== 'undefined') salCh.postMessage(S.piezaMsg);
   snd.pieza(S.P, S.t0);
@@ -123,32 +124,33 @@ $('bCsv').onclick = () => {
 
 // ---------------------------------------------------------------- bucle
 let last = 0, lastShot = '', lastPreview = 0;
-const NIVELES = [{ esc: 1, fps: 60, ligera: false }, { esc: 0.8, fps: 60, ligera: false }, { esc: 0.8, fps: 30, ligera: false }, { esc: 0.8, fps: 30, ligera: true }, { esc: 0.6, fps: 30, ligera: true }];
-const cal = crearCalidad(NIVELES);
+const rit = crearRitmo(), cal = crearCalidad(rit);
 const salCh = new BroadcastChannel('rostro-salida');
-salCh.onmessage = (e) => { if (e.data && e.data.type === 'vivo') { if (e.data.id !== S.piezaN && S.piezaMsg) salCh.postMessage(S.piezaMsg); S.salidaVista = performance.now(); S.salidaInfo = e.data; if (!S.salida) { S.salida = true; $('bProj').classList.add('on'); esc.calidad(true); tamano(); } } };
-let fadeOut = 1;
+salCh.onmessage = (e) => { if (e.data && e.data.type === 'vivo') { if (e.data.id !== S.piezaN && S.piezaMsg) salCh.postMessage(S.piezaMsg); S.salidaVista = performance.now(); S.salidaInfo = e.data; if (!S.salida) { S.salida = true; $('bProj').classList.add('on'); esc.nivel(VISTA_MINI); tamano(); } } };
+let fadeOut = 1, tVivo = 0, tMsg = 0;
+// con la vista en pantalla, cada fotograma calcula su propio instante; el worker solo entra cuando el navegador la frena o la tapa
+const pulso = () => { const t = performance.now(); if (t - last > (S.salida ? 26 : 45)) logica(t); };
 const LAT = () => Math.min(0.2, ctx.outputLatency || ctx.baseLatency || 0);
 
 let V = null; // último estado calculado (lo dibuja la vista previa)
 function logica(ts) {
   if (!S.P) return;
-  const dt = last ? (ts - last) / 1000 : 0; last = ts;
+  if (ts <= last) return; const dt = last ? (ts - last) / 1000 : 0; last = ts;
   vigilar(dt);
-  if (S.salida && performance.now() - S.salidaVista > 6000) { S.salida = false; $('bProj').classList.remove('on'); esc.calidad(cal.N.ligera); tamano(); }
+  if (S.salida && performance.now() - S.salidaVista > 6000) { S.salida = false; $('bProj').classList.remove('on'); esc.nivel(cal.N); tamano(); }
   const P = S.P, now = ctx.currentTime - S.t0;
   // sonido: programa los golpes que caen en los próximos 250 ms (el reloj es el del audio: sin deriva)
   while (S.si < P.events.length && P.events[S.si].t < now + 0.25) {
     const e = P.events[S.si++]; if (e.t >= now - 0.05) snd.golpe(e, S.t0 + e.t, P);
   }
-  const tt = Math.max(0, now);
+  const tt = Math.max(0, reloj.ahora(ts) - S.t0);   // la cara se mueve con el reloj alisado; los golpes, con el del sonido
   const st = S.an.avanzar(Math.min(tt, P.dur));
   if (S.seguro) { st.sweep *= 0.6; st.rim = Math.min(st.rim, 1.4); }
   // negro → negro: cada pieza entra y sale de la oscuridad
   const fadeP = P.continuo ? (P.primera ? Math.min(1, tt / 1.2) : 1) : Math.max(0, Math.min(1, tt / 1.2, (P.dur + 1.5 - tt) / 2.2));
   fadeOut += ((S.apagado ? 0 : 1) - fadeOut) * Math.min(1, dt * 1.2);
   const fade = fadeP * fadeOut;
-  snd.vivo(st, ctx.currentTime, P.continuo ? 1 : Math.max(0, Math.min(1, (P.dur + 3 - tt) / 3)));
+  if (ts - tVivo > 45) { tVivo = ts; snd.vivo(st, ctx.currentTime, P.continuo ? 1 : Math.max(0, Math.min(1, (P.dur + 3 - tt) / 3))); }   // 20 veces por segundo: cada llamada mueve 60 parámetros del sonido
   if (P.continuo && tt >= P.dur) { nueva(); return; }
   if (!P.continuo && tt > P.dur + 2.6) { if (S.modo !== 'manual') nueva(); else nueva(P.code, true); return; }
   // en el continuo, el acento cambia con cada expresión (los entornos están en caché: sin tirón)
@@ -175,9 +177,9 @@ function logica(ts) {
   // con alguien delante, planos frontales: un espejo se mira de frente
   if (pres > 0.5 && !FRONTAL.has(pl.name)) pl = { name: 'frente', since: pl.since, at: pl.at };
   // la salida calcula la pieza por su cuenta: aquí solo va el reloj (en tiempo de pared) y la sala
-  const msg = { type: 'reloj', code: P.code, start: performance.timeOrigin + performance.now() - (ctx.currentTime - S.t0 - LAT()) * 1000, // compensa la latencia de salida del audio
+  const msg = { type: 'reloj', code: P.code, start: performance.timeOrigin + performance.now() - (reloj.ahora(performance.now()) - S.t0 - LAT()) * 1000, // compensa la latencia de salida del audio
     fadeOut, bri: S.bri, seguro: S.seguro, ext, forzarMedio: pres > 0.5, fx: S.fx, vista: S.vista, res: S.res };
-  salCh.postMessage(msg);
+  if (ext || ts - tMsg > 90) { tMsg = ts; salCh.postMessage(msg); }
 
   V = { st, pl, tt, fade };
   const hud = hayVista && hudTick(ts);
@@ -200,20 +202,18 @@ function vigilar(dt) {
 }
 
 // vista previa: solo dibuja. Con la SALIDA abierta va pequeña, ligera y a 12 fps, para dejar la gráfica al proyector
-let lastP = 0;
+const VISTA_MINI = { opt: false, fino: false };
 function pintar(ts) {
   requestAnimationFrame(pintar);
-  if (!V) return;
-  const dt = lastP ? (ts - lastP) / 1000 : 0;
-  const prevFps = S.salida ? 12 : cal.N.fps;
-  if (ts - lastPreview < 1000 / prevFps - 2) return;
-  lastPreview = ts; lastP = ts;
+  if (!S.P) return;
+  let dt; if (S.salida) { if (ts - lastPreview < 82) return; lastPreview = ts; } else { dt = rit.toca(ts); if (!dt) return; }
+  logica(ts); if (!V) return;
   if (!S.salida) {
     // calidad automática: baja por pasos y vuelve a subir cuando se despeja; solo en un corte de plano
     const corte = V.pl.name + V.pl.at !== lastShot; lastShot = V.pl.name + V.pl.at;
-    if (cal.paso(dt, corte)) { esc.calidad(cal.N.ligera); tamano(); }
+    if (cal.paso(dt, corte)) esc.nivel(cal.N);
     $('chFps').textContent = Math.round(cal.fps) + (cal.n ? ` · Q${cal.n}` : '');
-  } else { const i = S.salidaInfo; $('chFps').textContent = i && i.w ? `PROYECTOR ${i.fps} · ${i.w}×${i.h}${i.nivel ? ` · Q${i.nivel}` : ''}` : 'EN EL PROYECTOR'; }
+  } else { const i = S.salidaInfo; $('chFps').textContent = i && i.w ? `PROYECTOR ${i.fps} · ${Math.round(i.w * i.k)}×${Math.round(i.h * i.k)}${i.nivel ? ` · Q${i.nivel}` : ''}` : 'EN EL PROYECTOR'; }
   const { st, pl, tt, fade } = V;
   esc.pose(st.c, tt, st.bumps, st.emo); esc.camara(pl.name, pl.since); esc.luz(st.rim, st.sweep, st.swx, S.bri); esc.render(tt, fade, st.glitch, st.speed, st.morphAge);
 }
@@ -222,9 +222,8 @@ const FRONTAL = new Set(['medio', 'macro', 'boca', 'ojo', 'lejos', 'frente', 'oj
 const hudT = {}; function hudTick(ts, k = 'a') { if (ts - (hudT[k] || 0) > 200) { hudT[k] = ts; return true; } return false; }
 
 function tamano() {
-  const v = $('c'), r = v.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), k = cal.N.esc;
-  const pv = S.salida ? 0.4 : 1;
-  esc.tamano(r.width * dpr * k * pv, r.height * dpr * k * pv);
+  const v = $('c'), r = v.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2) * (S.salida ? 0.4 : 1), px = r.width * r.height * dpr * dpr, k = Math.min(1, Math.sqrt(1.9e6 / px));   // la vista previa nunca pide más que un 1080p
+  esc.tamano(r.width * dpr * k, r.height * dpr * k);
 }
 addEventListener('resize', () => esc && tamano());
 
