@@ -12,8 +12,9 @@ OVERHEAD enseña ese techo en directo, desde la sala: miras hacia arriba y ves e
 | 0–10 | Cielo casi vacío. Una máquina lo cruza y corta la primera lámina. |
 | 8–19 | Entran al compás las láminas de los demás dueños, hasta que el cielo queda ocupado. |
 | 19 y 53 | Pasa muy cerca la Starlink que en ese momento está más alta sobre la sala. |
-| 72–86 | EL DUEÑO: corte y silencio; se apaga todo lo que no es de SpaceX. |
-| 86–99 | Vuelven los demás y las láminas se retiran. |
+| 72–86 | EL DUEÑO: corte y silencio. La cámara está sobre la ciudad y se aleja de espaldas hasta ver la Tierra entera, de noche, dentro de la red de SpaceX. Todo lo demás está apagado. |
+| 86–93 | Vuelven de golpe los colores de los demás dueños y la cámara cae a la sala atravesando las láminas. |
+| 93–99 | Las láminas se retiran. |
 
 Cada vuelta elige otra dirección del cielo de ese momento y otra versión de la música. La vuelta la marca el reloj: la consola y la salida calculan lo mismo sin hablarse más que para pasarse el dato.
 

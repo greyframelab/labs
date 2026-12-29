@@ -1,5 +1,15 @@
 # OVERHEAD · notas de trabajo (28 nov 2026)
 
+## v7.1 (29 dic 2026): la Tierra entera, una vez por vuelta
+Toni preguntó si había planos con la Tierra entera; no los había. Va uno solo, en EL DUEÑO (`lejos()` en `hojas.js`), y vio el vídeo antes del merge.
+- La cámara no gira: el corte esconde el cambio, se aleja mirando al suelo y al volver levanta la vista al llegar a la sala.
+- El punto final está siempre en el lado de noche, con el borde de luz a la vista, sea la hora que sea.
+- Fuera, las láminas de SpaceX se deshacen en red: el cristal tapaba la Tierra y parecía un abanico.
+- Las láminas que pasan del tope se funden; antes desaparecían de golpe.
+- Cerca de la sala siempre es de noche; el día real de la Tierra aparece con la distancia (`Udia`). Sin eso, de día el suelo saltaba de azul a negro al aterrizar.
+- Por la mañana en Barcelona, la noche real está en América: es lo que se ve encendido.
+- Es el tramo más pesado para la gráfica (hasta 18 láminas).
+
 ## v7 (29 dic 2026): el cielo en láminas
 Toni pidió subirla mucho de nivel. Lo de abajo (vigilia, planos, sonido en vivo) es de la v6 y queda como historia.
 - **Punto de vista:** desde la sala, mirando hacia arriba. La vista desde fuera (bola con órbitas) se descartó: parecía visualización científica y se acercaba a VEIL.
