@@ -1,4 +1,4 @@
-# VØID_LOOM · STILL SEEN — notas y estado (28 dic 2026, versión 1.0)
+# VØID_LOOM · STILL SEEN — notas y estado (1 ene 2027, versión 1.1)
 
 ## Concepto
 Una radiografía necesita luz detrás. La placa del animal está a oscuras y cada registro real enciende una lámina y un tubo que baja a tocar el hueso. Ámbar: vivo. Rojo: solo el instante en que se acaba. Después, verde si alguien dice haberlo visto y blanco frío si es un resto.
@@ -16,6 +16,9 @@ Una radiografía necesita luz detrás. La placa del animal está a oscuras y cad
 - De la obra: las radiografías, la máquina, los colores, en qué sitio cae cada lámina, el ritmo (los años no duran lo mismo) y el sonido. En los años con más de 26 registros la tira los cuenta todos, pero solo se encienden 26 láminas (4 tubos por año en vida). La tira mide igual en los doce; hasta 14 registros por año la altura es proporcional y, a partir de ahí, crece en logaritmo para que quepan todos.
 - **Anatomía.** El tigre está contrastado con el atlas del esqueleto del tilacino (Warburton y otros, 2019): 7 cervicales, 13 torácicas, 6 lumbares, 2 sacras, 22 caudales, fórmula dental; el largo de los huesos es aproximado. **Los otros once están modelados a partir de anatomía general y no se han contrastado con esqueletos publicados.** Si la pieza va a un museo de ciencias, hay que revisarlos.
 - Todos se ven al mismo tamaño aproximado en la placa: no están a escala entre sí.
+
+## Mecánica (versión 1.1)
+Las piezas están modeladas como relieve (`tools/mecanica.py`): varilla roscada, tensores, tuercas, pinzas de dos mordazas, conectores, perfiles y jaula. La textura guarda hacia dónde mira cada punto y cuánto refleja; la luz la pone el motor: las caras reflejan la sala y los cantos reflejan la placa encendida que tienen detrás, así que el metal cambia de color con los datos. Los tubos son de vidrio con el gas dentro. La etiqueta grabada lleva el nombre científico de cada animal. Los huesos se tratan como tubos huecos: borde brillante y trabécula dentro.
 
 ## Sonido
 Drones oscuros y glitch ambient, sin pulso (medido: periodicidad entre 0,05 y 0,16). Una pista por animal, con su tónica y su paleta: loops de tierra y pads de BLIND SPOT, pads de Surge XT del banco de DAEMON y síntesis propia. Lo que suena después de la muerte es el sonido del animal vivo, estirado y roto por los registros. Los cuatro sin registros se quedan casi en silencio.
