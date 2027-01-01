@@ -297,6 +297,19 @@ function compose(seed, prev) {
   const pk = sections.map((s, i) => s.energy > .75 ? i : -1).filter(i => i >= 0); if (pk.length > 1) { const d = pick(r, [0, 0, 2, 3, -2, 5]); for (let i = pk[pk.length - 1]; i < sections.length; i++) sections[i].key = d; }
   const song = { v: 2, seed, walk: wk, walk2: prev ? prev.walk : '', n, room, mode, sc, prog: pick(r, PROG[mode]), prog2: pick(r, PROG[mode]), root, mot: phrase(r, N), mot2: phrase(r, N), kp, sp, kp2, sp2, role, bass: bassline(r, kp, n, role), bass2: bassline(r, kp2, n, pick(r, ['RIFF', 'PULSE', 'LONG', 'OFF'])), map, sections, sw: W.sw * (.8 + r() * .5), poly: pick(r, [3, 5, 7, 9, 11, 13]), tpat: Array.from({ length: 13 }, () => r()), arp: pick(r, [[0, 2, 4, 7], [0, 4, 2, 6, 7], [0, 7, 4], [7, 4, 2, 0, 2, 4], [0, 2, 4, 6, 8, 6]]), stab: grow(r, ['..x..x....x..x....x..x.......x..'.slice(0, N), '...x..x......x.....x..x.........'.slice(0, N), 'x.....x...x.......x.....x...x...'.slice(0, N)], n, 3, 9),
     sound: OLD.map(k => r() * k | 0), et: [r() * 1e9 | 0, r() * 1e9 | 0, r() * 1e9 | 0], name: 'UNH-' + (seed % 1000 + '').padStart(3, '0') + ' 0X' + bpm.toString(16).toUpperCase() + ' · ' + NAMEA[r() * NAMEA.length | 0] };
+  /* the first engine, the one that had it: machine voices, hard grooves, the error in charge. Only the pretty songs (one in eight) take the long road below.
+     What it keeps from the long road: the recorded instruments, the three families of drums, a bass that never beats its kick, slow songs with fast hands, more faults at the peak, and the effects */
+  if (!(rng(hash(seed, 1701))() < .2 && ['LIMP', 'HALF', 'SEVEN'].includes(wk))) { const z = rng(hash(seed, 3001)), A = song.sound, pk = sections.find(x => x.name === 'OVERRUN') || sections[1], ro = LEADS[pk.lead]; song.a = 1; song.bmax = .84;
+    if (z() < .55) A[5] = pick(z, ROLE[ro] || ROLE.MOTIF); if (z() < .55) A[6] = 14 + (z() * 8 | 0); if (z() < .4) A[7] = 8 + (z() * 3 | 0);
+    const d = z(); if (d < .5) { const m = z() * 8 | 0, K = [v => 22 + m * 2 + v, v => 24 + m * 2 + v, v => 25 + m * 3 + v], a = z() < .7 ? 0 : 1, b = z() < .62 ? 0 : 1; A[0] = K[0](a); A[1] = K[1](b); A[2] = K[2](0); song.mq = m + 1; song.kits = [[K[0](1 - a), K[1](1 - b), K[2](0)], [A[0], K[1](1 - b), K[2](2)], K[2](1)];
+      song.lock = Array.from({ length: 8 }, (_, i) => { const v = i < 1 ? 0 : i < 4 ? 1 : 2, w = z(); return { v, at: z() * n * 2 | 0, r: pick(z, v ? [.5, .67, .75, 1.33, 1.5, 2] : [.84, 1.19, 1.5]), d: w < .4 ? .25 + z() * .5 : 1, f: z() < .4 ? 900 + z() * 3000 : 0, c: z() < .45 ? 1 : 0 }; }); }
+    else if (d < .78) for (const v of [0, 1, 2]) A[v] = 10 + (z() * (MQ[v] - 10) | 0);
+    const md = sections.map((x, i) => x.energy > .5 && x.name !== 'OVERRUN' ? i : -1).filter(i => i >= 0); song.sing = sections.map(() => 1); if (md.length) song.sing[md[z() * md.length | 0]] = 0;
+    /* now and then a guest from the synth box: one voice, at most two, so the recorded band is never covered */
+    { const g = rng(hash(seed, 3002)), lk = m => Array.from({ length: m }, (_, i) => ({ at: g() * n * 2 | 0, c: pick(g, [.45, .7, 1.6, 2.4, 3.2]), i: pick(g, [.3, .6, 1.4, 1.9]), d: pick(g, [.35, .6, 1.5, 2.6]), q: pick(g, [1, 1.3, 1.8]), o: g() < .22 ? 12 : 0, s: i + 1 + (seed % 97) })), w = g(), G = w < .12 ? [5] : w < .2 ? [6] : w < .3 ? [4] : w < .35 ? [4, 5] : [];
+      for (const v of G) A[v] = v === 4 ? 9 + (g() * 6 | 0) : v === 5 ? 17 + (g() * 8 | 0) : 22 + (g() * 6 | 0);
+      if (G.length) { song.lb = lk(6); song.ll = lk(9); song.gate = grow(g, ['x.xx.x.xx.x.xx.x'.repeat(2).slice(0, n * 2), 'x..x..x.x..x.xx.'.repeat(2).slice(0, n * 2), 'xx.x.xx.x.xx.x.x'.repeat(2).slice(0, n * 2)], n, 9, 24); } }
+    if (bpm < 112) song.dt = bpm < 90 ? 1 : .75; const f = fxPick(seed); if (f) song.fx = f; pace(song, bpm); return song; }
   const q = rng(hash(seed, 501)); song.v = 3;
   /* who plays it: half the time, one of the recorded instruments, chosen for what it has to play */
   { const pk = sections.find(x => x.name === 'OVERRUN') || sections[1], ro = LEADS[pk.lead]; if (q() < .55) song.sound[5] = pick(q, ROLE[ro] || ROLE.MOTIF); if (q() < .55) song.sound[6] = 14 + (q() * 8 | 0); if (q() < .4) song.sound[7] = 8 + (q() * 3 | 0); }
@@ -338,6 +351,7 @@ function where(song, i) { let a = 0; for (let k = 0; k < song.sections.length; k
 const deg = (song, d) => { const n = 7, o = Math.floor(d / n); return song.sc[((d % n) + n) % n] + 12 * o; };
 const inKey = (song, ch) => { let b = 0, e = 99; for (let d = -7; d < 8; d++) { const q = Math.abs(deg(song, d) - ch); if (q < e) { e = q; b = d; } } return b; };
 
+const calmDown = (song, ch, d) => { const cq = inKey(song, ch), rub = x => [0, 2, 4].some(t => (((deg(song, x) - deg(song, cq + t)) % 12) + 12) % 12 === 1); return [0, -1, 1, -2, 2].map(k => d + k).find(x => !rub(x)) ?? d; };
 function barEvents(song, i) {
   const w = where(song, i); if (!w) return null; const { sec, j } = w, n = song.n, E = sec.energy, D = sec.dens, B = sec.bars, r = rng(hash(song.seed, sec.take, j)), r4 = rng(hash(song.seed, sec.take, j >> 2, 9)), rs = rng(hash(sec.take, 21));
   const ev = [], half = j & 1, last = j === B - 1, turn = j % 4 === 3, prog = j / B, add = (v, s, o) => { if (s < n) ev.push(Object.assign({ v, s }, o)); }, sw = (s, k) => s + (s % 2 ? song.sw * k : 0), nx = song.sections[w.k + 1], climb = nx && nx.energy > E + .15, pv = song.sections[w.k - 1];
@@ -376,12 +390,21 @@ function barEvents(song, i) {
     else if (role === 'ARP') { const A = song.arp, every = E > .6 ? 1 : 2; for (let s = 0; s < n; s += every) { if (r4() < .15 + sparse) continue; const q = ((j * n + s) / every | 0); add(5, sw(s, .6), { n: nt(cd + A[q % A.length]), d: .7, g: .45 + .3 * (q % 3 === 0), b: .1 + prog * .6, pan: Math.sin(q * 1.3) * .6, vw: q }); } }
     else if (role === 'STAB') { for (let s = 0; s < n; s++) if (song.stab[s + H] === 'x' && r4() > sparse) for (const q of [0, 2, 4, E > .8 ? 6 : 4]) add(5, sw(s, .7), { n: nt(cd + q), d: .8, g: .42, b: .3 + E * .4, pan: (q - 3) * .2, vw: s }); }
     else { const M = role === 'MOTIF B' ? song.mot2 : song.mot; if (!(role === 'CALL' && ph % 2)) for (const [s0, d, l] of M) { if (s0 < H || s0 >= H + n) continue; if (r4() < sparse) continue; const dd = ph === 1 ? d + 1 : ph === 3 && s0 >= n ? d - 2 : d, st = turn && r() < .3 ? 3 : 1, s = s0 - H;
-      for (let q = 0; q < st; q++) add(5, sw(s, .8) + q * .5, { n: nt(dd), d: st > 1 ? .4 : l * .8, g: .9 - q * .22, b: .2 + E * .4 + prog * .2, pan: ((s0 * 7) % 9 / 9 - .45) * .8, vw: s0 + d });
+      for (let q = 0; q < st; q++) add(5, sw(s, .8) + q * .5, { n: nt(song.a && l > 2 ? calmDown(song, ch, dd) : dd), d: st > 1 ? .4 : l * .8, g: .9 - q * .22, b: .2 + E * .4 + prog * .2, pan: ((s0 * 7) % 9 / 9 - .45) * .8, vw: s0 + d });
       if (!song.sing && E > .9 && prog > .5) add(5, sw(s, .8), { n: nt(dd + 2), d: l * .6, g: .4, b: .3, pan: .5, vw: d }); } }   if (late) { if (role === 'ARP' || role === 'STAB') put(song.mot, 0, { g: .62 }); else put(role === 'MOTIF B' ? song.mot : song.mot2, 1.4); }
   }
   if (on[6] && !half && song.pret) { const cd = inKey(song, ch), ns = []; for (const q of [2, 4, 6, 8]) { let m = root + deg(song, cd + q); while (m < 55) m += 12; while (m > 76) m -= 12; while (ns.some(x => Math.abs(x - m) < 2) && m < 80) m += 12; ns.push(m); } add(6, 0, { ns: ns.sort((a, b) => a - b), d: n * Math.min(2, B - j), g: thin ? 1.25 : 1, b: clamp(.45 + prog * .3, 0, 1) }); }
   else if (on[6] && !half) add(6, 0, { ch: ch + (sec.key || 0), dg: inKey(song, ch), key: sec.key || 0, d: n * Math.min(2, B - j), five: ch !== 0 && ch !== 5 && ch !== 3 ? 1 : 0, g: thin ? 1.35 : 1, b: clamp((thin ? .55 : .25) + prog * .3 + E * .15, 0, 1), voi: j >> 1 });
   if (on[7] && j % 4 === 0) add(7, 0, { d: n * Math.min(4, B - j), g: thin ? 1.2 : .9, ch: sec.key || 0 });
+  if (song.dt && E > .35 && sec.name !== 'HALT' && !(climb && last)) { /* slow pulse, fast hands: the half steps between the steps. Written per section, so it is a pattern and not a rain */
+    const X = song.dt, q = rng(hash(song.seed, sec.take, 71)), rr = rng(hash(song.seed, sec.take, j, 72)), sh = q() * 7 | 0, A = ['x..x.x..x.x..x.x', 'x.x..xx.x..x.xx.', '.x.x..x.xx.x..x.', 'x.xx.x..x.x.xx.x'][q() * 4 | 0], C = ['..x...x....x..x.', '...x..x...x..x..', '.x....x..x....x.'][q() * 3 | 0], rest = j % 4 === 2 && E < .8;
+    for (let s = 0; s < n; s++) { const u = s + .5, a = A[(s + sh * half) % 16] === 'x', c = C[(s + sh) % 16] === 'x';
+      if (on[2] && a && !rest && rr() < .55 + X * .4) add(2, u, { g: .2 + .22 * (s % 4 === 3) + rr() * .08, r: 1.06, cut: .5 });
+      if (on[3] && c && rr() < X) add(3, u, { g: .62, slice: song.map[(s * 2 + 1 + H) % (n * 2)], pan: s % 2 ? -.45 : .45, r: 1 });
+      if (on[1] && !stall && !rest && c && s % 8 !== 4 && rr() < .5 * X) add(1, u, { g: .2 + rr() * .14, r: 1.14, cut: .6 });
+      if (on[0] && s % 8 === 7 && rr() < .5 * X) add(0, u, { g: .62, r: 1.04, cut: 1.2 }); }
+    if (on[4]) for (const e of ev.slice()) if (e.v === 4 && e.d > 1.3 && rr() < .5 * X) { const d0 = e.d; e.d = d0 * .55; add(4, e.s + d0 * .55 + .1, { n: e.n + (rr() < .35 && e.n < root + 4 ? 12 : 0), d: d0 * .35, g: e.g * .72, from: e.n, b: Math.min(1, e.b + .2) }); }
+    if (on[1] && !half === (sh % 2 > 0)) { const c = pick(rr, [6, 8, 9]), at = pick(q, [6, 10, 14]) * n / 16, L = pick(rr, [1, 1.5]), up = rr() < .5 ? 1 : -1; for (let k = 0; k < c; k++) add(k % 3 ? 2 : 1, at + k * L / c, { g: .2 + .3 * k / c, r: 1 + up * k * .05, cut: L / c * 1.3 }); } }
   if (song.kits) { const [K2, K3, OP] = song.kits, z = rng(hash(song.seed, sec.take, j, 44)), other = g2 || ['FAULT', 'STALL', 'DRIFT', 'BOOT'].includes(sec.name), A = other ? K2 : song.sound;
     for (const e of ev) { if (song.pret && e.v < 4) e.g *= [.96, .88, 1, .8][e.v]; if (e.v > 2) continue; e.k = A[e.v]; if (e.v === 1 && !e.cut && e.g > .5 && turn && e.s > n * .55 && z() < .6) e.k = K3[1];
       if (e.v === 2 && !e.cut) { const q = Math.floor(e.s); if (song.tpat[(q + 3) % song.poly] > .8) e.k = K3[2]; else if (q % 4 === 2 && E > .6 && song.tpat[q % 13] > .45) e.k = OP; }
@@ -395,7 +418,7 @@ function errors(song, i, w) {
   const { sec, j } = w, n = song.n, B = sec.bars, r = rng(hash(song.et[j % 8 > 5 ? 2 : j & 1], 3)), rx = rng(hash(song.seed, sec.take, j, 5)), out = [], amt = sec.err, put = (s, d, op, a) => { s = Math.round(s * n / 16 * 2) / 2; d = Math.min(d, n - s); if (d > 0 && !out.some(o => s < o.s + o.d && s + d > o.s)) out.push({ s, d, op, a, b: 0 }); }, end = () => out.sort((a, b) => a.s - b.s);
   if (sec.name === 'HALT') { if (j === 0) put(12, 4, 0, 1); else if (j === 1) { put(4, 2, 1, .3); put(12, 4, 0, .5); } else if (j === B - 1) { const c = song.seed % 3; if (c === 0) { put(0, 4, 0, 1); put(4, 4, 0, .5); put(8, 3, 0, .25); put(11, 5, 3, 1); } else if (c === 1) { put(0, 6, 1, .5); put(6, 10, 3, 1); } else { put(0, 4, 4, .5); put(4, 4, 2, 1); put(8, 8, 1, .3); } } return end(); }
   if (sec.name === 'ABORT' && j === B - 1) { put(4, 4, 0, .5); put(8, 2, 0, .25); put(10, 6, 6, 8); return end(); }
-  const k = j < 2 && sec.energy > .4 ? 0 : amt * 3.4;
+  const k = j < 2 && sec.energy > .4 ? 0 : amt * 3.4 * (1 + (song.dt || 0) * .7) * (song.a && sec.name === 'OVERRUN' ? 1.5 : 1);
   const T = [[6.5, .5, 6, .25], [9, 1.5, 0, .5], [13, 1, 5, .5], [4, 2, 4, r() < .5 ? .5 : 2], [11, .5, 6, .25], [12, 2, 0, .25], [15, 1, 1, .3], [7, 1, 2, 1], [10, 2, 7, .5], [3, 1, 0, .25], [14, 1, 5, 1], [5, 1.5, 1, .5], [2, 1, 2, .5], [8, 1, 4, 2], [13.5, .5, 6, .125], [6, 2, 7, 1]];
   for (let q = 0; q < k; q++) { if (q > k - 1 && rx() > k % 1) break; put(...T[r() * T.length | 0]); }
   if (j % 4 === 3 && rx() < .5 + amt * .4) { out.length = 0; put(...pick(rx, [[12, 4, 0, .5], [14, 2, 3, 1], [12, 4, 7, .5], [13, 3, 0, .25], [12, 4, 2, 2], [12, 4, 4, .5], [14, 2, 1, .4], [13, 3, 5, .5], [12, 4, 0, 1.5]])); if (rx() < amt) put(6, 1, 6, .25); if (rx() < amt * .6) put(3, 1, 0, .25); }
