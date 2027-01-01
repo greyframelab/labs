@@ -2,7 +2,7 @@
 'use strict';
 {
 const ES = /^es/i.test(navigator.language || ''), T = (es, en) => ES ? es : en;
-const $ = i => document.getElementById(i), VO = ['KICK', 'SNARE', 'TICK', 'BREAK', 'BASS', 'LEAD', 'PAD', 'DRONE'], AZ = 'ABCDEFGHIJKLMN';
+const $ = i => document.getElementById(i), VO = ['KICK', 'SNARE', 'TICK', 'BREAK', 'BASS', 'LEAD', 'PAD', 'DRONE'], AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const ERR = [['SKIP', 'M0 28L25 0V28L50 0V28L75 0V28L100 0'], ['FREEZE', 'M0 28L30 14H100'], ['REVERSE', 'M0 28L40 2L100 28'], ['TAPE', 'M0 28C22 6 50 2 100 2'], ['RATE', 'M0 28L45 2V28L100 14'], ['CRUSH', 'M0 28H20V21H40V14H60V7H80V1H100'], ['DROP', 'M0 28L20 22M40 17L60 11M80 6L100 0'], ['SCATTER', 'M0 12L24 4M25 28L49 20M50 8L74 0M75 22L100 14']];
 const SL = [2, 1, .5, .25, .125], SLN = { 2: '1/8', 1: '1/16', .5: '1/32', .25: '1/64', .125: '1/128' }, HIT = ['KICK', 'SNARE', 'HAT', 'BREAK', 'BASS', 'STAB', 'VOICE', 'SUB'], KE = 'qwertyui', KH = 'asdfghjk';
 let ctx, node, W, song = null, songs = new Map(), sid = 0, gen = 0, want = 0, asked = 0, left = 0, mode = 'AUTO', gains = new Float32Array(8).fill(1), lev = Array(8).fill(1), off = Array(8).fill(false), S = { op: -1, lv: Array(8).fill(0), lag: 0 }, bars = new Map(), at = -1, hitI = 0, curSec = -1, nextSec = -1, loop = false, play = false, sl = Array(8).fill(.5), tape = null, take = null, recd = false, held = null, finger = { on: false, x: .5, y: .5, vx: 0 }, dl = null, sayT = 0, busy = false, lastPos = { t: 0, pos: 0 }, over = false, seed = +(/[?&]seed=(\d+)/.exec(location.search) || [])[1] || (Math.random() * 1e6 | 0) + 1;
