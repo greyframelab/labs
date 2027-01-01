@@ -13,13 +13,14 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20270101uk">
+<link rel="stylesheet" href="site.css?v=20270101ul">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
   <ul id="menu">
     <li><a class="l" href="#works" data-i="nav.works">Works</a></li>
     <li><a class="l" href="#archive" data-i="nav.archive">Archive</a></li>
+    <li><a class="l" href="#radio" data-i="nav.radio">Radio</a></li>
     <li><a class="l" href="#audio" data-i="nav.audio">Audio</a></li>
     <li><a class="l" href="#releases" data-i="nav.releases">Instruments</a></li>
     <li><a class="l" href="#artist" data-i="nav.artist">Artist</a></li>
@@ -52,6 +53,19 @@
 
 <div class="grp s" id="archive"><span data-i="ix.arch">Archive</span><span class="c" data-i="ix.arch.c">18 pieces generated live</span></div>
 <div class="archive-feat"><div id="card-live"></div><div class="archive" id="archivelist"></div></div>
+
+<div class="sec-t tick" id="radio"><h2 aria-label="MITSAKE RADIO"><span data-mx="MITSAKE RADIO"></span></h2></div>
+<section class="radio">
+  <a class="st" data-radio href="../mitsake-radio/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"></a>
+  <div class="tx">
+    <p class="s air"><i></i><span data-i="ra.on">On now, the same for everyone</span></p>
+    <h3 id="ra-n">ON AIR</h3>
+    <div class="ra-b" aria-hidden="true"><i id="ra-f"></i></div>
+    <p class="s grey ra-q" id="ra-q">&nbsp;</p>
+    <p class="d" data-i="ra.p">The radio of MITSAKE, the errorcore label. UNHANDLED writes each song while it plays, day and night, and everyone hears the same one at the same second.</p>
+    <a class="cta" data-radio href="../mitsake-radio/" target="_blank" rel="noopener"><i data-i="ra.go">Listen</i></a>
+  </div>
+</section>
 
 <div class="sec-t tick" id="audio"><h2 aria-label="Audio"><span data-mx="AUDIO"></span></h2></div>
 <p class="foot-row s grey" style="margin:0" data-i="au.k">VØID_LOOM also makes music: dark ambient and experimental electronics, to be heard without images.</p>
@@ -124,15 +138,15 @@
 </main>
 
 <footer>
-  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
+  <div><h4 class="s" data-i="ft.ex">Explore</h4><ul><li><a href="#works" data-i="nav.works">Works</a></li><li><a href="#archive" data-i="nav.archive">Archive</a></li><li><a href="#radio" data-i="nav.radio">Radio</a></li><li><a href="#audio" data-i="nav.audio">Audio</a></li><li><a href="#releases" data-i="nav.releases">Releases</a></li></ul></div>
   <div><h4 class="s" data-i="ft.live">Instruments</h4><ul><li><a href="../live/">VØID_LOOM LIVE</a></li><li><a href="../the-listener/">The Listener</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../unreachable/">Unreachable</a></li></ul></div>
   <div><h4 class="s" data-i="ft.so">Social</h4><ul><li><a href="https://instagram.com/santafe_art" rel="noopener" data-i="ft.paint">Painting · Instagram</a></li><li><a href="https://github.com/greyframelab/labs" rel="noopener">GitHub</a></li><li><a href="mailto:voidloom.live@gmail.com">Email</a></li></ul></div>
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20270101uk"></script>
-<script src="data.js?v=20270101uk"></script>
-<script src="site.js?v=20270101uk"></script>
+<script src="hero.js?v=20270101ul"></script>
+<script src="data.js?v=20270101ul"></script>
+<script src="site.js?v=20270101ul"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -155,6 +169,7 @@ window.PAGE_ES={
  'rel.k':'Las apps con las que funciona cada obra en sala. El público no las ve.',
  'ft.ex':'Explorar','ft.paint':'Pintura · Instagram','ft.live':'Instrumentos','ft.so':'Redes','ft.lab':'Greyframe Labs',
  'au.k':'VØID_LOOM también hace música: dark ambient y electrónica experimental, para escuchar sin imagen.','au.play':'Play','au.stop':'Stop',
+ 'ra.on':'Suena ahora, para todos a la vez','ra.p':'La radio de MITSAKE, el sello de errorcore. UNHANDLED escribe cada canción mientras suena, día y noche, y todo el mundo oye la misma en el mismo segundo.','ra.go':'Escuchar',
  'ix.inst':'Instalaciones','ix.arch':'Archivo','ix.arch.c':'18 piezas que se generan en directo',
  'rel.k':'Las apps con las que funciona cada obra en sala. El público no las ve.',
 };
@@ -174,6 +189,18 @@ function render(){
   try{ renderTracks(); }catch(e){ console.error('audio',e); }
   renderQuote(); renderHero();
 }
+
+/* RADIO: qué suena ahora en MITSAKE RADIO (lo calcula now.js, el mismo programa que la emisora) y fotogramas suyos a corte */
+{ const sec=document.querySelector('.radio'), st=sec.querySelector('.st'), NF=6, $=i=>document.getElementById(i); let d=null, seen=false, k=0, tm=0, cut=0;
+  const hm=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+  const tick=()=>{ document.querySelectorAll('[data-radio]').forEach(a=>{ a.href='../mitsake-radio/'+(LANG==='es'?'es/':''); }); if(!d) return; const n=Date.now()/1000;
+    $('ra-n').textContent=d.n; $('ra-f').style.transform=`scaleX(${Math.max(0,Math.min(1,(n-d.t)/(d.e-d.t)))})`; $('ra-q').textContent=`${d.c} · ${d.bpm} BPM · ${LANG==='es'?'Luego':'Next'} ${hm(d.e)} ${d.q}`; };
+  const step=()=>{ const im=st.children; if(im.length<2) return; im[k].classList.remove('on'); k=(k+1)%im.length; im[k].classList.add('on'); };
+  addEventListener('click',e=>{ if(e.target.closest('[data-lang]')) setTimeout(tick); });
+  new IntersectionObserver(([e])=>{ clearInterval(tm); clearInterval(cut); if(!e.isIntersecting) return;
+    if(!seen){ seen=true; for(let i=1;i<=NF;i++){ const im=new Image(); im.alt=''; im.decoding='async'; im.src=`img/radio-${i}.jpg`; if(i===1) im.className='on'; st.append(im); }
+      try{ new Worker('../mitsake-radio/now.js').onmessage=e=>{ d=e.data; tick(); }; }catch(_){ } }
+    tick(); tm=setInterval(tick,1000); if(!matchMedia('(prefers-reduced-motion:reduce)').matches) cut=setInterval(step,2600); },{rootMargin:'300px'}).observe(sec); }
 
 /* AUDIO: reproductor propio, una pista a la vez; la forma de onda viene precalculada en data.js */
 const player=new Audio(); player.preload='none'; let curT=null;
@@ -257,7 +284,7 @@ renderHero();
 /* nav activa */
 const links=[...document.querySelectorAll('.nav a.l')];
 const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id)); }),{rootMargin:'-45% 0px -50% 0px'});
-['works','archive','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
+['works','archive','radio','audio','releases','artist','contact'].forEach(id=>spy.observe(document.getElementById(id)));
 
 /* enlaces antiguos (#the-listener) → página de la obra */
 const h0=location.hash.slice(1); if(WORKS[h0]) location.replace(workURL(h0));

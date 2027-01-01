@@ -365,3 +365,21 @@ footer .c{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:
 /* los textos sobre la portada de una obra llevan su propia sombra: se leen con cualquier imagen */
 .work-hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(0,0,0,.88) 0,rgba(0,0,0,.66) 34%,rgba(0,0,0,.30) 56%,rgba(0,0,0,0) 74%),linear-gradient(180deg,rgba(0,0,0,.72) 0,rgba(0,0,0,0) 20%)}
 .work-hero .in,.work-hero .score,.work-hero .crumb{z-index:2}.work-hero .crumb{color:var(--ink)}
+
+/* RADIO · MITSAKE RADIO, la emisora del sello: fotogramas de la emisora a corte y la canción que suena ahora */
+.radio{display:grid;--acc:#FF1E1E}
+.radio .st{position:relative;aspect-ratio:16/10;min-height:100%;min-width:100%;overflow:hidden;background:#0a0a0a;display:block}
+.radio .st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}
+.radio .st img.on{visibility:visible}
+.radio .tx{padding:36px var(--pad) 44px;display:grid;align-content:center;justify-items:start;gap:16px}
+.radio p{margin:0}
+.radio .air{display:flex;align-items:center;gap:10px}
+.radio .air i{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.radio h3{margin:0;font:200 clamp(44px,6vw,92px)/1 var(--mono);letter-spacing:-.04em;text-transform:uppercase;overflow-wrap:anywhere}
+.radio .ra-b{width:100%;height:2px;background:var(--line)}
+.radio .ra-b i{display:block;height:100%;background:var(--acc);transform:scaleX(0);transform-origin:0 50%}
+.radio .d{font-size:15px;line-height:1.65;color:#cfccc5;max-width:46ch;margin-top:10px}
+.radio .cta{font-size:14px;padding:12px 0}
+@media (min-width:980px){.radio{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.radio .tx{padding:48px var(--pad) 48px 48px;border-left:1px solid var(--line)}}
+/* con siete secciones, el menú y la marca no se pisan en ventanas medianas */
+@media (min-width:1081px) and (max-width:1400px){.nav{grid-template-columns:auto 1fr auto}}

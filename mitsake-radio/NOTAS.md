@@ -4,6 +4,7 @@ Emisora online del sello MITSAKE. Sin servidor: cada hora UTC se compone desde s
 
 - `radio.js`: programa, sintonización, sintonía (`IDENT`), lista y medición. Se genera: no editar a mano.
 - `core.js`, `worklet.js`, `worker.js`, `view.js`, `sounds.json`, imágenes: copia de `unhandled/` 1.1. En `core.js` cambia el orden al azar de las voces (Chrome y Safari ordenan distinto) y exporta `NAMEA`.
+- `now.js` (generado): dice qué suena ahora; lo usa la sección *MITSAKE RADIO* de la web de VØID_LOOM.
 - `tools/mk.py`: textos en inglés y español, datos para buscadores y medición. `BASE=https://dominio/ GC=codigo python3 mitsake-radio/tools/mk.py`.
 - **No cambiar `core.js` sin querer**: cambia las canciones, y quien tenga la versión antigua en caché oiría otras. Al tocar cualquier archivo, subir `?v=` en `mk.py`.
 
