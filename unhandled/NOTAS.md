@@ -1,0 +1,24 @@
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.0.0)
+
+**Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
+
+## Archivos
+- `core.js`: composición, síntesis, mezcla, errores, máster, WAV y MIDI. El mismo código suena en vivo y exporta.
+- `worker.js`: escribe los compases por adelantado y exporta. `worklet.js`: reproducción. `view.js`: imagen (WebGL2) y portadas. `app.js`: interacción. `midi.js`: DDJ-200.
+- `sounds.json`: 18 grabaciones para acordes y drones. Todo lo demás es síntesis.
+- `<máquina>.jpg`: 24 fotogramas por máquina (rojo = luz, verde = silueta, azul = profundidad). `<máquina>_xl.jpg`: imagen grande para portadas.
+- `?sala`: arranca sola y sin interfaz. `?seed=N`: una canción concreta.
+
+## Decisiones de Toni
+- El sonido de la versión 0.2.1 es la referencia («eran muy top»). Un intento de limpiar la mezcla (osciladores sin aristas, bombo afinado, ecualización por canción) quitó de 2 a 7 dB de subgrave en varias canciones y se descartó. No volver a tocarlo sin que lo escuche.
+- Encima de ese sonido: segunda voz en el pico, el tema que vuelve al final y elección de la mejor de doce canciones del mismo ritmo (`best()`).
+- Pantalla simple: ocho errores, KEEP, NEW SONG, AUTO / LIVE y EXPORT a la vista. El resto, en MORE.
+- Sello: MITSAKE (marca corta MTSK). Va en portadas, MP3 y ficha de cada lanzamiento.
+
+## Sin comprobar
+- Móvil real, DDJ-200 y la app instalada.
+
+## Créditos
+- Acordes y drones: Surge XT (GPLv3, el sonido resultante es libre) y VSCO 2 Community Edition (CC0).
+- Tipografías: Big Shoulders Display y Martian Mono (SIL OFL 1.1).
+- Codificador MP3: lamejs 1.2.1 (LGPL), sin modificar en `lame.min.js`. Código: https://github.com/zhuker/lamejs

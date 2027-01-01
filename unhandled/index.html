@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UNHANDLED</title>
+<meta name="description" content="UNHANDLED, a playable errorcore instrument by VØID_LOOM. It writes whole IDM and glitch songs on its own, lets you break them by hand with eight errors or by dragging the picture, edits the song by sections and exports MP3, WAV, MIDI and stems. Black machines on paper that tear into colour when the sound fails.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+@font-face{font-family:"Big Shoulders Display";font-weight:900;src:url(shoulders.woff2) format("woff2");font-display:block}@font-face{font-family:"Martian Mono";font-weight:400;src:url(mono4.woff2) format("woff2")}@font-face{font-family:"Martian Mono";font-weight:600;src:url(mono6.woff2) format("woff2")}
+:root{--bg:#ece9e1;--ink:#0b0b0b;--dim:rgba(11,11,11,.62);--ln:rgba(11,11,11,.2);--red:#e5101c;color-scheme:only light}
+.neg{--bg:#0a0a0a;--ink:#eeebe4;--dim:rgba(238,235,228,.66);--ln:rgba(238,235,228,.24)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0a0a;overscroll-behavior:none}
+body{font:400 11px/1.35 "Martian Mono",ui-monospace,Menlo,monospace;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;touch-action:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:relative;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 14px;pointer-events:none}
+header>*{pointer-events:auto}#nm{background:var(--bg);padding:5px 8px;margin:-1px 0 0 -2px}#nm b{display:block;font-weight:600}#nm span{color:var(--dim)}
+.sw{display:flex;border:1px solid var(--ink);background:var(--bg)}.sw button{padding:0 11px;height:40px;min-width:52px;font-weight:600}.sw .on{background:var(--ink);color:var(--bg)}
+#stage{flex:1;min-height:0;position:relative}
+#say{position:absolute;left:14px;bottom:12px;max-width:calc(100% - 28px);color:var(--bg);background:var(--ink);font-weight:600;pointer-events:none;padding:5px 8px}#say:empty{display:none}
+#dock{position:relative;background:var(--bg);border-top:1px solid var(--ink)}
+#map{display:flex;gap:2px;height:56px;padding:6px 14px 0;align-items:flex-end;touch-action:none}
+#map button{position:relative;height:50px;min-width:0;display:flex;align-items:flex-end;overflow:hidden}
+#map i{position:absolute;left:0;right:0;bottom:0;background:var(--ln)}#map u{position:absolute;left:0;bottom:0;background:var(--ink);width:0}
+#map em{position:absolute;left:0;top:1px;font:600 10px/1 "Martian Mono",monospace;white-space:nowrap}#map .cur em{color:var(--ink)}#map em{color:var(--dim)}
+#map .next{outline:2px solid var(--red);outline-offset:-2px}
+#more{position:absolute;right:0;bottom:0;width:min(440px,100%);background:var(--bg);border:1px solid var(--ink);border-width:1px 0 0;max-height:100%;overflow:hidden}#more[hidden]{display:none}
+nav{display:flex;padding:0 14px}nav button{flex:1;height:44px;color:var(--dim);border-bottom:1px solid var(--ln);font-weight:600}nav .on{color:var(--ink);border-bottom:3px solid var(--ink)}
+.pane{display:none;padding:12px 14px 10px;height:186px}.pane.on{display:block}.ft{display:flex;gap:6px;padding:0 14px 12px}.ft button{flex:1;height:38px;font-weight:600;color:var(--dim);border:1px solid var(--ln)}
+#hits.on{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#play{padding:10px 14px 14px}#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}#two button{height:50px;border:1px solid var(--ink);font:900 21px/1 "Big Shoulders Display",Impact,sans-serif}#two #nx,#two .on{background:var(--ink);color:var(--bg)}
+.pad{position:relative;border:1px solid var(--ink);text-align:left;padding:8px;font:900 21px/1 "Big Shoulders Display",Impact,sans-serif;overflow:hidden;min-height:0;height:78px;display:flex;flex-direction:column;justify-content:space-between;touch-action:none}
+.pad svg{display:block;width:100%;height:28px;overflow:visible}.pad path{fill:none;stroke:currentColor;stroke-width:2.5;vector-effect:non-scaling-stroke}.pad.hot{background:var(--ink);color:var(--bg)}.pad.auto{box-shadow:inset 0 -6px 0 var(--ink)}#hits .pad{height:100%;justify-content:flex-start;font-size:18px}
+#pl i{display:block;width:12px;height:14px;margin:auto;border:solid currentColor;border-width:0 4px}#pl.off i{border:0;border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent;height:0;width:0}
+#voc.on{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.vo{display:flex;flex-direction:column;gap:5px;min-width:0}.vo .n{height:30px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:900 14px/1 "Big Shoulders Display",Impact,sans-serif;width:100%}.vo.off .n{background:none;color:var(--ink)}
+.vo .f{position:relative;flex:1;border:1px solid var(--ln);touch-action:none;cursor:ns-resize}.vo .f i{position:absolute;left:0;right:0;bottom:0;background:var(--ln)}.vo .f u{position:absolute;left:0;right:0;bottom:0;background:var(--ink)}.vo.off .f u{opacity:.15}
+.vo .s{height:38px;border:1px solid var(--ink);font-weight:600;width:100%}
+#song .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}#song .row button{height:38px;border:1px solid var(--ink);font-weight:600;font-size:11px}#song .row button:active{background:var(--ink);color:var(--bg)}
+#song .rec{grid-column:span 2}#song p{margin:0 0 7px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#song .row .on{background:var(--ink);color:var(--bg)}#song .rec.on{background:var(--red)!important;color:#fff;border-color:var(--red)}
+#title{padding:0 8px;font:900 25px/1.05 "Big Shoulders Display",Impact,sans-serif!important}#meta{padding:2px 8px 0;display:block;white-space:pre}#nm{padding:5px 0 7px}.kp{display:flex;margin-top:5px;border-top:1px solid var(--ln)}.kp button{flex:1 0 auto;white-space:nowrap;height:36px;padding:0 8px;font-weight:600;text-align:left}.kp button+button{border-left:1px solid var(--ln)}.kp .on{background:var(--ink);color:var(--bg)}
+#shelf{position:fixed;inset:0;z-index:4;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px 14px;display:flex;flex-direction:column}#shelf[hidden]{display:none}.sh{display:flex;justify-content:space-between;align-items:center}.sh b{font:900 44px/1 "Big Shoulders Display",Impact,sans-serif}.sh button,.it button{height:42px;border:1px solid var(--ink);padding:0 14px;font-weight:600}
+#list{overflow-y:auto;flex:1;margin-top:12px;touch-action:pan-y}.it{display:flex;gap:10px;align-items:center;border-top:1px solid var(--ln);padding:10px 0;touch-action:pan-y}.it img{width:76px;height:76px;object-fit:cover;background:var(--ln)}.it div{flex:1;min-width:0}.it b{display:block;font:900 23px/1.1 "Big Shoulders Display",Impact,sans-serif}.it span{color:var(--dim)}
+.rt{display:flex;flex-direction:column;align-items:stretch;gap:6px}.rt .sw button{flex:1}
+.sheet{position:fixed;inset:0;z-index:4;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px 14px;display:flex;flex-direction:column}.sheet[hidden]{display:none}.bd{overflow-y:auto;flex:1;margin-top:12px;touch-action:pan-y;font-size:13px;line-height:1.5}
+.op{display:flex;gap:14px;align-items:center;border-top:1px solid var(--ln);padding:14px 0;max-width:860px}.op button{flex:none;width:118px;height:52px;background:var(--ink);color:var(--bg);font:900 23px/1 "Big Shoulders Display",Impact,sans-serif}.op button:disabled{opacity:.35}.op p,.hp p{margin:0}.hp{display:grid;grid-template-columns:118px 1fr;gap:14px;border-top:1px solid var(--ln);padding:12px 0;max-width:860px}.hp b{font:900 23px/1.1 "Big Shoulders Display",Impact,sans-serif}
+#big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:84px;width:min(300px,70%);background:var(--ink);color:var(--bg);font:900 44px/1 "Big Shoulders Display",Impact,sans-serif}#big[hidden]{display:none}.sala header,.sala #dock,.sala #say,.sala #go{display:none}.sala{cursor:none}
+#go{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;color:#eeebe4;z-index:5;background:linear-gradient(rgba(8,8,8,.45),rgba(8,8,8,.97) 55%);text-align:center}#go b{font:900 clamp(58px,17vw,150px)/.9 "Big Shoulders Display",Impact,sans-serif}#go p{max-width:34em;margin:0;font-size:13px;line-height:1.5}
+#go button{height:84px;width:100%;max-width:420px;background:#eeebe4;color:#0a0a0a;font:900 42px/1 "Big Shoulders Display",Impact,sans-serif}#go button:disabled{background:#3a3937;color:#d8d5ce;font-size:28px}
+#go[hidden]{display:none}
+@media(min-width:900px) and (min-height:480px){#play{display:grid;grid-template-columns:1fr 210px;gap:14px;padding:12px 18px 18px}#pads{grid-template-columns:repeat(8,1fr);gap:8px}.pad{height:112px;font-size:25px;padding:10px}.pad svg{height:42px}#two{grid-template-columns:1fr;margin:0;gap:8px}#two button{height:52px}#map{padding:8px 18px 0}header{padding:16px 18px}#say{left:18px;font-size:13px}#more{border-left-width:1px}}
+@media(max-height:560px) and (min-width:560px){#play{display:grid;grid-template-columns:1fr 130px;gap:8px;padding:8px 14px 10px}#pads{grid-template-columns:repeat(8,1fr)}.pad{height:62px;font-size:16px;padding:6px}.pad svg{height:20px}#two{grid-template-columns:1fr;margin:0}#two button{height:28px;font-size:15px}#map{height:38px;padding-top:3px}#map button{height:34px}.pane{height:150px}#song .row button{height:30px}nav button{height:34px}.ft button{height:30px}.ft{padding-bottom:6px}}
+</style></head><body>
+<canvas id="cv" aria-label="The machine. Drag it to scratch the last bar."></canvas>
+<div id="app">
+<header><div id="nm"><b id="title">UNHANDLED</b><span id="meta">VØID_LOOM</span></div>
+<div class="sw"><button id="pl" aria-label="Pause"><i></i></button><button id="mL" aria-pressed="false" aria-label="LIVE: this part repeats and the errors are yours">AUTO</button><button id="bx">EXPORT</button><button id="bm" aria-expanded="false">MORE</button></div></header>
+<div id="stage"><button id="big" hidden>PLAY</button><div id="say" aria-live="polite"></div>
+<div id="more" hidden><nav><button data-p="song" class="on">EDIT</button><button data-p="voc">VOICES</button><button data-p="hits">HITS</button></nav>
+<div id="panes"><div id="song" class="pane on"><p id="info"></p><div class="row" id="ed"></div><div class="row"><button data-e="rew">REWRITE</button><button data-e="beat">NEW BEAT</button><button data-e="slow">SLOWER</button><button data-e="fast">FASTER</button></div><div class="row"><button data-e="undo">UNDO</button><button data-e="back">BACK</button><button data-e="rec" class="rec">REC</button></div></div>
+<div id="voc" class="pane"></div><div id="hits" class="pane"></div></div>
+<div class="ft"><button id="kept">KEPT 0</button><button id="bh">HELP</button></div></div></div>
+<div id="dock"><div id="map" aria-label="The song, section by section"></div>
+<div id="play"><div id="pads"></div><div id="two"><button id="keep">KEEP</button><button id="nx">NEW SONG</button></div></div></div></div>
+<div id="shelf" hidden><div class="sh"><b>KEPT</b><button id="shx">CLOSE</button></div><div id="list"></div></div>
+<div id="exps" class="sheet" hidden><div class="sh"><b>EXPORT</b><button data-close>CLOSE</button></div><div class="bd" id="exl"></div></div>
+<div id="help" class="sheet" hidden><div class="sh"><b id="hh">HELP</b><button data-close>CLOSE</button></div><div class="bd" id="hl"></div></div>
+<div id="go"><b>UNHANDLED</b><button id="st" disabled>LOADING 0%</button><p id="gp"></p></div>
+<script>window.VER="?v=7"</script><script src="view.js?v=7"></script><script src="app.js?v=7"></script><script src="midi.js?v=7"></script></body></html>
