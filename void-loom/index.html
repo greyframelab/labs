@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../semilla/fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=20270101ui">
+<link rel="stylesheet" href="site.css?v=20270101uj">
 </head>
 <body class="at-top">
 <nav class="nav s" aria-label="Main">
@@ -130,9 +130,9 @@
   <div class="c s"><span>© 2026 VØID_LOOM</span><a href="../" data-i="ft.lab">Greyframe Labs</a></div>
 </footer>
 
-<script src="hero.js?v=20270101ui"></script>
-<script src="data.js?v=20270101ui"></script>
-<script src="site.js?v=20270101ui"></script>
+<script src="hero.js?v=20270101uj"></script>
+<script src="data.js?v=20270101uj"></script>
+<script src="site.js?v=20270101uj"></script>
 <script>
 /* HOME: índice de obras por estado */
 window.PAGE_ES={
@@ -236,7 +236,7 @@ document.getElementById('q-prev').onclick=()=>{QI=(QI-1+QIDS.length)%QIDS.length
 document.getElementById('q-next').onclick=()=>{QI=(QI+1)%QIDS.length;renderQuote();qAuto();};
 
 /* hero */
-const FOCO={unhandled:[.50,.45],'still-seen':[.59,.30],nobody:[.50,.38],cortex:[.66,.52],'the-listener':[.45,.40],'blind-spot':[.5,.47],rostro:[.5,.40],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],sever:[.55,.45]}; // centro de interés [x,y] de cada imagen y, si hace falta, sufijo; por defecto el centro
+const FOCO={unhandled:[.53,.40],'still-seen':[.59,.30],nobody:[.50,.38],cortex:[.66,.52],'the-listener':[.45,.40],'blind-spot':[.5,.47],rostro:[.5,.40],'event-horizon':[.5,.44],spawn:[.62,.45],'out-of-true':[.5,.49],'no-architect':[.42,.42],hotplug:[.49,.50,'-2'],'all-clear':[.60,.40],was:[.36,.46],static:[.45,.40],pathogen:[.5,.42],sever:[.55,.45]}; // centro de interés [x,y] de cada imagen y, si hace falta, sufijo; por defecto el centro
 const FUERA=['semilla','ojo']; // aún por subir de nivel: no salen en la cabecera
 const RIDS=INSTALL.filter(id=>!FUERA.includes(id)&&WORKS[id]); for(let i=RIDS.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [RIDS[i],RIDS[j]]=[RIDS[j],RIDS[i]]; } // orden aleatorio en cada visita
 { const i=RIDS.indexOf(PRIMERA); if(i>0) RIDS.unshift(RIDS.splice(i,1)[0]); } // la primera de la cabecera es siempre esta (decisión de Toni, 1 ene 2027)
@@ -244,7 +244,8 @@ const REEL=Object.fromEntries(RIDS.map(id=>[id,FOCO[id]||[.5,.45]]));
 const VERT=matchMedia('(max-aspect-ratio:3/4)').matches; // en vertical, si la obra tiene imagen propia para móvil (imgV en data.js), se usa esa
  let HI=0, HW=-1; // HW: obra pedida con las flechas, mientras llega
 const hFill=document.getElementById('h-fill');
-const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),RIDS.map(id=>VERT&&WORKS[id].imgV?{src:WORKS[id].imgV,f:[.5,.36]}:{src:`img/${id}${REEL[id][2]||''}.jpg`,f:REEL[id]}),i=>{ if(HW>=0&&i!==HW) return; HW=-1; HI=i; renderHero(); },k=>{ hFill.style.transform=`scaleX(${k.toFixed(4)})`; });
+const ROTA={unhandled:['img/unhandled-2.jpg','img/unhandled-3.jpg']}; // obras que se rompen en la portada y las imágenes que asoman entre las tiras
+const hero=VLHero(document.getElementById('top'),document.getElementById('reel'),RIDS.map(id=>VERT&&WORKS[id].imgV?{src:WORKS[id].imgV,f:[.5,.36],err:ROTA[id]}:{src:`img/${id}${REEL[id][2]||''}.jpg`,f:REEL[id],err:ROTA[id]}),i=>{ if(HW>=0&&i!==HW) return; HW=-1; HI=i; renderHero(); },k=>{ hFill.style.transform=`scaleX(${k.toFixed(4)})`; });
 function heroGo(d){ HI=HW=(HI+d+RIDS.length)%RIDS.length; hero.go(HI); renderHero(); }
 document.getElementById('h-prev').onclick=()=>heroGo(-1); document.getElementById('h-next').onclick=()=>heroGo(1);
 function renderHero(){ const id=RIDS[HI], w=WORKS[id], es=LANG==='es'; if(!w) return;
