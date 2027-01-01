@@ -10,6 +10,7 @@ La pieza `unhandled/` empaquetada para Windows y Mac (Electron). Instrumento de 
 - **MORE**: editar la parte, voces y golpes sueltos.
 - **Teclado**: `Q`-`I` errores · `A`-`K` golpes · `1`-`8` silenciar voces · `Z` `X` tamaño del corte · `N` canción nueva · espacio, pausa.
 - **DDJ-200** (permiso MIDI ya concedido): pads izquierdos, errores; con SHIFT, silenciar voz; pads derechos, golpes; jog izquierdo, scratch; fader izquierdo, tamaño del corte; PLAY izquierdo, pausa; PLAY derecho, AUTO / LIVE; CUE, parte anterior y siguiente; SYNC, canción nueva.
+- **VIDEO OUT** (en MORE): abre la imagen sola, sin botones. Con segunda pantalla o proyector, va allí a pantalla completa.
 - **Modo sala** (menú Unhandled): arranca sola, a pantalla completa y sin botones.
 
 Se genera sola con GitHub Actions (`.github/workflows/unhandled-app.yml`) al cambiar `unhandled/` o `unhandled-app/` en main. Los ejecutables quedan en la release `unhandled-app-latest`.

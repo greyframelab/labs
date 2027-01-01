@@ -54,7 +54,17 @@ function createWindow() {
     webPreferences: { backgroundThrottling: false },
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); if (CONCERT) setFull(win, true); });
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // VIDEO OUT abre la ventana de salida: va sola a la segunda pantalla, completa y sin marco (con una sola pantalla, se abre en ventana)
+  const outDisplay = () => { const cur = displayOf(win); return screen.getAllDisplays().find((d) => d.id !== cur.id) || null; };
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/salida\.html/.test(url)) return { action: 'allow', overrideBrowserWindowOptions: { frame: !outDisplay(), backgroundColor: '#000000', title: 'VØID_LOOM · UNHANDLED · SALIDA', autoHideMenuBar: true, webPreferences: { backgroundThrottling: false } } };
+    if (/^https?:/.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('did-create-window', (w) => {
+    const d = outDisplay(); if (d) { w.setBounds(d.bounds); setFull(w, true); }
+    if (win) win.once('closed', () => { if (!w.isDestroyed()) w.destroy(); });
+  });
   if (CONCERT) win.webContents.on('before-input-event', (e, i) => { if (i.key === 'Escape') e.preventDefault(); });
   win.webContents.on('render-process-gone', () => { if (!win.isDestroyed()) win.loadURL(pageURL()); });
   win.on('close', (e) => {

@@ -12,7 +12,7 @@ body{font:400 11px/1.35 "Martian Mono",ui-monospace,Menlo,monospace;color:var(--
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;touch-action:none;cursor:pointer}
 button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cv{object-fit:cover;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 header{position:relative;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 14px;pointer-events:none}
 header>*{pointer-events:auto}#nm{background:var(--bg);padding:5px 8px;margin:-1px 0 0 -2px}#nm b{display:block;font-weight:600}#nm span{color:var(--dim)}
 .sw{display:flex;border:1px solid var(--ink);background:var(--bg)}.sw button{padding:0 11px;height:40px;min-width:52px;font-weight:600}.sw .on{background:var(--ink);color:var(--bg)}
@@ -26,7 +26,7 @@ header>*{pointer-events:auto}#nm{background:var(--bg);padding:5px 8px;margin:-1p
 #map .next{outline:2px solid var(--red);outline-offset:-2px}
 #more{position:absolute;right:0;bottom:0;width:min(440px,100%);background:var(--bg);border:1px solid var(--ink);border-width:1px 0 0;max-height:100%;overflow:hidden}#more[hidden]{display:none}
 nav{display:flex;padding:0 14px}nav button{flex:1;height:44px;color:var(--dim);border-bottom:1px solid var(--ln);font-weight:600}nav .on{color:var(--ink);border-bottom:3px solid var(--ink)}
-.pane{display:none;padding:12px 14px 10px;height:186px}.pane.on{display:block}.ft{display:flex;gap:6px;padding:0 14px 12px}.ft button{flex:1;height:38px;font-weight:600;color:var(--dim);border:1px solid var(--ln)}
+.pane{display:none;padding:12px 14px 10px;height:186px}.pane.on{display:block}.ft{display:flex;gap:6px;padding:0 14px 12px}.ft .on{background:var(--ink);color:var(--bg)!important}.ft button{flex:1;height:38px;font-weight:600;color:var(--dim);border:1px solid var(--ln)}
 #hits.on{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#play{padding:10px 14px 14px}#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}#two button{height:50px;border:1px solid var(--ink);font:900 21px/1 "Big Shoulders Display",Impact,sans-serif}#two #nx,#two .on{background:var(--ink);color:var(--bg)}
 .pad{position:relative;border:1px solid var(--ink);text-align:left;padding:8px;font:900 21px/1 "Big Shoulders Display",Impact,sans-serif;overflow:hidden;min-height:0;height:78px;display:flex;flex-direction:column;justify-content:space-between;touch-action:none}
 .pad svg{display:block;width:100%;height:28px;overflow:visible}.pad path{fill:none;stroke:currentColor;stroke-width:2.5;vector-effect:non-scaling-stroke}.pad.hot{background:var(--ink);color:var(--bg)}.pad.auto{box-shadow:inset 0 -6px 0 var(--ink)}#hits .pad{height:100%;justify-content:flex-start;font-size:18px}
@@ -59,11 +59,11 @@ nav{display:flex;padding:0 14px}nav button{flex:1;height:44px;color:var(--dim);b
 <div id="more" hidden><nav><button data-p="song" class="on">EDIT</button><button data-p="voc">VOICES</button><button data-p="hits">HITS</button></nav>
 <div id="panes"><div id="song" class="pane on"><p id="info"></p><div class="row" id="ed"></div><div class="row"><button data-e="rew">REWRITE</button><button data-e="beat">NEW BEAT</button><button data-e="slow">SLOWER</button><button data-e="fast">FASTER</button></div><div class="row"><button data-e="undo">UNDO</button><button data-e="back">BACK</button><button data-e="rec" class="rec">REC</button></div></div>
 <div id="voc" class="pane"></div><div id="hits" class="pane"></div></div>
-<div class="ft"><button id="kept">KEPT 0</button><button id="bh">HELP</button></div></div></div>
+<div class="ft"><button id="kept">KEPT 0</button><button id="vo">VIDEO OUT</button><button id="bh">HELP</button></div></div></div>
 <div id="dock"><div id="map" aria-label="The song, section by section"></div>
 <div id="play"><div id="pads"></div><div id="two"><button id="keep">KEEP</button><button id="nx">NEW SONG</button></div></div></div></div>
 <div id="shelf" hidden><div class="sh"><b>KEPT</b><button id="shx">CLOSE</button></div><div id="list"></div></div>
 <div id="exps" class="sheet" hidden><div class="sh"><b>EXPORT</b><button data-close>CLOSE</button></div><div class="bd" id="exl"></div></div>
 <div id="help" class="sheet" hidden><div class="sh"><b id="hh">HELP</b><button data-close>CLOSE</button></div><div class="bd" id="hl"></div></div>
 <div id="go"><b>UNHANDLED</b><button id="st" disabled>LOADING 0%</button><p id="gp"></p></div>
-<script>window.VER="?v=7"</script><script src="view.js?v=7"></script><script src="app.js?v=7"></script><script src="midi.js?v=7"></script></body></html>
+<script>window.VER="?v=8"</script><script src="view.js?v=8"></script><script src="app.js?v=8"></script><script src="midi.js?v=8"></script></body></html>

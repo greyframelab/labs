@@ -7,6 +7,7 @@
 - `worker.js`: escribe los compases por adelantado y exporta. `worklet.js`: reproducción. `view.js`: imagen (WebGL2) y portadas. `app.js`: interacción. `midi.js`: DDJ-200.
 - `sounds.json`: 18 grabaciones para acordes y drones. Todo lo demás es síntesis.
 - `<máquina>.jpg`: 24 fotogramas por máquina (rojo = luz, verde = silueta, azul = profundidad). `<máquina>_xl.jpg`: imagen grande para portadas.
+- `salida.html`: VIDEO OUT, la imagen sola para el proyector. La consola dibuja una vez y las dos ventanas la muestran.
 - `?sala`: arranca sola y sin interfaz. `?seed=N`: una canción concreta.
 
 ## Decisiones de Toni
@@ -16,7 +17,7 @@
 - Sello: MITSAKE (marca corta MTSK). Va en portadas, MP3 y ficha de cada lanzamiento.
 
 ## Sin comprobar
-- Móvil real, DDJ-200 y la app instalada.
+- Móvil real, DDJ-200 y la app instalada (incluida VIDEO OUT en un proyector).
 
 ## Créditos
 - Acordes y drones: Surge XT (GPLv3, el sonido resultante es libre) y VSCO 2 Community Edition (CC0).
