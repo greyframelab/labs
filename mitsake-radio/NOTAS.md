@@ -11,6 +11,9 @@ Emisora online del sello MITSAKE. Sin servidor: cada hora UTC se compone desde s
 ## Salida de sonido
 En el móvil, la música va directa al altavoz (`ctx.destination`, `latencyHint: 'playback'`) con 20 s de compases escritos por delante. Antes pasaba por un `MediaStream` y un `<audio>`, que guarda mucho menos colchón; Toni notó cortes en el teléfono. Un `<audio>` con 10 s de silencio en bucle mantiene el reproductor del sistema.
 
+## Nombres
+`CORE.title((hora * 28 + puesto) % 6557)`: no se repite ninguno en casi 10 días. No añadir ni quitar palabras de `NA`/`NB` sin mantener 79 y 83.
+
 ## Me gusta
 El corazón guarda la canción que suena (o cualquiera del programa) en `localStorage.mitsakeLikes`, solo en ese navegador. COPIAR LISTA da nombre, código, hora UTC, semilla y versión: con la hora y la versión del motor se puede volver a generar la canción exacta.
 

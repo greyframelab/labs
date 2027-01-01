@@ -15,11 +15,11 @@ let off = 0; const now = () => Date.now() / 1000 + off; /* seconds, corrected wi
 const hm = t => new Date((t - off) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }), ms = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 /* ---------- the programme ---------- */
 const PG = new Map();
-function hour(h) { if (PG.has(h)) return PG.get(h); const a = [], end = (h + 1) * HR, used = new Set(); let t = h * HR, p = null, k = 0;
+function hour(h) { if (PG.has(h)) return PG.get(h); const a = [], end = (h + 1) * HR; let t = h * HR, p = null, k = 0;
   const len = s => CORE.total(s) * s.bar / CORE.SR, pick = m => CORE.best(CORE.hash(h, a.length, 7, m) % 1e9, p);
   while (end - t > 20) { const rem = end - t; let s = pick(0); /* the last songs are chosen by length, so the hour closes without a hole */
     if (rem < 760) { let b = -1e9; for (let m = 0; m < 50; m++) { const c = pick(m), r = rem - len(c), w = r <= 0 ? r * .2 : -Math.min(...[[125, 185], [265, 370], [400, 999]].map(([x, y]) => r < x ? x - r : r > y ? r - y : 0)); if (w > b) { b = w; s = c; } if (w > -2) break; } }
-    const [c, n0] = s.name.split(' · '); let n1 = n0; for (let q = 0; used.has(n1) && q < CORE.NAMEA.length; q++) n1 = CORE.NAMEA[(CORE.hash(s.seed, 3) + q) % CORE.NAMEA.length]; used.add(n1); s.name = c + ' · ' + n1;
+    s.name = s.name.split(' · ')[0] + ' · ' + CORE.title((h * 28 + a.length) % 6557);
     const bar = s.bar / CORE.SR, all = CORE.total(s), n = Math.min(all, Math.floor(rem / bar)); p = s; a.push({ id: h * 100 + a.length, song: s, t, bar, n, cut: n < all, end: t + n * bar }); t += n * bar; }
   PG.set(h, a); if (PG.size > 4) PG.delete(PG.keys().next().value); return a; }
 function slot(t) { const h = Math.floor(t / HR), a = hour(h); return a.find(e => t < e.end) || hour(h + 1)[0]; }
@@ -58,7 +58,7 @@ const CODE = (document.querySelector('meta[name=goatcounter]') || {}).content, c
 if (CODE) { const s = document.createElement('script'); s.async = true; s.dataset.goatcounter = `https://${CODE}.goatcounter.com/count`; s.src = 'https://gc.zgo.at/count.js'; document.head.append(s); }
 let mins = 0, t0 = 0; setInterval(() => { const n = Date.now(); if (on && cur && t0) { const a = Math.floor(mins), b = Math.floor(mins += Math.min(2, (n - t0) / 6e4)); for (const m of [1, 5, 15, 30, 60, 120]) if (a < m && b >= m) count(`radio-${m}-min`, `Listened ${m} min`); } t0 = n; }, 15e3);
 /* ---------- what you read ---------- */
-function paint() { document.body.classList.toggle('on', on); $('pl').setAttribute('aria-label', on ? T('Parar', 'Stop') : T('Escuchar', 'Play')); const e = on && cur || slot(now()), s = e.song, [c, w] = s.name.split(' · '); $('nm').textContent = w; heart($('lk'), e, w); $('mt').textContent = on && !cur ? T('Sintonizando', 'Tuning in') : on ? `${c}, ${s.bpm} BPM` : T('Suena ahora, para todos a la vez', 'On now, the same for everyone'); const q = next(e); $('nx').textContent = `${hm(q.t)}  ${q.song.name.split(' · ')[1]}`; paint.e = e;
+function paint() { document.body.classList.toggle('on', on); $('pl').setAttribute('aria-label', on ? T('Parar', 'Stop') : T('Escuchar', 'Play')); const e = on && cur || slot(now()), s = e.song, [c, w] = s.name.split(' · '); { const q = $('nm'); if (q.dataset.w !== w + innerWidth) { q.dataset.w = w + innerWidth; q.textContent = w; q.style.fontSize = ''; const k = q.clientWidth / q.scrollWidth; if (k < 1) q.style.fontSize = Math.floor(parseFloat(getComputedStyle(q).fontSize) * k * .98) + 'px'; } } heart($('lk'), e, w); $('mt').textContent = on && !cur ? T('Sintonizando', 'Tuning in') : on ? `${c}, ${s.bpm} BPM` : T('Suena ahora, para todos a la vez', 'On now, the same for everyone'); const q = next(e); $('nx').textContent = `${hm(q.t)}  ${q.song.name.split(' · ')[1]}`; paint.e = e;
   if ('mediaSession' in navigator && on && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: w, artist: 'MITSAKE RADIO', album: c }); }
 let tab = 0;
 function row(e, w, dur, hot) { const l = document.createElement('li'); l.innerHTML = '<span></span><b></b><span></span><button class="hb">' + HEART + '</button>'; l.children[0].textContent = e.when || hm(e.t); l.children[1].textContent = w; l.children[2].textContent = dur; const h = l.children[3]; heart(h, e, w); h.onclick = () => { like(e); heart(h, e, w); paint(); if (tab) list(); }; if (hot) l.className = 'c'; $('li').append(l); }
