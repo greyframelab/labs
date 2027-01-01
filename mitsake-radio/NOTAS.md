@@ -8,6 +8,9 @@ Emisora online del sello MITSAKE. Sin servidor: cada hora UTC se compone desde s
 - `tools/mk.py`: textos en inglés y español, datos para buscadores y medición. `BASE=https://dominio/ GC=codigo python3 mitsake-radio/tools/mk.py`.
 - **No cambiar `core.js` sin querer**: cambia las canciones, y quien tenga la versión antigua en caché oiría otras. Al tocar cualquier archivo, subir `?v=` en `mk.py`.
 
+## Salida de sonido
+En el móvil, la música va directa al altavoz (`ctx.destination`, `latencyHint: 'playback'`) con 20 s de compases escritos por delante. Antes pasaba por un `MediaStream` y un `<audio>`, que guarda mucho menos colchón; Toni notó cortes en el teléfono. Un `<audio>` con 10 s de silencio en bucle mantiene el reproductor del sistema.
+
 ## Medición
 GoatCounter, sin cookies. Apagada hasta poner el código (`GC=`). Cuenta visitas, `radio-play`, `radio-share` y `radio-1/5/15/30/60/120-min`.
 
