@@ -1,4 +1,4 @@
-# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.6.0)
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.6.1)
 
 **Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
 
@@ -24,6 +24,7 @@
 - **Canciones Ochre** (1.4.0, `song.pret`): 1 de cada 10. Acordes dóricos anchos, notas sueltas de teclado, caja seca (TUBE o PING) y los mismos errores que el resto. Solo en ritmos LIMP, HALF y SEVEN. De cuatro pruebas, Toni eligió OVERFLOW (9764168) y UNDERRUN (7182574). Son un añadido: el resto de canciones no cambia, para que la radio siga siendo variada.
 - **Efectos** (1.5.0, `song.fx`): poco presentes y variados, por decisión de Toni. Algo más de la mitad de las canciones no lleva ninguno; el resto, uno o dos. Delay (`ECHO`, 6 tipos): solo en finales de frase, y pierde el tempo cuando salta un error. Flanger (`FLG`, 4 tipos): de camino al pico o en las calmas, sin tocar bombo ni bajo. Fallos de transmisión (`GL`): LOWRATE (códec sin datos), DESYNC (el canal derecho se retrasa) y CROSSTALK (el bajo se cuela en la batería). Las canciones guardadas de antes no llevan `fx` y suenan igual.
 - **Vuelta al primer motor** (1.6.0, `song.a`): Toni notó que las canciones perdían calidad y la esencia errorcore, y de tres pruebas eligió la primera versión (0.2.1). `compose` vuelve a ese motor en unas 6 de cada 7 canciones y conserva lo que le gustó: Surge y VSCO, tres familias de batería (tipo Elektron, grabadas, originales), efectos, bajo limitado al bombo, detalle al doble de velocidad en las lentas (`song.dt`), más error en el pico y melodía al 30 %. Los synths por código son invitados (3 de cada 10). El resto son las canciones Ochre, sin cambios.
+- **Sin lentas** (1.6.1): a Toni no le suenan bien. `best` no devuelve nada por debajo de 105 BPM (DUB ya no sale; STAGGER y TRIAD suben de tempo) y da más peso a las rápidas: 1 de cada 3 pasa de 148 BPM.
 - **Descartado** (1 ene 2027): melodías de pregunta y respuesta, y el error como gancho cada dos compases.
 - Probado y retirado: más melodías, errores más frecuentes y pads de cinco voces. Sonaba recargado y se cortaba en el móvil (33 % del tiempo en el compás más pesado, frente al 11 % actual). **Un cambio cada vez, oído aparte, antes de tocar esto.**
 
