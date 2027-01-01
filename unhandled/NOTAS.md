@@ -1,4 +1,4 @@
-# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.2.0)
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.3.0)
 
 **Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
 
@@ -10,10 +10,18 @@
   - VSCO 2 CE: arpa, pizzicato de chelo, piano · chelos, violas, trompa · chelo grave.
   - En la 1.1, golpes, bajo, errores y mezcla no cambian. Niveles medidos contra los sonidos anteriores.
   - Desde la 1.2, 41 golpes grabados (WAV): `K0-K11` bombos, `S0-S13` cajas, `H0-H14` platos y percusión, del banco de DAEMON (Surge XT, VSCO 2 CE y Freesound CC0). Sin breaks ni golpes de tráiler.
-  - El kit principal (`song.sound`) sigue siendo siempre de los 30 sintéticos. `song.kits` lleva el segundo kit (BOOT, FAULT, STALL, DRIFT, SWAP, LEAK) y el de respuestas. Notas, golpes y errores no cambian: solo el timbre de 1 de cada 5 golpes. Las canciones guardadas antes no tienen `kits` y suenan igual.
+  - (1.2) El kit principal (`song.sound`) sigue siendo siempre de los 30 sintéticos. `song.kits` lleva el segundo kit (BOOT, FAULT, STALL, DRIFT, SWAP, LEAK) y el de respuestas. Notas, golpes y errores no cambian: solo el timbre de 1 de cada 5 golpes. Las canciones guardadas antes no tienen `kits` y suenan igual.
 - `<máquina>.jpg`: 24 fotogramas por máquina (rojo = luz, verde = silueta, azul = profundidad). `<máquina>_xl.jpg`: imagen grande para portadas.
 - `salida.html`: VIDEO OUT, la imagen sola para el proyector. La consola dibuja una vez y las dos ventanas la muestran.
 - `?sala`: arranca sola y sin interfaz. `?seed=N`: una canción concreta.
+
+## Sonido MITSAKE (1.3.0, aprobado por Toni: «es nuestro sonido»)
+- **Cajas de ritmos** (`MAQ`): ocho, sintetizadas aquí, sin muestras de marcas: NINE, EIGHT, SIX, FM, TWELVE, TUBE, PING, CRUSH. Cada canción toca una de principio a fin, break incluido (`song.mq`; 0 = batería clásica, 1 de cada 9).
+- **Cambios por paso** (`song.lock`, `song.lb`, `song.ll`): ciertos pasos fijan su tono, duración, filtro o grano, siempre en el mismo sitio.
+- **Synths** (`syn`, `SB`, `SL`, `SP`): FM, tabla de ondas, pulso, sync y sierra, con movimiento a tempo. Conviven con los anteriores.
+- **Melodía en torno al 30 % de los compases** (`song.sing`): picos, una parte media y una calma; dice algo y calla.
+- **Bajos**: a medio camino entre los de antes y una prueba más fuerte (+2 dB entre 90 y 250 Hz). Cuatro con más cuerpo en menos de la mitad de las canciones.
+- Probado y retirado: más melodías, errores más frecuentes y pads de cinco voces. Sonaba recargado y se cortaba en el móvil (33 % del tiempo en el compás más pesado, frente al 11 % actual). **Un cambio cada vez, oído aparte, antes de tocar esto.**
 
 ## Decisiones de Toni
 - El sonido de la versión 0.2.1 es la referencia («eran muy top»). Un intento de limpiar la mezcla (osciladores sin aristas, bombo afinado, ecualización por canción) quitó de 2 a 7 dB de subgrave en varias canciones y se descartó. No volver a tocarlo sin que lo escuche.
