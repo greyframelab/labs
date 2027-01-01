@@ -50,6 +50,51 @@ const S = { /* ten of each, and every song tunes its own */
     return fadeOut(norm(svf(svf(y, 2, m === 2 ? 700 : 2200, .7), 0, 8800, .7)), 4);
   },
 };
+/* ---------- drum machines: each one is built a different way, and a song plays one of them from start to end ----------
+   every machine has 2 kicks, 2 backbeats (snare, clap) and 3 tops (closed, open, percussion) */
+const TAUM = Math.PI * 2, sqr = p => (p % 1) < .5 ? 1 : -1, tri = p => { const q = p % 1; return q < .5 ? 4 * q - 1 : 3 - 4 * q; };
+const gen = (s, f) => { const y = sec(s); for (let i = 0; i < y.length; i++) y[i] = f(i / SR, i); return y; };
+const lpf = (x, f, q = .7) => svf(x, 0, f, q), bpf = (x, f, q = 1) => svf(x, 1, f, q), hpf = (x, f, q = .7) => svf(x, 2, f, q), mixd = (...a) => { const y = new Float32Array(Math.max(...a.map(q => q[0].length))); for (const [x, g, at = 0] of a) for (let i = 0; i < x.length && i + at < y.length; i++) y[i + at] += x[i] * g; return y; };
+const satur = (x, d) => { const k = Math.tanh(d); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * d) / k; return x; };
+const grit = (x, bits, rate) => { const q = 2 ** (bits - 1), st = SR / rate; let h = 0, c = 0; for (let i = 0; i < x.length; i++) { if (i >= c) { h = Math.round(x[i] * q) / q; c += st; } x[i] = h; } return x; };
+const sweep = (s, f0, f1, tau, dec, wave = Math.sin, hold = 0) => { let p = 0; return gen(s, t => { p += (f1 + (f0 - f1) * Math.exp(-t / tau)) / SR; return (wave === Math.sin ? Math.sin(p * TAUM) : wave(p)) * (t < hold ? 1 : Math.exp(-(t - hold) / dec)); }); };
+const nz = (s, r, dec) => gen(s, t => (r() * 2 - 1) * Math.exp(-t / dec)), metal = (s, fs, dec) => { const p = fs.map(() => 0); return gen(s, t => { let v = 0; for (let k = 0; k < fs.length; k++) { p[k] += fs[k] / SR; v += sqr(p[k]); } return v / fs.length * Math.exp(-t / dec); }); };
+const claps = (s, r, f, q, gap, tail) => { const n = nz(s, r, 99), e = t => (t < gap * 3 ? Math.exp(-(t % gap) / (gap * .32)) : .75 * Math.exp(-(t - gap * 3) / tail)); return gen(s, (t, i) => n[i] * e(t)).length && bpf(gen(s, (t, i) => n[i] * e(t)), f, q); };
+const MAQ = [
+  { /* NINE: triangle that dives into a soft sine, noise with air, sampled metal */
+    k: [r => satur(mixd([sweep(.5, 260, 50 + r() * 6, .024, .13, Math.sin, .03), 1], [hpf(nz(.02, r, .0035), 1500), .5]), 1.9), r => satur(mixd([sweep(.42, 420, 55 + r() * 8, .016, .09, Math.sin, .02), 1], [hpf(nz(.02, r, .002), 3000), .8]), 3.4)],
+    s: [r => mixd([sweep(.2, 330, 185, .012, .045, tri), .7], [sweep(.2, 480, 330, .01, .03, tri), .4], [hpf(nz(.3, r, .075), 1400), .55]), r => claps(.34, r, 1150, 1.4, .0105, .07)],
+    t: [r => hpf(grit(mixd([metal(.09, [263, 400, 421, 474, 587, 845].map(f => f * 3.1), .02), .8], [nz(.09, r, .018), .5]), 6, 30000), 6200), r => hpf(grit(mixd([metal(.34, [263, 400, 421, 474, 587, 845].map(f => f * 3.1), .11), .8], [nz(.34, r, .1), .5]), 6, 30000), 5600), r => satur(bpf(mixd([sweep(.06, 520, 500, .01, .012, tri), 1], [sweep(.06, 1010, 1000, .01, .008, tri), .8]), 1100, 1.2), 3)] },
+  { /* EIGHT: long pure bass, two drums and a little hiss, a cowbell */
+    k: [r => satur(mixd([sweep(.95, 130, 46 + r() * 5, .012, .3), 1], [lpf(nz(.01, r, .002), 1800), .35]), 1.25), r => satur(sweep(.55, 170, 52 + r() * 6, .02, .15), 2.4)],
+    s: [r => mixd([sweep(.2, 190, 178, .01, .06), .8], [sweep(.2, 345, 330, .01, .035), .45], [hpf(nz(.22, r, .05), 2600), .4]), r => mixd([claps(.5, r, 1000, 2, .011, .1), 1], [bpf(nz(.5, r, .13), 1500, .8), .16])],
+    t: [r => hpf(bpf(metal(.07, [205, 304, 370, 523, 540, 800], .017), 8600, 1.4), 6400), r => hpf(bpf(metal(.42, [205, 304, 370, 523, 540, 800], .15), 7800, 1.1), 5200), r => bpf(metal(.3, [540, 800], .07), 900, 1.1)] },
+  { /* SIX: small, dry, tin */
+    k: [r => satur(mixd([sweep(.26, 118, 62 + r() * 6, .014, .06), 1], [sweep(.1, 240, 128, .01, .02), .5]), 1.5), r => satur(sweep(.2, 200, 70 + r() * 8, .01, .045), 3)],
+    s: [r => mixd([sweep(.14, 240, 210, .008, .028), .6], [hpf(nz(.18, r, .038), 2200), .7]), r => bpf(nz(.12, r, .022), 1900, 2)],
+    t: [r => hpf(metal(.06, [245, 306, 365, 415, 437, 619].map(f => f * 1.7), .011), 7000, 1.2), r => hpf(metal(.26, [245, 306, 365, 415, 437, 619].map(f => f * 1.7), .075), 6400, 1.2), r => sweep(.22, 230, 150 + r() * 40, .02, .05)] },
+  { /* FM: two operators, feedback, ratios that never agree */
+    k: [0, 1].map(v => r => { const f = 48 + r() * 8, ra = [1.41, .5][v], ix = [9, 14][v]; let p = 0, m = 0, fb = 0; return satur(gen(.45, t => { p += (f + [230, 420][v] * Math.exp(-t / [.022, .012][v])) / SR; m += f * ra * 4 / SR; fb = Math.sin(m * TAUM + fb * .9); return Math.sin(p * TAUM + fb * ix * Math.exp(-t / [.018, .03][v])) * Math.exp(-t / .12); }), [1.3, 2.2][v]); }),
+    s: [0, 1].map(v => r => { const f = [196, 310][v] * (.95 + r() * .1); let p = 0, m = 0, fb = 0; return gen([.24, .16][v], t => { p += f * (1 + .8 * Math.exp(-t / .008)) / SR; m += f * [3.37, 7.13][v] / SR; fb = Math.sin(m * TAUM + fb * 2.6); return Math.sin(p * TAUM + fb * (1 + 7 * Math.exp(-t / .03))) * Math.exp(-t / [.05, .028][v]); }); }),
+    t: [0, 1, 2].map(v => r => { const f = [2310, 1720, 410][v] * (.94 + r() * .12); let p = 0, m = 0, fb = 0; const y = gen([.05, .22, .16][v], t => { p += f / SR; m += f * [2.71, 1.93, 1.37][v] / SR; fb = Math.sin(m * TAUM + fb * [3, 2.4, .6][v]); return Math.sin(p * TAUM + fb * [4, 5, 3][v] * Math.exp(-t / .06)) * Math.exp(-t / [.01, .055, .03][v]); }); return v < 2 ? hpf(y, 3800) : y; }) },
+  { /* TWELVE: everything recorded too slow, at twelve bits, and played back up */
+    k: [r => grit(satur(mixd([sweep(.4, 210, 56, .02, .09, Math.sin, .02), 1], [bpf(nz(.06, r, .012), 900, 1), .6]), 2.6), 7, 11000), r => grit(satur(mixd([sweep(.36, 150, 48, .03, .12, tri), 1], [bpf(nz(.03, r, .006), 2400, 1), .9]), 1.7), 6, 9000)],
+    s: [r => lpf(grit(satur(mixd([sweep(.26, 260, 168, .012, .05, tri), .9], [bpf(nz(.3, r, .07), 1700, .7), .9]), 2.2), 7, 13000), 7800), r => lpf(grit(mixd([claps(.3, r, 1400, 1, .009, .05), 1], [sweep(.1, 400, 220, .01, .02, tri), .5]), 6, 10000), 7000)],
+    t: [r => hpf(grit(mixd([metal(.08, [310, 455, 620, 885].map(f => f * 4), .016), .7], [nz(.08, r, .014), .6]), 5, 16000), 3600), r => hpf(grit(mixd([metal(.28, [310, 455, 620, 885].map(f => f * 4), .08), .5], [nz(.28, r, .07), .7]), 5, 14000), 3000), r => grit(satur(sweep(.2, 620, 260 + r() * 80, .015, .04, tri), 2), 6, 9000)] },
+  { /* TUBE: one oscillator, one wobble, one valve. Little robots */
+    k: [r => { let p = 0; const d = 30 + r() * 30; return satur(gen(.42, t => { p += (54 + 380 * Math.exp(-t / .02) + 22 * Math.sin(t * TAUM * d) * Math.exp(-t / .08)) / SR; return tri(p) * Math.exp(-t / .1); }), 4.5); }, r => { let p = 0; return satur(gen(.5, t => { p += (46 + 900 * Math.exp(-t / .007)) / SR; return Math.sin(p * TAUM) * Math.exp(-t / .15); }), 7); }],
+    s: [r => { let p = 0, h = 0, c = 0; return satur(gen(.2, (t, i) => { if (i >= c) { h = r() * 2 - 1; c += SR / 5200; } p += (210 + 900 * h * Math.exp(-t / .05)) / SR; return sqr(p) * Math.exp(-t / .045); }), 1.6); }, r => { let p = 0, q = 0; return gen(.24, t => { p += (300 + 1500 * Math.exp(-t / .02)) / SR; q += 713 / SR; return tri(p) * Math.sin(q * TAUM) * Math.exp(-t / .05); }); }],
+    t: [r => hpf(gen(.05, t => sqr(t * 5120 + sqr(t * 1310) * .3) * Math.exp(-t / .009)), 3600), r => hpf(gen(.2, t => sqr(t * 4100 + sqr(t * 937) * .5) * (.6 + .4 * sqr(t * 58)) * Math.exp(-t / .055)), 3200), r => { let p = 0; const f = 420 + r() * 300; return gen(.16, t => { p += f * (1 + 1.6 * Math.exp(-t / .012) + .25 * Math.sin(t * TAUM * 44)) / SR; return tri(p) * Math.exp(-t / .035); }); }] },
+  { /* PING: filters struck until they ring */
+    k: [r => { const e = gen(.5, (t, i) => i < 40 ? 1 : 0); return satur(mixd([norm(bpf(e, 52 + r() * 6, 9)), 1], [norm(bpf(gen(.1, (t, i) => i < 20 ? 1 : 0), 190, 4)), .55]), 2.1); }, r => satur(mixd([norm(bpf(gen(.42, (t, i) => i < 60 ? r() * 2 - 1 : 0), t => 58 + 190 * Math.exp(-t / 900), 7)), 1]), 3.2)],
+    s: [r => mixd([norm(bpf(gen(.22, (t, i) => i < 24 ? 1 : 0), 235, 8)), .8], [norm(bpf(nz(.22, r, .05), 2300, 3)), .55]), r => mixd([norm(bpf(nz(.18, r, .03), 820, 6)), .9], [norm(bpf(nz(.18, r, .02), 3100, 5)), .5])],
+    t: [r => norm(bpf(nz(.05, r, .008), 6400, 6)), r => norm(bpf(nz(.24, r, .06), 5200, 7)), r => norm(bpf(gen(.2, (t, i) => i < 16 ? 1 : 0), 640 + r() * 420, 22))] },
+  { /* CRUSH: a loud box pushed through its own overdrive */
+    k: [r => lpf(satur(mixd([sweep(.42, 300, 49, .02, .15, Math.sin, .06), 1], [hpf(nz(.02, r, .004), 1200), .5]), 9), 5200), r => grit(satur(sweep(.5, 190, 44 + r() * 6, .035, .19, tri, .05), 6), 5, 20000)],
+    s: [r => lpf(satur(mixd([sweep(.3, 300, 172, .014, .07, tri), 1], [hpf(nz(.34, r, .1), 900), .8]), 5), 8200), r => grit(satur(bpf(nz(.26, r, .08), t => 3200 * Math.exp(-t / 5200) + 500, 2.4), 5), 5, 15000)],
+    t: [r => hpf(satur(mixd([nz(.06, r, .012), 1], [metal(.06, [1170, 1730, 2410], .012), .6]), 3), 4600), r => hpf(satur(nz(.24, r, .07), 3), 4200), r => satur(bpf(metal(.2, [610, 905, 1377], .05), 1500, 1.5), 5)] }];
+const MQ = [22, 24, 25]; /* where the machines start in each voice */
+const maqHit = (v, k, r) => { const q = k - MQ[v], n = [2, 2, 3][v], m = MAQ[q / n | 0], y = m['kst'[v]][q % n](r); return fadeOut(norm(lpf(y, [9000, 9500, 10500][v])), 5); };
 /* ---------- pitched voices: written straight into the stem ---------- */
 function bassNote(L, R, at, len, f0, f1, g, k, br) {
   const n = Math.min(L.length - at, len + 1300 | 0); let a = 0, b = 0, p = 0, p2 = 0, p3 = 0; const lf = Math.log(f0 / f1);
@@ -123,6 +168,58 @@ function fxNote(L, R, at, len, f, g, k, sd) { /* 1: air going up, 2: weight arri
     else { const u = k === 1 ? x * x : (1 - x) ** 2, fc = .01 + .16 * u, kk = .35; const w1 = r() * 2 - 1, w2 = r() * 2 - 1; a += fc * b; const h = w1 - a - kk * b; b += fc * h; c += fc * d; const h2 = w2 - c - kk * d; d += fc * h2; l = b * u * .5; q = d * u * .5; if (k === 1) { const m = .7 + .3 * Math.sign(Math.sin(TAU * (t * 4 + x * x * 20))); l *= m; q *= m; l *= x > .985 ? (1 - x) / .015 : 1; q *= x > .985 ? (1 - x) / .015 : 1; } }
     L[at + i] += l * g; R[at + i] += q * g; }
 }
+/* ---------- the synth box: one engine, four ways of making a wave, and every step can hold its own settings ---------- */
+const WTN = 1024, WT = (() => { /* six frames to travel through; nothing above the 24th harmonic, so it stays clean */
+  const H = [h => 1 / h, h => h % 2 ? 1 / h : 0, h => Math.exp(-((h - 5) ** 2) / 3) + .5 / h, h => (h === 1 ? 1 : 0) + Math.exp(-((h - 9) ** 2) / 5) * .8, h => [1, 2, 3, 7, 11, 13].includes(h) ? .8 / Math.sqrt(h) : 0, h => h % 4 === 1 ? 1 / Math.sqrt(h) : .1 / h];
+  return H.map(a => { const y = new Float32Array(WTN + 1); for (let i = 0; i <= WTN; i++) for (let h = 1; h < 25; h++) y[i] += a(h) * Math.sin(TAU * h * i / WTN + h * h * .7); let m = 1e-6; for (const v of y) m = Math.max(m, Math.abs(v)); for (let i = 0; i <= WTN; i++) y[i] /= m; return y; }); })();
+/* o: w wave (0 saw, 1 pulse, 2 fm, 3 table, 4 sync) a,b its two knobs, ix fm depth, id its decay, c cutoff, ev filter env, ed its decay, q, hp, dr drive, d amp decay, su sustain, at, rl, det, lf lfo in steps, ld depth, ls shape (1 stepped), gt gate pattern */
+function syn(L, R, at, len, f, g, o, l, step, pan, from) {
+  const rel = o.rl || 900, n = Math.min(L.length - at, len + rel * 5 | 0); if (n <= 0) return; const gl = g * Math.sqrt(.5 - pan * .5) * 1.4, gr = g * Math.sqrt(.5 + pan * .5) * 1.4, dt = 1 + (o.det || 0), cm = l ? l.c : 1, im = l ? l.i : 1, q = Math.min(9, o.q * (l ? l.q : 1)), kk = 1 / q, ed = o.ed * (l ? l.d : 1), ad = o.d * (l ? l.d : 1), fr = from && o.gl ? Math.log(from / f) : 0, lp = (o.lf || 4) * step, st = o.st || 0;
+  let p = .1, p2 = .6, m = 0, fb = 0, a = 0, b = 0, c = 0, d = 0, h = 0, h2 = 0, gg = .05, lv = 0, mod = 0, gv = 1, gw = 1; const sh = (l ? l.s : 3) * 7919 | 0, t1 = 1 / SR, sw = q => 2 * q - 1, bl = (q, dp) => { if (q < dp) { const u = q / dp; return u + u - u * u - 1; } if (q > 1 - dp) { const u = (q - 1) / dp; return u * u + u + u + 1; } return 0; };
+  for (let i = 0; i < n; i++) { const t = i * t1;
+    if (!(i & 15)) { const x = i / lp; mod = o.ls ? ((Math.imul((x | 0) + sh, 2654435761) >>> 16) % 1000) / 500 - 1 : Math.sin(TAU * x); lv += (mod - lv) * (o.ls ? .35 : 1);
+      if (o.gt) gw = o.gt[(i / step | 0) % o.gt.length] ? 1 : .12; const fc = o.c * cm * (1 + (o.ld || 0) * lv) + o.ev * Math.exp(-t / ed) + f * .6; gg = Math.tan(Math.PI * clamp(fc, 60, 9500) / SR); }
+    gv += (gw - gv) * .004; const fq = f * (fr ? Math.exp(fr * Math.exp(-t / .03)) : 1), dp = fq / SR, d2 = dp * dt; p += dp; if (p >= 1) p -= 1; p2 += d2; if (p2 >= 1) p2 -= 1; let x;
+    switch (o.w) {
+      case 0: x = (sw(p) - bl(p, dp) + sw(p2) - bl(p2, d2)) * .5; break;
+      case 1: { const w = clamp(o.a + o.b * lv, .08, .92), r = (p + w) % 1; x = (sw(p) - bl(p, dp) - sw(r) + bl(r, dp)) * .6 + (o.sb ? (p2 * 2 - 1) * .3 : 0); break; }
+      case 2: { m += dp * o.a; if (m >= 1) m -= 1; fb = Math.sin(TAU * m + fb * o.b); const I = (o.ix * Math.exp(-t / o.id) + (o.i0 || 0)) * im * (1 + (o.li || 0) * lv); x = Math.sin(TAU * p + fb * I) * .7 + Math.sin(TAU * p2 * (o.r2 || 1) + fb * I * .5) * .35; break; }
+      case 3: { const z = clamp(o.a + o.b * lv + (o.we || 0) * Math.exp(-t / .2) + (im - 1) * .8, 0, 4.99), k = z | 0, u = z - k, j = p * WTN, j0 = j | 0, s0 = j - j0, A = WT[k], B = WT[k + 1], y0 = A[j0] + (A[j0 + 1] - A[j0]) * s0, y1 = B[j0] + (B[j0 + 1] - B[j0]) * s0, jj = p2 * WTN | 0; x = (y0 + (y1 - y0) * u) * .7 + (A[jj] + (B[jj] - A[jj]) * u) * .35; break; }
+      default: { const rt = (o.a + o.b * lv + 1.4 * Math.exp(-t / .09)) * im, z = (p * rt) % 1; x = sw(z) * (1 - p) * 1.1; }
+    }
+    if (o.dr) x = Math.tanh(x * o.dr) * (.9 / Math.tanh(o.dr));
+    const a1 = 1 / (1 + gg * (gg + kk)); let v3 = x - b, v1 = a1 * a + gg * a1 * v3, v2 = b + gg * v1; a = 2 * v1 - a; b = 2 * v2 - b; let y = st === 1 ? v1 * kk * 1.6 : v2;
+    if (!st) { const b1 = 1 / (1 + gg * (gg + 1.4)); v3 = y - d; v1 = b1 * c + gg * b1 * v3; v2 = d + gg * v1; c = 2 * v1 - c; d = 2 * v2 - d; y = v2; }
+    if (o.cr) { if (i >= h2) { h = Math.round(y * 24) / 24; h2 += SR / o.cr; } y = h; }
+    const e = Math.min(1, t / o.at) * (o.su + (1 - o.su) * Math.exp(-t / ad)) * (i < len ? 1 : Math.exp(-(i - len) / rel)) * gv; y = Math.tanh(y * 1.3) * e; L[at + i] += y * gl; R[at + i] += y * gr; } }
+const SB = [ /* basses */
+  { w: 2, a: 1, b: .7, ix: 5, id: .07, i0: .6, c: 900, ev: 2400, ed: .09, q: 1.2, dr: 1.6, d: .35, su: .3, at: .002, det: .003, lf: 3, ld: .3, ls: 1, gl: 1 },
+  { w: 0, a: 0, b: 0, c: 190, ev: 2100, ed: .085, q: 5, dr: 2.2, d: .4, su: .45, at: .002, det: .006, lf: 3, ld: .5, ls: 1, gl: 1 },
+  { w: 3, a: 1.5, b: 1.3, we: 1.6, c: 520, ev: 1500, ed: .12, q: 2.2, dr: 2.6, d: .5, su: .5, at: .003, det: .004, lf: 2, ld: .5, ls: 1, gl: 1 },
+  { w: 2, a: 3.5, b: .3, ix: 7, id: .035, i0: .25, c: 1300, ev: 1800, ed: .05, q: 1, dr: 1.2, d: .2, su: .15, at: .001, det: .002, lf: 5, ld: .3, ls: 1 },
+  { w: 4, a: 1.5, b: .5, c: 420, ev: 1700, ed: .11, q: 2.6, dr: 2, d: .45, su: .4, at: .002, lf: 6, ld: .6, gl: 1 },
+  { w: 1, a: .5, b: .3, sb: 1, c: 300, ev: 1300, ed: .14, q: 3.4, dr: 3, d: .5, su: .6, at: .003, det: -.5, lf: 1.5, ld: .7, cr: 15000, gl: 1 },
+  /* the heavy ones */
+  { w: 0, a: 0, b: 0, c: 590, ev: 1200, ed: .2, q: 1.6, dr: 4.5, d: 1.2, su: .85, at: .003, det: .013, lf: 7, ld: .45, gl: 1 },
+  { w: 2, a: 1, b: 1.2, ix: 4, id: .3, i0: 1.6, li: .8, c: 870, ev: 1700, ed: .12, q: 2, dr: 3.4, d: .8, su: .7, at: .002, det: .005, lf: 1.5, ld: .6, ls: 1, gl: 1 },
+  { w: 2, a: 1, b: .2, ix: 2.6, id: .05, i0: .35, c: 800, ev: 1750, ed: .06, q: .9, dr: 5, d: 1.1, su: .35, at: .001, lf: 8, ld: .2, gl: 1 },
+  { w: 1, a: .5, b: .32, c: 510, ev: 2100, ed: .16, q: 2.8, dr: 4.2, d: .9, su: .7, at: .002, det: .01, lf: 5, ld: .6, gl: 1 }];
+const SL = [ /* leads */
+  { w: 2, a: 2, b: .4, ix: 3.2, id: .16, i0: .3, c: 1900, ev: 2600, ed: .2, q: .9, d: .32, su: .12, at: .002, rl: 3200, det: .004, lf: 7, ld: .4, ls: 1, li: .5 },
+  { w: 3, a: 2.6, b: 2, we: 1.4, c: 1100, ev: 2600, ed: .12, q: 2, dr: 1.3, d: .24, su: .2, at: .002, rl: 2200, det: .005, lf: 1, ld: .5, ls: 1 },
+  { w: 2, a: 1.41, b: .9, ix: 2.4, id: .09, i0: .2, c: 1500, ev: 2200, ed: .1, q: 1.4, d: .2, su: .06, at: .001, rl: 4200, det: .007, lf: 3, ld: .5, ls: 1, li: .7 },
+  { w: 1, a: .3, b: .2, c: 700, ev: 2900, ed: .07, q: 4.2, dr: 1.5, d: .22, su: .15, at: .002, rl: 2000, det: .005, lf: 2, ld: .6, ls: 1, gl: 1 },
+  { w: 4, a: 1.8, b: .7, c: 1000, ev: 2100, ed: .15, q: 2.2, d: .3, su: .25, at: .002, rl: 2400, lf: 3, ld: .5, ls: 1, gl: 1 },
+  { w: 0, a: 0, b: 0, c: 480, ev: 2600, ed: .1, q: 3.4, dr: 1.8, d: .26, su: .2, at: .002, rl: 2600, det: .009, lf: 5, ld: .5 },
+  { w: 3, a: 3.4, b: 1.2, c: 1700, ev: 900, ed: .3, q: 1.1, d: .5, su: .3, at: .012, rl: 5200, det: .008, lf: 9, ld: .4, cr: 17000 },
+  { w: 2, a: .5, b: .2, r2: 2, ix: 2.2, id: .3, i0: .5, c: 1300, ev: 1500, ed: .22, q: 1.3, d: .6, su: .4, at: .008, rl: 4800, det: .005, lf: 6, ld: .4, li: .4 }];
+const SP = [ /* pads */
+  { w: 3, a: 1.4, b: 1.3, c: 900, ev: 0, ed: 1, q: 1, d: 9, su: 1, at: .35, rl: 9000, det: .006, lf: 24, ld: .5 },
+  { w: 2, a: 1, b: .3, ix: 1.4, id: 1.6, i0: .7, c: 1300, ev: 500, ed: .8, q: .9, d: 9, su: 1, at: .18, rl: 9000, det: .004, lf: 13, ld: .4, li: .6 },
+  { w: 0, a: 0, b: 0, c: 420, ev: 900, ed: .7, q: 1.8, d: 9, su: 1, at: .05, rl: 6000, det: .011, lf: 3, ld: .9, ls: 1 },
+  { w: 3, a: 3, b: 1.6, c: 1100, ev: 600, ed: .4, q: 1.4, d: 9, su: 1, at: .02, rl: 5000, det: .008, lf: 2, ld: .6, ls: 1, gt: 1 },
+  { w: 1, a: .5, b: .36, c: 700, ev: 700, ed: .6, q: 1.2, d: 9, su: 1, at: .09, rl: 8000, det: .007, lf: 17, ld: .5, gt: 1 },
+  { w: 2, a: 2.005, b: .8, ix: 2.6, id: .5, i0: .35, c: 950, ev: 1400, ed: .35, q: 1.1, d: 2.2, su: .45, at: .006, rl: 7000, det: .005, lf: 6, ld: .5, ls: 1, li: .5 }];
 function play(L, R, at, src, o) { /* one shot or long sample; o: rate gain pan off len atk rel lp trem rev */
   const sl = src[0], sr = src[1] || sl, rate = o.rate || 1, pan = o.pan || 0, g = o.gain == null ? 1 : o.gain, gl = g * Math.min(1, 1 - pan), gr = g * Math.min(1, 1 + pan);
   let pos = o.off || 0; const max = Math.min(L.length - at, o.len || Infinity, o.loop ? Infinity : ((sl.length - 2 - pos) / rate | 0)), A = o.atk || 0, B = o.rel || 0; if (max <= 0) return;
@@ -159,9 +256,9 @@ const EN = { BOOT: .2, LOAD: .45, DRIFT: .3, RUN: .74, RETRY: .64, OVERRUN: 1, S
 const NAMEA = ['SEGV', 'NULL', 'EOF', 'PANIC', 'TRAP', 'STALE', 'ORPHAN', 'LEAK', 'RACE', 'PARITY', 'NAN', 'ABORT', 'DEADB33F', 'ZOMBIE', 'JITTER', 'LATCH', 'DESYNC', 'H4NG', 'BADF00D', 'OVERFL0W', 'L1VELOCK', 'M1SS', 'THRASH', 'C0REDUMP', 'UNDERRUN', 'STACK', 'V0LATILE', 'NO ROUTE', 'TIMEOUT', 'HALF OPEN', 'DANGLING', 'P0ISON', 'SPLIT BRAIN', 'RETRY', 'LOST WRITE', 'DIRTY READ', 'B1TROT', 'WATCHDOG', 'STARVE', 'EPOCH'];
 const PADS = [['pad5sus', 'pad5b2'], ['pad1m', 'pad1m'], ['pad9m', 'pad9m'], ['pad2sus', 'pad2five'], ['strm', 'strfive'], ['pad4m', 'pad4five'], ['pad3m', 'pad3m'], ['trem', 'trem'], ['pad10sus', 'pad10sus'], ['pad0m', 'pad0five']];
 const DRONES = ['pad8five', 'pad6five', 'pad7b2', 'pad0five'];
-const OLD = [10, 10, 10, 8, 9, 9, 14, 8], NS = [22, 24, 25, 8, 9, 17, 22, 11]; /* KICK, SNARE and TICK from 10 on are recorded hits; LEAD 9-16, PAD 14-21 and DRONE 8-10 are instruments recorded note by note: Surge XT and VSCO 2 CE */
+const OLD = [10, 10, 10, 8, 9, 9, 14, 8], NS = [38, 40, 49, 8, 19, 25, 28, 11]; /* KICK, SNARE and TICK from 10 on are recorded hits; LEAD 9-16, PAD 14-21 and DRONE 8-10 are instruments recorded note by note: Surge XT and VSCO 2 CE */
 const ROLE = { ARP: [9, 10, 12, 14, 15, 16], STAB: [9, 11, 12, 16], MOTIF: [9, 11, 13, 14, 16, 10] }; /* sounds per voice. PAD 10-13 and DRONE 4-7 are synthesised */
-const TRIM = [[0.47,0.4,0.46,0.37,0.42,0.31,0.54,0.35,0.33,0.62,0.38,0.31,0.28,0.2,0.2,0.34,0.32,0.41,0.56,0.2,0.21,0.62],[1.18,1.03,1.11,0.98,1.05,0.77,1.32,0.67,1.38,1.37,1.1,0.68,0.54,0.53,0.95,1.09,0.97,1.04,0.88,1.19,0.64,0.61,0.97,0.73],[1.82,1.47,2.43,1.69,2.01,1.14,2.33,1.79,1.75,2.07,1.63,1.02,1.6,1.86,1.6,2.28,0.98,1.16,1.57,2.02,0.74,0.87,0.68,1.89,1.45],[1.43,1.48,1.88,1.95,2.33,1.96,2.03,1.69],[0.53,0.7,0.64,0.34,0.43,0.38,0.64,0.42,0.53],[1.2,0.67,0.64,0.52,0.7,1.25,0.65,0.85,0.72,2.43,2.04,1.91,2.45,2.5,2.2,1.82,2.16],[1.54,1.52,0.86,0.83,1.05,0.89,1.07,1.15,0.95,1.13,0.52,0.43,0.49,0.35,1.36,1.34,0.79,1.67,1.15,1.34,1.09,1.32],[0.8,0.78,0.98,1,0.27,0.28,0.28,0.26,0.42,1.3,0.5]]; /* level of each sound, measured (calib.js) */
+const TRIM = [[0.47,0.4,0.46,0.37,0.42,0.31,0.54,0.35,0.33,0.62,0.38,0.31,0.28,0.2,0.2,0.34,0.32,0.41,0.56,0.2,0.21,0.62,0.37,0.36,0.34,0.35,0.64,0.53,0.5,0.42,0.38,0.56,0.39,0.25,0.58,0.64,0.22,0.24],[1.18,1.03,1.11,0.98,1.05,0.77,1.32,0.67,1.38,1.37,1.1,0.68,0.54,0.53,0.95,1.09,0.97,1.04,0.88,1.19,0.64,0.61,0.97,0.73,1.65,1.62,1.4,1.17,1.83,2.27,1.37,1.78,0.84,1.66,0.68,1.53,2.0,1.94,0.57,0.63],[1.82,1.47,2.43,1.69,2.01,1.14,2.33,1.79,1.75,2.07,1.63,1.02,1.6,1.86,1.6,2.28,0.98,1.16,1.57,2.02,0.74,0.87,0.68,1.89,1.45,2.05,1.24,1.14,3.17,1.58,1.03,3.59,1.6,0.92,2.32,1.45,1.08,2.16,1.35,0.85,1.94,1.18,1.13,2.33,1.29,1.54,1.74,1.01,0.56],[1.43,1.48,1.88,1.95,2.33,1.96,2.03,1.69],[0.53,0.7,0.64,0.34,0.43,0.38,0.64,0.42,0.53,0.61,0.63,0.58,0.68,0.58,0.48,0.61,0.61,0.66,0.52],[1.2,0.67,0.64,0.52,0.7,1.25,0.65,0.85,0.72,2.43,2.04,1.91,2.45,2.5,2.2,1.82,2.16,0.89,1.09,1.19,0.86,1.12,0.88,1.11,0.74],[1.54,1.52,0.86,0.83,1.05,0.89,1.07,1.15,0.95,1.13,0.52,0.43,0.49,0.35,1.36,1.34,0.79,1.67,1.15,1.34,1.09,1.32,0.39,0.31,0.33,0.47,0.37,0.38],[0.8,0.78,0.98,1,0.27,0.28,0.28,0.26,0.42,1.3,0.5]]; /* level of each sound, measured (calib.js) */
 const LEADS = ['MOTIF', 'ARP', 'STAB', 'CALL', 'MOTIF B'];
 
 function grow(r, list, n, lo, hi) { /* a new pattern with the habits of the written ones */
@@ -194,10 +291,20 @@ function compose(seed, prev) {
   /* who plays it: half the time, one of the recorded instruments, chosen for what it has to play */
   { const pk = sections.find(x => x.name === 'OVERRUN') || sections[1], ro = LEADS[pk.lead]; if (q() < .55) song.sound[5] = pick(q, ROLE[ro] || ROLE.MOTIF); if (q() < .55) song.sound[6] = 14 + (q() * 8 | 0); if (q() < .4) song.sound[7] = 8 + (q() * 3 | 0); }
   do song.sound2 = pick(q, [0, 2, 3, 5, 6, 8, 9, 10, 13, 14, 16]); while (song.sound2 === song.sound[5]); /* who answers at the peak */
-  /* the drums: the main kit is always a written one; a second kit plays the sections that change the subject, a third one answers. Half of those hits are recorded */
-  { const z = rng(hash(seed, 733)), A = song.sound, one = (v, p, no) => { let k, i = 0; do k = z() < p ? 10 + (z() * (NS[v] - 10) | 0) : z() * 10 | 0; while (no.includes(k) && i++ < 9); return k; };
-    const k2 = z() < .5 ? A[0] : one(0, .5, [A[0]]), s2 = one(1, .6, [A[1]]), t2 = one(2, .6, [A[2]]);
-    song.kits = [[k2, s2, t2], [A[0], one(1, .5, [A[1], s2]), 17 + (z() * 8 | 0)]]; song.v = 4; }
+  /* the drums: a song takes one machine. Its second kick, its clap and its percussion play where the song changes the subject.
+     And, like in a good box, a step can lock its own pitch, length, filter and grain: eight locks per song, written once, so the ear learns them */
+  { const z = rng(hash(seed, 733)), A = song.sound, mq = z() * 9 | 0, K = [v => 22 + (mq - 1) * 2 + v, v => 24 + (mq - 1) * 2 + v, v => 25 + (mq - 1) * 3 + v];
+    if (mq) { const a = z() < .7 ? 0 : 1, b = z() < .62 ? 0 : 1; A[0] = K[0](a); A[1] = K[1](b); A[2] = K[2](0); song.kits = [[K[0](1 - a), K[1](1 - b), K[2](0)], [A[0], K[1](1 - b), K[2](2)], K[2](1)]; }
+    else { const one = (v, no) => { let k; do k = z() < .5 ? 10 + (z() * (MQ[v] - 10) | 0) : z() * 10 | 0; while (no.includes(k)); return k; }, s2 = one(1, [A[1]]); song.kits = [[one(0, [A[0]]), s2, one(2, [A[2]])], [A[0], one(1, [A[1], s2]), 17 + (z() * 8 | 0)], 35]; }
+    song.lock = Array.from({ length: 8 }, (_, i) => { const v = i < 1 ? 0 : i < 4 ? 1 : 2, w = z(); return { v, at: z() * n * 2 | 0, r: pick(z, v ? [.5, .67, .75, 1.33, 1.5, 2] : [.84, 1.19, 1.5]), d: w < .4 ? .25 + z() * .5 : 1, f: z() < .4 ? 900 + z() * 3000 : 0, c: z() < .45 ? 1 : 0 }; });
+    song.mq = mq; song.v = 5; }
+  /* the synths: most songs take them from the box. Bass and lead have their own locks; a pad may open and close with the beat */
+  { const z = rng(hash(seed, 911)), A = song.sound, lk = m => Array.from({ length: m }, (_, i) => ({ at: z() * n * 2 | 0, c: pick(z, [.45, .7, 1.6, 2.4, 3.2]), i: pick(z, [.3, .6, 1.4, 1.9]), d: pick(z, [.35, .6, 1.5, 2.6]), q: pick(z, [1, 1.3, 1.8]), o: z() < .22 ? 12 : 0, s: i + 1 + (seed % 97) }));
+    if (z() < .75) A[4] = 9 + (z() * 6 | 0); if (z() < .7) A[5] = 17 + (z() * 8 | 0); if (z() < .6) A[6] = 22 + (z() * 6 | 0); if (z() < .5) { do song.sound2 = 17 + (z() * 8 | 0); while (song.sound2 === A[5]); }
+    { const z2 = rng(hash(seed, 1201)), pk = sections.map((x, i) => x.name === 'OVERRUN' ? i : -1).filter(i => i >= 0), cm = sections.map((x, i) => x.energy < .5 && !['BOOT', 'LOAD', 'HALT'].includes(x.name) ? i : -1).filter(i => i >= 0);
+      song.sing = sections.map(() => 0); for (const i of pk) song.sing[i] = 1; if (!pk.length) song.sing[1] = 1; { const md = sections.map((x, i) => ['RUN', 'RETRY', 'SWAP'].includes(x.name) ? i : -1).filter(i => i >= 0); if (md.length) song.sing[md[z2() * md.length | 0]] = 1; } if (cm.length) song.sing[cm[z2() * cm.length | 0]] = 1; } /* where the melody is allowed */
+    { const z3 = rng(hash(seed, 1303)); if (z3() < .45) A[4] = 15 + (z3() * 4 | 0); else if (A[4] < 9) A[4] = 9 + (z3() * 6 | 0); } /* the bass carries the song: six of ten take a heavy one */
+    song.lb = lk(6); song.ll = lk(9); song.gate = grow(z, ['x.xx.x.xx.x.xx.x'.repeat(2).slice(0, n * 2), 'x..x..x.x..x.xx.'.repeat(2).slice(0, n * 2), 'xx.x.xx.x.xx.x.x'.repeat(2).slice(0, n * 2)], n, 9, 24); }
   pace(song, bpm); return song;
 }
 /* it writes twelve in the same style and shows one. What counts: a groove with air, a kick and a snare that do not step on each other, a bass that moves, a climb you can hear */
@@ -222,7 +329,8 @@ function barEvents(song, i) {
   const calm = E < .35, ch = (calm || g2 ? song.prog2 : song.prog)[(j >> 1) % 4], on = sec.who.slice(), thin = calm;
   /* a section grows: one or two voices wait, then arrive on the four; some bars hold their breath */
   if (B >= 8 && !calm) { const wait = [3, 5, 6, 2, 4].filter(v => on[v]).map(v => [rs(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, E > .9 ? 1 : 2); wait.forEach((v, q) => { if (j < 4 * (q + 1) && j < B / 2) on[v] = 0; }); const hole = [0, 1, 3, 4][rs() * 4 | 0]; if (B >= 16 && j === (B >> 1) - 1) { on[0] = on[4] = 0; } if (B >= 12 && j >= B - 4 && !climb) on[hole] = 0; }
-  const late = song.v > 2 && E > .88 && sec.name === 'OVERRUN' && j >= Math.min(8, B >> 1); if (song.v > 2 && sec.name === 'HALT') on[5] = 2; /* the end remembers the theme */
+  if (song.sing && on[5] && !(song.sing[w.k] && (j & 3) < (w.k & 1 || sec.name === 'OVERRUN' ? 3 : 2) + (sec.name === 'OVERRUN' && j >= 8 && j < 12 ? 1 : 0))) on[5] = 0; /* it says it in two bars and leaves two for the drums */
+  const late = !song.sing && song.v > 2 && E > .88 && sec.name === 'OVERRUN' && j >= Math.min(8, B >> 1); if (song.v > 2 && sec.name === 'HALT') on[5] = 2; /* the end remembers the theme */
   if (climb && last) { on[0] = 0; on[4] = 0; }
   if (climb && j === B - 2 && B > 4) add(7, 0, { fx: 1, d: n * 2, g: .6 + E * .3 }); /* the air goes up */
   if (j === 0 && pv && E > pv.energy + .2) add(7, 0, { fx: 2, d: n, g: .9 }); if (j === 0 && pv && E < pv.energy - .3) add(7, 0, { fx: 3, d: n, g: .7 });
@@ -250,12 +358,15 @@ function barEvents(song, i) {
     else if (role === 'STAB') { for (let s = 0; s < n; s++) if (song.stab[s + H] === 'x' && r4() > sparse) for (const q of [0, 2, 4, E > .8 ? 6 : 4]) add(5, sw(s, .7), { n: nt(cd + q), d: .8, g: .42, b: .3 + E * .4, pan: (q - 3) * .2, vw: s }); }
     else { const M = role === 'MOTIF B' ? song.mot2 : song.mot; if (!(role === 'CALL' && ph % 2)) for (const [s0, d, l] of M) { if (s0 < H || s0 >= H + n) continue; if (r4() < sparse) continue; const dd = ph === 1 ? d + 1 : ph === 3 && s0 >= n ? d - 2 : d, st = turn && r() < .3 ? 3 : 1, s = s0 - H;
       for (let q = 0; q < st; q++) add(5, sw(s, .8) + q * .5, { n: nt(dd), d: st > 1 ? .4 : l * .8, g: .9 - q * .22, b: .2 + E * .4 + prog * .2, pan: ((s0 * 7) % 9 / 9 - .45) * .8, vw: s0 + d });
-      if (E > .9 && prog > .5) add(5, sw(s, .8), { n: nt(dd + 2), d: l * .6, g: .4, b: .3, pan: .5, vw: d }); } }   if (late) { if (role === 'ARP' || role === 'STAB') put(song.mot, 0, { g: .62 }); else put(role === 'MOTIF B' ? song.mot : song.mot2, 1.4); }
+      if (!song.sing && E > .9 && prog > .5) add(5, sw(s, .8), { n: nt(dd + 2), d: l * .6, g: .4, b: .3, pan: .5, vw: d }); } }   if (late) { if (role === 'ARP' || role === 'STAB') put(song.mot, 0, { g: .62 }); else put(role === 'MOTIF B' ? song.mot : song.mot2, 1.4); }
   }
   if (on[6] && !half) add(6, 0, { ch: ch + (sec.key || 0), dg: inKey(song, ch), key: sec.key || 0, d: n * Math.min(2, B - j), five: ch !== 0 && ch !== 5 && ch !== 3 ? 1 : 0, g: thin ? 1.35 : 1, b: clamp((thin ? .55 : .25) + prog * .3 + E * .15, 0, 1), voi: j >> 1 });
   if (on[7] && j % 4 === 0) add(7, 0, { d: n * Math.min(4, B - j), g: thin ? 1.2 : .9, ch: sec.key || 0 });
-  if (song.kits) { const [K2, K3] = song.kits, z = rng(hash(song.seed, sec.take, j, 44)), other = g2 || ['FAULT', 'STALL', 'DRIFT', 'BOOT'].includes(sec.name), A = other ? K2 : song.sound;
-    for (const e of ev) { if (e.v > 2) continue; e.k = e.v === 2 && (sec.name === 'RETRY' || w.k && w.k === song.sections.length - 2) ? K2[2] : A[e.v]; if (e.v === 1 && !e.cut && e.g > .5) { if (turn && e.s > n * .55 && z() < .6) e.k = K3[1]; } if (e.v === 2 && !e.cut && e.s % 1 < .5 && (song.tpat[(Math.floor(e.s) + 3) % song.poly] > .8)) e.k = K3[2]; } }
+  if (song.kits) { const [K2, K3, OP] = song.kits, z = rng(hash(song.seed, sec.take, j, 44)), other = g2 || ['FAULT', 'STALL', 'DRIFT', 'BOOT'].includes(sec.name), A = other ? K2 : song.sound;
+    for (const e of ev) { if (e.v > 2) continue; e.k = A[e.v]; if (e.v === 1 && !e.cut && e.g > .5 && turn && e.s > n * .55 && z() < .6) e.k = K3[1];
+      if (e.v === 2 && !e.cut) { const q = Math.floor(e.s); if (song.tpat[(q + 3) % song.poly] > .8) e.k = K3[2]; else if (q % 4 === 2 && E > .6 && song.tpat[q % 13] > .45) e.k = OP; }
+      if (song.lock) { const q = Math.floor(e.s) + H; for (const l of song.lock) if (l.v === e.v && l.at === q && (e.v || j > 1)) { e.r *= l.r; e.ld = l.d; e.lf = l.f; e.lc = l.c; } } } }
+  if (song.lb) for (const e of ev) if ((e.v === 4 || e.v === 5) && e.l == null) { const q = Math.floor(e.s) + H, l = (e.v === 4 ? song.lb : song.ll).find(x => x.at === q); if (l) { e.l = l; if (e.v === 5 && l.o && e.n + l.o < 82) e.n += l.o; } }
   return { ev, w, er: errors(song, i, w) };
 }
 /* ---------- the errors are written too: three templates per song, so the ear learns them ---------- */
@@ -281,7 +392,7 @@ class Renderer {
       song.trim = clamp(.5 * .172 / Math.sqrt(e / n + 1e-9), .2, 1.6); this.kits[song.seed] = t.kit; }
     this.song = song; this.carry = TAIL.map(() => null); this.kit = this.kits[song.seed] || {}; this.kits = {}; }
   smp(id) { return this.bank[id + '_38'] || this.bank[id]; }
-  drum(v, k) { const key = v + ':' + k; if (this.kit[key]) return this.kit[key]; if (k > 9) return this.kit[key] = [this.hit(v, k)]; const f = S[['kick', 'snare', 'tick'][v]], y = f(rng(hash(this.song.seed, v, k)), k), z = f(rng(hash(this.song.seed, v, k, 5)), (k * 3 + 1) % 10), m = new Float32Array(Math.max(y.length, v ? z.length : 0) || y.length); /* a quieter second hit inside the first */
+  drum(v, k) { const key = v + ':' + k; if (this.kit[key]) return this.kit[key]; if (k >= MQ[v]) return this.kit[key] = [maqHit(v, k, rng(hash(this.song.seed, v, k)))]; if (k > 9) return this.kit[key] = [this.hit(v, k)]; const f = S[['kick', 'snare', 'tick'][v]], y = f(rng(hash(this.song.seed, v, k)), k), z = f(rng(hash(this.song.seed, v, k, 5)), (k * 3 + 1) % 10), m = new Float32Array(Math.max(y.length, v ? z.length : 0) || y.length); /* a quieter second hit inside the first */
     for (let i = 0; i < m.length; i++) m[i] = (y[i] || 0) + (v ? (z[i] || 0) * .3 : 0); return this.kit[key] = [fadeOut(norm(m), 6)]; }
   /* a recorded hit, tuned for the song, pushed and rounded like the written ones */
   hit(v, k) { const b = this.bank['KSH'[v] + (k - 10)]; if (!b) return this.drum(v, k % 10)[0]; const r = rng(hash(this.song.seed, v, k, 9)), q = [.94, .9, .88][v] + r() * [.12, .22, .26][v], x = b[0], n = Math.floor((x.length - 2) / q), y = new Float32Array(n), d = [1.5, 1.6, 1.2][v]; for (let i = 0; i < n; i++) { const p = i * q, j = p | 0; y[i] = Math.tanh((x[j] + (x[j + 1] - x[j]) * (p - j)) * d); }
@@ -291,7 +402,7 @@ class Renderer {
   near(id, m, at) { let b = null, e = 99; for (const q of at) { const d = Math.abs(q - m); if (d < e && this.bank[id + '_' + q]) { e = d; b = q; } } return b == null ? null : [this.bank[id + '_' + b], 2 ** ((m - b) / 12)]; }
   brk(k) { const s = this.song, key = 'b' + k + s.step; if (this.kit[key]) return this.kit[key]; const N = s.n * 2, L = s.step * N, a = new Float32Array(L), b = new Float32Array(L), r = rng(hash(s.seed, 31, k));
     const P = [['x.....x...x.....x.....x..xx.....', '....x..o.o..x..o....x..o.o..x.o.'], ['x.x.......xx....x.x.......x.....', '....x..o.o.ox.......x..o.o..x..x'], ['x..x..x...x.x...x..x....x.x..x..', '....x.o...o.x.o.....x.o...o.x...'], ['x...x...x...x.x.x...x..xx...x...', '..o.x..o..o.x..o..o.x..o.oo.x.oo']][k & 3], F = k >> 2;
-    const kk = this.drum(0, [0, 2, 4, 1, 6, 9, 7, 8][k]), ss = this.drum(1, [3, 1, 0, 4, 6, 9, 2, 7][k]), hh = this.drum(2, 5), h2 = this.drum(2, [3, 7, 1, 9][k & 3]);
+    const own = s.mq, kk = this.drum(0, own ? s.kits[0][0] : [0, 2, 4, 1, 6, 9, 7, 8][k]), ss = this.drum(1, own ? s.sound[1] : [3, 1, 0, 4, 6, 9, 2, 7][k]), hh = this.drum(2, own ? s.kits[2] : 5), h2 = this.drum(2, own ? s.sound[2] : [3, 7, 1, 9][k & 3]);
     for (let i = 0; i < N; i++) { const at = i * s.step + (i % 2 ? s.step * .12 : 0) | 0, q = i % 32; if (P[0][q] === 'x') play(a, b, at, kk, { gain: .8, rate: F ? 1.5 : 1.25 }); if (P[1][q] !== '.') play(a, b, at, ss, { gain: P[1][q] === 'x' ? .85 : .25, rate: F ? 1.3 : 1.1 }); if (i % 2 === 0 || r() < .3) play(a, b, at, i % 8 === 6 ? hh : h2, { gain: i % 4 === 2 ? .4 : .2, pan: .2 }); }
     const d = F ? [397, 701, 1009] : [809, 1153, 1511]; for (const [x, o] of [[a, 0], [b, 131]]) for (let i = 2200; i < L; i++) x[i] += .23 * x[i - d[0] - o] - .19 * x[i - d[1] + o] + .13 * x[i - d[2] - o];
     if (k === 5 || k === 6) for (const x of [a, b]) { let h = 0; for (let i = 0; i < L; i++) { if (i % 5 === 0) h = Math.round(x[i] * 14) / 14; x[i] = h; } }
@@ -300,11 +411,15 @@ class Renderer {
     const s = this.song, N = s.bar, be = barEvents(s, i); if (!be) return null; const out = [], snd = s.sound, buf = TAIL.map((t, v) => { const n = N + (t * SR | 0), c = this.carry[v], a = new Float32Array(n), b = new Float32Array(n); if (c) { a.set(c[0].length > n ? c[0].subarray(0, n) : c[0]); b.set(c[1].length > n ? c[1].subarray(0, n) : c[1]); } return [a, b]; });
     for (const e of be.ev) {
       const [L, R] = buf[e.v], at = Math.max(0, e.s * s.step | 0), v = e.v;
-      if (v < 3) { const dk = e.k == null ? snd[v] : e.k, src = this.drum(v, dk), pan = v === 2 ? (((e.s * 5 | 0) % 7) / 7 - .43) * .9 : 0; play(L, R, at, src, { gain: e.g * [.95, .62, .3][v] * TRIM[v][dk], rate: e.r, pan, len: e.cut ? Math.max(300, e.cut * s.step | 0) : 0, rel: e.cut ? 90 : 0 }); }
+      if (v < 3) { const dk = e.k == null ? snd[v] : e.k; let src = this.drum(v, dk); if (e.lc) { const q = 'c' + v + ':' + dk; src = this.kit[q] || (this.kit[q] = [norm(lpf(grit(src[0].slice(), 5, v ? 9000 : 7000), 7000))]); }
+        const pan = v === 2 ? (((e.s * 5 | 0) % 7) / 7 - .43) * .9 : 0, ln = e.ld < 1 ? Math.max(500, src[0].length / e.r * e.ld | 0) : 0; play(L, R, at, src, { gain: e.g * [.95, .62, .3][v] * TRIM[v][dk], rate: e.r, pan, lp: e.lf || 0, len: e.cut ? Math.max(300, e.cut * s.step | 0) : ln, rel: e.cut ? 90 : ln ? Math.min(900, ln >> 1) : 0 }); }
       else if (v === 3) play(L, R, at, this.brk(snd[3]), { off: e.slice * s.step, len: s.step, atk: 40, rel: 90, gain: e.g * .42 * TRIM[3][snd[3]], pan: e.pan, rate: e.r });
+      else if (v === 4 && snd[4] > 8) { const g = e.g * .5 * TRIM[4][snd[4]], o = SB[snd[4] - 9], n = e.d * s.step | 0; syn(L, R, at, n, hz(e.n), g, Object.assign({}, o, { c: o.c * (.6 + e.b * 1.1) }), e.l, s.step, 0, hz(e.from)); const m = Math.min(L.length - at, n + 1300), w = TAU * hz(e.n) / SR; let ps = 0; for (let i = 0; i < m; i++) { ps += w * (1 + .7 * Math.exp(-i / 420)); const y = Math.tanh(Math.sin(ps) * 1.35) * Math.min(1, i / 90) * (i < n ? 1 : Math.exp(-(i - n) / 260)) * g * .8; L[at + i] += y; R[at + i] += y; } }
       else if (v === 4) bassNote(L, R, at, e.d * s.step | 0, hz(e.from), hz(e.n), e.g * .5 * TRIM[4][snd[4]], snd[4], e.b);
-      else if (v === 5) { const k = e.k == null ? snd[5] : e.k; if (k > 8) { const q = this.near('L' + (k - 9), e.n, [52, 60, 68, 76]), n = e.d * s.step | 0; if (q) play(L, R, at, q[0], { rate: q[1], len: n + 9000, rel: 8600, gain: e.g * .3 * TRIM[5][k], pan: e.pan, lp: 1500 + 7000 * (e.b || .3) }); } else leadNote(L, R, at, e.d * s.step | 0, hz(e.n), e.g * .3 * TRIM[5][k], k, e.b, e.pan, e.vw); }
+      else if (v === 5) { const k = e.k == null ? snd[5] : e.k; if (k > 16) { const o = SL[k - 17]; syn(L, R, at, e.d * s.step | 0, hz(e.n), e.g * .3 * TRIM[5][k], Object.assign({}, o, { c: o.c * (.55 + e.b) }), e.l, s.step, e.pan, 0); } else if (k > 8) { const q = this.near('L' + (k - 9), e.n, [52, 60, 68, 76]), n = e.d * s.step | 0; if (q) play(L, R, at, q[0], { rate: q[1], len: n + 9000, rel: 8600, gain: e.g * .3 * TRIM[5][k], pan: e.pan, lp: 1500 + 7000 * (e.b || .3) }); } else leadNote(L, R, at, e.d * s.step | 0, hz(e.n), e.g * .3 * TRIM[5][k], k, e.b, e.pan, e.vw); }
       else if (e.fx) fxNote(L, R, at, e.d * s.step | 0, hz(s.root), e.g * [0, .34, .8, .3][e.fx], e.fx, hash(s.seed, i));
+      else if (v === 6 && snd[6] > 21) { const dd = e.dg || 0, V = [[0, 4, 9, 11], [0, 4, 8, 13], [0, 6, 9, 11], [0, 4, 7, 9]][((e.voi || 0) + s.seed) % 4], k = snd[6], o = SP[k - 22], g0 = e.g * .3 * TRIM[6][k], G = o.gt ? [...(s.gate || 'x')].map(c => c === 'x') : 0;
+        V.forEach((q, z) => { let m = s.root + 12 + (e.key || 0) + deg(s, dd + q); while (m > 74) m -= 12; for (const sd of [-1, 1]) syn(L, R, at + (sd > 0 ? 61 : 0), e.d * s.step | 0, hz(m) * (1 + sd * .0016), g0 / (1 + z * .12) * .7, Object.assign({}, o, { c: o.c * (.6 + e.b), gt: G, lf: o.lf * (1 + z * .17) }), { c: 1, i: 1, d: 1, q: 1, s: z + 2 }, s.step, clamp(sd * .62 + [-.1, .3, -.3, .15][z], -.9, .9), 0); }); }
       else if (v === 6 && snd[6] > 13) { const dd = e.dg || 0, V = [[0, 4, 9, 11], [0, 4, 8, 13], [0, 6, 9, 11], [0, 4, 7, 9]][((e.voi || 0) + s.seed) % 4], k = snd[6], n = e.d * s.step | 0;
         V.forEach((q, z) => { let m = s.root + 12 + (e.key || 0) + deg(s, dd + q); while (m > 74) m -= 12; const w = this.near('P' + (k - 14), m, [48, 57, 66]); if (w) play(L, R, at + z * 90, w[0], { rate: w[1], loop: 1, off: z * 7001 % 40000, len: n + SR * .7 | 0, atk: SR * .18, rel: SR * .8, gain: e.g * .3 * TRIM[6][k] / (1 + z * .12), pan: [-.1, .45, -.5, .25][z], lp: 800 + 4200 * e.b }); }); }
       else if (v === 7 && snd[7] > 7 && !e.fx) { const k = snd[7]; let m = s.root + (e.ch || 0); while (m < 30) m += 12; while (m > 43) m -= 12; const w = this.near('D' + (k - 8), m, [36]); if (w) for (const p of [-.5, .5]) play(L, R, at, w[0], { rate: w[1] * (p > 0 ? 1.003 : 1), loop: 1, off: p > 0 ? 50000 : 0, len: (e.d * s.step) + SR * 1.6 | 0, atk: SR * .8, rel: SR * 1.8, gain: e.g * .5 * TRIM[7][k], pan: p, lp: 1100 }); }

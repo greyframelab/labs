@@ -33,9 +33,9 @@ function hit(i) { send({ hit: i }); const el = $('hits').children[i]; el.classLi
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { if (!finger.on) return; finger.on = false; held = null; send({ live: null }); }); }
 /* ---------- voices ---------- */
 const pushG = () => { for (let i = 0; i < 8; i++) gains[i] = off[i] ? 0 : lev[i]; send({ g: Array.from(gains) }); };
-const paintV = () => [...$('voc').children].forEach((el, i) => { el.classList.toggle('off', off[i]); el.querySelector('i').style.height = lev[i] / 1.5 * 100 + '%'; el.querySelector('.s').textContent = song ? AZ[song.sound[i]] : 'A'; });
+const paintV = () => [...$('voc').children].forEach((el, i) => { el.classList.toggle('off', off[i]); el.querySelector('i').style.height = lev[i] / 1.5 * 100 + '%'; el.querySelector('.s').textContent = song ? (AZ[song.sound[i]] || song.sound[i] + 1) : 'A'; });
 const mute = i => { off[i] = !off[i]; pushG(); paintV(); say(VO[i] + (off[i] ? ' off' : ' on')); };
-function sound(i) { if (!song) return; mark(); song.sound[i] = (song.sound[i] + 1) % CORE.NS[i]; paintV(); edit(true); say(`${VO[i]}: sound ${AZ[song.sound[i]]}, from the next bar`); }
+function sound(i) { if (!song) return; mark(); song.sound[i] = (song.sound[i] + 1) % CORE.NS[i]; paintV(); edit(true); say(`${VO[i]}: sound ${(AZ[song.sound[i]] || song.sound[i] + 1)}, from the next bar`); }
 for (const el of $('voc').children) { const i = +el.dataset.i, f = el.querySelector('.f'); el.querySelector('.n').onclick = () => mute(i); el.querySelector('.s').onclick = () => sound(i); const go = e => { const r = f.getBoundingClientRect(); lev[i] = Math.max(0, Math.min(1.5, (r.bottom - e.clientY) / r.height * 1.5)); off[i] = false; pushG(); paintV(); }; f.addEventListener('pointerdown', e => { f.setPointerCapture(e.pointerId); go(e); f.onpointermove = go; }); f.addEventListener('pointerup', () => f.onpointermove = null); f.addEventListener('pointercancel', () => f.onpointermove = null); }
 /* ---------- the song ---------- */
 function ask() { while (play && !over && asked < 3 - left) { asked++; W.postMessage({ want: want, gen, sid }); want++; if (loop && song) { const w = where(song, want - 1); if (w && want >= w.start + w.sec.bars) want = w.start; } } }
