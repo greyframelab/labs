@@ -519,8 +519,6 @@ const ACTNAME={en:{I:'The world',II:'The body',III:'The visitor',IV:'The archive
 /* AUDIO: piezas sonoras sueltas (sin imagen). d = duración en s, p = forma de onda (180 valores, '0'..'X') */
 /* AUDIO en vivo: instrumentos que componen sin fin (se abren en directo, no son un MP3) */
 const AUDIO_LIVE=[
- {id:'mitsake',t:'MITSAKE · R4DIO',acc:A.rojo,open:'../mitsake-radio/',bpm:'072–174',p:"UMLOT?NPFJOUM?=PNNVVLQOFKOMEGNOPMWUJPNHMPXOPRNNMUTKNMHKPKFKLRNLNLQOUJIMOOPQSNIKQPLSQIKPPILTLMEABHQNJMPPPFSKJKPKPPQELOOLURFJLPHOSKEMPP@NKIFQQKKLDEKTNPMMKIRRIKLHIKLF<>RLIMQ9MMDGLRI9<",
-  en:"The label's radio. UNHANDLED writes it day and night, and everyone hears the same song at the same second.",es:"La radio del sello. UNHANDLED la escribe día y noche y todo el mundo oye la misma canción en el mismo segundo."},
  {id:'daemon',t:'D43M0N · LIVE',acc:A.cian,open:'../daemon/',bpm:'060–190',p:"6:=AC@CD@A@GH<7;K8LQPSSOJPPSOKDFEBIHIIJJJIVRONKMQEAHD@MMSHMOPIHMECB@OPG>4=>IBDBIDBLAB:HMJLIJKKHJLILJORQPQKQOQQQQORNLQQQTNJRPLH@@DGHGJINNMFOXKKIFPOCNKLHMBD?POCNKLHMBD?8MMNJIIIHNKLIL",
   en:"Never recorded: it composes now, in your browser, and never plays the same twice.",es:"Nunca grabado: compone ahora, en tu navegador, y nunca suena igual dos veces."},
 ];
