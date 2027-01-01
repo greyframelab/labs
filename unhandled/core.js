@@ -309,6 +309,7 @@ function compose(seed, prev) {
     { const g = rng(hash(seed, 3002)), lk = m => Array.from({ length: m }, (_, i) => ({ at: g() * n * 2 | 0, c: pick(g, [.45, .7, 1.6, 2.4, 3.2]), i: pick(g, [.3, .6, 1.4, 1.9]), d: pick(g, [.35, .6, 1.5, 2.6]), q: pick(g, [1, 1.3, 1.8]), o: g() < .22 ? 12 : 0, s: i + 1 + (seed % 97) })), w = g(), G = w < .12 ? [5] : w < .2 ? [6] : w < .3 ? [4] : w < .35 ? [4, 5] : [];
       for (const v of G) A[v] = v === 4 ? 9 + (g() * 6 | 0) : v === 5 ? 17 + (g() * 8 | 0) : 22 + (g() * 6 | 0);
       if (G.length) { song.lb = lk(6); song.ll = lk(9); song.gate = grow(g, ['x.xx.x.xx.x.xx.x'.repeat(2).slice(0, n * 2), 'x..x..x.x..x.xx.'.repeat(2).slice(0, n * 2), 'xx.x.xx.x.xx.x.x'.repeat(2).slice(0, n * 2)], n, 9, 24); } }
+    song.bite = song.mq ? 1 : A[0] > 9 ? 1.15 : .45; /* the newer kits are darker than the first ones: this gives them their teeth back */
     if (bpm < 112) song.dt = bpm < 90 ? 1 : .75; const f = fxPick(seed); if (f) song.fx = f; pace(song, bpm); return song; }
   const q = rng(hash(seed, 501)); song.v = 3;
   /* who plays it: half the time, one of the recorded instruments, chosen for what it has to play */
@@ -365,7 +366,7 @@ function barEvents(song, i) {
   if (climb && last) { on[0] = 0; on[4] = 0; }
   if (climb && j === B - 2 && B > 4) add(7, 0, { fx: 1, d: n * 2, g: .6 + E * .3 }); /* the air goes up */
   if (j === 0 && pv && E > pv.energy + .2) add(7, 0, { fx: 2, d: n, g: .9 }); if (j === 0 && pv && E < pv.energy - .3) add(7, 0, { fx: 3, d: n, g: .7 });
-  let edits = turn ? 2 : r() < .3 + E * .3 ? 1 : 0;
+  let edits = turn ? (song.bite ? 3 : 2) : r() < .3 + E * (song.bite ? .55 : .3) ? 1 : 0;
   const hit = (v, s, g, p, can) => {
     if (can && edits > 0 && r() < .3 + (turn && s > n * .6 ? .4 : 0)) { edits--; const c = pick(r, [3, 4, 5, 6, 8]), L = pick(r, [1, 1.5, 2, 2]), kind = r(), dir = pick(r, [-1, 1, 1]) * (.02 + r() * .07);
       for (let q = 0; q < c; q++) { const at = kind < .2 ? L * (q / c) ** .6 : kind < .35 ? L * (q / c) ** 1.6 : q * L / c; add(v, s + at, { g: g * (.5 + .5 * (dir > 0 ? (q + 1) / c : 1 - q / c)), r: p * (1 + dir * q), cut: L / c * 1.4 }); } return; }
@@ -476,8 +477,9 @@ class Renderer {
         for (const [p, det] of v === 6 ? [[-.75, 1], [.75, 1.0035]] : [[0, 1]]) play(L, R, at, src, { rate: 2 ** (semi / 12) * det, loop: 1, off: p > 0 ? SR * .7 | 0 : 0, len: n + SR * (v === 6 ? .7 : 1.6) | 0, atk: SR * (v === 6 ? .25 : .9), rel: SR * (v === 6 ? .9 : 2), gain: e.g * Math.min(g, 6) * (v === 6 ? .62 : .8) * TRIM[v][snd[v]], pan: p, lp: v === 6 ? 700 + 3200 * e.b : 800, trem: v === 6 && snd[6] % 3 === 1 ? .5 : 0, tf: TAU / (s.step * 3) }); }
     }
     for (let v = 0; v < 8; v++) { const [a, b] = buf[v]; out.push(a.slice(0, N), b.slice(0, N)); this.carry[v] = [a.slice(N), b.slice(N)]; }
+    if (s.bite) { const Q = this.bt || (this.bt = new Float32Array(16)), c = .16; for (const [v, k, g] of [[0, .5, 1], [1, .75, 1.08], [2, .5, 1.1], [3, .9, 1.16]]) for (const h of [0, 1]) { const x = out[v * 2 + h], q = v * 2 + h, b = k * s.bite; let a = Q[q], d = Q[q + 8]; for (let z = 0; z < x.length; z++) { a += c * (x[z] - a); d += c * (a - d); x[z] = (x[z] + b * (x[z] - d)) * g; } Q[q] = a; Q[q + 8] = d; } }
     if (s.fx && s.fx.g) glitch(s, i, be.w, out, s.step);
-    return { i, fx: s.fx && (s.fx.e || s.fx.f) ? fxPlan(s, i, be) : null, n: s.n, room: ROOM[s.room], trim: s.trim, stems: out, len: N, step: s.step, er: be.er, ev: be.ev, k: be.w.k, j: be.w.j, fade: be.w.sec.name === 'HALT' && be.w.j === be.w.sec.bars - 1 };
+    return { i, fx: s.fx && (s.fx.e || s.fx.f) ? fxPlan(s, i, be) : null, bite: s.bite ? 1 : 0, n: s.n, room: ROOM[s.room], trim: s.trim, stems: out, len: N, step: s.step, er: be.er, ev: be.ev, k: be.w.k, j: be.w.j, fade: be.w.sec.name === 'HALT' && be.w.j === be.w.sec.bars - 1 };
   }
 }
 
@@ -566,7 +568,7 @@ class Bus {
       for (let v = 0; v < 8; v++) { this.g[v] += (this.tg[v] - this.g[v]) * .004; const M = MIX[v], q = M[0] * this.g[v] * (1 - M[2] * du), a = st[v * 2][i] * q, b = st[v * 2 + 1][i] * q; const z = a < 0 ? -a : a; this.lv[v] = z > this.lv[v] ? z : this.lv[v] * .9997; if (v < 4) { dl += a; dr += b; } else { l += a; r += b; } sl += a * M[1]; sr += b * M[1]; }
       for (let q = this.shots.length - 1; q >= 0; q--) { const h = this.shots[q]; if (h.p >= h.b.length) { this.shots.splice(q, 1); continue; } const a = h.b[h.p++] * h.g; dl += a; dr += a; sl += a * .1; sr += a * .1; }
       if (B.fx) { const o = this.fx(B.fx, i, B.step, B.len, st, du); l += o[0]; r += o[1]; sl += o[0] * .12; sr += o[1] * .12; }
-      l += dl + Math.tanh(dl * 2.4) * Z.drive; r += dr + Math.tanh(dr * 2.4) * Z.drive; { const p0 = this.t & 1023, a = this.pre[0][p0], b = this.pre[1][p0]; this.pre[0][p0] = sl * Z.rv; this.pre[1][p0] = sr * Z.rv; sl = a; sr = b; }
+      const dv = Z.drive * (B.bite ? 1.7 : 1), dm = B.bite ? 1.1 : 1; l += dl * dm + Math.tanh(dl * 2.4) * dv; r += dr * dm + Math.tanh(dr * 2.4) * dv; { const p0 = this.t & 1023, a = this.pre[0][p0], b = this.pre[1][p0]; this.pre[0][p0] = sl * Z.rv; this.pre[1][p0] = sr * Z.rv; sl = a; sr = b; }
       /* room: eight lines, dark */
       let sum = 0; const D = this.D, di = this.di, d = this.dl; for (let q = 0; q < 8; q++) { const v = D[q][di[q]]; d[q] += (v - d[q]) * Z.damp; sum += d[q]; } sum *= .25;
       for (let q = 0; q < 8; q++) { D[q][di[q]] = (q & 1 ? sr : sl) + (d[q] - sum) * Z.dec; if (++di[q] >= D[q].length) di[q] = 0; }
