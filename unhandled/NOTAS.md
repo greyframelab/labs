@@ -1,4 +1,4 @@
-# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.6.2)
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.6.3)
 
 **Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
 
@@ -26,6 +26,7 @@
 - **Vuelta al primer motor** (1.6.0, `song.a`): Toni notó que las canciones perdían calidad y la esencia errorcore, y de tres pruebas eligió la primera versión (0.2.1). `compose` vuelve a ese motor en unas 6 de cada 7 canciones y conserva lo que le gustó: Surge y VSCO, tres familias de batería (tipo Elektron, grabadas, originales), efectos, bajo limitado al bombo, detalle al doble de velocidad en las lentas (`song.dt`), más error en el pico y melodía al 30 %. Los synths por código son invitados (3 de cada 10). El resto son las canciones Ochre, sin cambios.
 - **Sin lentas** (1.6.1): a Toni no le suenan bien. `best` no devuelve nada por debajo de 105 BPM (DUB ya no sale; STAGGER y TRIAD suben de tempo) y da más peso a las rápidas: 1 de cada 3 pasa de 148 BPM.
 - **Baterías cañeras** (1.6.2, `song.bite`): las cajas Elektron y las grabadas tenían los mismos golpes que las originales, pero un 20 % menos de ataque y 2 dB menos de brillo. Se realza el ataque por encima de 1 kHz, sube la saturación paralela y hay más redobles. Cuanto más cañeras, mejor (Toni).
+- **Bajos y compresores** (1.6.3): con el límite del bombo y las baterías más fuertes, el bajo había caído 2,5 dB en la mezcla. Ahora también se levanta cuando queda corto (`song.blift`), lleva algo de saturación para el móvil y pasa por un compresor; la batería, por otro (en `Bus.run`, solo si el compás trae `bite`).
 - **Descartado** (1 ene 2027): melodías de pregunta y respuesta, y el error como gancho cada dos compases.
 - Probado y retirado: más melodías, errores más frecuentes y pads de cinco voces. Sonaba recargado y se cortaba en el móvil (33 % del tiempo en el compás más pesado, frente al 11 % actual). **Un cambio cada vez, oído aparte, antes de tocar esto.**
 
