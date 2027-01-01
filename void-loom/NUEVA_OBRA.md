@@ -23,7 +23,7 @@ Regla: **cada proyecto nuevo de VØID_LOOM entra en la web en la misma PR que la
      - `kind`, `line`, `score`, `txt` (3 párrafos), `q` (una frase) y `spec`.
    - `ROOM['<id>']`: lo que ves, lo que vives, sonido, físico, digital y solo aquí. Habla de la experiencia del público, no del software.
    - Añade el id:
-     - en `INSTALL`, al principio, porque es la más reciente;
+     - en `INSTALL`, justo después de `PRIMERA` (`UNHANDLED` va siempre la primera, decisión de Toni, 1 ene 2027);
      - en `ACTOF`;
      - en `GAL`, con el número de fotogramas;
      - en `RELEASES`, con la fecha de la release `<id>-app-latest`.
