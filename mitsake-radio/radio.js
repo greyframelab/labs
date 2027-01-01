@@ -10,7 +10,7 @@ const IDENT = song => { const SR = CORE.SR, N = SR * 3.5 | 0, L = new Float32Arr
 /* MITSAKE RADIO · no server: the clock writes the programme. Every hour is composed from its own number,
    so every listener gets the same songs at the same second and each browser plays them for itself. */
 {
-const $ = i => document.getElementById(i), ES = document.documentElement.lang === 'es', T = (es, en) => ES ? es : en, HR = 3600, AHEAD = 12;
+const $ = i => document.getElementById(i), ES = document.documentElement.lang === 'es', T = (es, en) => ES ? es : en, HR = 3600, AHEAD = 20;
 let off = 0; const now = () => Date.now() / 1000 + off; /* seconds, corrected with the clock of whoever serves the page */
 const hm = t => new Date((t - off) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }), ms = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 /* ---------- the programme ---------- */
@@ -43,7 +43,7 @@ function tune0() { fresh(); tune(); }
 function fresh() { if (node) { node.port.onmessage = null; node.disconnect(); } node = new AudioWorkletNode(ctx, 'unhandled', { numberOfInputs: 0, outputChannelCount: [2] }); node.port.onmessage = onN; node.connect(out); at = -1; S = { op: -1, lag: 0 }; }
 let out, el;
 async function play() { on = true; paint(); count('radio-play', 'Play'); if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); ctx.resume(); out = ctx.destination;
-    if (matchMedia('(pointer:coarse)').matches && ctx.createMediaStreamDestination) { const d = ctx.createMediaStreamDestination(); el = new Audio(); el.srcObject = d.stream; el.play().catch(() => {}); out = d; } /* as a player, so a phone may keep it alive with the screen off */
+    if (matchMedia('(pointer:coarse)').matches) { const n = 80000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); }; w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); el = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); el.loop = true; el.play().catch(() => {}); } /* ten silent seconds in a loop tell the phone this is a player; the music goes straight to the speaker, with its deep buffer, and never through this element */
     for (const f of ['core.js', 'worklet.js']) try { await ctx.audioWorklet.addModule(f + VER); } catch (_) { const u = URL.createObjectURL(new Blob([await (await fetch(f + VER)).text()], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(u); }
     if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('play', () => on || play()); navigator.mediaSession.setActionHandler('pause', () => on && stop()); } }
   ctx.resume(); if (el) el.play().catch(() => {}); if (!on) return; tune0(); }
