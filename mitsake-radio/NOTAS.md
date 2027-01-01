@@ -1,0 +1,19 @@
+# MITSAKE RADIO · estado (1 ene 2027, v0.3)
+
+Emisora online del sello MITSAKE. Sin servidor: cada hora UTC se compone desde su propio número, así que todos oyen la misma canción en el mismo segundo.
+
+- `radio.js`: programa, sintonización, sintonía (`IDENT`), lista y medición. Se genera: no editar a mano.
+- `core.js`, `worklet.js`, `worker.js`, `view.js`, `sounds.json`, imágenes: copia de `unhandled/` 1.1. En `core.js` cambia el orden al azar de las voces (Chrome y Safari ordenan distinto) y exporta `NAMEA`.
+- `tools/mk.py`: textos en inglés y español, datos para buscadores y medición. `BASE=https://dominio/ GC=codigo python3 mitsake-radio/tools/mk.py`.
+- **No cambiar `core.js` sin querer**: cambia las canciones, y quien tenga la versión antigua en caché oiría otras. Al tocar cualquier archivo, subir `?v=` en `mk.py`.
+
+## Medición
+GoatCounter, sin cookies. Apagada hasta poner el código (`GC=`). Cuenta visitas, `radio-play`, `radio-share` y `radio-1/5/15/30/60/120-min`.
+
+## Comprobado
+Dos oyentes a menos de 0,05 s; cambio de canción y de hora sin cortes; 336 horas de programa con 3,2 s de silencio como máximo.
+
+## Sin comprobar
+Móvil real, pantalla bloqueada, Safari.
+
+Créditos: los de `unhandled/NOTAS.md`.

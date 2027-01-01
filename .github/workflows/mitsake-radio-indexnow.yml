@@ -1,0 +1,19 @@
+# MITSAKE RADIO · avisa a Bing y a los buscadores con IndexNow cuando cambia la página (Google no lo usa: va por Search Console)
+name: MITSAKE RADIO · indexnow
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mitsake-radio/**/index.html', 'mitsake-radio/index.html']
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Esperar a que la página esté publicada
+        run: for i in $(seq 1 40); do [ "$(curl -s -o /dev/null -w '%{http_code}' https://greyframelab.github.io/labs/mitsake-radio/7b40f6708ed05998e10fb47c480aee55.txt)" = 200 ] && curl -s https://greyframelab.github.io/labs/mitsake-radio/ | grep -q 'MITSAKE RADIO' && exit 0; sleep 15; done; exit 1
+      - name: Avisar
+        run: |
+          curl -sS -w ' http %{http_code}\n' -H 'Content-Type: application/json; charset=utf-8' https://api.indexnow.org/indexnow -d '{"host":"greyframelab.github.io","key":"7b40f6708ed05998e10fb47c480aee55","keyLocation":"https://greyframelab.github.io/labs/mitsake-radio/7b40f6708ed05998e10fb47c480aee55.txt","urlList":["https://greyframelab.github.io/labs/mitsake-radio/","https://greyframelab.github.io/labs/mitsake-radio/es/"]}'
+          for u in https://greyframelab.github.io/labs/mitsake-radio/ https://greyframelab.github.io/labs/mitsake-radio/es/ https://greyframelab.github.io/labs/mitsake-radio/share.jpg https://greyframelab.github.io/labs/mitsake-radio/sounds.json; do curl -s -o /dev/null -w "%{http_code} $u\n" $u; done
+          curl -s https://greyframelab.github.io/labs/mitsake-radio/ | grep -o '<title>.*</title>'

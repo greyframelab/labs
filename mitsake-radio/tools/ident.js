@@ -1,0 +1,9 @@
+/* MITSAKE RADIO · the station signature: three notes going up, the last one gets stuck, and the mistake lands on the chord.
+   Always the same gesture, tuned to the song it opens */
+const IDENT = song => { const SR = CORE.SR, N = SR * 3.5 | 0, L = new Float32Array(N + SR * 2), R = new Float32Array(N + SR * 2), G = SR * .125 | 0, r = song.root + 24, third = song.sc[2] === 4 ? 4 : 3, n = (d, t, l, g, k, b) => CORE.leadNote(L, R, t, l, CORE.hz(r + d), g, k, b, 0, 2);
+  n(0, 0, G * .9 | 0, .5, 0, .5); n(7, G, G * .9 | 0, .5, 0, .6); n(12, G * 2, G * .9 | 0, .6, 0, .8); CORE.bassNote(L, R, 0, G * 2, CORE.hz(r - 12), CORE.hz(r - 24), .5, 5, .4);
+  const a = new Float32Array(N); for (let i = 0; i < G * 3; i++) a[i] = (L[i] + R[i]) * .5;
+  let p = G * 3; const src = a.slice(G * 2, G * 3); for (const [l, v] of [[1, 1], [.5, .94], [.5, .88], [.25, .82], [.25, .76], [.25, .7], [.25, .62]]) { const m = G * l | 0; for (let i = 0; i < m; i++) { const q = i * v, j = q | 0, e = Math.min(1, i / 60, (m - i) / 90); a[p + i] = (src[j] + ((src[j + 1] || 0) - src[j]) * (q - j)) * e; } p += m; } /* the record skips and falls */
+  const X = new Float32Array(SR * 4), Y = new Float32Array(SR * 4), len = SR * 1.5 | 0; for (const [d, g] of [[-12, .5], [0, .34], [third, .26], [7, .3], [14, .2]]) CORE.leadNote(X, Y, 0, len, CORE.hz(r + d), g, 4, .35, 0, 1); CORE.bassNote(X, Y, 0, len, CORE.hz(r - 24), CORE.hz(r - 24), .7, 5, .3);
+  let q = 0; for (let i = p; i < N; i++) { const t = (i - p) / SR, v = t < .95 ? 1 : Math.max(0, 1 - (t - .95) / .85); q += v; const j = q | 0; a[i] = (X[j] + Y[j]) * .5 * Math.min(1, (i - p) / 80) * (t < .95 ? 1 : .35 + .65 * v) * (v > 0 ? 1 : 0); } /* and the chord stops like a tape */
+  let m = 1e-5; for (const x of a) m = Math.max(m, Math.abs(x)); for (let i = 0; i < N; i++) a[i] *= .62 / m * Math.min(1, (N - i) / 900); return a; };
