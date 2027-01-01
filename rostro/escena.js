@@ -128,8 +128,12 @@ float skinM(vec3 p, out float det){   // devuelve las arrugas; en 'det', los por
   h += g2(vec2(ax - 0.55, p.y + 1.35), vec2(0.12, 0.9)) * uWrk2.z * 0.028 * smoothstep(-0.5, 0.8, p.z);
   return h;
 }
-vec3 perturb(vec3 pos, vec3 n, float h){
-  vec3 dx = dFdx(pos), dy = dFdy(pos); vec2 dh = vec2(dFdx(h), dFdy(h));
+// CINE: pendiente exacta del relieve. dFdx trabaja en bloques de 2 × 2 píxeles y en la laca se ven como escalones
+void skinG(vec3 p, float m, float d, out vec2 gm, out vec2 gd){
+  const float e = 0.0015; float dx, dy, dz; float mx = skinM(p + vec3(e, 0.0, 0.0), dx), my = skinM(p + vec3(0.0, e, 0.0), dy), mz = skinM(p + vec3(0.0, 0.0, e), dz);
+  vec3 Gm = vec3(mx, my, mz) - m, Gd = vec3(dx, dy, dz) - d, u = dFdx(p) / e, w = dFdy(p) / e; gm = vec2(dot(Gm, u), dot(Gm, w)); gd = vec2(dot(Gd, u), dot(Gd, w)); }
+vec3 perturb(vec3 pos, vec3 n, vec2 dh){
+  vec3 dx = dFdx(pos), dy = dFdy(pos);
   vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); return normalize(abs(det) * n - g);
 }
@@ -167,17 +171,17 @@ vec3 ojoC(vec3 p, out vec3 e){
   e = mix(es * 0.20, ir * 0.18, dentro); return mix(es, ir, dentro);
 }
 `;
-function inyectar(mat, U, piel, ojo = false) {
+function inyectar(mat, U, piel, ojo = false, cine = false) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = VERT_HEAD + s.vertexShader
       .replace('#include <morphnormal_vertex>', VERT_NORMAL)
       .replace('#include <morphtarget_vertex>', VERT_POS);
-    const pre = (piel ? FRAG_SKIN_HEAD : 'varying vec3 vObj;\n') + FRAG_BUSTO;
+    const pre = (cine ? '#define CINE\n' : '') + (piel ? FRAG_SKIN_HEAD : 'varying vec3 vObj;\n') + FRAG_BUSTO;
     let fs = pre + s.fragmentShader.replace('void main() {', 'void main() {\n' + DISOLVER);
-    if (piel) fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 nLisa = normal; float hDet, hMac = skinM(vObj, hDet); normal = perturb(-vViewPosition, normal, hMac + hDet);')
+    if (piel) fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 nLisa = normal; float hDet, hMac = skinM(vObj, hDet); \n#ifdef CINE\nvec2 gMac, gDet; skinG(vObj, hMac, hDet, gMac, gDet);\n#else\nvec2 gMac = vec2(dFdx(hMac), dFdy(hMac)), gDet = vec2(dFdx(hDet), dFdy(hDet));\n#endif\nnormal = perturb(-vViewPosition, normal, gMac + gDet);')
       // el barniz también se arruga con la cara (antes era liso y se comía la expresión); el brillo tiene huellas y zonas más mates
-      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(mix(nLisa, perturb(-vViewPosition, nLisa, hMac + 0.22 * hDet), 0.85));\n#endif')
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(mix(nLisa, perturb(-vViewPosition, nLisa, gMac + 0.22 * gDet), 0.85));\n#endif')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.72 + 0.62 * vnoise(vObj * 3.1) + 0.3 * vnoise(vObj * 21.0)), 0.12, 0.7);');
     if (ojo) fs = 'varying vec3 vRest; uniform vec3 uIris; uniform float uPupil, uAgua, uTime;\n' + OJO + fs
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 oE; diffuseColor.rgb = ojoC(vRest, oE);')
@@ -196,10 +200,11 @@ function inyectar(mat, U, piel, ojo = false) {
       + ' gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - 0.3 * uCode) + ink * gc * (0.05 + 0.42 * act * act + 0.26 * act) * uCode * (1.0 - 0.75 * cara) * bF * bF; } }');
     s.fragmentShader = fs;
   };
-  mat.customProgramCacheKey = () => 'rostro-' + (piel ? 'piel' : ojo ? 'ojo' : 'otro');
+  mat.customProgramCacheKey = () => (cine ? 'cine-' : '') + 'rostro-' + (piel ? 'piel' : ojo ? 'ojo' : 'otro');
 }
 
-export async function crearEscena(canvas, accentHex, base = './assets/', { msaa = 4, preservar = true } = {}) {
+export async function crearEscena(canvas, accentHex, base = './assets/', { msaa = 4, preservar = true, cine = false } = {}) {
+  // cine: para tools/pelicula.html. Nada de lo que hace cabe en directo: relieve exacto, óptica a resolución completa y varias exposiciones por fotograma
   // preservar: la consola lo necesita para CAPTURA; la salida no (y le ahorra una copia a pantalla completa por frame)
   const r = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: preservar });
   r.toneMapping = AgXToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
@@ -222,7 +227,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   const cam = new PerspectiveCamera(26, 16 / 9, 0.1, 100);
   const key = new SpotLight(0xf2efe9, 80, 40, 0.3, 0.95, 1.6);
   key.position.set(-8.5, 7.5, 4.5); key.target.position.set(0, 1.4, 0); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.015; key.shadow.camera.near = 4; key.shadow.camera.far = 22;
+  key.shadow.mapSize.set(cine ? 4096 : 2048, cine ? 4096 : 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.015; key.shadow.camera.near = 4; key.shadow.camera.far = 22;
   const rimA = new SpotLight(accent, 160, 40, 0.5, 0.8, 1.5); rimA.position.set(7.5, 4.5, -7); rimA.target.position.set(0, 1.2, 0.5);
   const rimB = new SpotLight(accent, 60, 40, 0.5, 0.8, 1.5); rimB.position.set(-8, 1.5, -6); rimB.target.position.set(0, 1.0, 0.5);
   const sweep = new SpotLight(0xffffff, 0, 30, 0.16, 0.6, 1.4); sweep.position.set(0, 1.5, 9); sweep.target.position.set(0, 1.4, 1.5);
@@ -285,7 +290,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   const interior = new MeshStandardMaterial({ color: 0x000000, roughness: 1, metalness: 0, envMapIntensity: 0 });
   const dientes = new MeshPhysicalMaterial({ color: 0x0b0a0a, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.15, envMapIntensity: 0.3, specularIntensity: 0.5 });
   const ojos = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, specularIntensity: 0.4, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.2 });
-  inyectar(piel, U, true); [interior, dientes].forEach(m => inyectar(m, U, false)); inyectar(ojos, U, false, true);
+  inyectar(piel, U, true, false, cine); [interior, dientes].forEach(m => inyectar(m, U, false)); inyectar(ojos, U, false, true);
   interior.onBeforeCompile = ((prev) => (s) => { prev(s); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= 0.15;'); })(interior.onBeforeCompile);
   interior.customProgramCacheKey = () => 'rostro-interior';
   const mesh = new Mesh(cara.geometry, [piel, interior, dientes, ojos]);
@@ -395,9 +400,9 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   const mOpt = paso({ tDiffuse: { value: rtEsc.texture }, tZ: { value: rtEsc.depthTexture }, uRes: uResI, uF, uA: uAo, uP }, OPTICA + `
       float ig(vec2 c){ return fract(52.9829189 * fract(dot(c, vec2(0.06711056, 0.00583715)))); }
       void main(){ float z0 = z(v), g = ig(gl_FragCoord.xy) * 6.2832, c0 = coc(z0); vec3 c = min(texture2D(tDiffuse, v).rgb, vec3(3.0));   // tope: un píxel suelto muy brillante no deja un punto
-        float oc = 0.0; if (z0 < 40.0) { vec2 ra = uP * 0.24 / z0; for (int i = 0; i < 12; i++) { float k = (float(i) + 0.5) / 12.0, a = g + float(i) * 2.39996; float dz = z0 - z(v + vec2(cos(a), sin(a)) * ra * k); oc += smoothstep(0.015, 0.07, dz) * smoothstep(0.5, 0.18, dz); } oc /= 12.0; }
+        float oc = 0.0; if (z0 < 40.0) { vec2 ra = uP * 0.24 / z0; for (int i = 0; i < ${cine ? 20 : 12}; i++) { float k = (float(i) + 0.5) / ${cine ? 20 : 12}.0, a = g + float(i) * 2.39996; float dz = z0 - z(v + vec2(cos(a), sin(a)) * ra * k); oc += smoothstep(0.015, 0.07, dz) * smoothstep(0.5, 0.18, dz); } oc /= ${cine ? 20 : 12}.0; }
         vec3 s = c; float w = 1.0; float R = 9.0 * uRes.y / 1080.0;
-        for (int i = 0; i < 18; i++) { float k = sqrt((float(i) + 0.5) / 18.0) * R, a = g * 0.25 + float(i) * 2.39996; vec2 u = v + vec2(cos(a) * 0.86, sin(a)) * k / uRes; float zi = z(u), ci = coc(zi); if (zi > z0) ci = min(ci, c0 * 1.4); float q = smoothstep(k - 1.2, k + 0.2, ci); s += min(texture2D(tDiffuse, u).rgb, vec3(3.0)) * q; w += q; }
+        for (int i = 0; i < ${cine ? 32 : 18}; i++) { float k = sqrt((float(i) + 0.5) / ${cine ? 32 : 18}.0) * R, a = g * 0.25 + float(i) * 2.39996; vec2 u = v + vec2(cos(a) * 0.86, sin(a)) * k / uRes; float zi = z(u), ci = coc(zi); if (zi > z0) ci = min(ci, c0 * 1.4); float q = smoothstep(k - 1.2, k + 0.2, ci); s += min(texture2D(tDiffuse, u).rgb, vec3(3.0)) * q; w += q; }
         gl_FragColor = vec4(s / w, oc); }`);
   // une lo nítido con lo desenfocado y recorta los brillos extremos antes del halo
   const mUne = paso({ tDiffuse: { value: rtEsc.texture }, tZ: { value: rtEsc.depthTexture }, tO: { value: rtOpt.texture }, tH: { value: rtHaz.texture }, uH: { value: 1 }, uRes: uResI, uF, uA: uAo, uP, uOn: { value: 1 } }, OPTICA + `uniform sampler2D tO, tH; uniform float uOn, uH;
@@ -444,13 +449,24 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   function reservar() {   // tamaños internos según la calidad
     const w = Math.max(2, Math.round(W * Q.k)), h = Math.max(2, Math.round(H * Q.k)), m = (n, d) => Math.max(2, Math.round(n / d));
     if (rtEsc.width === w && rtEsc.height === h) return;
-    rtEsc.setSize(w, h); rtA.setSize(w, h); rtE.setSize(w, h); rtE0.setSize(w, h); rtOpt.setSize(m(w, 2), m(h, 2)); rtHaz.setSize(m(w, 2), m(h, 2)); rtMed.setSize(m(w, 2), m(h, 2)); ghostRT.setSize(m(w, 2), m(h, 2)); rtDes.setSize(m(w, 4), m(h, 2)); { const b = Math.min(1, 760 / h); bloom.setSize(w * b, h * b); }
+    rtEsc.setSize(w, h); rtA.setSize(w, h); rtE.setSize(w, h); rtE0.setSize(w, h); rtOpt.setSize(m(w, cine ? 1 : 2), m(h, cine ? 1 : 2)); rtHaz.setSize(m(w, 2), m(h, 2)); rtMed.setSize(m(w, 2), m(h, 2)); ghostRT.setSize(m(w, 2), m(h, 2)); rtDes.setSize(m(w, 4), m(h, 2)); { const b = Math.min(1, 760 / h); bloom.setSize(w * b, h * b); }
     uResI.value.set(w, h); fin.uniforms.uPx.value.set(1 / w, 1 / h); fin.uniforms.uNit.value = Q.k < 0.99 ? Math.min(0.8, (1 - Q.k) * 1.7) : 0; polvoMat.uniforms.uPx.value = esqMat.uniforms.uPx.value = h / 720; corte = true;
   }
+  // CINE: suma varias exposiciones del mismo fotograma (desenfoque de movimiento de verdad, en luz lineal)
+  const rtSuma = cine ? RT() : null, mSuma = cine ? paso({ tDiffuse: { value: rtA.texture }, uK: { value: 1 } }, 'uniform sampler2D tDiffuse; uniform float uK; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(tDiffuse, v).rgb, uK); }') : null;
+  if (cine) { mSuma.transparent = true; mSuma.blending = AdditiveBlending; }
+  let nSuma = 0;
+  function exponer(i, n) { tomar(); rtSuma.setSize(rtA.width, rtA.height); mSuma.uniforms.uK.value = 1 / n; r.autoClear = i === 0; dibujar(mSuma, rtSuma); r.autoClear = true; nSuma = n; }
   function componer(damp) {
+    if (nSuma) { mCopia.uniforms.tDiffuse.value = rtSuma.texture; dibujar(mCopia, rtA); nSuma = 0; } else tomar();
+    acabar(damp);
+  }
+  function tomar() {
     r.setRenderTarget(rtEsc); r.render(sc, cam);
     if (Q.opt) dibujar(mOpt, rtOpt); mUne.uniforms.uOn.value = Q.opt ? 1 : 0; mUne.uniforms.uH.value = FX.atmos ? 1 : 0;
     if (FX.atmos) { r.setRenderTarget(rtHaz); r.render(scHaz, cam); } dibujar(mUne, rtA);
+  }
+  function acabar(damp) {
     if (Q.brillo) { mCopia.uniforms.tDiffuse.value = rtA.texture; dibujar(mCopia, rtMed); if (hayDest) dibujar(mDes, rtDes); bloom.render(r, null, rtMed, 0, false); }
     mEst.uniforms.uD.value = hayDest; mEst.uniforms.uB.value = Q.brillo ? 1 : 0; mEst.uniforms.tV.value = rtE0.texture; mEst.uniforms.damp.value = damp; dibujar(mEst, rtE);
     // mientras no hay cambio, guarda la imagen cada pocos fotogramas: al cambiar, queda la cara de antes
@@ -569,6 +585,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
       sweep.intensity = 900 * sw * bri; sweep.position.x = swx * 6; sweep.target.position.x = swx * 1.2;
     },
     // g: golpe de glitch (0..1) · speed: velocidad del gesto (alarga la estela) · mAge: segundos desde el último cambio de expresión
+    exponer,   // solo cine: exponer(i, n) antes de render()
     render(t, fade = 1, g = 0, speed = 0, mAge = 99) {
       const mk = Math.max(0, 1 - mAge / 0.9); maPrev = mAge;
       esquirlas.visible = FX.esquirlas && mAge < 3.5; esqMat.uniforms.uE.value = mAge; esqMat.uniforms.uT.value = t % 500; esqMat.uniforms.uK.value = 0.9 * suave;
@@ -584,6 +601,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
       fin.uniforms.uT.value = t % 97; fin.uniforms.uFade.value = fade;
       fin.uniforms.uG.value = FX.glitch && g > 0.01 ? Math.min(1, g * suave) : 0; fin.uniforms.uTg.value = Math.floor(t * 24) % 97;
       // la estela dura en segundos, no en fotogramas (igual a 60 que a 30 fps), y se borra en cada corte de plano
+      if (t < lastR || t - lastR > 0.25) corte = true;   // salto en el tiempo: sin restos de la imagen anterior
       const dtR = t > lastR && t - lastR < 0.25 ? t - lastR : 1 / 60; lastR = t; // tiempo de la pieza: vale igual en directo y en render
       const tau = 0.05 + 0.09 * Math.min(1.4, speed);
       const damp = corte || !FX.estela ? 0 : Math.exp(-dtR / tau); corte = false;
