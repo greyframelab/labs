@@ -1,4 +1,4 @@
-# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.3.0)
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.4.0)
 
 **Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
 
@@ -20,7 +20,8 @@
 - **Cambios por paso** (`song.lock`, `song.lb`, `song.ll`): ciertos pasos fijan su tono, duración, filtro o grano, siempre en el mismo sitio.
 - **Synths** (`syn`, `SB`, `SL`, `SP`): FM, tabla de ondas, pulso, sync y sierra, con movimiento a tempo. Conviven con los anteriores.
 - **Melodía en torno al 30 % de los compases** (`song.sing`): picos, una parte media y una calma; dice algo y calla.
-- **Bajos**: a medio camino entre los de antes y una prueba más fuerte (+2 dB entre 90 y 250 Hz). Cuatro con más cuerpo en menos de la mitad de las canciones.
+- **Bajos** (1.4.0): ninguno suena más fuerte que su bombo. Cada canción mide los dos antes de empezar y baja el bajo si hace falta (`song.bmax`, `song.bg`). En la 1.3.0 quedaban unos 3 dB por encima del bombo y Toni los notó excesivos. Vuelven los bajos clásicos; los cuatro con más cuerpo, en el 15 % de las canciones.
+- **Canciones Ochre** (1.4.0, `song.pret`): 1 de cada 10. Acordes dóricos anchos, notas sueltas de teclado, caja seca (TUBE o PING) y los mismos errores que el resto. Solo en ritmos LIMP, HALF y SEVEN. De cuatro pruebas, Toni eligió OVERFLOW (9764168) y UNDERRUN (7182574). Son un añadido: el resto de canciones no cambia, para que la radio siga siendo variada.
 - Probado y retirado: más melodías, errores más frecuentes y pads de cinco voces. Sonaba recargado y se cortaba en el móvil (33 % del tiempo en el compás más pesado, frente al 11 % actual). **Un cambio cada vez, oído aparte, antes de tocar esto.**
 
 ## Decisiones de Toni
