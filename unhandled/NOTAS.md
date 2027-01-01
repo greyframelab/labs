@@ -1,11 +1,14 @@
-# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.0.0)
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.1.0)
 
 **Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
 
 ## Archivos
 - `core.js`: composición, síntesis, mezcla, errores, máster, WAV y MIDI. El mismo código suena en vivo y exporta.
 - `worker.js`: escribe los compases por adelantado y exporta. `worklet.js`: reproducción. `view.js`: imagen (WebGL2) y portadas. `app.js`: interacción. `midi.js`: DDJ-200.
-- `sounds.json`: 18 grabaciones para acordes y drones. Todo lo demás es síntesis.
+- `sounds.json`: 18 grabaciones para acordes y drones, y desde la 1.1 otros 19 instrumentos grabados nota a nota: `L0-L7` melodía, `P0-P7` acordes, `D0-D2` drones. El número final es la nota MIDI. Todo lo demás es síntesis.
+  - Surge XT 1.3.4, presets de fábrica: Tape Keys, Sawari Pizz, Trashion EP, Clavichord, Blade 3 · Tape Magic, Grains Of Filth, Aliascape, String Machine 4, Deep Choir · Hollow Code, Bowed.
+  - VSCO 2 CE: arpa, pizzicato de chelo, piano · chelos, violas, trompa · chelo grave.
+  - Golpes, bajo, errores y mezcla no cambian. Niveles medidos contra los sonidos anteriores.
 - `<máquina>.jpg`: 24 fotogramas por máquina (rojo = luz, verde = silueta, azul = profundidad). `<máquina>_xl.jpg`: imagen grande para portadas.
 - `salida.html`: VIDEO OUT, la imagen sola para el proyector. La consola dibuja una vez y las dos ventanas la muestran.
 - `?sala`: arranca sola y sin interfaz. `?seed=N`: una canción concreta.
