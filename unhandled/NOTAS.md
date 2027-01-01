@@ -1,4 +1,4 @@
-# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.6.3)
+# VØID_LOOM · UNHANDLED · estado (1 ene 2027, v1.6.4)
 
 **Concepto**: un error no es un sonido añadido, es el mismo sonido leído desde donde no toca. La imagen guarda su memoria y se lee en el mismo punto que el audio.
 
@@ -27,6 +27,7 @@
 - **Sin lentas** (1.6.1): a Toni no le suenan bien. `best` no devuelve nada por debajo de 105 BPM (DUB ya no sale; STAGGER y TRIAD suben de tempo) y da más peso a las rápidas: 1 de cada 3 pasa de 148 BPM.
 - **Baterías cañeras** (1.6.2, `song.bite`): las cajas Elektron y las grabadas tenían los mismos golpes que las originales, pero un 20 % menos de ataque y 2 dB menos de brillo. Se realza el ataque por encima de 1 kHz, sube la saturación paralela y hay más redobles. Cuanto más cañeras, mejor (Toni).
 - **Bajos y compresores** (1.6.3): con el límite del bombo y las baterías más fuertes, el bajo había caído 2,5 dB en la mezcla. Ahora también se levanta cuando queda corto (`song.blift`), lleva algo de saturación para el móvil y pasa por un compresor; la batería, por otro (en `Bus.run`, solo si el compás trae `bite`).
+- **Nombres** (1.6.4): con 40 palabras se repetían cada hora y media en la radio. Ahora son dos palabras (`NA` 79 × `NB` 83, ambos primos: 6.557 títulos antes de volver al primero). `title(n)`; en la app, `n` sale de la semilla. El sorteo antiguo sigue gastando su número para que la música no cambie. Las guardadas conservan su nombre.
 - **Descartado** (1 ene 2027): melodías de pregunta y respuesta, y el error como gancho cada dos compases.
 - Probado y retirado: más melodías, errores más frecuentes y pads de cinco voces. Sonaba recargado y se cortaba en el móvil (33 % del tiempo en el compás más pesado, frente al 11 % actual). **Un cambio cada vez, oído aparte, antes de tocar esto.**
 
