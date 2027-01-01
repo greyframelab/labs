@@ -321,7 +321,7 @@ function compose(seed, prev) {
     const fig = pick(z, [[[0, 2], [3, 3], [5, 4]], [[2, 1], [4, 3], [7, 2], [10, 4]], [[0, 4], [6, 3], [8, 2]], [[4, 2], [6, 1], [7, 3]], [[0, 1], [2, 2], [8, 4]]]), ans = pick(z, [[[4, 4], [10, 2]], [[6, 3]], [[0, 3], [3, 2]], [[8, 4], [12, 2]]]), T = [];
     for (const b of [0, 2, 4, 5]) { const cd = inKey(song, song.prog[b >> 1]); (b === 0 || b === 4 ? fig : b === 2 ? ans : [[z() < .5 ? 4 : 6, 2]]).forEach(([q, d], i) => T.push([b, Math.round(q * n / 16), cd + (b === 5 ? 9 : d), (i === 0 ? 5 : 8) * n / 16])); } /* a glimmer of keys taken from the chord, and then air */
     let base = song.root; while (base < 53) base += 12; song.pret = { T, base, lead: pick(z, [26, 26, 28, 27]), pad: pick(z, [0, 2, 3, 1]) }; song.bmax = .72; for (const x of sections) x.err = Math.max(x.err, .5); /* pretty, and it breaks like the rest */ if (song.sound[4] > 14) song.sound[4] = 9 + (z() * 6 | 0); if (song.sound[4] !== 12 && hash(seed, 1703) % 10 < 7) song.sound[4] = 12; /* small resonant box, dorian light, a bass that speaks little */ } }
-  pace(song, bpm); return song;
+  pace(song, bpm); { const q = fxPick(seed); if (q) song.fx = q; } return song;
 }
 /* it writes twelve in the same style and shows one. What counts: a groove with air, a kick and a snare that do not step on each other, a bass that moves, a climb you can hear */
 function worth(song) {
@@ -452,7 +452,8 @@ class Renderer {
         for (const [p, det] of v === 6 ? [[-.75, 1], [.75, 1.0035]] : [[0, 1]]) play(L, R, at, src, { rate: 2 ** (semi / 12) * det, loop: 1, off: p > 0 ? SR * .7 | 0 : 0, len: n + SR * (v === 6 ? .7 : 1.6) | 0, atk: SR * (v === 6 ? .25 : .9), rel: SR * (v === 6 ? .9 : 2), gain: e.g * Math.min(g, 6) * (v === 6 ? .62 : .8) * TRIM[v][snd[v]], pan: p, lp: v === 6 ? 700 + 3200 * e.b : 800, trem: v === 6 && snd[6] % 3 === 1 ? .5 : 0, tf: TAU / (s.step * 3) }); }
     }
     for (let v = 0; v < 8; v++) { const [a, b] = buf[v]; out.push(a.slice(0, N), b.slice(0, N)); this.carry[v] = [a.slice(N), b.slice(N)]; }
-    return { i, n: s.n, room: ROOM[s.room], trim: s.trim, stems: out, len: N, step: s.step, er: be.er, ev: be.ev, k: be.w.k, j: be.w.j, fade: be.w.sec.name === 'HALT' && be.w.j === be.w.sec.bars - 1 };
+    if (s.fx && s.fx.g) glitch(s, i, be.w, out, s.step);
+    return { i, fx: s.fx && (s.fx.e || s.fx.f) ? fxPlan(s, i, be) : null, n: s.n, room: ROOM[s.room], trim: s.trim, stems: out, len: N, step: s.step, er: be.er, ev: be.ev, k: be.w.k, j: be.w.j, fade: be.w.sec.name === 'HALT' && be.w.j === be.w.sec.bars - 1 };
   }
 }
 
@@ -460,12 +461,39 @@ class Renderer {
 const RING = 1 << 19, RM = RING - 1;
 /* level, room, how much the kick pushes it away */
 const MIX = [[1, .015, 0], [.92, .10, 0], [1, .10, 0], [.96, .06, .15], [.9, 0, .5], [.95, .24, .2], [.8, .2, .45], [.62, .1, .3]];
+const SN = [3.2, 2.2, 1.6];
+/* three faults of transmission, done to the bar's stems. LOWRATE: the codec starves and keeps only the loudest partials. DESYNC: the right channel falls behind and snaps back on the one. CROSSTALK: the bass leaks into the break and bends it */
+const FN = 1024, FW = Float32Array.from({ length: FN }, (_, i) => Math.sin(Math.PI * (i + .5) / FN)), FC = Float32Array.from({ length: FN / 2 }, (_, i) => Math.cos(TAU * i / FN)), FS = Float32Array.from({ length: FN / 2 }, (_, i) => Math.sin(TAU * i / FN));
+function fft(a, b, inv) { const N = FN; for (let i = 1, j = 0; i < N; i++) { let k = N >> 1; for (; j & k; k >>= 1) j ^= k; j ^= k; if (i < j) { let t = a[i]; a[i] = a[j]; a[j] = t; t = b[i]; b[i] = b[j]; b[j] = t; } } for (let L = 2; L <= N; L <<= 1) { const h = L >> 1, st = N / L; for (let i = 0; i < N; i += L) for (let k = 0, q = 0; k < h; k++, q += st) { const c = FC[q], d = inv ? FS[q] : -FS[q], x = a[i + k + h] * c - b[i + k + h] * d, y = a[i + k + h] * d + b[i + k + h] * c; a[i + k + h] = a[i + k] - x; b[i + k + h] = b[i + k] - y; a[i + k] += x; b[i + k] += y; } } if (inv) for (let i = 0; i < N; i++) { a[i] /= N; b[i] /= N; } }
+function lowrate(L, Q, keep, from) { let any = 0; for (let i = 0; i < L.length; i += 16) any = Math.max(any, Math.abs(L[i])); if (any < 1e-4) return; const n = L.length, ol = new Float32Array(n), or = new Float32Array(n), a = new Float32Array(FN), b = new Float32Array(FN), m = new Float32Array(FN / 2), on = new Uint8Array(FN / 2), H = FN / 2;
+  for (let p = -H, f = 0; p < n; p += H, f++) { for (let i = 0; i < FN; i++) { const q = p + i, w = FW[i]; a[i] = q >= 0 && q < n ? L[q] * w : 0; b[i] = q >= 0 && q < n ? Q[q] * w : 0; } fft(a, b, 0);
+    if (f % 3 === 0) { for (let k = 1; k < H; k++) m[k] = (a[k] * a[k] + b[k] * b[k] + a[FN - k] * a[FN - k] + b[FN - k] * b[FN - k]) * k; const t = Float32Array.from(m).sort()[H - 1 - keep]; for (let k = 1; k < H; k++) on[k] = m[k] > t && k < 190 ? 1 : 0; }
+    a[0] = b[0] = a[H] = b[H] = 0; for (let k = 1; k < H; k++) if (!on[k]) a[k] = b[k] = a[FN - k] = b[FN - k] = 0; fft(a, b, 1); for (let i = 0; i < FN; i++) { const q = p + i; if (q >= 0 && q < n) { ol[q] += a[i] * FW[i]; or[q] += b[i] * FW[i]; } } }
+  for (let i = from; i < n; i++) { const e = Math.min(1, (i - from) / 200, (n - i) / 200); L[i] += (ol[i] * 1.15 - L[i]) * e; Q[i] += (or[i] * 1.15 - Q[i]) * e; } }
+const GL = ['LOWRATE', 'DESYNC', 'CROSSTALK'];
+function glitch(s, i, w, o, step) {
+  const { j, sec } = w, N = o[0].length, r = rng(hash(s.seed, i, 2601)), B = sec.bars, calm = sec.name === 'HALT' || sec.name === 'BOOT'; if (calm || !(j === B - 1 && B > 4 ? r() < .6 : j % 8 === 6 ? r() < .6 : j % 8 === 3 && r() < .12)) return; const half = r() < .5 ? 0 : Math.round(s.n / 2) * step | 0;
+  if (s.fx.g === 'LOWRATE') for (const v of [1, 2, 3, 5, 6]) lowrate(o[v * 2], o[v * 2 + 1], [7, 11, 16][r() * 3 | 0], half);
+  else if (s.fx.g === 'DESYNC') { const M = (N - half) * .985, top = step * [.5, 1, 1.5][r() * 3 | 0]; for (const v of [1, 2, 3, 5, 6]) { const x = o[v * 2 + 1], c = x.slice(); for (let q = half; q < N; q++) { const u = Math.min(1, (q - half) / M), t = q - top * u * u, k = Math.floor(t), f = t - k, y = c[Math.max(0, k)] * (1 - f) + c[Math.min(N - 1, Math.max(0, k + 1))] * f, e = Math.min(1, (N - q) / 160); x[q] = y * e + c[q] * (1 - e); } } }
+  else { let e = 1e-3; const bl = o[8], bx = new Float32Array(N); for (let q = 0; q < N; q++) { const a = Math.abs(bl[q]); e = a > e ? a : e + (1e-3 - e) * .0002; bx[q] = bl[q] / (e + .02); } for (const v of [1, 3, 5]) for (const c of [0, 1]) { const x = o[v * 2 + c]; for (let q = half; q < N; q++) { const k = Math.min(1, (q - half) / 160, (N - q) / 160); x[q] *= 1 - k * .8 + k * 1.9 * bx[q]; } } }
+}
+/* most songs carry none of this. Six echoes and four sweeps, so two songs in a row never share the trick */
+const ECHO = { DARK: { dt: 3, fb: .5, lp: .24 }, FALL: { dt: 2, fb: .6, lp: .3, sl: .05 }, RISE: { dt: 3, fb: .55, lp: .34, sl: -.04 }, COMB: { dt: .25, fb: .86, lp: .5, w: .5 }, CRUSH: { dt: 1.5, fb: .55, lp: .45, cr: 9 }, FIVE: { dt: 5, fb: .4, lp: .2 } }, EK = Object.keys(ECHO), FLG = ['OPEN', 'CLOSE', 'STEP', 'TAIL'];
+function fxPick(seed) { const r = rng(hash(seed, 1801)), x = r(), a = EK[r() * 6 | 0], b = FLG[r() * 4 | 0]; const g = GL[r() * 3 | 0]; return x < .12 ? { e: a } : x < .2 ? { f: b } : x < .24 ? { e: a, f: b } : x < .42 ? { g } : x < .46 ? { e: a, g } : null; }
+function fxPlan(s, i, be) {
+  const { k, j, sec } = be.w, B = sec.bars, n = s.n, last = j === B - 1, r = rng(hash(s.seed, i, 2501)), nx = s.sections[k + 1], th = [], jmp = [], X = s.fx, c0 = ECHO[X.e] || ECHO.DARK;
+  if (X.e && (last || j % 4 === 3)) { const c = be.ev.filter(e => (e.v === 5 || e.v === 1) && e.s >= n - 6 && (e.g || 1) > .35).sort((a, b) => b.v - a.v || b.s - a.s)[0]; if (c && r() < (last ? .9 : .5)) th.push([c.s - .05, c.s + Math.min(2, Math.max(1, e1(c)))]); }
+  if (X.e && X.e !== 'COMB') for (const e of be.er) if (r() < .4) jmp.push([e.s, e.s + e.d + 1, [1.5, 2, 4][r() * 3 | 0]]);
+  let f = null; if (X.f) { const up = X.f !== 'TAIL' && nx && nx.name === 'OVERRUN' ? Math.min(4, B) : 0, q = j - (B - up); if (up && q >= 0) f = X.f === 'CLOSE' ? [.55, .55, q / up, (q + 1) / up] : [q / up * .6, (q + 1) / up * .6, 1 - q / up, 1 - (q + 1) / up]; else if (X.f === 'TAIL' && (sec.name === 'HALT' || sec.name === 'DRIFT')) f = [.1 + j / B * .4, .1 + (j + 1) / B * .4, .5 + .5 * Math.cos(j * 1.3), .5 + .5 * Math.cos((j + 1) * 1.3)]; }
+  return { id: s.seed, dt: c0.dt, fb: c0.fb, lp: c0.lp, sl: c0.sl || 0, cr: c0.cr || 0, wet: .62 * (c0.w || 1), th, j: jmp, f, st: X.f === 'STEP' };
+}
+const e1 = e => e.d || e.cut || 1;
 class Bus {
   constructor() {
     this.rl = new Float32Array(RING); this.rr = new Float32Array(RING); this.t = 0; this.g = new Float32Array(8).fill(1); this.tg = new Float32Array(8).fill(1); this.duck = 0; this.lv = new Float32Array(8);
     this.op = null; this.live = null; this.xf = 0; this.old = null; this.lag = 0; this.hold = [0, 0, 0]; this.lp = [0, 0, 0, 0];
     this.D = [1123, 1481, 1867, 2309, 2741, 3203, 1327, 1693].map(n => new Float32Array(n)); this.di = new Int32Array(8); this.dl = new Float32Array(8);
-    this.hp = [0, 0, 0, 0]; this.pk = [0, 0, 0, 0]; this.LA = 160; this.dly = [new Float32Array(this.LA), new Float32Array(this.LA)]; this.lg = 1; this.li = 0; this.env = 1; this.seed = 1; this.trim = 1; this.room = ROOM.BOOTH; this.c = { rv: 1, dec: .83, damp: .36, drive: .16, top: .8, duck: 1, wow: 0 }; this.pre = [new Float32Array(1024), new Float32Array(1024)]; this.tp = [0, 0, 0, 0]; this.sd = 0; this.gl = 0; this.dc = [0, 0]; this.m = 0; this.shots = []; this.sat = [0, 0];
+    this.hp = [0, 0, 0, 0]; this.pk = [0, 0, 0, 0]; this.LA = 160; this.dly = [new Float32Array(this.LA), new Float32Array(this.LA)]; this.lg = 1; this.li = 0; this.env = 1; this.seed = 1; this.trim = 1; this.room = ROOM.BOOTH; this.c = { rv: 1, dec: .83, damp: .36, drive: .16, top: .8, duck: 1, wow: 0 }; this.pre = [new Float32Array(1024), new Float32Array(1024)]; this.tp = [0, 0, 0, 0]; this.sd = 0; this.gl = 0; this.E = null; this.dc = [0, 0]; this.m = 0; this.shots = []; this.sat = [0, 0];
   }
   /* an error is a reading head in the wrong place. a: slice in sixteenths; returns the lag in samples */
   start(o, step, live) { const t = this.t, sl = Math.max(48, Math.round((o.a || .5) * step)); const s = { op: o.op, t0: t, sl, len: o.len || 0, live, step, sx: o.sx || 0, pos: t - 60, b: o.b || 0, a: o.a, src: Math.floor((t - this.bar0) / sl) * sl + this.bar0 - sl, seq: this.seed = Math.imul(this.seed, 48271) & 0x7fffffff }; if (s.src + 8 < t - RING * .8) s.src = t - sl; return s; }
@@ -513,6 +541,7 @@ class Bus {
       const du = Math.min(1, this.duck * 1.5 * Z.duck);
       for (let v = 0; v < 8; v++) { this.g[v] += (this.tg[v] - this.g[v]) * .004; const M = MIX[v], q = M[0] * this.g[v] * (1 - M[2] * du), a = st[v * 2][i] * q, b = st[v * 2 + 1][i] * q; const z = a < 0 ? -a : a; this.lv[v] = z > this.lv[v] ? z : this.lv[v] * .9997; if (v < 4) { dl += a; dr += b; } else { l += a; r += b; } sl += a * M[1]; sr += b * M[1]; }
       for (let q = this.shots.length - 1; q >= 0; q--) { const h = this.shots[q]; if (h.p >= h.b.length) { this.shots.splice(q, 1); continue; } const a = h.b[h.p++] * h.g; dl += a; dr += a; sl += a * .1; sr += a * .1; }
+      if (B.fx) { const o = this.fx(B.fx, i, B.step, B.len, st, du); l += o[0]; r += o[1]; sl += o[0] * .12; sr += o[1] * .12; }
       l += dl + Math.tanh(dl * 2.4) * Z.drive; r += dr + Math.tanh(dr * 2.4) * Z.drive; { const p0 = this.t & 1023, a = this.pre[0][p0], b = this.pre[1][p0]; this.pre[0][p0] = sl * Z.rv; this.pre[1][p0] = sr * Z.rv; sl = a; sr = b; }
       /* room: eight lines, dark */
       let sum = 0; const D = this.D, di = this.di, d = this.dl; for (let q = 0; q < 8; q++) { const v = D[q][di[q]]; d[q] += (v - d[q]) * Z.damp; sum += d[q]; } sum *= .25;
@@ -534,6 +563,21 @@ class Bus {
     }
   }
   nextBar() { this.ei = 0; }
+  /* two effects, each with one job. A throw: the last hit of a phrase is sent to a tempo echo that loses its clock when an error lands. A flanger: it opens on the way to the peak and shuts on the one. Both go in before the heads, so errors break them too */
+  fx(F, i, step, len, st, du) {
+    if (this.E && this.E.id !== F.id) this.E = null; const E = this.E || (this.E = { id: F.id, k: 0, hl: 0, hr: 0, sd: 0, l: new Float32Array(131072), r: new Float32Array(131072), p: 0, d: F.dt * step, s: 0, a: [0, 0, 0, 0], fl: new Float32Array(1024), fr: new Float32Array(1024), h: [0, 0, 0, 0], m: 0, o: [0, 0] });
+    const p = E.p++, a = E.a, h = E.h, at = i / step; let on = 0, want = F.dt; for (const t of F.th) if (at >= t[0] && at < t[1]) on = 1; for (const j of F.j) if (at >= j[0] && at < j[1]) want = j[2];
+    E.s += (on - E.s) * .004; if (F.sl) { E.sd = on ? 0 : Math.min(1, Math.max(-1, E.sd + F.sl / step / 4)); want *= 1 + E.sd * .9; } E.d += (want * step - E.d) * .00035;
+    const g = this.g, q = p - E.d, j = Math.floor(q), u = q - j; let l = 0, r = 0; if (j >= 0) { l = E.l[j & 131071] * (1 - u) + E.l[j + 1 & 131071] * u; r = E.r[j & 131071] * (1 - u) + E.r[j + 1 & 131071] * u; }
+    if (F.cr) { if (++E.k >= F.cr) { E.k = 0; E.hl = l; E.hr = r; } l = E.hl; r = E.hr; } a[0] += F.lp * (l - a[0]); a[1] += F.lp * (r - a[1]); a[2] += .035 * (a[0] - a[2]); a[3] += .035 * (a[1] - a[3]); l = a[0] - a[2]; r = a[1] - a[3]; /* each repeat darker and thinner */
+    const x = ((st[10][i] + st[11][i]) * g[5] * MIX[5][0] * SN[0] + (st[2][i] + st[3][i]) * g[1] * MIX[1][0] * SN[1] + (st[6][i] + st[7][i]) * g[3] * MIX[3][0] * SN[2]) * .5 * E.s; E.l[p & 131071] = Math.tanh(x + r * F.fb); E.r[p & 131071] = Math.tanh(l * F.fb * 1.04);
+    const k = F.wet * (1 - .6 * du); let ol = l * k, or = r * k;
+    const m = F.f ? F.f[0] + (F.f[1] - F.f[0]) * i / len : 0; E.m += (m - E.m) * .002;
+    if (E.m > .001) { const y0 = st[12][i] * g[6] + st[6][i] * g[3] + st[4][i] * g[2] * .6, y1 = st[13][i] * g[6] + st[7][i] * g[3] + st[5][i] * g[2] * .6; h[0] += .032 * (y0 - h[0]); h[1] += .032 * (y1 - h[1]);
+      const z0 = F.f ? F.f[2] + (F.f[3] - F.f[2]) * (F.st ? Math.floor(i / step) * step : i) / len : 0, z = E.z = (E.z || 0) + (z0 - (E.z || 0)) * .003, rd = (B, t) => { const q = p - t, j = Math.floor(q), u = q - j; return B[j & 1023] * (1 - u) + B[j + 1 & 1023] * u; }, e0 = p > 700 ? rd(E.fl, 14 + 330 * z * z) : 0, e1 = p > 700 ? rd(E.fr, 14 + 330 * Math.min(1, z * 1.12) ** 2) : 0;
+      E.fl[p & 1023] = Math.tanh(y0 - h[0] + e0 * .72); E.fr[p & 1023] = Math.tanh(y1 - h[1] + e1 * .72); ol += e0 * E.m; or += e1 * E.m; }
+    E.o[0] = ol; E.o[1] = or; return E.o;
+  }
 }
 
 /* ---------- files ---------- */
