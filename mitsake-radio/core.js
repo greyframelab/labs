@@ -159,9 +159,9 @@ const EN = { BOOT: .2, LOAD: .45, DRIFT: .3, RUN: .74, RETRY: .64, OVERRUN: 1, S
 const NAMEA = ['SEGV', 'NULL', 'EOF', 'PANIC', 'TRAP', 'STALE', 'ORPHAN', 'LEAK', 'RACE', 'PARITY', 'NAN', 'ABORT', 'DEADB33F', 'ZOMBIE', 'JITTER', 'LATCH', 'DESYNC', 'H4NG', 'BADF00D', 'OVERFL0W', 'L1VELOCK', 'M1SS', 'THRASH', 'C0REDUMP', 'UNDERRUN', 'STACK', 'V0LATILE', 'NO ROUTE', 'TIMEOUT', 'HALF OPEN', 'DANGLING', 'P0ISON', 'SPLIT BRAIN', 'RETRY', 'LOST WRITE', 'DIRTY READ', 'B1TROT', 'WATCHDOG', 'STARVE', 'EPOCH'];
 const PADS = [['pad5sus', 'pad5b2'], ['pad1m', 'pad1m'], ['pad9m', 'pad9m'], ['pad2sus', 'pad2five'], ['strm', 'strfive'], ['pad4m', 'pad4five'], ['pad3m', 'pad3m'], ['trem', 'trem'], ['pad10sus', 'pad10sus'], ['pad0m', 'pad0five']];
 const DRONES = ['pad8five', 'pad6five', 'pad7b2', 'pad0five'];
-const OLD = [10, 10, 10, 8, 9, 9, 14, 8], NS = [10, 10, 10, 8, 9, 17, 22, 11]; /* LEAD 9-16, PAD 14-21 and DRONE 8-10 are instruments recorded note by note: Surge XT and VSCO 2 CE */
+const OLD = [10, 10, 10, 8, 9, 9, 14, 8], NS = [22, 24, 25, 8, 9, 17, 22, 11]; /* KICK, SNARE and TICK from 10 on are recorded hits; LEAD 9-16, PAD 14-21 and DRONE 8-10 are instruments recorded note by note: Surge XT and VSCO 2 CE */
 const ROLE = { ARP: [9, 10, 12, 14, 15, 16], STAB: [9, 11, 12, 16], MOTIF: [9, 11, 13, 14, 16, 10] }; /* sounds per voice. PAD 10-13 and DRONE 4-7 are synthesised */
-const TRIM = [[0.47,0.4,0.46,0.37,0.42,0.31,0.54,0.35,0.33,0.62],[1.18,1.03,1.11,0.98,1.05,0.77,1.32,0.67,1.38,1.37],[1.82,1.47,2.43,1.69,2.01,1.14,2.33,1.79,1.75,2.07],[1.43,1.48,1.88,1.95,2.33,1.96,2.03,1.69],[0.53,0.7,0.64,0.34,0.43,0.38,0.64,0.42,0.53],[1.2,0.67,0.64,0.52,0.7,1.25,0.65,0.85,0.72,2.43,2.04,1.91,2.45,2.5,2.2,1.82,2.16],[1.54,1.52,0.86,0.83,1.05,0.89,1.07,1.15,0.95,1.13,0.52,0.43,0.49,0.35,1.36,1.34,0.79,1.67,1.15,1.34,1.09,1.32],[0.8,0.78,0.98,1,0.27,0.28,0.28,0.26,0.42,1.3,0.5]]; /* level of each sound, measured (calib.js) */
+const TRIM = [[0.47,0.4,0.46,0.37,0.42,0.31,0.54,0.35,0.33,0.62,0.38,0.31,0.28,0.2,0.2,0.34,0.32,0.41,0.56,0.2,0.21,0.62],[1.18,1.03,1.11,0.98,1.05,0.77,1.32,0.67,1.38,1.37,1.1,0.68,0.54,0.53,0.95,1.09,0.97,1.04,0.88,1.19,0.64,0.61,0.97,0.73],[1.82,1.47,2.43,1.69,2.01,1.14,2.33,1.79,1.75,2.07,1.63,1.02,1.6,1.86,1.6,2.28,0.98,1.16,1.57,2.02,0.74,0.87,0.68,1.89,1.45],[1.43,1.48,1.88,1.95,2.33,1.96,2.03,1.69],[0.53,0.7,0.64,0.34,0.43,0.38,0.64,0.42,0.53],[1.2,0.67,0.64,0.52,0.7,1.25,0.65,0.85,0.72,2.43,2.04,1.91,2.45,2.5,2.2,1.82,2.16],[1.54,1.52,0.86,0.83,1.05,0.89,1.07,1.15,0.95,1.13,0.52,0.43,0.49,0.35,1.36,1.34,0.79,1.67,1.15,1.34,1.09,1.32],[0.8,0.78,0.98,1,0.27,0.28,0.28,0.26,0.42,1.3,0.5]]; /* level of each sound, measured (calib.js) */
 const LEADS = ['MOTIF', 'ARP', 'STAB', 'CALL', 'MOTIF B'];
 
 function grow(r, list, n, lo, hi) { /* a new pattern with the habits of the written ones */
@@ -194,6 +194,10 @@ function compose(seed, prev) {
   /* who plays it: half the time, one of the recorded instruments, chosen for what it has to play */
   { const pk = sections.find(x => x.name === 'OVERRUN') || sections[1], ro = LEADS[pk.lead]; if (q() < .55) song.sound[5] = pick(q, ROLE[ro] || ROLE.MOTIF); if (q() < .55) song.sound[6] = 14 + (q() * 8 | 0); if (q() < .4) song.sound[7] = 8 + (q() * 3 | 0); }
   do song.sound2 = pick(q, [0, 2, 3, 5, 6, 8, 9, 10, 13, 14, 16]); while (song.sound2 === song.sound[5]); /* who answers at the peak */
+  /* the drums: the main kit is always a written one; a second kit plays the sections that change the subject, a third one answers. Half of those hits are recorded */
+  { const z = rng(hash(seed, 733)), A = song.sound, one = (v, p, no) => { let k, i = 0; do k = z() < p ? 10 + (z() * (NS[v] - 10) | 0) : z() * 10 | 0; while (no.includes(k) && i++ < 9); return k; };
+    const k2 = z() < .5 ? A[0] : one(0, .5, [A[0]]), s2 = one(1, .6, [A[1]]), t2 = one(2, .6, [A[2]]);
+    song.kits = [[k2, s2, t2], [A[0], one(1, .5, [A[1], s2]), 17 + (z() * 8 | 0)]]; song.v = 4; }
   pace(song, bpm); return song;
 }
 /* it writes twelve in the same style and shows one. What counts: a groove with air, a kick and a snare that do not step on each other, a bass that moves, a climb you can hear */
@@ -250,6 +254,8 @@ function barEvents(song, i) {
   }
   if (on[6] && !half) add(6, 0, { ch: ch + (sec.key || 0), dg: inKey(song, ch), key: sec.key || 0, d: n * Math.min(2, B - j), five: ch !== 0 && ch !== 5 && ch !== 3 ? 1 : 0, g: thin ? 1.35 : 1, b: clamp((thin ? .55 : .25) + prog * .3 + E * .15, 0, 1), voi: j >> 1 });
   if (on[7] && j % 4 === 0) add(7, 0, { d: n * Math.min(4, B - j), g: thin ? 1.2 : .9, ch: sec.key || 0 });
+  if (song.kits) { const [K2, K3] = song.kits, z = rng(hash(song.seed, sec.take, j, 44)), other = g2 || ['FAULT', 'STALL', 'DRIFT', 'BOOT'].includes(sec.name), A = other ? K2 : song.sound;
+    for (const e of ev) { if (e.v > 2) continue; e.k = e.v === 2 && (sec.name === 'RETRY' || w.k && w.k === song.sections.length - 2) ? K2[2] : A[e.v]; if (e.v === 1 && !e.cut && e.g > .5) { if (turn && e.s > n * .55 && z() < .6) e.k = K3[1]; } if (e.v === 2 && !e.cut && e.s % 1 < .5 && (song.tpat[(Math.floor(e.s) + 3) % song.poly] > .8)) e.k = K3[2]; } }
   return { ev, w, er: errors(song, i, w) };
 }
 /* ---------- the errors are written too: three templates per song, so the ear learns them ---------- */
@@ -275,8 +281,11 @@ class Renderer {
       song.trim = clamp(.5 * .172 / Math.sqrt(e / n + 1e-9), .2, 1.6); this.kits[song.seed] = t.kit; }
     this.song = song; this.carry = TAIL.map(() => null); this.kit = this.kits[song.seed] || {}; this.kits = {}; }
   smp(id) { return this.bank[id + '_38'] || this.bank[id]; }
-  drum(v, k) { const key = v + ':' + k; if (this.kit[key]) return this.kit[key]; const f = S[['kick', 'snare', 'tick'][v]], y = f(rng(hash(this.song.seed, v, k)), k), z = f(rng(hash(this.song.seed, v, k, 5)), (k * 3 + 1) % 10), m = new Float32Array(Math.max(y.length, v ? z.length : 0) || y.length); /* a quieter second hit inside the first */
+  drum(v, k) { const key = v + ':' + k; if (this.kit[key]) return this.kit[key]; if (k > 9) return this.kit[key] = [this.hit(v, k)]; const f = S[['kick', 'snare', 'tick'][v]], y = f(rng(hash(this.song.seed, v, k)), k), z = f(rng(hash(this.song.seed, v, k, 5)), (k * 3 + 1) % 10), m = new Float32Array(Math.max(y.length, v ? z.length : 0) || y.length); /* a quieter second hit inside the first */
     for (let i = 0; i < m.length; i++) m[i] = (y[i] || 0) + (v ? (z[i] || 0) * .3 : 0); return this.kit[key] = [fadeOut(norm(m), 6)]; }
+  /* a recorded hit, tuned for the song, pushed and rounded like the written ones */
+  hit(v, k) { const b = this.bank['KSH'[v] + (k - 10)]; if (!b) return this.drum(v, k % 10)[0]; const r = rng(hash(this.song.seed, v, k, 9)), q = [.94, .9, .88][v] + r() * [.12, .22, .26][v], x = b[0], n = Math.floor((x.length - 2) / q), y = new Float32Array(n), d = [1.5, 1.6, 1.2][v]; for (let i = 0; i < n; i++) { const p = i * q, j = p | 0; y[i] = Math.tanh((x[j] + (x[j + 1] - x[j]) * (p - j)) * d); }
+    return fadeOut(norm(v === 2 ? svf(svf(y, 2, k > 16 ? 260 : 1800, .7), 0, 8200, .7) : svf(y, 0, 7500, .7)), 6); }
   /* the break is ours: two bars played by this song's own kit in a small room, then cut into 32 */
   /* the nearest recorded note, moved as little as possible */
   near(id, m, at) { let b = null, e = 99; for (const q of at) { const d = Math.abs(q - m); if (d < e && this.bank[id + '_' + q]) { e = d; b = q; } } return b == null ? null : [this.bank[id + '_' + b], 2 ** ((m - b) / 12)]; }
@@ -291,7 +300,7 @@ class Renderer {
     const s = this.song, N = s.bar, be = barEvents(s, i); if (!be) return null; const out = [], snd = s.sound, buf = TAIL.map((t, v) => { const n = N + (t * SR | 0), c = this.carry[v], a = new Float32Array(n), b = new Float32Array(n); if (c) { a.set(c[0].length > n ? c[0].subarray(0, n) : c[0]); b.set(c[1].length > n ? c[1].subarray(0, n) : c[1]); } return [a, b]; });
     for (const e of be.ev) {
       const [L, R] = buf[e.v], at = Math.max(0, e.s * s.step | 0), v = e.v;
-      if (v < 3) { const src = this.drum(v, snd[v]), pan = v === 2 ? (((e.s * 5 | 0) % 7) / 7 - .43) * .9 : 0; play(L, R, at, src, { gain: e.g * [.95, .62, .3][v] * TRIM[v][snd[v]], rate: e.r, pan, len: e.cut ? Math.max(300, e.cut * s.step | 0) : 0, rel: e.cut ? 90 : 0 }); }
+      if (v < 3) { const dk = e.k == null ? snd[v] : e.k, src = this.drum(v, dk), pan = v === 2 ? (((e.s * 5 | 0) % 7) / 7 - .43) * .9 : 0; play(L, R, at, src, { gain: e.g * [.95, .62, .3][v] * TRIM[v][dk], rate: e.r, pan, len: e.cut ? Math.max(300, e.cut * s.step | 0) : 0, rel: e.cut ? 90 : 0 }); }
       else if (v === 3) play(L, R, at, this.brk(snd[3]), { off: e.slice * s.step, len: s.step, atk: 40, rel: 90, gain: e.g * .42 * TRIM[3][snd[3]], pan: e.pan, rate: e.r });
       else if (v === 4) bassNote(L, R, at, e.d * s.step | 0, hz(e.from), hz(e.n), e.g * .5 * TRIM[4][snd[4]], snd[4], e.b);
       else if (v === 5) { const k = e.k == null ? snd[5] : e.k; if (k > 8) { const q = this.near('L' + (k - 9), e.n, [52, 60, 68, 76]), n = e.d * s.step | 0; if (q) play(L, R, at, q[0], { rate: q[1], len: n + 9000, rel: 8600, gain: e.g * .3 * TRIM[5][k], pan: e.pan, lp: 1500 + 7000 * (e.b || .3) }); } else leadNote(L, R, at, e.d * s.step | 0, hz(e.n), e.g * .3 * TRIM[5][k], k, e.b, e.pan, e.vw); }
