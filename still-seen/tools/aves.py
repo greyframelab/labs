@@ -1,5 +1,6 @@
 import sys,numpy as np
 from rx import *
+import craneos
 V=lambda *a:np.array(a,float)
 def ave(n,H,S,cuello,K,rc,pico,quilla,ala,pata,cola,carne_t,plumas,nc=13,pies=1.,ob=.13,rh=1.,anis=0,palm=0,alaf=1.):
     s=Placa(ob);H,S,K=V(*H),V(*S),V(*K);D=S-H;L=np.linalg.norm(D);d=D/L;N=V(-d[1],d[0]);q=lambda a,b:H+d*a*L+N*b*L   # a: a lo largo del tronco, b: hacia el lomo
@@ -23,12 +24,9 @@ def ave(n,H,S,cuello,K,rc,pico,quilla,ala,pata,cola,carne_t,plumas,nc=13,pies=1.
     # cuello y craneo
     cu=[q(.94,.085)]+[V(*c) for c in cuello]+[K+V(-rc*.80,-rc*.35)];s.columna(cu,nc,lambda t:r0*(1.02-.34*t),lambda t:.012*L*(1+1.*(t<.2)),lambda t:-.4,lambda t:.012*L,lado=1)
     g=lambda a,b:K+V(a*np.cos(anis)-b*np.sin(anis),a*np.sin(anis)+b*np.cos(anis))*rc
-    s.lamina([g(-1.,.02),g(-.80,.62),g(-.2,.93),(g(.45,.80)),g(.95,.36),g(.98,-.05),g(.5,-.42),g(-.2,-.62),g(-.80,-.52)],.085*rc,0,9);s.tubo([g(-1,.0),g(-.80,.64),g(-.2,.95),g(.48,.80),g(1.0,.34)],[.045*rc]*4,.2,1.1)
-    s.anillo(g(.28,.12),.47*rc,.47*rc,.032*rc,1.);[s.tubo([g(.28+.33*np.cos(t),.12+.33*np.sin(t)),g(.28+.33*np.cos(t+.36),.12+.33*np.sin(t+.36))],[.055*rc]*2,.2,.55) for t in np.linspace(0,2*np.pi,15)[:-1]];s.lamina([g(-.62,-.1),g(-.75,.28),g(-.45,.62),g(-.12,.55),g(-.1,.1),g(-.3,-.2)],.05*rc,0,8)
-    s.tubo([g(-.42,-.50),g(-.36,-.78)],[.10*rc,.085*rc],.4);s.tubo([g(-.36,-.74),g(.35,-.62),g(1.05,-.34)],[.028*rc,.024*rc,.030*rc],.2,1.)
-    pl,ph,pg,man=pico   # largo, alto, gancho, mandibula
-    sup=[g(.86,.34),g(1.+pl*.35,.34*ph+.10+.05*ph),g(1.+pl*.78,.18*ph+.03),g(1.+pl,-.12-pg*.55),g(1.+pl*.97,-.30-pg),g(1.+pl*.80,-.17-pg*.22),g(1.+pl*.4,-.14),g(.90,-.22)];s.lamina(sup,.080*rc,0,9);s.tubo(sup[:5],[.055*rc,.050*rc,.045*rc,.050*rc,.018*rc],.2,1.1);s.anillo(g(1.+pl*.22,.05+.06*ph),pl*.13*rc,.075*rc,.018*rc,.9,0,-.1)
-    inf=[g(-.42,-.80),g(.30,-.92),g(1.+pl*.35,-.44-man*.30),g(1.+pl*.86,-.38-pg*.35),g(1.+pl*.84,-.30-pg*.2),g(1.+pl*.3,-.30),g(.3,-.72)];s.lamina(inf,.070*rc,0,8);s.tubo([g(-.48,-.78),g(.3,-.90),g(1.+pl*.4,-.42-man*.24),g(1.+pl*.86,-.36-pg*.3)],[.085*rc,.060*rc,.055*rc,.022*rc],.4,1.)
+    f_={'raphus':craneos.dodo,'ectopistes':craneos.paloma,'conuropsis':craneos.cotorra,'moho':craneos.oo,'pinguinus':craneos.alca}.get(n)
+    cr=f_(s,g,rc)
+    pl,ph,pg,man=pico
     # ala plegada
     hl,ul,cl,rw=ala;sh=q(1.0,.05)
     for z in(-1,1):
@@ -48,15 +46,19 @@ def ave(n,H,S,cuello,K,rc,pico,quilla,ala,pata,cola,carne_t,plumas,nc=13,pies=1.
         for ang,ls in dedos:s.falanges(tm,ang,[v*L for v in ls],rp*.62,-.10 if np.cos(ang)>0 else .12,zz,.045*L*pies,1.)
         if palm:s.lamina([tm,tm+V(.30,-.05)*L,tm+V(.36,-.075)*L,tm+V(.10,-.09)*L],.012,zz,6,True)
         s.carne([(*h,zz),(*((h+kn)/2),zz),(*kn,zz)],[.17*L,.15*L,.09*L],.85);s.carne([(*kn,zz),(*(kn*.6+an*.4),zz),(*an,zz)],[.095*L,.075*L,rp*2.0],.9);s.carne([(*an,zz),(*tm,zz)],[rp*1.9,rp*2.1]);[s.carne([(*tm,zz),(*(tm+V(np.cos(a_),np.sin(a_)-.10)*sum(l_)*L*1.02),zz)],[rp*1.6,rp*.9]) for a_,l_ in dedos]
-    for ps,rs in carne_t(q,cu,g,L,rc):s.carne(ps,rs,.92)
-    s.carne([g(.6,.05),g(1.+pl*.5,-.02),g(1.+pl*.95,-.12-pg*.5)],[.42*rc*max(.6,ph*.55),.24*rc*ph,.09*rc],.5);s.fin(n)
+    cs=carne_t(q,cu,g,L,rc)
+    if cr:   # la carne de la cabeza sigue al craneo medido
+        c,o,r,bp,tp,rb=cr;u=c.u;O=c.G(*o);cs=cs[:-1];cs[-1]=(cs[-1][0][:-1]+[O],cs[-1][1][:-1]+[r*u*.98]);B=c.G(*bp);s.carne([O,tuple((V(*O)+V(*B))/2),B],[r*u,r*u*.90,rb*u*1.15],.92);s.carne([B,tuple((V(*B)+V(*c.G(*tp)))/2),c.G(*tp)],[rb*u*1.1,rb*u*.85,rb*u*.30],.5)
+    for ps,rs in cs:s.carne(ps,rs,.92)
+    if not cr:s.carne([g(.6,.05),g(1.+pl*.5,-.02),g(1.+pl*.95,-.12-pg*.5)],[.42*rc*max(.6,ph*.55),.24*rc*ph,.09*rc],.5)
+    s.fin(n)
 def normal(gord=1.,cu_=1.,vent=0.):
     def f(q,cu,g,L,rc):
         c=[tuple(x) for x in cu];return[([q(-.70,-.04),q(-.40,-.08),q(.10,-.13-vent),q(.60,-.13-vent*.6),q(1.0,-.02),cu[1]],[.06*L,.17*L*gord,.33*L*gord,.36*L*gord,.23*L*gord,.13*L*cu_]),([q(.9,.0)]+c[1:]+[g(0,.05)],[.24*L*gord]+[.125*L*cu_]*(len(c)-2)+[.105*L*cu_,rc*1.10]),([g(-.2,.05),g(.6,.02)],[1.12*rc,.80*rc])]
     return f
 P3=[(.04,[.13,.10,.075]),(-.10,[.15,.11,.08]),(-.30,[.10,.08,.05]),(np.pi+.10,[.10,.05])]
 R={}
-R['ectopistes']=lambda:ave('ectopistes',(-.03,.42),(.32,.555),[(.415,.655),(.40,.735),(.445,.795)],(.515,.825),.052,(1.35,.55,.10,.4),(.20,0,0),(.50,.62,.42,.030),(.135,.205,.115,.0078,P3,.035),((-1.02,.225),10,.10),normal(.98,.90,.03),(13,1.20))
+R['ectopistes']=lambda:ave('ectopistes',(-.03,.42),(.32,.555),[(.415,.655),(.40,.735),(.445,.795)],(.515,.825),.052,(1.35,.55,.10,.4),(.20,0,0),(.43,.47,.29,.030),(.149,.205,.100,.0078,P3,.035),((-1.02,.225),10,.10),normal(.98,.90,.03),(13,1.20))
 R['conuropsis']=lambda:ave('conuropsis',(-.02,.40),(.27,.585),[(.36,.67),(.375,.725)],(.445,.785),.070,(.80,1.50,.40,1.),(.17,0,0),(.48,.58,.40,.031),(.12,.185,.075,.0088,[(.05,[.12,.10,.08]),(-.22,[.14,.10,.08]),(np.pi+.05,[.10,.07]),(np.pi+.32,[.13,.09,.06])],.03),((-1.00,.10),10,.14),normal(1.0,1.15,.02),(13,1.10),nc=11)
 R['moho']=lambda:ave('moho',(-.02,.40),(.26,.545),[(.35,.64),(.35,.71),(.395,.765)],(.465,.795),.052,(2.0,.18,.34,.15),(.14,0,0),(.44,.56,.38,.028),(.12,.215,.170,.0068,P3,.035),((-1.02,.20),9,.16),normal(.92,.85,.01),(12,1.05),nc=13)
 R['pinguinus']=lambda:ave('pinguinus',(-.085,.20),(-.005,.565),[(.045,.665),(.02,.735),(.055,.785)],(.13,.810),.050,(2.15,1.50,.30,1.1),(.115,0,0),(.33,.24,.16,.024),(.085,.150,.052,.0098,[(.0,[.13,.10,.07]),(-.16,[.14,.10,.07]),(-.42,[.10,.07,.05])],.035),((-.235,.045),8,.10),normal(.82,.85,.0),(9,.30),nc=13,palm=1,rh=1.1)

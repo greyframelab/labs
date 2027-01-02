@@ -1,4 +1,4 @@
-# VØID_LOOM · STILL SEEN — notas y estado (1 ene 2027, versión 1.1.1)
+# VØID_LOOM · STILL SEEN — notas y estado (2 ene 2027, versión 1.2.0)
 
 ## Concepto
 Una radiografía necesita luz detrás. La placa del animal está a oscuras y cada registro real enciende una lámina y un tubo que baja a tocar el hueso. Ámbar: vivo. Rojo: solo el instante en que se acaba. Después, verde si alguien dice haberlo visto y blanco frío si es un resto.
@@ -14,7 +14,11 @@ Una radiografía necesita luz detrás. La placa del animal está a oscuras y cad
 ## Qué es de la obra y qué no
 - Reales: las especies, las fechas, y cuántos registros hay cada año.
 - De la obra: las radiografías, la máquina, los colores, en qué sitio cae cada lámina, el ritmo (los años no duran lo mismo) y el sonido. En los años con más de 26 registros la tira los cuenta todos, pero solo se encienden 26 láminas (4 tubos por año en vida). La tira mide igual en los doce; hasta 14 registros por año la altura es proporcional y, a partir de ahí, crece en logaritmo para que quepan todos.
-- **Anatomía.** El tigre está contrastado con el atlas del esqueleto del tilacino (Warburton y otros, 2019): 7 cervicales, 13 torácicas, 6 lumbares, 2 sacras, 22 caudales, fórmula dental; el largo de los huesos es aproximado. El cráneo está medido sobre la vista lateral de un ejemplar del Smithsonian (USNM; foto en Animal Diversity Web, usada solo como referencia); lo que no se ve desde fuera (senos, cornetes, raíces) sigue anatomía general. **Los otros once están modelados a partir de anatomía general y no se han contrastado con esqueletos publicados.** Si la pieza va a un museo de ciencias, hay que revisarlos.
+- **Anatomía.** El tigre está contrastado con el atlas del esqueleto del tilacino (Warburton y otros, 2019): 7 cervicales, 13 torácicas, 6 lumbares, 2 sacras, 22 caudales, fórmula dental; el largo de los huesos es aproximado. El cráneo está medido sobre la vista lateral de un ejemplar del Smithsonian (USNM; foto en Animal Diversity Web, usada solo como referencia); lo que no se ve desde fuera (senos, cornetes, raíces) sigue anatomía general. **Los otros once cráneos también están medidos, pero no todos sobre su propia especie:**
+  - *De la especie:* quagga (University College London, Gentry 1975), foca monje del Caribe (USNM 100358, DigiMorph), dodo (Oxford), paloma migratoria (USNM 18520, Shufeldt 1914), alca gigante (Senckenberg, Frankfurt), vaca marina de Steller (Natural History Museum, Londres) y sapo dorado (TNHC 39447, DigiMorph).
+  - *De un pariente cercano, a falta de una buena vista lateral:* cotorra de Carolina (Aratinga solstitialis, su pariente vivo más cercano), ʻōʻō de Kauai (Phainoptila melanoxantha, de la familia más próxima; el pico largo y curvo no está medido), tortuga de Pinta (Chelonoidis donfaustoi, UWZS 32700, otra tortuga de Galápagos; la mandíbula no está medida) y rana de Rabbs (Smilisca baudinii, KU 68183, otra hílida).
+  - **Los cuerpos:** el sapo dorado está dibujado entero sobre la tomografía de un ejemplar real, en su misma postura. En la paloma, el largo de alas y patas sale de la lámina de Shufeldt. **Los otros nueve cuerpos siguen anatomía general y no están contrastados**, igual que lo que no se ve desde fuera de los cráneos. Si la pieza va a un museo de ciencias, hay que revisarlos.
+  - Fuentes en `tools/craneos.py`. Las fotos y láminas son solo referencia: no salen en la obra.
 - Todos se ven al mismo tamaño aproximado en la placa: no están a escala entre sí.
 
 ## Mecánica (versión 1.1)

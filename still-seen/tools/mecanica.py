@@ -80,6 +80,7 @@ def armazon(R,cols,b0,b1,rot):
     for i in range(n):
         x=b0+an*(.13+.74*i/(n-1));q=[(abs(j-x),j) for j in range(int(x-60),int(x+60)) if 0<=j<W and cols[j]>210]
         if q:xs.append(min(q)[1])
+    if rot.startswith(('Raphus','Pinguinus')):xs[-1]-=80 if rot[0]=='R' else 105   # la pinza, sobre el craneo y no sobre la cara
     cx=(xs[0]+xs[-1])/2;m0=cx-150+r.uniform(-60,60);m1=m0+270+r.uniform(-20,30);L0,L1=min(xs)-70,max(xs)+70
     # carril de arriba y de abajo
     perfil(R,L0,146,L1-L0,20);perfil(R,470,1150,1650,16);perfil(R,520,1176,560,10);perfil(R,1380,1176,640,10)
@@ -104,7 +105,7 @@ def armazon(R,cols,b0,b1,rot):
     [R.tornillo(m0+k,157,2.7,24) for k in(-28.5,206.5)]
     for q in range(14):R.caja(m0+232+q*11,143,6.2,28,12,13,1.4,1,NEGRO*1.2)
     sal=[]
-    for x0,w0,h1,nc in((m0-16,92,h0*.86,3),(m0+98,128,h0*.52,0),(m1-10,62,h0,2)):
+    for x0,w0,h1,nc in((m0-16,92,h0*.86,3),(m0+98,128,h0*.52,0),(m1-10,62,h0 if an>700 else 20,2)):   # en el alca, corto: la cabeza queda justo debajo
         R.caja(x0,172,w0,h1,5,12,2.6,4,NEGRO);R.caja(x0+5,177,w0-10,max(8,h1*.34),9,11,1.2,2,ALU*.72,1);[R.tornillo(x0+k,177+max(8,h1*.34)/2,3.,20) for k in(12,w0-12)]
         for q in range(int((h1*.66-16)/6)):R.resta(x0+10,172+h1*.42+q*6,w0-20,2.6,5,.9,1.2,.02)
         for q in range(nc):
