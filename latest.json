@@ -1,0 +1,38 @@
+{
+  "t_utc": "2027-01-02T19:50:44.270Z",
+  "segundos": 60.311,
+  "receptor": {
+    "nombre": "KT4RS 0-30 MHz KiwiSDR | Laurel Springs, North Carolina, USA",
+    "lugar": "Laurel Springs, North Carolina, USA",
+    "lat": 36.39,
+    "lon": -81.3,
+    "url": "http://kiwisdr.itfais.com:8073"
+  },
+  "waterfall": {
+    "archivo": "wf.bin",
+    "filas": 483,
+    "fps": 8,
+    "bins": 1024,
+    "mhz": [
+      0,
+      30
+    ],
+    "db": [
+      -110,
+      -10
+    ],
+    "codigo": "dB = valor - 255"
+  },
+  "dominante": {
+    "mhz": 9.3896,
+    "db_sobre_suelo": 42.9
+  },
+  "audio": {
+    "archivo": "audio.wav",
+    "sr": 11999,
+    "modo": "AM",
+    "khz": 9389.648,
+    "segundos": 30,
+    "habla": 0.289
+  }
+}
