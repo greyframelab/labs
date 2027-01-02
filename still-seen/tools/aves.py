@@ -1,5 +1,6 @@
 import sys,numpy as np
 from rx import *
+import craneos
 V=lambda *a:np.array(a,float)
 def ave(n,H,S,cuello,K,rc,pico,quilla,ala,pata,cola,carne_t,plumas,nc=13,pies=1.,ob=.13,rh=1.,anis=0,palm=0,alaf=1.):
     s=Placa(ob);H,S,K=V(*H),V(*S),V(*K);D=S-H;L=np.linalg.norm(D);d=D/L;N=V(-d[1],d[0]);q=lambda a,b:H+d*a*L+N*b*L   # a: a lo largo del tronco, b: hacia el lomo
@@ -23,12 +24,15 @@ def ave(n,H,S,cuello,K,rc,pico,quilla,ala,pata,cola,carne_t,plumas,nc=13,pies=1.
     # cuello y craneo
     cu=[q(.94,.085)]+[V(*c) for c in cuello]+[K+V(-rc*.80,-rc*.35)];s.columna(cu,nc,lambda t:r0*(1.02-.34*t),lambda t:.012*L*(1+1.*(t<.2)),lambda t:-.4,lambda t:.012*L,lado=1)
     g=lambda a,b:K+V(a*np.cos(anis)-b*np.sin(anis),a*np.sin(anis)+b*np.cos(anis))*rc
-    s.lamina([g(-1.,.02),g(-.80,.62),g(-.2,.93),(g(.45,.80)),g(.95,.36),g(.98,-.05),g(.5,-.42),g(-.2,-.62),g(-.80,-.52)],.085*rc,0,9);s.tubo([g(-1,.0),g(-.80,.64),g(-.2,.95),g(.48,.80),g(1.0,.34)],[.045*rc]*4,.2,1.1)
-    s.anillo(g(.28,.12),.47*rc,.47*rc,.032*rc,1.);[s.tubo([g(.28+.33*np.cos(t),.12+.33*np.sin(t)),g(.28+.33*np.cos(t+.36),.12+.33*np.sin(t+.36))],[.055*rc]*2,.2,.55) for t in np.linspace(0,2*np.pi,15)[:-1]];s.lamina([g(-.62,-.1),g(-.75,.28),g(-.45,.62),g(-.12,.55),g(-.1,.1),g(-.3,-.2)],.05*rc,0,8)
-    s.tubo([g(-.42,-.50),g(-.36,-.78)],[.10*rc,.085*rc],.4);s.tubo([g(-.36,-.74),g(.35,-.62),g(1.05,-.34)],[.028*rc,.024*rc,.030*rc],.2,1.)
-    pl,ph,pg,man=pico   # largo, alto, gancho, mandibula
-    sup=[g(.86,.34),g(1.+pl*.35,.34*ph+.10+.05*ph),g(1.+pl*.78,.18*ph+.03),g(1.+pl,-.12-pg*.55),g(1.+pl*.97,-.30-pg),g(1.+pl*.80,-.17-pg*.22),g(1.+pl*.4,-.14),g(.90,-.22)];s.lamina(sup,.080*rc,0,9);s.tubo(sup[:5],[.055*rc,.050*rc,.045*rc,.050*rc,.018*rc],.2,1.1);s.anillo(g(1.+pl*.22,.05+.06*ph),pl*.13*rc,.075*rc,.018*rc,.9,0,-.1)
-    inf=[g(-.42,-.80),g(.30,-.92),g(1.+pl*.35,-.44-man*.30),g(1.+pl*.86,-.38-pg*.35),g(1.+pl*.84,-.30-pg*.2),g(1.+pl*.3,-.30),g(.3,-.72)];s.lamina(inf,.070*rc,0,8);s.tubo([g(-.48,-.78),g(.3,-.90),g(1.+pl*.4,-.42-man*.24),g(1.+pl*.86,-.36-pg*.3)],[.085*rc,.060*rc,.055*rc,.022*rc],.4,1.)
+    if n=='raphus':craneos.dodo(s,g,rc)
+    else:
+        s.lamina([g(-1.,.02),g(-.80,.62),g(-.2,.93),(g(.45,.80)),g(.95,.36),g(.98,-.05),g(.5,-.42),g(-.2,-.62),g(-.80,-.52)],.085*rc,0,9);s.tubo([g(-1,.0),g(-.80,.64),g(-.2,.95),g(.48,.80),g(1.0,.34)],[.045*rc]*4,.2,1.1)
+        s.anillo(g(.28,.12),.47*rc,.47*rc,.032*rc,1.);[s.tubo([g(.28+.33*np.cos(t),.12+.33*np.sin(t)),g(.28+.33*np.cos(t+.36),.12+.33*np.sin(t+.36))],[.055*rc]*2,.2,.55) for t in np.linspace(0,2*np.pi,15)[:-1]];s.lamina([g(-.62,-.1),g(-.75,.28),g(-.45,.62),g(-.12,.55),g(-.1,.1),g(-.3,-.2)],.05*rc,0,8)
+        s.tubo([g(-.42,-.50),g(-.36,-.78)],[.10*rc,.085*rc],.4);s.tubo([g(-.36,-.74),g(.35,-.62),g(1.05,-.34)],[.028*rc,.024*rc,.030*rc],.2,1.)
+        pl,ph,pg,man=pico   # largo, alto, gancho, mandibula
+        sup=[g(.86,.34),g(1.+pl*.35,.34*ph+.10+.05*ph),g(1.+pl*.78,.18*ph+.03),g(1.+pl,-.12-pg*.55),g(1.+pl*.97,-.30-pg),g(1.+pl*.80,-.17-pg*.22),g(1.+pl*.4,-.14),g(.90,-.22)];s.lamina(sup,.080*rc,0,9);s.tubo(sup[:5],[.055*rc,.050*rc,.045*rc,.050*rc,.018*rc],.2,1.1);s.anillo(g(1.+pl*.22,.05+.06*ph),pl*.13*rc,.075*rc,.018*rc,.9,0,-.1)
+        inf=[g(-.42,-.80),g(.30,-.92),g(1.+pl*.35,-.44-man*.30),g(1.+pl*.86,-.38-pg*.35),g(1.+pl*.84,-.30-pg*.2),g(1.+pl*.3,-.30),g(.3,-.72)];s.lamina(inf,.070*rc,0,8);s.tubo([g(-.48,-.78),g(.3,-.90),g(1.+pl*.4,-.42-man*.24),g(1.+pl*.86,-.36-pg*.3)],[.085*rc,.060*rc,.055*rc,.022*rc],.4,1.)
+    pl,ph,pg,man=pico
     # ala plegada
     hl,ul,cl,rw=ala;sh=q(1.0,.05)
     for z in(-1,1):

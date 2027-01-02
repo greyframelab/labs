@@ -80,6 +80,7 @@ def armazon(R,cols,b0,b1,rot):
     for i in range(n):
         x=b0+an*(.13+.74*i/(n-1));q=[(abs(j-x),j) for j in range(int(x-60),int(x+60)) if 0<=j<W and cols[j]>210]
         if q:xs.append(min(q)[1])
+    if rot.startswith('Raphus'):xs[-1]-=80   # la pinza, sobre el craneo y no sobre la cara
     cx=(xs[0]+xs[-1])/2;m0=cx-150+r.uniform(-60,60);m1=m0+270+r.uniform(-20,30);L0,L1=min(xs)-70,max(xs)+70
     # carril de arriba y de abajo
     perfil(R,L0,146,L1-L0,20);perfil(R,470,1150,1650,16);perfil(R,520,1176,560,10);perfil(R,1380,1176,640,10)
