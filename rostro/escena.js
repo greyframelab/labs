@@ -213,7 +213,8 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
 
   // entorno: estudio negro con tiras de luz (reflejos en líneas, nunca un gris general)
   const envS = new Scene(); envS.background = new Color(0);
-  const strip = (w, h, x, y, z, col, k) => { const m = new Mesh(new PlaneGeometry(w, h), new ShaderMaterial({ side: DoubleSide, uniforms: { uC: { value: new Color(col).multiplyScalar(k) } }, vertexShader: VSM, fragmentShader: 'uniform vec3 uC; varying vec2 v; void main(){ vec2 e = smoothstep(0.0, 0.22, v) * smoothstep(1.0, 0.78, v); gl_FragColor = vec4(uC * e.x * e.y * (0.55 + 0.45 * v.y), 1.0); }' })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envS.add(m); return m; };
+  // cada panel tiene el centro caliente y cae hacia los bordes, como una ventana de luz de plató: plano se reflejaba como una pegatina gris
+  const strip = (w, h, x, y, z, col, k) => { const m = new Mesh(new PlaneGeometry(w, h), new ShaderMaterial({ side: DoubleSide, uniforms: { uC: { value: new Color(col).multiplyScalar(k) } }, vertexShader: VSM, fragmentShader: 'uniform vec3 uC; varying vec2 v; void main(){ vec2 e = smoothstep(0.0, 0.22, v) * smoothstep(1.0, 0.78, v); vec2 c = (v - vec2(0.5, 0.62)) * vec2(3.6, 2.5); gl_FragColor = vec4(uC * e.x * e.y * (0.1 + 1.15 * exp(-dot(c, c))), 1.0); }' })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envS.add(m); return m; };
   strip(3.2, 7, -6.5, 3, 6, 0xffffff, 2.2);
   strip(0.22, 9, -4, 2, 7, 0xffffff, 4);
   strip(9, 0.5, 0, 7, 3, 0xffffff, 2);
@@ -416,7 +417,8 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
   // FX · DESTELLOS: los brillos de la laca se alargan en horizontal, con un poco del acento (un cuarto de ancho)
   const mDes = paso({ tDiffuse: { value: rtMed.texture }, uAcc: { value: accent } }, `uniform sampler2D tDiffuse; uniform vec3 uAcc; varying vec2 v;
       void main(){ vec3 s = vec3(0.0);
-        for (int i = -24; i <= 24; i++) { float o = float(i) * 4.0 / 1280.0; float w = exp(-abs(float(i)) * 1.3333 / 11.0) * 1.3333;
+        for (int i = -${cine ? 44 : 24}; i <= ${cine ? 44 : 24}; i++) { float o = float(i) * 4.0 / 1280.0, q = float(i) / ${cine ? 45 : 25}.0; float w = exp(-abs(float(i)) * 1.3333 / 11.0) * 1.3333 * (1.0 - q * q);   // la ventana llega a cero: sin ella el destello acababa en un corte recto
+
           vec3 t = texture2D(tDiffuse, v + vec2(o, 0.0)).rgb; float l = max(max(t.r, t.g), t.b); s += t * max(0.0, l - 1.25) * w; }
         s *= 0.065; gl_FragColor = vec4(mix(s, uAcc * dot(s, vec3(0.333)), 0.2), 1.0); }`);
   const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.15, 0.6, 0.86);
@@ -440,7 +442,7 @@ export async function crearEscena(canvas, accentHex, base = './assets/', { msaa 
         if (uNit > 0.0) { vec3 m = (texture2D(tDiffuse, b.xy + vec2(uPx.x, 0.0)).rgb + texture2D(tDiffuse, b.xy - vec2(uPx.x, 0.0)).rgb + texture2D(tDiffuse, b.xy + vec2(0.0, uPx.y)).rgb + texture2D(tDiffuse, b.xy - vec2(0.0, uPx.y)).rgb) * 0.25;
           float n = dot(c0 - m, vec3(0.3, 0.6, 0.1)); c = max(c + clamp(n, -0.12, 0.12) * uNit, 0.0); }
         d.x *= uRes.x / uRes.y; c *= smoothstep(1.05, 0.25, length(d));
-        float l = dot(c, vec3(0.299, 0.587, 0.114)); c += (h(v * uRes) - 0.5) * 0.016 * (1.0 - l);
+        float l = dot(c, vec3(0.299, 0.587, 0.114)); c += (h(v * uRes) - 0.5) * ${cine ? '0.0055' : '0.016'} * (1.0 - l);
         gl_FragColor = vec4(max(c, 0.0) * uFade, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
