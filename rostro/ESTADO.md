@@ -1,4 +1,4 @@
-# VØID_LOOM · ROSTRO · estado (29 dic 2026)
+# VØID_LOOM · ROSTRO · estado (2 ene 2027)
 
 Una cabeza gigante de laca negra, proyectada en una sala oscura, que se contorsiona con todas las emociones al ritmo de su propio sonido.
 - Código: carpeta `rostro/` del repo greyframelab/labs.
@@ -6,7 +6,7 @@ Una cabeza gigante de laca negra, proyectada en una sala oscura, que se contorsi
 - Funciona como SEMILLA: una consola, una SALIDA que va al proyector, AUTOPLAY y la app de escritorio.
 
 ## PRs
-Todas están mergeadas y no queda nada pendiente de subir a main.
+Hasta la 2.2, todas mergeadas.
 
 | PR | Qué |
 |---|---|
@@ -20,6 +20,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 | 2.0 | Ojos que miran al espectador, luz por emoción, lágrimas, óptica, planos nuevos, y app que arranca y se recupera sola |
 | 2.1 | Fluidez (imagen en 4 pasadas, código sin tirones, ritmo por refresco, calidad medida al arrancar) y voces nuevas con Surge XT |
 | 2.2 | Para portátil normal: sonido pregrabado, imagen independiente del audio, niebla ligera, informe de rendimiento. Sin lágrimas |
+| 3.0 | PELÍCULA por defecto: la obra renderizada a 1080p60, que se descarga una vez. El directo pasa a `directo.html` |
 
 ## Decisiones
 
@@ -39,6 +40,11 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 - **Movimiento:** cada emoción tiene su propio gesto y su propio golpe.
 - **Deformación plástica:** la cara se estira, se retuerce, se hincha y se derrite, con un movimiento blando tipo gelatina.
 
+**Película (2 ene 2027)**
+- El directo no llegaba a nivel museo en un portátil normal («barato, pixelado y lento»). La obra se reproduce ya renderizada y el directo queda como segunda opción.
+- 13.789 fotogramas, 3:49, bucle con fundido a negro. Sin láser ni estela.
+- Release `rostro-pelicula-borrador`: versión de sala (698 MB) y ligera (80 MB, para la web).
+
 **Modos**
 - **AUTOMÁTICO · CONTINUO** (por defecto): un solo paso, sin cortes, por las 42 expresiones (unos 160 s), ordenadas para alternar oscuras y de luz con el máximo contraste. Cada cambio llega con un golpe de sonido, glitch y luz. Al terminar un paso empieza otro sin saltos.
 - **PIEZAS:** el modo anterior, que se elige en la consola.
@@ -50,7 +56,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 
 **FX** (todos activos por defecto y con interruptor en la consola)
 - Glitch.
-- Estela.
+- Estela (apagada de fábrica desde la 3.0).
 - Atmósfera y haces.
 - Destellos.
 - Láser: una línea de luz recorre la cara en cada cambio.
@@ -88,6 +94,7 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
 - **Caption de Instagram:** «Una cabeza de laca negra que siente 42 emociones seguidas…» y la línea en inglés «One face. 42 emotions. Written in code.».
 
 ## Pendiente
+- [ ] Probar la película en el portátil de Toni y con proyector.
 - [ ] Probar la proyección en el ordenador de la sala, con la consola tapada por la proyección.
 - [ ] Probar el .exe en Windows y el .dmg en Mac.
 - [ ] Calibrar ESPEJO con personas reales, con el mando EXAGERAR.
@@ -104,7 +111,8 @@ Todas están mergeadas y no queda nada pendiente de subir a main.
   - `escena.js`: render, FX y vistas.
   - `sonido.js`: audio. `snd/` + `tools/voces.py`: voces y golpes.
   - `ritmo.js` y `calidad.js`: fluidez.
-  - `app.js`: consola.
+  - `pelicula.js`, `index.html`, `salida-pelicula.html`: PELÍCULA. `teclas.js`: teclado común.
+  - `app.js`, `directo.html`: consola del directo.
   - `salida.js`: proyector.
   - `tools/render.html`: render fotograma a fotograma (`?continuo=1&w=&h=&vista=`).
 - Siguiente paso: probarla en la sala.

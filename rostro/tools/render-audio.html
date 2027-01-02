@@ -10,7 +10,7 @@ const P = crearPieza(code, Object.assign(q.get('estilo') ? { estilo: q.get('esti
 const HASTA = +(q.get('hasta') || 1e9); // segundos a renderizar (el continuo dura minutos)
 const LEN = Math.min(P.dur + 3, HASTA), SR = 48000, ctx = new OfflineAudioContext(2, Math.ceil(LEN * SR), SR);
 const snd = crearSonido(ctx, q.get('banco') === '0' ? {} : await cargarBanco(ctx, '../snd/')); snd.pieza(P, 0); snd.ambiente(q.get('amb') !== '0');
-const an = crearAnimador(P, 3); const T0 = 0.1;
+const an = crearAnimador(P, code.charCodeAt(0) * 31 + code.charCodeAt(1), 0.9); const T0 = 0.1;   // la misma cara que tools/pelicula.html: la boca filtra la voz
 const imp = P.events.find(e => e.k === 'impact'); if (imp) snd.oleaje(T0 + imp.t - P.BAR, T0 + imp.t);
 let n60 = 0;
 for (let t = 0; t <= LEN - 0.5; t += 1 / 60) {

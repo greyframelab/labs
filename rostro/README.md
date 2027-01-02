@@ -1,8 +1,24 @@
 # VØID_LOOM · ROSTRO
 
-Una cabeza gigante de laca negra, proyectada en sala oscura, que se contorsiona al ritmo de su propio sonido. Miedo, furia, grito, pánico, risa: llevadas al extremo, dentro de lo que una cara puede hacer. Imagen y sonido salen de la misma partitura. Cada pieza existe una sola vez.
+Una cabeza gigante de laca negra, proyectada en sala oscura, que se contorsiona al ritmo de su propio sonido. Miedo, furia, grito, pánico, risa: llevadas al extremo, dentro de lo que una cara puede hacer. Imagen y sonido salen de la misma partitura.
 
 **Abrir:** https://greyframelab.github.io/labs/rostro/ (Chrome o Edge).
+
+## Dos maneras de verla
+| | Qué es | Equipo |
+|---|---|---|
+| **PELÍCULA** (al abrir) | La pasada entera por las 42 emociones, 3:49 en bucle, renderizada fotograma a fotograma a 1080p60 con más calidad que el directo. Solo se reproduce un vídeo. | Cualquier portátil |
+| **EN DIRECTO** (`directo.html`) | La cabeza calculada al momento: cada pieza es distinta, y tiene ESPEJO, FX y vistas. | Gráfica dedicada |
+
+### PELÍCULA
+- **PROYECTAR** (`P`) abre la ventana del proyector; la consola queda de mando y no reproduce nada a la vez.
+- Pulsar una emoción (o su tecla, las mismas que en directo) **salta** a ella con un fundido corto; después la obra sigue sola. `←` `→`: anterior y siguiente.
+- `Espacio` pausa, `B` apaga con fundido, `↑` `↓` volumen, `H` vista limpia. Volumen y brillo se recuerdan.
+- **FLUIDEZ** dice si el equipo pierde fotogramas.
+- La app usa la versión de sala (698 MB); la web, una ligera (80 MB).
+- Se renderiza con `tools/pelicula.html`, `pelicula.py` y `montar.py` en GitHub Actions (`rostro-pelicula.yml`). Si cambia el orden de las emociones en `partitura.js`, hay que volver a renderizarla: la consola lee de ahí los tiempos.
+
+Lo que sigue describe el modo **EN DIRECTO**.
 
 ## Modos (`1` `2` `3`)
 | | Modo | Qué hace |
@@ -115,7 +131,7 @@ Una cámara mira la sala desde cerca del proyector, a la altura de la cara. La c
 En la consola: estado de la cámara, presencia, emoción que lee, **EXAGERAR** (50–200 %) y **VER CÁMARA** (solo en la consola, nunca en la proyección). La imagen no se guarda ni sale de la máquina: solo se leen la boca, las cejas, los ojos y el giro. Usa la visión de OJO (Human, modelos locales en `../ojo/models`), sin internet.
 
 ## FX (consola › FX)
-Ocho efectos que van con el sonido. Los que saltan en cada cambio son breves y suaves sobre la cara: la expresión manda. Por defecto, todos activos; cada uno se enciende o apaga en directo y la proyección cambia al momento.
+Ocho efectos que van con el sonido. Los que saltan en cada cambio son breves y suaves sobre la cara: la expresión manda. Por defecto, todos activos menos ESTELA (emborronaba la cara); cada uno se enciende o apaga en directo y la proyección cambia al momento.
 - **GLITCH EN LOS GOLPES:** separación RGB y franjas desplazadas en los tirones (crujidos), los cortes digitales y el impacto. Solo dura el golpe.
 - **ESTELA:** los gestos rápidos dejan un eco que se apaga. Dura más cuanto más rápido es el gesto, se mide en segundos (igual a 30 que a 60 fps) y se borra en cada corte de plano.
 - **ATMÓSFERA Y HACES:** conos de luz con niebla que se mueve (el de la clave y el del acento, que late con los golpes) y polvo flotando dentro del haz.

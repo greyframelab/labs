@@ -1,0 +1,41 @@
+name: VØID_LOOM · ROSTRO · película
+
+# Render de la pasada entera en calidad cine, repartido en 40 máquinas. Solo a mano o al tocar rostro/tools/pelicula.lanzar en la rama rostro-pelicula.
+on:
+  workflow_dispatch:
+  push:
+    branches: [rostro-pelicula]
+    paths: ['rostro/tools/pelicula.lanzar']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rostro-pelicula
+  cancel-in-progress: true
+
+jobs:
+  trozo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: rostro }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q playwright
+      - run: python3 rostro/tools/pelicula.py trozo ${{ matrix.k }} 40 "$(printf 't%02d.mp4' ${{ matrix.k }})"
+      - uses: actions/upload-artifact@v4
+        with: { name: "trozo-${{ matrix.k }}", path: "t*.mp4*", retention-days: 14, if-no-files-found: error }
+
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: rostro }
+      - run: pip install -q playwright && python3 rostro/tools/pelicula.py audio audio.wav
+      - uses: actions/upload-artifact@v4
+        with: { name: audio, path: audio.wav, retention-days: 14, if-no-files-found: error }

@@ -7,28 +7,19 @@ import { EMOCIONES, pose } from './rig.js';
 import { crearSonido, cargarBanco } from './sonido.js';
 import { crearEspejo } from './espejo.js';
 import { crearCalidad } from './calidad.js';
+import { TECLAS, TECLAS_LUZ } from './teclas.js';
 import { crearRitmo, crearReloj, medirRefresco } from './ritmo.js';
 
 const $ = (id) => document.getElementById(id);
 const S = {
   modo: 'auto', estilo: null, acc: null, emo: null, ambient: true, vol: 0.7, bri: 1, seguro: true, apagado: false, solo: false,
   vista: 'auto',
-  fx: { glitch: true, estela: true, atmos: true, destellos: true, laser: true, doble: true, lente: true, esquirlas: true },
+  fx: { glitch: true, estela: false, atmos: true, destellos: true, laser: true, doble: true, lente: true, esquirlas: true },
   amp: 1, verCam: false, tecla: null, teclaUlt: null, teclaW: 0,
   autoTipo: 'continuo', piezaN: 0, accNow: '',
   res: 1080, cam: null, museo: false, salidaInfo: null,
   P: null, an: null, t0: 0, si: 0, hist: [], hi: -1, salida: false, salidaVista: 0,
 };
-// TECLADO: cada tecla pone una emoción en directo, encima de la pieza (que sigue con su ritmo); G la suelta
-const TECLAS = {
-  q: 'MIEDO', w: 'FURIA', e: 'GRITO', r: 'RISA', t: 'TRISTEZA', y: 'ANGUSTIA', u: 'PÁNICO', i: 'SORPRESA', o: 'DOLOR',
-  s: 'SÚPLICA', d: 'ASCO', f: 'DESPRECIO', j: 'HORROR', k: 'ODIO', l: 'LOCURA',
-  z: 'AGONÍA', x: 'ÉXTASIS', v: 'VERGÜENZA', n: 'CONFUSIÓN', m: 'LLANTO',
-  4: 'DESESPERACIÓN', 5: 'NÁUSEA', 6: 'BURLA', 7: 'SOSPECHA', 8: 'ARROGANCIA', 9: 'AGOTAMIENTO', 0: 'VÉRTIGO',
-  g: null };
-// LUZ: emociones positivas con Mayús + la misma tecla
-const TECLAS_LUZ = { q: 'ALEGRÍA', w: 'EUFORIA', e: 'TERNURA', r: 'AMOR', t: 'SERENIDAD', y: 'ALIVIO', u: 'ESPERANZA', i: 'MARAVILLA', o: 'ORGULLO',
-  s: 'GRATITUD', d: 'CURIOSIDAD', f: 'DIVERSIÓN', j: 'SATISFACCIÓN', k: 'INSPIRACIÓN', l: 'COMPLICIDAD', g: null };
 // AJUSTES: lo que se deja puesto en la consola sigue ahí al volver a abrir la app
 const AJ = 'rostro.ajustes', GUARDA = ['vol', 'bri', 'ambient', 'seguro', 'fx', 'vista', 'amp', 'autoTipo', 'res', 'cam'];
 try { const g = JSON.parse(localStorage.getItem(AJ) || '{}'); for (const k of GUARDA) if (g[k] != null && typeof g[k] === (k === 'cam' ? 'string' : typeof S[k])) S[k] = k === 'fx' ? Object.assign({}, S.fx, g.fx) : g[k]; } catch (e) { /* sin memoria: arranca con lo de fábrica */ }
@@ -310,6 +301,7 @@ let tAbre = -1e9;
 function proyectar() { if ((S.salida && performance.now() - S.salidaVista < 6000) || performance.now() - tAbre < 15000) return; tAbre = performance.now(); window.open('salida.html', 'rostro-salida', 'popup,width=1280,height=720,noopener'); }
 $('bShot').onclick = captura;
 function captura() { const a = document.createElement('a'); a.href = esc.renderer.domElement.toDataURL('image/png'); a.download = `rostro-${S.P.code}.png`; a.click(); }
+$('bPeli').onclick = () => { salCh.postMessage({ type: 'cerrar' }); location.href = './'; };
 $('bHelp').onclick = () => $('help').classList.toggle('on');
 $('help').onclick = () => $('help').classList.remove('on');
 function solo() { S.solo = !S.solo; document.body.classList.toggle('solo', S.solo); setTimeout(tamano, 50); }

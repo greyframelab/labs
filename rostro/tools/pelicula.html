@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>ROSTRO · película</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<body style="margin:0;background:#000"><canvas id="c" style="display:block"></canvas>
+<script type="module">
+// Render fotograma a fotograma de una pieza (para clips de validación): ?code=XXXX&w=1280&h=720&fps=30
+// Calidad cine: resolución interna ×1,35, relieve exacto y desenfoque de movimiento. window.frame(i) devuelve el PNG del fotograma i. Mismo animador que la app: sale idéntico al directo.
+import { crearEscena } from '../escena.js';
+import { crearPieza, accAt } from '../partitura.js';
+import { crearAnimador } from '../anim.js';
+// azar con semilla: cada trozo se renderiza en una máquina distinta y todas tienen que dar lo mismo
+let sem = 7; Math.random = () => { sem = (sem + 0x6D2B79F5) | 0; let x = Math.imul(sem ^ (sem >>> 15), 1 | sem); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+const q = new URLSearchParams(location.search), W = +q.get('w') || 1280, H = +q.get('h') || 720, FPS = +q.get('fps') || 30;
+const opts = Object.assign(q.get('estilo') ? { estilo: q.get('estilo') } : {}, q.get('continuo') ? { continuo: true, primera: true } : {});
+const P = crearPieza(q.get('code') || 'ROSTRO', opts), SEM = (q.get('code') || 'RO').charCodeAt(0) * 31 + (q.get('code') || 'RO').charCodeAt(1), an = crearAnimador(P, SEM, 0.9);
+const cv = document.getElementById('c'); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const SS = +q.get('ss') || 1.35;   // resolución interna respecto a la de salida
+const esc = await crearEscena(cv, P.acc, '../assets/', { cine: true }); esc.tamano(W, H); esc.nivel({ k: SS }); esc.vista(q.get('vista') || 'auto');
+// sin láser, como en la app; sin estela: aquí el desenfoque es real y la estela emborrona el código
+esc.fx({ laser: false, estela: false });
+window.total = P.continuo ? Math.round(P.dur * FPS) : Math.ceil((P.dur + 2.5) * FPS); window.info = { dur: P.dur, acts: P.acts, arco: P.arco, estilo: P.estilo, bpm: P.bpm };
+// obturador: lo que dura la exposición respecto al fotograma. Con gesto lento basta una toma; con gesto rápido, hasta 4
+const OBT = +q.get('obt') || 0.7, MAXT = +q.get('tomas') || 4; let vel = 0;
+const poner = (tt) => { const st = an.avanzar(tt), pl = an.plano(tt); st.sweep *= 0.6; esc.acento(accAt(P, tt)); esc.pose(st.c, tt, st.bumps, st.emo); esc.camara(pl.name, pl.since); esc.luz(st.rim, st.sweep, st.swx, 1); return st; };
+window.frame = (i) => {
+  const t = i / FPS, tt = Math.min(t, P.dur), n = Math.max(1, Math.min(MAXT, Math.round(vel * 2.2))); let st; window.n = n;
+  for (let k = 0; k < n; k++) { st = poner(tt - OBT / FPS * (n - 1 - k) / n); if (n > 1) esc.exponer(k, n); }
+  vel = st.speed + Math.max(0, 1 - st.morphAge / 0.25) * 1.5;
+  esc.render(tt, P.continuo ? Math.max(0, Math.min(1, t / 1.2, (P.dur - 0.1 - t) / 1.4)) : Math.max(0, Math.min(1, t / 1.2, (P.dur + 1.5 - t) / 2.2)), st.glitch, st.speed, st.morphAge);
+  return cv.toDataURL('image/png');
+};
+// n trozos para repartir el render. Cada uno empieza con una cara ya asentada, lejos de un cambio: así no depende de la imagen anterior
+window.trozos = (n) => {
+  const a2 = crearAnimador(P, SEM, 0.9), ok = []; for (let i = 0; i < window.total; i++) { const s = a2.avanzar(Math.min(i / FPS, P.dur)); ok.push(s.morphAge > 0.9); }
+  const ini = [0]; for (let k = 1; k < n; k++) { const c = Math.round(k * window.total / n); for (let d = 0; d < 600; d++) { const x = ok[c + d] ? c + d : ok[c - d] ? c - d : -1; if (x > ini[ini.length - 1]) { ini.push(x); break; } } }
+  return ini.map((a, k) => [a, ini[k + 1] ?? window.total]);
+};
+// prepara el trozo que empieza en i: simula hasta ahí, en pequeño el último segundo (mirada, cámara y luz ya en su sitio) y los últimos fotogramas a tamaño real
+window.empezar = (i) => { for (let k = 0; k < i - 66; k++) window.saltar(k); esc.nivel({ k: 0.15 }); for (let k = Math.max(0, i - 66); k < i - 6; k++) window.frame(k); esc.nivel({ k: SS }); for (let k = Math.max(0, i - 6); k < i; k++) window.frame(k); };
+window.segs = (P.segs || []).map((s) => [s.t0, s.emo || s.n || s.fam]);
+// avanza la simulación sin dibujar (para empezar el clip a mitad de pieza con el mismo estado)
+window.saltar = (i) => { vel = an.avanzar(Math.min(i / FPS, P.dur)).speed; };
+window.esc = esc; window.done = true;
+</script>

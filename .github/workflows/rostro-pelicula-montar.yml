@@ -1,0 +1,31 @@
+name: VØID_LOOM · ROSTRO · montar película
+
+# Une los trozos de un render de rostro-pelicula.yml con su sonido. El número de ese render va en rostro/tools/pelicula.montar.
+# El resultado queda en un BORRADOR de release: no es público hasta que alguien lo publique a mano.
+on:
+  workflow_dispatch:
+  push:
+    branches: [rostro-pelicula]
+    paths: ['rostro/tools/pelicula.montar']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: rostro/tools }
+      - run: echo "RUN=$(head -1 rostro/tools/pelicula.montar | tr -cd 0-9)" >> "$GITHUB_ENV"; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { run-id: "${{ env.RUN }}", github-token: "${{ github.token }}", path: x, merge-multiple: true }
+      - run: python3 rostro/tools/montar.py x
+      - uses: actions/upload-artifact@v4
+        with: { name: master, path: master.mp4, retention-days: 30 }
+      - run: |
+          gh release delete rostro-pelicula-borrador -R "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh release create rostro-pelicula-borrador -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "ROSTRO · película (borrador)" --notes "Pasada entera en calidad cine. Borrador sin publicar." ROSTRO_pelicula_sala.mp4 ROSTRO_pelicula_ligera.mp4 revision.jpg uniones.txt
