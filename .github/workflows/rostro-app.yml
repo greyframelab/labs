@@ -1,7 +1,7 @@
 # VØID_LOOM · ROSTRO · genera la app de escritorio para Windows y Mac
 # Se ejecuta al cambiar rostro/ o rostro-app/ en main, o a mano desde la pestaña Actions.
 # En una PR también genera la app (artefactos descargables desde la ejecución) para probarla antes del merge.
-# Mete dentro la cara, la tipografía y la visión de ESPEJO: la app funciona sin internet.
+# Mete dentro la cara, la tipografía y la visión de ESPEJO. La película (698 MB) no va dentro: la app la baja una vez de la release rostro-pelicula-borrador.
 # Deja los ejecutables en la release "rostro-app-latest" del repo.
 name: VØID_LOOM · ROSTRO · app
 
@@ -71,4 +71,4 @@ jobs:
           gh release delete rostro-app-latest --cleanup-tag -y || true
           gh release create rostro-app-latest out/* --prerelease --target "$GITHUB_SHA" \
             --title "VØID_LOOM · ROSTRO · app de escritorio (última)" \
-            --notes "App de escritorio de VØID_LOOM · ROSTRO para Windows y Mac: una cabeza gigante que se contorsiona al ritmo de su sonido, con modo ESPEJO. Funciona sin internet. Instrucciones en rostro-app/README.md."
+            --notes "App de escritorio de VØID_LOOM · ROSTRO para Windows y Mac: una cabeza gigante que se contorsiona al ritmo de su sonido, en película (1080p60, fluida en cualquier equipo) o en directo, con modo ESPEJO. Descarga la película la primera vez (698 MB) y después funciona sin internet. Instrucciones en rostro-app/README.md."

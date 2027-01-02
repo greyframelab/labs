@@ -1,6 +1,12 @@
 # VØID_LOOM · ROSTRO · app de escritorio
 
-[`rostro/`](../rostro/README.md) como programa para Windows y Mac que funciona **sin internet**: el código, la cara, la tipografía y la visión del modo ESPEJO van dentro.
+[`rostro/`](../rostro/README.md) como programa para Windows y Mac. Abre en **PELÍCULA**: la obra ya renderizada, fluida en cualquier portátil.
+
+La película (698 MB) se descarga **una sola vez**, al abrir por primera vez. Si se corta, sigue donde iba, y se comprueba entera antes de usarla. Después la app funciona **sin internet**.
+
+¿La sala no tiene internet? Baja `ROSTRO_pelicula_sala.mp4` en otro ordenador, llévala en un disco y pulsa **ELEGIR UN ARCHIVO** en la pantalla de descarga.
+
+El modo **EN DIRECTO** (con ESPEJO) va entero dentro de la app, sin descargar nada, y pide una gráfica dedicada.
 ROSTRO en el navegador sigue igual; esta app es otra forma de abrirla, pensada para sala.
 
 ## Descargar
@@ -15,7 +21,7 @@ La app no está firmada con certificado de pago, así que la primera vez el sist
 - **Windows:** «Windows protegió su PC» → *Más información* → *Ejecutar de todas formas*.
 - **Mac:** clic derecho sobre la app → *Abrir* → *Abrir*. Si dice que está dañada, ejecuta `xattr -cr "/Applications/VØID_LOOM ROSTRO.app"` en Terminal. La primera vez pide permiso para la cámara (Ajustes del Sistema › Privacidad › Cámara); solo hace falta para ESPEJO.
 
-## Fluidez
+## Fluidez del modo EN DIRECTO
 
 - Fuerza la gráfica de alto rendimiento en portátiles con dos gráficas.
 - No deja que el sistema frene la animación cuando la ventana pierde el foco ni que la pantalla se apague.
@@ -26,6 +32,7 @@ La app no está firmada con certificado de pago, así que la primera vez el sist
 
 ## Si algo se cae
 
+- PELÍCULA: si la imagen se queda quieta 8 segundos, recarga el vídeo y sigue donde iba. Si no hay conexión en la primera descarga, lo reintenta sola en modo instalación.
 - Los ajustes de la consola se guardan entre arranques.
 - La SALIDA sigue al proyector si se apaga, vuelve o cambia de resolución. Si se cuelga, se recarga; en modo instalación, si se cierra, se reabre.
 - Si se cae la consola, vuelve y arranca sola. La cámara de ESPEJO se reintenta sola.
@@ -36,7 +43,7 @@ La cara del visitante se analiza **en el propio ordenador** con la visión de OJ
 
 ## Menú
 
-- **Rostro › Modo instalación:** al abrir, arranca sola (sin clic) en el modo elegido en *La instalación arranca en*: AUTOMÁTICO o ESPEJO. La SALIDA va sola al proyector, a pantalla completa. Escape no saca de pantalla completa en este modo.
+- **Rostro › Modo instalación:** al abrir, arranca sola (sin clic) en el modo elegido en *La instalación arranca en*: PELÍCULA (por defecto), EN DIRECTO o ESPEJO. La SALIDA va sola al proyector, a pantalla completa. Escape no saca de pantalla completa en este modo.
 - **PROYECTAR** (en la consola, `P`) abre la SALIDA en el proyector, o en la pantalla actual si no hay otro, a pantalla completa.
 - **Rostro › Abrir al encender el ordenador:** junto con el modo instalación, el ordenador arranca directamente en la obra.
 - **Rostro › Abrir carpeta de capturas:** CAPTURA guarda sin preguntar en *Imágenes › VØID_LOOM ROSTRO*.

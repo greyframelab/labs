@@ -16,6 +16,7 @@ const ch = new BroadcastChannel('rostro-salida');
 let P = null, an = null, code = '', id = 0, start = 0, sala = { fadeOut: 1, bri: 1, seguro: true, ext: null, forzarMedio: false }, haveClock = false;
 ch.onmessage = (e) => {
   const d = e.data; if (!d) return;
+  if (d.type === 'cerrar') { window.close(); return; }
   if (d.type === 'pieza') {
     if (d.id === id && P) return;                                  // ya la tiene: no la reinicia
     P = crearPieza(d.code, d.opts); an = crearAnimador(P, d.seed, d.intensidad, d.sigue && an ? an : null);
